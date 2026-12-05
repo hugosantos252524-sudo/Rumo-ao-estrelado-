@@ -1,0 +1,59 @@
+; Rumo ao Estrelato — Hugo Game Studio
+; Projeto Godot 4.3 (porte da versão HTML v10.3)
+
+config_version=5
+
+[application]
+
+config/name="Rumo ao Estrelato"
+config/description="RPG narrativo de carreira no futebol. Hugo Game Studio."
+config/version="19.4"
+run/main_scene="res://scenes/main/main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+run/low_processor_mode=true
+run/max_fps=60
+boot_splash/bg_color=Color(0.043, 0.027, 0.035, 1)
+boot_splash/image="res://assets/ui/splash.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=true
+config/icon="res://assets/ui/icon.png"
+config/quit_on_go_back=false
+config/auto_accept_quit=false
+
+[autoload]
+
+Data="*res://scripts/core/data.gd"
+Assets="*res://scripts/core/assets.gd"
+SaveManager="*res://scripts/save/save_manager.gd"
+GameManager="*res://scripts/core/game_manager.gd"
+AudioManager="*res://scripts/audio/audio_manager.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=405
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[gui]
+
+common/drop_mouse_on_gui_input_disabled=true
+timers/tooltip_delay_sec=0.0
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[physics]
+
+common/physics_ticks_per_second=30
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.043, 0.027, 0.035, 1)

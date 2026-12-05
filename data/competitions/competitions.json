@@ -1,0 +1,59 @@
+{
+ "stages": [
+  {
+   "id": "sub17",
+   "n": "Liga Sub-17",
+   "tag": "SUB-17",
+   "bonus": -12
+  },
+  {
+   "id": "sub20",
+   "n": "Liga Sub-20",
+   "tag": "SUB-20",
+   "bonus": -8
+  },
+  {
+   "id": "pro",
+   "n": "Liga Nacional",
+   "tag": "PROFISSIONAL",
+   "bonus": 0
+  }
+ ],
+ "league": {
+  "rounds": 14,
+  "teams": 8,
+  "points": [
+   3,
+   1,
+   0
+  ],
+  "match_weekday": 6
+ },
+ "cup": {
+  "n": "Copa Nacional",
+  "phases": [
+   "Quartas de final",
+   "Semifinal",
+   "Final"
+  ],
+  "weeks": [
+   4,
+   8,
+   11
+  ],
+  "weekday": 2
+ },
+ "national": {
+  "n": "Seleção",
+  "call_weeks": [
+   3,
+   10
+  ]
+ },
+ "season": {
+  "preseason_days": 7,
+  "weeks": 14,
+  "start_month": 2,
+  "start_day": 1
+ }
+}

@@ -1,0 +1,25 @@
+# Rumo ao Estrelato Mobile
+
+Jogo de carreira de futebol (RPG narrativo) da HUGO GAME STUDIO, feito em **Godot 4.3** para Android.
+Versão atual: **19.4**.
+
+## Abrir e rodar
+1. Instale o Godot 4.3 (versão padrão, não a .NET).
+2. Abra a pasta do projeto (`project.godot`) e rode a cena principal.
+
+## Testes
+```
+godot --headless --path . scenes/tests/test_runner.tscn
+```
+Outras baterias em `scenes/tests/` (navegação, layout, toque, robô, stress, capturas).
+
+## Gerar o APK
+As credenciais de assinatura **não** ficam no repositório: em `export_presets.cfg` os campos
+`keystore/release`, `keystore/release_user` e `keystore/release_password` estão vazios.
+Preencha-os localmente (ou use as variáveis `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`,
+`GODOT_ANDROID_KEYSTORE_RELEASE_USER` e `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`) e exporte:
+```
+godot --headless --path . --export-release "Android" build/RumoAoEstrelato-Godot.apk
+```
+
+O histórico técnico de cada versão está em `MIGRACAO.md`.

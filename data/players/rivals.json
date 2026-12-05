@@ -1,0 +1,72 @@
+[
+ {
+  "id": 0,
+  "nome": "Gabriel Rocha",
+  "titulo": "O volante duro",
+  "pos": "VOL",
+  "img": "res://assets/rivals/rival_00.webp"
+ },
+ {
+  "id": 1,
+  "nome": "Vinícius Lima",
+  "titulo": "O driblador arrogante",
+  "pos": "PON",
+  "img": "res://assets/rivals/rival_01.webp"
+ },
+ {
+  "id": 2,
+  "nome": "Enzo Marques",
+  "titulo": "O artilheiro rival",
+  "pos": "ATA",
+  "img": "res://assets/rivals/rival_02.webp"
+ },
+ {
+  "id": 3,
+  "nome": "Matheus Alves",
+  "titulo": "O líder da defesa",
+  "pos": "ZAG",
+  "img": "res://assets/rivals/rival_03.webp"
+ },
+ {
+  "id": 4,
+  "nome": "Lucas Costa",
+  "titulo": "O talento incontrolável",
+  "pos": "MEI",
+  "img": "res://assets/rivals/rival_04.webp"
+ },
+ {
+  "id": 5,
+  "nome": "Rafael Moraes",
+  "titulo": "O meia cerebral",
+  "pos": "MEI",
+  "img": "res://assets/rivals/rival_05.webp"
+ },
+ {
+  "id": 6,
+  "nome": "Diego Santos",
+  "titulo": "O ponta explosivo",
+  "pos": "PON",
+  "img": "res://assets/rivals/rival_06.webp"
+ },
+ {
+  "id": 7,
+  "nome": "Caio Oliveira",
+  "titulo": "O rival implacável",
+  "pos": "ATA",
+  "img": "res://assets/rivals/rival_07.webp"
+ },
+ {
+  "id": 8,
+  "nome": "Arthur Lemos",
+  "titulo": "O camisa 10 rival",
+  "pos": "MEI",
+  "img": "res://assets/rivals/rival_08.webp"
+ },
+ {
+  "id": 9,
+  "nome": "Vitor Almeida",
+  "titulo": "O atacante decisivo",
+  "pos": "ATA",
+  "img": "res://assets/rivals/rival_09.webp"
+ }
+]

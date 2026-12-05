@@ -1,0 +1,256 @@
+{
+ "girls": [
+  {
+   "id": "vitoria",
+   "n": "Vitória",
+   "age": 3,
+   "prof": "Estudante de Nutrição",
+   "pers": "carinhosa",
+   "likes": [
+    "jantar",
+    "casa",
+    "cinema"
+   ],
+   "gifts": [
+    "flores",
+    "joia"
+   ],
+   "jealous": 45,
+   "kids": 0.8,
+   "bday": 34,
+   "bio": "Inteligente, carinhosa e apaixonada por futebol. Fica ao seu lado nos bons e maus momentos.",
+   "quote": "Eu acredito em você, mesmo quando você duvida."
+  },
+  {
+   "id": "clara",
+   "n": "Clara",
+   "age": 2,
+   "prof": "Arquiteta",
+   "pers": "romantica",
+   "likes": [
+    "passeio",
+    "viagem",
+    "jantar"
+   ],
+   "gifts": [
+    "perfume",
+    "flores"
+   ],
+   "jealous": 30,
+   "kids": 0.7,
+   "bday": 12,
+   "bio": "Calma, sonhadora e detalhista. Adora planejar o futuro e caminhar no fim de tarde.",
+   "quote": "Um dia simples do seu lado já vale a semana."
+  },
+  {
+   "id": "julia",
+   "n": "Júlia",
+   "age": 1,
+   "prof": "Fotógrafa",
+   "pers": "independente",
+   "likes": [
+    "viagem",
+    "passeio",
+    "show"
+   ],
+   "gifts": [
+    "relogio",
+    "perfume"
+   ],
+   "jealous": 25,
+   "kids": 0.4,
+   "bday": 71,
+   "bio": "Independente e misteriosa. Vive viajando a trabalho e odeia se sentir presa.",
+   "quote": "Espaço não é distância. É confiança."
+  },
+  {
+   "id": "bianca",
+   "n": "Bianca",
+   "age": 2,
+   "prof": "Estudante de Medicina",
+   "pers": "competitiva",
+   "likes": [
+    "cinema",
+    "casa",
+    "cafe"
+   ],
+   "gifts": [
+    "relogio",
+    "flores"
+   ],
+   "jealous": 55,
+   "kids": 0.6,
+   "bday": 48,
+   "bio": "Direta, competitiva e muito estudiosa. Cobra tanto de você quanto de si mesma.",
+   "quote": "Se for pra fazer, faz direito."
+  },
+  {
+   "id": "larissa",
+   "n": "Larissa",
+   "age": 1,
+   "prof": "Professora de dança",
+   "pers": "festeira",
+   "likes": [
+    "show",
+    "praia",
+    "jantar"
+   ],
+   "gifts": [
+    "perfume",
+    "joia"
+   ],
+   "jealous": 40,
+   "kids": 0.7,
+   "bday": 90,
+   "bio": "Alegre, espontânea e cheia de energia. Transforma qualquer dia em festa.",
+   "quote": "A vida é curta demais pra ficar parado!"
+  },
+  {
+   "id": "mariana",
+   "n": "Mariana",
+   "age": 2,
+   "prof": "Engenheira de software",
+   "pers": "timida",
+   "likes": [
+    "casa",
+    "cinema",
+    "cafe"
+   ],
+   "gifts": [
+    "flores",
+    "relogio"
+   ],
+   "jealous": 20,
+   "kids": 0.5,
+   "bday": 23,
+   "bio": "Tímida, curiosa e muito inteligente. Prefere uma noite em casa a uma balada.",
+   "quote": "Não precisa impressionar. Só precisa ser você."
+  },
+  {
+   "id": "isabela",
+   "n": "Isabela",
+   "age": 0,
+   "prof": "Influenciadora digital",
+   "pers": "vaidosa",
+   "likes": [
+    "jantar",
+    "viagem",
+    "show"
+   ],
+   "gifts": [
+    "joia",
+    "perfume"
+   ],
+   "jealous": 60,
+   "kids": 0.5,
+   "bday": 57,
+   "bio": "Extrovertida, vaidosa e famosa nas redes. Ama os holofotes tanto quanto você.",
+   "quote": "Se não postou, não aconteceu."
+  },
+  {
+   "id": "alice",
+   "n": "Alice",
+   "age": 1,
+   "prof": "Musicista",
+   "pers": "artistica",
+   "likes": [
+    "show",
+    "cafe",
+    "casa"
+   ],
+   "gifts": [
+    "relogio",
+    "flores"
+   ],
+   "jealous": 50,
+   "kids": 0.4,
+   "bday": 83,
+   "bio": "Artística e intensa. Compõe músicas sobre tudo o que sente — inclusive sobre você.",
+   "quote": "Sentimento de verdade não cabe em meia palavra."
+  },
+  {
+   "id": "fernanda",
+   "n": "Fernanda",
+   "age": 3,
+   "prof": "Veterinária",
+   "pers": "familia",
+   "likes": [
+    "passeio",
+    "praia",
+    "casa"
+   ],
+   "gifts": [
+    "flores",
+    "perfume"
+   ],
+   "jealous": 25,
+   "kids": 0.95,
+   "bday": 15,
+   "bio": "Tranquila, gentil e família acima de tudo. Sonha com uma casa cheia de vida.",
+   "quote": "Lar é onde as pessoas que a gente ama estão."
+  },
+  {
+   "id": "renata",
+   "n": "Renata",
+   "age": 4,
+   "prof": "Advogada",
+   "pers": "madura",
+   "likes": [
+    "jantar",
+    "viagem",
+    "cafe"
+   ],
+   "gifts": [
+    "relogio",
+    "joia"
+   ],
+   "jealous": 35,
+   "kids": 0.6,
+   "bday": 66,
+   "bio": "Madura, exigente e muito segura. Valoriza estabilidade e palavra cumprida.",
+   "quote": "Promessa é contrato. Eu leio as letras miúdas."
+  },
+  {
+   "id": "carol",
+   "n": "Carol",
+   "age": 0,
+   "prof": "DJ",
+   "pers": "divertida",
+   "likes": [
+    "show",
+    "praia",
+    "passeio"
+   ],
+   "gifts": [
+    "perfume",
+    "relogio"
+   ],
+   "jealous": 30,
+   "kids": 0.5,
+   "bday": 40,
+   "bio": "Divertida, livre e noturna. Toca nas melhores festas da cidade.",
+   "quote": "Bora? A gente decide no caminho."
+  },
+  {
+   "id": "sophia",
+   "n": "Sophia",
+   "age": 1,
+   "prof": "Jogadora de vôlei",
+   "pers": "esportista",
+   "likes": [
+    "passeio",
+    "praia",
+    "cafe"
+   ],
+   "gifts": [
+    "relogio",
+    "flores"
+   ],
+   "jealous": 40,
+   "kids": 0.6,
+   "bday": 29,
+   "bio": "Atleta, disciplinada e competitiva. Entende a rotina de treinos como ninguém.",
+   "quote": "Hoje tem treino. Depois a gente comemora."
+  }
+ ]
+}

@@ -1,0 +1,388 @@
+{
+ "player_club": "Lobos FC",
+ "league": [
+  {
+   "id": "lobos_fc",
+   "n": "Lobos FC",
+   "s": 62,
+   "crest": "res://assets/lib/escudos/CR_LOBOS.webp",
+   "cores": [
+    "#c41e3a",
+    "#0b0709"
+   ],
+   "cidade": "Porto Lobo",
+   "estadio": "Arena da Alcateia",
+   "dist_km": 0
+  },
+  {
+   "id": "tigres",
+   "n": "Tigres",
+   "s": 66,
+   "crest": "res://assets/lib/escudos/CR_OURO_LOUROS.webp",
+   "cores": [
+    "#f5a623",
+    "#111111"
+   ],
+   "cidade": "Vila Dourada",
+   "estadio": "Estádio Listrado",
+   "dist_km": 220
+  },
+  {
+   "id": "le_es_fc",
+   "n": "Leões FC",
+   "s": 60,
+   "crest": "res://assets/lib/escudos/CR_LEAO.webp",
+   "cores": [
+    "#e8c547",
+    "#7a1020"
+   ],
+   "cidade": "Serra Alta",
+   "estadio": "Toca do Leão",
+   "dist_km": 410
+  },
+  {
+   "id": "guias",
+   "n": "Águias",
+   "s": 58,
+   "crest": "res://assets/lib/escudos/CR_AZUL_ESTRELA.webp",
+   "cores": [
+    "#2f6fd6",
+    "#ffffff"
+   ],
+   "cidade": "Campo Azul",
+   "estadio": "Ninho Azul",
+   "dist_km": 160
+  },
+  {
+   "id": "drag_es",
+   "n": "Dragões",
+   "s": 70,
+   "crest": "res://assets/lib/escudos/CR_COROA_VERDE.webp",
+   "cores": [
+    "#1f9d55",
+    "#0b0709"
+   ],
+   "cidade": "Verdejante",
+   "estadio": "Caldeirão Verde",
+   "dist_km": 640
+  },
+  {
+   "id": "panteras",
+   "n": "Panteras",
+   "s": 55,
+   "crest": "res://assets/teams/crests/panteras.png",
+   "cores": [
+    "#6b2fd6",
+    "#111111"
+   ],
+   "cidade": "Nova Aurora",
+   "estadio": "Arena Pantera",
+   "dist_km": 90
+  },
+  {
+   "id": "falc_es",
+   "n": "Falcões",
+   "s": 64,
+   "crest": "res://assets/lib/escudos/CR_LOUROS_VERDE.webp",
+   "cores": [
+    "#d6d6d6",
+    "#1a3d7a"
+   ],
+   "cidade": "Costa Fria",
+   "estadio": "Mirante dos Falcões",
+   "dist_km": 520
+  },
+  {
+   "id": "bravos",
+   "n": "Bravos",
+   "s": 52,
+   "crest": "res://assets/teams/crests/bravos.png",
+   "cores": [
+    "#e06a1f",
+    "#ffffff"
+   ],
+   "cidade": "Ribeirão Bravo",
+   "estadio": "Estádio do Ribeirão",
+   "dist_km": 300
+  }
+ ],
+ "pool": [
+  "Tigres",
+  "Leões FC",
+  "Águias",
+  "Dragões",
+  "Panteras",
+  "Falcões",
+  "Atlético Serra",
+  "Real Norte",
+  "Unidos FC",
+  "Náutico",
+  "Corsários",
+  "Guardiões",
+  "Titãs",
+  "Vulcão FC",
+  "Estrela do Sul",
+  "Ferroviário",
+  "Operário",
+  "Cometas",
+  "Tubarões",
+  "Gaviões",
+  "Aliança",
+  "Pioneiros",
+  "Fênix",
+  "Imperial",
+  "Costa Verde",
+  "Mineiros",
+  "Pampas",
+  "Sertão FC",
+  "Caravelas",
+  "Raio FC",
+  "Juventude Unida",
+  "Atlético Ponte"
+ ],
+ "foreign": [
+  {
+   "n": "Real Castela",
+   "s": 84,
+   "pais": "Espanha",
+   "crest": "res://assets/teams/crests/real_castela.png",
+   "cores": [
+    "#f2f2f2",
+    "#d4af37"
+   ]
+  },
+  {
+   "n": "Porto Atlântico",
+   "s": 79,
+   "pais": "Portugal",
+   "crest": "res://assets/teams/crests/porto_atlantico.png",
+   "cores": [
+    "#1f4fb5",
+    "#ffffff"
+   ]
+  },
+  {
+   "n": "Milano Rosso",
+   "s": 83,
+   "pais": "Itália",
+   "crest": "res://assets/teams/crests/milano_rosso.png",
+   "cores": [
+    "#b01226",
+    "#111111"
+   ]
+  },
+  {
+   "n": "Londres City",
+   "s": 85,
+   "pais": "Inglaterra",
+   "crest": "res://assets/teams/crests/londres_city.png",
+   "cores": [
+    "#6cb4ee",
+    "#0d2a5c"
+   ]
+  },
+  {
+   "n": "Bávaro München",
+   "s": 86,
+   "pais": "Alemanha",
+   "crest": "res://assets/teams/crests/bavaro_munchen.png",
+   "cores": [
+    "#d0102b",
+    "#ffffff"
+   ]
+  },
+  {
+   "n": "Paris Lumière",
+   "s": 84,
+   "pais": "França",
+   "crest": "res://assets/teams/crests/paris_lumi_re.png",
+   "cores": [
+    "#0b1f4f",
+    "#d0102b"
+   ]
+  },
+  {
+   "n": "Amsterdã Ajax",
+   "s": 78,
+   "pais": "Holanda",
+   "crest": "res://assets/teams/crests/amsterda_ajax.png",
+   "cores": [
+    "#ffffff",
+    "#c8102e"
+   ]
+  },
+  {
+   "n": "Lisboa Imperial",
+   "s": 80,
+   "pais": "Portugal",
+   "crest": "res://assets/teams/crests/lisboa_imperial.png",
+   "cores": [
+    "#0f7a3d",
+    "#ffffff"
+   ]
+  }
+ ],
+ "national_opponents": [
+  [
+   "Argentina",
+   78
+  ],
+  [
+   "França",
+   80
+  ],
+  [
+   "Inglaterra",
+   77
+  ],
+  [
+   "Espanha",
+   79
+  ],
+  [
+   "Alemanha",
+   76
+  ],
+  [
+   "Itália",
+   75
+  ],
+  [
+   "Portugal",
+   74
+  ],
+  [
+   "Uruguai",
+   70
+  ],
+  [
+   "Colômbia",
+   68
+  ]
+ ],
+ "nations": [
+  "Brasil",
+  "Argentina",
+  "Uruguai",
+  "Colômbia",
+  "Inglaterra",
+  "Espanha",
+  "Portugal",
+  "França",
+  "Alemanha",
+  "Itália",
+  "Holanda",
+  "Bélgica",
+  "Escócia",
+  "Turquia",
+  "Arábia Saudita",
+  "Estados Unidos",
+  "México",
+  "Japão",
+  "Coreia do Sul"
+ ],
+ "filler_crest": "res://assets/teams/crests/atletico_continental.png",
+ "national_crests": {
+  "Brasil": "res://assets/teams/crests/sel_brasil.png",
+  "Argentina": "res://assets/teams/crests/sel_argentina.png",
+  "Uruguai": "res://assets/teams/crests/sel_uruguai.png",
+  "Colômbia": "res://assets/teams/crests/sel_colombia.png",
+  "Inglaterra": "res://assets/teams/crests/sel_inglaterra.png",
+  "Espanha": "res://assets/teams/crests/sel_espanha.png",
+  "Portugal": "res://assets/teams/crests/sel_portugal.png",
+  "França": "res://assets/teams/crests/sel_franca.png",
+  "Alemanha": "res://assets/teams/crests/sel_alemanha.png",
+  "Itália": "res://assets/teams/crests/sel_italia.png",
+  "Holanda": "res://assets/teams/crests/sel_holanda.png",
+  "Bélgica": "res://assets/teams/crests/sel_belgica.png",
+  "Escócia": "res://assets/teams/crests/sel_escocia.png",
+  "Turquia": "res://assets/teams/crests/sel_turquia.png",
+  "Arábia Saudita": "res://assets/teams/crests/sel_arabia_saudita.png",
+  "Estados Unidos": "res://assets/teams/crests/sel_estados_unidos.png",
+  "México": "res://assets/teams/crests/sel_mexico.png",
+  "Japão": "res://assets/teams/crests/sel_japao.png",
+  "Coreia do Sul": "res://assets/teams/crests/sel_coreia_do_sul.png"
+ },
+ "national_colors": {
+  "Brasil": [
+   "#f7d117",
+   "#1f7a3d"
+  ],
+  "Argentina": [
+   "#75aadb",
+   "#ffffff"
+  ],
+  "Uruguai": [
+   "#5aa9e6",
+   "#111111"
+  ],
+  "Colômbia": [
+   "#fcd116",
+   "#003893"
+  ],
+  "Inglaterra": [
+   "#ffffff",
+   "#1d2f6f"
+  ],
+  "Espanha": [
+   "#c60b1e",
+   "#ffc400"
+  ],
+  "Portugal": [
+   "#a50d1f",
+   "#046a38"
+  ],
+  "França": [
+   "#1d3b8f",
+   "#ffffff"
+  ],
+  "Alemanha": [
+   "#ffffff",
+   "#111111"
+  ],
+  "Itália": [
+   "#1f5fbf",
+   "#ffffff"
+  ],
+  "Holanda": [
+   "#f36c21",
+   "#ffffff"
+  ],
+  "Bélgica": [
+   "#c8102e",
+   "#fdda24"
+  ],
+  "Escócia": [
+   "#0b2a5b",
+   "#ffffff"
+  ],
+  "Turquia": [
+   "#e30a17",
+   "#ffffff"
+  ],
+  "Arábia Saudita": [
+   "#ffffff",
+   "#006c35"
+  ],
+  "Estados Unidos": [
+   "#ffffff",
+   "#1d3c78"
+  ],
+  "México": [
+   "#006847",
+   "#ffffff"
+  ],
+  "Japão": [
+   "#1a2d6b",
+   "#ffffff"
+  ],
+  "Coreia do Sul": [
+   "#d6162d",
+   "#111111"
+  ]
+ },
+ "filler_colors": [
+  "#5c6bc0",
+  "#ffffff"
+ ]
+}

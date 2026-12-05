@@ -1,0 +1,1600 @@
+{
+ "talks": [
+  {
+   "id": "sumido",
+   "when": "dating",
+   "t": "Você desapareceu esses dias. Está tudo bem?",
+   "o": [
+    {
+     "t": "Explicar a rotina de treinos",
+     "fx": {
+      "trust": 3,
+      "mood": 1
+     },
+     "p": {
+      "esportista": {
+       "mood": 3
+      },
+      "vaidosa": {
+       "mood": -2
+      }
+     },
+     "r": "Ela entende, mas pede um pouco mais de atenção."
+    },
+    {
+     "t": "Responder com carinho e marcar algo",
+     "fx": {
+      "mood": 4,
+      "lvl": 1,
+      "aff": 2
+     },
+     "p": {
+      "romantica": {
+       "mood": 3
+      },
+      "independente": {
+       "mood": -1
+      }
+     },
+     "r": "Ela manda um coração e diz que está com saudade."
+    },
+    {
+     "t": "Mudar de assunto",
+     "fx": {
+      "mood": -3,
+      "trust": -2
+     },
+     "p": {
+      "divertida": {
+       "mood": 3
+      }
+     },
+     "r": "\"Tá... depois a gente conversa.\""
+    },
+    {
+     "t": "Ignorar a mensagem",
+     "fx": {
+      "mood": -7,
+      "trust": -4,
+      "jealous": 4
+     },
+     "r": "Visualizou e não respondeu. Ela percebeu."
+    }
+   ]
+  },
+  {
+   "id": "treino_hoje",
+   "when": "dating",
+   "t": "Amor, vai ter treino mais tarde? A gente consegue se ver depois?",
+   "o": [
+    {
+     "t": "\"Claro! Quero te ver sim.\"",
+     "fx": {
+      "mood": 5,
+      "lvl": 1
+     },
+     "p": {
+      "carinhosa": {
+       "mood": 2
+      }
+     },
+     "r": "Ela fica toda feliz e já escolhe o lugar."
+    },
+    {
+     "t": "\"Depende do treino, mas eu tento.\"",
+     "fx": {
+      "mood": 1,
+      "trust": 2
+     },
+     "p": {
+      "madura": {
+       "trust": 2
+      },
+      "romantica": {
+       "mood": -2
+      }
+     },
+     "r": "\"Tudo bem, me avisa.\""
+    },
+    {
+     "t": "\"Hoje está complicado...\"",
+     "fx": {
+      "mood": -4
+     },
+     "p": {
+      "independente": {
+       "mood": 3
+      },
+      "esportista": {
+       "mood": 2
+      }
+     },
+     "r": "\"Entendo. Foco no treino então.\""
+    }
+   ]
+  },
+  {
+   "id": "apos_derrota",
+   "when": "after_loss",
+   "t": "Vi o jogo. Quer conversar ou prefere ficar quieto?",
+   "o": [
+    {
+     "t": "Desabafar sobre a partida",
+     "fx": {
+      "trust": 4,
+      "lvl": 1
+     },
+     "p": {
+      "carinhosa": {
+       "mood": 3
+      },
+      "competitiva": {
+       "trust": 2
+      }
+     },
+     "r": "Ela escuta tudo com paciência. Você se sente mais leve."
+    },
+    {
+     "t": "\"Prefiro ficar sozinho hoje.\"",
+     "fx": {
+      "mood": -2,
+      "trust": 1
+     },
+     "p": {
+      "independente": {
+       "mood": 4
+      },
+      "familia": {
+       "mood": -3
+      }
+     },
+     "r": "\"Tô aqui se precisar.\""
+    },
+    {
+     "t": "Brincar para aliviar o clima",
+     "fx": {
+      "mood": 3
+     },
+     "p": {
+      "divertida": {
+       "mood": 4
+      },
+      "madura": {
+       "mood": -3
+      }
+     },
+     "r": "Ela ri, mesmo sem querer."
+    }
+   ]
+  },
+  {
+   "id": "apos_vitoria",
+   "when": "after_win",
+   "t": "QUE JOGO! Eu gritei tanto que perdi a voz Vamos comemorar?",
+   "o": [
+    {
+     "t": "\"Bora! Te busco às 20h.\"",
+     "fx": {
+      "mood": 6,
+      "lvl": 1
+     },
+     "p": {
+      "festeira": {
+       "mood": 3
+      }
+     },
+     "r": "Ela já está escolhendo a roupa."
+    },
+    {
+     "t": "\"Hoje vou descansar, amanhã a gente sai.\"",
+     "fx": {
+      "mood": -2,
+      "trust": 2
+     },
+     "p": {
+      "esportista": {
+       "mood": 3
+      },
+      "festeira": {
+       "mood": -3
+      }
+     },
+     "r": "\"Combinado, craque.\""
+    },
+    {
+     "t": "Mandar uma foto do vestiário",
+     "fx": {
+      "mood": 3,
+      "aff": 2
+     },
+     "p": {
+      "vaidosa": {
+       "mood": 2
+      },
+      "timida": {
+       "mood": 2
+      }
+     },
+     "r": "Ela responde com um monte de emojis."
+    }
+   ]
+  },
+  {
+   "id": "futuro",
+   "when": "dating",
+   "min": 70,
+   "t": "Você já pensou em como vai ser a gente daqui a alguns anos?",
+   "o": [
+    {
+     "t": "\"Penso em você do meu lado.\"",
+     "fx": {
+      "lvl": 2,
+      "mood": 5,
+      "trust": 2
+     },
+     "p": {
+      "romantica": {
+       "lvl": 1
+      },
+      "independente": {
+       "mood": -2
+      }
+     },
+     "r": "Ela sorri e fica em silêncio, emocionada."
+    },
+    {
+     "t": "\"Agora o foco é a carreira.\"",
+     "fx": {
+      "mood": -4,
+      "trust": 1
+     },
+     "p": {
+      "competitiva": {
+       "mood": 3
+      },
+      "familia": {
+       "mood": -4
+      }
+     },
+     "r": "\"Sei... a carreira.\""
+    },
+    {
+     "t": "\"Vamos viver um dia de cada vez.\"",
+     "fx": {
+      "mood": 1,
+      "trust": 2
+     },
+     "p": {
+      "independente": {
+       "mood": 3
+      },
+      "madura": {
+       "trust": -2
+      }
+     },
+     "r": "\"É... faz sentido.\""
+    }
+   ]
+  },
+  {
+   "id": "fas",
+   "when": "jealous",
+   "t": "Vi umas fotos suas com fãs. Quem era aquela que estava agarrada em você?",
+   "o": [
+    {
+     "t": "Explicar com calma",
+     "fx": {
+      "trust": 3,
+      "mood": -1,
+      "jealous": -4
+     },
+     "p": {
+      "madura": {
+       "trust": 2
+      }
+     },
+     "r": "Ela respira fundo e aceita a explicação."
+    },
+    {
+     "t": "Postar uma foto do casal",
+     "fx": {
+      "mood": 5,
+      "jealous": -6,
+      "lvl": 1
+     },
+     "p": {
+      "vaidosa": {
+       "mood": 4
+      },
+      "timida": {
+       "mood": -3
+      }
+     },
+     "r": "A foto bomba nas redes. Ela adorou."
+    },
+    {
+     "t": "\"Você está exagerando.\"",
+     "fx": {
+      "mood": -6,
+      "trust": -3,
+      "jealous": 5
+     },
+     "p": {
+      "independente": {
+       "mood": 2
+      }
+     },
+     "r": "\"Exagerando? Ok então.\""
+    }
+   ]
+  },
+  {
+   "id": "familia_dela",
+   "when": "dating",
+   "min": 65,
+   "t": "Meus pais querem te conhecer no domingo. Você topa?",
+   "o": [
+    {
+     "t": "\"Claro, vou levar um vinho.\"",
+     "fx": {
+      "lvl": 2,
+      "trust": 4
+     },
+     "p": {
+      "familia": {
+       "lvl": 2
+      },
+      "independente": {
+       "mood": -1
+      }
+     },
+     "r": "Ela fica nervosa e feliz ao mesmo tempo."
+    },
+    {
+     "t": "\"Ainda é cedo pra isso...\"",
+     "fx": {
+      "mood": -5,
+      "trust": -2
+     },
+     "p": {
+      "independente": {
+       "mood": 3
+      }
+     },
+     "r": "\"Entendi.\""
+    },
+    {
+     "t": "\"Depende do jogo da semana.\"",
+     "fx": {
+      "mood": -1,
+      "trust": 1
+     },
+     "p": {
+      "esportista": {
+       "mood": 2
+      }
+     },
+     "r": "\"Tá, vê e me fala.\""
+    }
+   ]
+  },
+  {
+   "id": "conhecer_1",
+   "when": "contact",
+   "t": "Oi! Foi legal te conhecer. Você joga mesmo profissionalmente?",
+   "o": [
+    {
+     "t": "Contar sobre a carreira com humildade",
+     "fx": {
+      "lvl": 3,
+      "trust": 3
+     },
+     "p": {
+      "madura": {
+       "trust": 2
+      },
+      "timida": {
+       "lvl": 1
+      }
+     },
+     "r": "Ela gosta do seu jeito pé no chão."
+    },
+    {
+     "t": "Contar vantagem dos gols",
+     "fx": {
+      "lvl": 1,
+      "mood": -1
+     },
+     "p": {
+      "vaidosa": {
+       "lvl": 3
+      },
+      "competitiva": {
+       "lvl": 1
+      },
+      "timida": {
+       "mood": -3
+      }
+     },
+     "r": "\"Hum, convencido você, hein?\""
+    },
+    {
+     "t": "Perguntar sobre a vida dela",
+     "fx": {
+      "lvl": 3,
+      "aff": 3
+     },
+     "p": {
+      "artistica": {
+       "lvl": 2
+      },
+      "intelectual": {
+       "lvl": 2
+      }
+     },
+     "r": "Ela conta tudo animada. A conversa rende horas."
+    }
+   ]
+  },
+  {
+   "id": "conhecer_2",
+   "when": "contact",
+   "t": "Tô entediada. Me conta alguma coisa engraçada do vestiário!",
+   "o": [
+    {
+     "t": "Contar uma história do elenco",
+     "fx": {
+      "lvl": 3,
+      "mood": 4
+     },
+     "p": {
+      "divertida": {
+       "lvl": 2
+      },
+      "festeira": {
+       "lvl": 1
+      }
+     },
+     "r": "Ela manda vários áudios rindo."
+    },
+    {
+     "t": "\"Segredo de vestiário não sai de lá.\"",
+     "fx": {
+      "lvl": 1,
+      "trust": 2
+     },
+     "p": {
+      "madura": {
+       "trust": 2
+      },
+      "divertida": {
+       "mood": -2
+      }
+     },
+     "r": "\"Que misterioso...\""
+    },
+    {
+     "t": "Chamar para um café",
+     "fx": {
+      "lvl": 2,
+      "mood": 3
+     },
+     "p": {
+      "romantica": {
+       "lvl": 2
+      },
+      "timida": {
+       "mood": -2
+      }
+     },
+     "r": "\"Talvez... vamos ver\""
+    }
+   ]
+  },
+  {
+   "id": "conhecer_3",
+   "when": "contact",
+   "t": "Qual música você escuta antes dos jogos?",
+   "o": [
+    {
+     "t": "Mandar sua playlist",
+     "fx": {
+      "lvl": 3,
+      "aff": 2
+     },
+     "p": {
+      "artistica": {
+       "lvl": 2
+      },
+      "festeira": {
+       "lvl": 1
+      }
+     },
+     "r": "Ela responde com a playlist dela também."
+    },
+    {
+     "t": "\"Prefiro silêncio e concentração.\"",
+     "fx": {
+      "lvl": 2,
+      "trust": 2
+     },
+     "p": {
+      "esportista": {
+       "lvl": 2
+      },
+      "festeira": {
+       "mood": -2
+      }
+     },
+     "r": "\"Respeito. Foco total.\""
+    },
+    {
+     "t": "Brincar que é funk proibidão",
+     "fx": {
+      "lvl": 1,
+      "mood": 3
+     },
+     "p": {
+      "divertida": {
+       "lvl": 2
+      },
+      "madura": {
+       "mood": -3
+      }
+     },
+     "r": "\"KKKKK não acredito.\""
+    }
+   ]
+  },
+  {
+   "id": "distancia",
+   "when": "dating",
+   "t": "Às vezes sinto que o futebol ocupa todo o seu tempo.",
+   "o": [
+    {
+     "t": "Prometer um dia só de vocês",
+     "fx": {
+      "mood": 4,
+      "trust": 2
+     },
+     "p": {
+      "romantica": {
+       "mood": 2
+      }
+     },
+     "r": "\"Vou cobrar, hein!\""
+    },
+    {
+     "t": "\"É a minha profissão, você sabia.\"",
+     "fx": {
+      "mood": -4,
+      "trust": 1
+     },
+     "p": {
+      "esportista": {
+       "mood": 3
+      },
+      "madura": {
+       "trust": 1
+      },
+      "carinhosa": {
+       "mood": -2
+      }
+     },
+     "r": "\"Eu sei... só sinto sua falta.\""
+    },
+    {
+     "t": "Convidar para ver um treino",
+     "fx": {
+      "mood": 3,
+      "lvl": 1,
+      "aff": 2
+     },
+     "p": {
+      "esportista": {
+       "mood": 3
+      },
+      "vaidosa": {
+       "mood": -1
+      }
+     },
+     "r": "Ela adora a ideia de ver você em ação."
+    }
+   ]
+  },
+  {
+   "id": "aniversario_amiga",
+   "when": "dating",
+   "t": "É aniversário da minha melhor amiga sábado. Vem comigo?",
+   "o": [
+    {
+     "t": "\"Vou sim!\"",
+     "fx": {
+      "mood": 5,
+      "lvl": 1
+     },
+     "p": {
+      "festeira": {
+       "mood": 2
+      }
+     },
+     "r": "Ela conta para todas as amigas."
+    },
+    {
+     "t": "\"Tenho jogo, não vai dar.\"",
+     "fx": {
+      "mood": -3,
+      "trust": 1
+     },
+     "p": {
+      "independente": {
+       "mood": 2
+      }
+     },
+     "r": "\"Sempre tem jogo...\""
+    },
+    {
+     "t": "Mandar um presente para a amiga",
+     "fx": {
+      "mood": 3,
+      "trust": 2
+     },
+     "p": {
+      "carinhosa": {
+       "mood": 2
+      },
+      "madura": {
+       "trust": 1
+      }
+     },
+     "r": "\"Que fofo! Ela vai amar.\""
+    }
+   ]
+  },
+  {
+   "id": "rotina_saudavel",
+   "when": "any",
+   "t": "Comi um hambúrguer gigante hoje. Me julga?",
+   "o": [
+    {
+     "t": "\"Atleta não pode, mas você pode!\"",
+     "fx": {
+      "mood": 4,
+      "lvl": 1
+     },
+     "p": {
+      "divertida": {
+       "mood": 2
+      }
+     },
+     "r": "Ela manda foto do lanche só para provocar."
+    },
+    {
+     "t": "Dar uma aula de nutrição",
+     "fx": {
+      "mood": -2,
+      "trust": 1
+     },
+     "p": {
+      "esportista": {
+       "mood": 3
+      },
+      "carinhosa": {
+       "mood": 1
+      },
+      "festeira": {
+       "mood": -2
+      }
+     },
+     "r": "\"Tá bom, professor...\""
+    },
+    {
+     "t": "Pedir um pedaço",
+     "fx": {
+      "mood": 3,
+      "aff": 2
+     },
+     "p": {
+      "romantica": {
+       "mood": 1
+      }
+     },
+     "r": "\"Só se você vier buscar.\""
+    }
+   ]
+  },
+  {
+   "id": "crise",
+   "when": "crisis",
+   "t": "A gente precisa conversar. Do jeito que está, não dá.",
+   "o": [
+    {
+     "t": "Ouvir e pedir desculpas",
+     "fx": {
+      "mood": 8,
+      "trust": 4
+     },
+     "p": {
+      "madura": {
+       "trust": 2
+      }
+     },
+     "r": "Vocês conversam por horas. O clima melhora."
+    },
+    {
+     "t": "Defender o seu lado",
+     "fx": {
+      "mood": -2,
+      "trust": 2
+     },
+     "p": {
+      "competitiva": {
+       "trust": 2
+      },
+      "carinhosa": {
+       "mood": -3
+      }
+     },
+     "r": "A conversa é tensa, mas sincera."
+    },
+    {
+     "t": "\"Talvez seja melhor dar um tempo.\"",
+     "fx": {
+      "mood": -10,
+      "trust": -6,
+      "lvl": -6
+     },
+     "r": "Ela fica em silêncio por um longo tempo."
+    }
+   ]
+  },
+  {
+   "id": "filhos_conversa",
+   "when": "married",
+   "t": "Você pensa em ter filhos um dia?",
+   "o": [
+    {
+     "t": "\"Sim! Quero uma casa cheia.\"",
+     "fx": {
+      "mood": 5,
+      "lvl": 1
+     },
+     "p": {
+      "familia": {
+       "mood": 4
+      },
+      "independente": {
+       "mood": -2
+      }
+     },
+     "r": "Ela te abraça forte."
+    },
+    {
+     "t": "\"Ainda não. Quero esperar um pouco.\"",
+     "fx": {
+      "mood": -1,
+      "trust": 2
+     },
+     "p": {
+      "independente": {
+       "mood": 3
+      },
+      "familia": {
+       "mood": -4
+      }
+     },
+     "r": "\"Tudo bem. Sem pressa.\""
+    },
+    {
+     "t": "\"O que você acha?\"",
+     "fx": {
+      "trust": 3
+     },
+     "r": "Vocês conversam com calma sobre o futuro."
+    }
+   ]
+  },
+  {
+   "id": "noite_casal",
+   "when": "married",
+   "t": "Hoje é noite de pizza e série. Sem celular, combinado?",
+   "o": [
+    {
+     "t": "\"Combinado!\"",
+     "fx": {
+      "mood": 5,
+      "lvl": 1
+     },
+     "r": "Uma noite simples e perfeita."
+    },
+    {
+     "t": "\"Só vou ver os gols da rodada antes...\"",
+     "fx": {
+      "mood": -2
+     },
+     "p": {
+      "esportista": {
+       "mood": 2
+      }
+     },
+     "r": "\"Cinco minutos!\""
+    },
+    {
+     "t": "Fazer o jantar você mesmo",
+     "fx": {
+      "mood": 6,
+      "aff": 2,
+      "trust": 1
+     },
+     "p": {
+      "carinhosa": {
+       "mood": 2
+      }
+     },
+     "r": "Ficou meio queimado, mas ela amou o gesto."
+    }
+   ]
+  },
+  {
+   "id": "serie_juntos",
+   "when": "dating",
+   "t": "Bora maratonar aquela série hoje à noite?",
+   "o": [
+    {
+     "t": "Topar e pedir uma pizza",
+     "fx": {
+      "mood": 4,
+      "aff": 2
+     },
+     "p": {
+      "divertida": {
+       "mood": 2
+      },
+      "carinhosa": {
+       "mood": 2
+      }
+     },
+     "r": "Vocês terminam três episódios abraçados no sofá."
+    },
+    {
+     "t": "Só um episódio, amanhã tem treino",
+     "fx": {
+      "mood": 1,
+      "trust": 1
+     },
+     "p": {
+      "esportista": {
+       "mood": 3
+      },
+      "festeira": {
+       "mood": -2
+      }
+     },
+     "r": "Ela entende. \"Mas sábado é maratona.\""
+    },
+    {
+     "t": "Propor sair para jantar em vez disso",
+     "fx": {
+      "mood": 3,
+      "lvl": 1
+     },
+     "p": {
+      "vaidosa": {
+       "mood": 3
+      },
+      "timida": {
+       "mood": -1
+      }
+     },
+     "r": "Ela se arruma em dez minutos."
+    },
+    {
+     "t": "Dizer que está cansado demais",
+     "fx": {
+      "mood": -3
+     },
+     "p": {
+      "madura": {
+       "mood": 2
+      }
+     },
+     "r": "\"Tudo bem... descansa.\""
+    }
+   ]
+  },
+  {
+   "id": "foto_casal",
+   "when": "dating",
+   "t": "Posso postar uma foto nossa? Ninguém sabe que a gente está junto ainda.",
+   "o": [
+    {
+     "t": "Claro, posta!",
+     "fx": {
+      "mood": 5,
+      "trust": 3,
+      "aff": 2
+     },
+     "p": {
+      "vaidosa": {
+       "mood": 3
+      },
+      "romantica": {
+       "mood": 3
+      },
+      "timida": {
+       "mood": -2
+      }
+     },
+     "r": "A foto ganha milhares de curtidas em minutos."
+    },
+    {
+     "t": "Prefiro manter discreto por enquanto",
+     "fx": {
+      "trust": -1
+     },
+     "p": {
+      "independente": {
+       "mood": 2
+      },
+      "timida": {
+       "mood": 3
+      },
+      "vaidosa": {
+       "mood": -4
+      }
+     },
+     "r": "\"Tá bom... mas um dia eu posto.\""
+    },
+    {
+     "t": "Vamos postar juntos, um vídeo",
+     "fx": {
+      "mood": 4,
+      "lvl": 1
+     },
+     "p": {
+      "divertida": {
+       "mood": 3
+      },
+      "artistica": {
+       "mood": 3
+      }
+     },
+     "r": "O vídeo fica lindo e divertido."
+    },
+    {
+     "t": "Mudar de assunto",
+     "fx": {
+      "mood": -4,
+      "trust": -3,
+      "jealous": 3
+     },
+     "r": "Ela percebe o desvio. Silêncio no chat."
+    }
+   ]
+  },
+  {
+   "id": "trabalho_dela",
+   "when": "dating",
+   "t": "Tive um dia horrível no trabalho hoje...",
+   "o": [
+    {
+     "t": "Ligar e ouvir com calma",
+     "fx": {
+      "mood": 5,
+      "trust": 3
+     },
+     "p": {
+      "carinhosa": {
+       "mood": 2
+      },
+      "intelectual": {
+       "mood": 2
+      }
+     },
+     "r": "Vocês conversam por uma hora. Ela termina rindo."
+    },
+    {
+     "t": "Mandar entregar o doce preferido dela",
+     "fx": {
+      "mood": 4,
+      "aff": 2
+     },
+     "p": {
+      "romantica": {
+       "mood": 3
+      }
+     },
+     "r": "\"Como você sabia?!\""
+    },
+    {
+     "t": "Dar conselhos práticos",
+     "fx": {
+      "mood": 2,
+      "trust": 2
+     },
+     "p": {
+      "madura": {
+       "mood": 3
+      },
+      "competitiva": {
+       "mood": 2
+      },
+      "carinhosa": {
+       "mood": -1
+      }
+     },
+     "r": "Ela agradece. \"Vou tentar amanhã.\""
+    },
+    {
+     "t": "\"O meu também foi puxado\"",
+     "fx": {
+      "mood": -3
+     },
+     "r": "\"Não é uma competição...\""
+    }
+   ]
+  },
+  {
+   "id": "viagem_sonho",
+   "when": "dating",
+   "min": 50,
+   "t": "Se a gente pudesse viajar para qualquer lugar nas férias, para onde iria?",
+   "o": [
+    {
+     "t": "Paris, clichê romântico",
+     "fx": {
+      "mood": 4,
+      "aff": 2
+     },
+     "p": {
+      "romantica": {
+       "mood": 4
+      },
+      "artistica": {
+       "mood": 2
+      }
+     },
+     "r": "Ela já manda fotos de cafés franceses."
+    },
+    {
+     "t": "Uma praia deserta",
+     "fx": {
+      "mood": 3,
+      "lvl": 1
+     },
+     "p": {
+      "timida": {
+       "mood": 3
+      },
+      "festeira": {
+       "mood": -2
+      }
+     },
+     "r": "\"Só nós dois e o mar.\""
+    },
+    {
+     "t": "Ver um jogo da Copa juntos",
+     "fx": {
+      "mood": 2
+     },
+     "p": {
+      "esportista": {
+       "mood": 4
+      },
+      "vaidosa": {
+       "mood": -2
+      }
+     },
+     "r": "Ela ri: \"Nem nas férias você para.\""
+    },
+    {
+     "t": "Visitar a família dela",
+     "fx": {
+      "mood": 4,
+      "trust": 3
+     },
+     "p": {
+      "familia": {
+       "mood": 4
+      }
+     },
+     "r": "Ela fica emocionada com a lembrança."
+    }
+   ]
+  },
+  {
+   "id": "amigos_dela",
+   "when": "dating",
+   "min": 40,
+   "t": "Meus amigos querem te conhecer. Sábado vai ter churrasco.",
+   "o": [
+    {
+     "t": "Ir e ser simpático com todos",
+     "fx": {
+      "mood": 5,
+      "trust": 3,
+      "lvl": 1
+     },
+     "p": {
+      "festeira": {
+       "mood": 3
+      },
+      "divertida": {
+       "mood": 2
+      }
+     },
+     "r": "Os amigos dela viram seus fãs."
+    },
+    {
+     "t": "Ir, mas sair cedo (jogo domingo)",
+     "fx": {
+      "mood": 2,
+      "trust": 1
+     },
+     "p": {
+      "esportista": {
+       "mood": 2
+      }
+     },
+     "r": "Ela entende o compromisso."
+    },
+    {
+     "t": "Pedir para remarcar",
+     "fx": {
+      "mood": -2
+     },
+     "p": {
+      "madura": {
+       "mood": 1
+      }
+     },
+     "r": "\"Eles vão achar que você é metido.\""
+    },
+    {
+     "t": "Levar um presente para o anfitrião",
+     "fx": {
+      "mood": 4,
+      "aff": 2
+     },
+     "p": {
+      "carinhosa": {
+       "mood": 2
+      },
+      "vaidosa": {
+       "mood": 2
+      }
+     },
+     "r": "Gesto lembrado por meses."
+    }
+   ]
+  },
+  {
+   "id": "casados_rotina",
+   "when": "married",
+   "t": "A gente quase não se vê com essa agenda de jogos...",
+   "o": [
+    {
+     "t": "Reservar todo domingo para vocês",
+     "fx": {
+      "mood": 5,
+      "trust": 3
+     },
+     "p": {
+      "familia": {
+       "mood": 3
+      },
+      "romantica": {
+       "mood": 2
+      }
+     },
+     "r": "Domingo vira o dia sagrado da casa."
+    },
+    {
+     "t": "Levar ela na próxima viagem do time",
+     "fx": {
+      "mood": 4,
+      "aff": 2
+     },
+     "p": {
+      "independente": {
+       "mood": 2
+      }
+     },
+     "r": "Ela adora conhecer a cidade."
+    },
+    {
+     "t": "Explicar que é a fase da carreira",
+     "fx": {
+      "mood": 1,
+      "trust": 1
+     },
+     "p": {
+      "madura": {
+       "mood": 3
+      },
+      "carinhosa": {
+       "mood": -2
+      }
+     },
+     "r": "\"Eu sei... só sinto falta.\""
+    },
+    {
+     "t": "Prometer e esquecer",
+     "fx": {
+      "mood": -5,
+      "trust": -4
+     },
+     "r": "Ela lembra da promessa no mês seguinte."
+    }
+   ]
+  },
+  {
+   "id": "casados_casa",
+   "when": "married",
+   "t": "Que tal a gente reformar a sala? Eu tenho umas ideias.",
+   "o": [
+    {
+     "t": "Deixar ela decidir tudo",
+     "fx": {
+      "mood": 4,
+      "trust": 2
+     },
+     "p": {
+      "artistica": {
+       "mood": 4
+      },
+      "independente": {
+       "mood": 3
+      }
+     },
+     "r": "A sala fica linda."
+    },
+    {
+     "t": "Escolher juntos no fim de semana",
+     "fx": {
+      "mood": 3,
+      "aff": 2
+     },
+     "p": {
+      "familia": {
+       "mood": 2
+      },
+      "carinhosa": {
+       "mood": 2
+      }
+     },
+     "r": "Vocês discutem cores e riem muito."
+    },
+    {
+     "t": "Dizer que gosta da sala como está",
+     "fx": {
+      "mood": -2
+     },
+     "p": {
+      "madura": {
+       "mood": 1
+      }
+     },
+     "r": "\"Você nunca quer mudar nada.\""
+    },
+    {
+     "t": "Contratar um decorador famoso",
+     "fx": {
+      "mood": 3
+     },
+     "p": {
+      "vaidosa": {
+       "mood": 4
+      },
+      "timida": {
+       "mood": -1
+      }
+     },
+     "r": "A revista pede para fotografar a casa."
+    }
+   ]
+  },
+  {
+   "id": "casados_aniversario",
+   "when": "married",
+   "min": 60,
+   "t": "Você lembra que dia é sexta-feira?",
+   "o": [
+    {
+     "t": "\"Nosso aniversário de casamento. Já reservei o jantar.\"",
+     "fx": {
+      "mood": 6,
+      "trust": 4,
+      "aff": 3
+     },
+     "p": {
+      "romantica": {
+       "mood": 3
+      }
+     },
+     "r": "Ela manda um áudio emocionada."
+    },
+    {
+     "t": "\"Claro! Tem surpresa.\" (e correr para planejar)",
+     "fx": {
+      "mood": 3,
+      "trust": 1
+     },
+     "r": "Você consegue organizar a tempo. Por pouco."
+    },
+    {
+     "t": "\"Dia de treino?\"",
+     "fx": {
+      "mood": -6,
+      "trust": -4
+     },
+     "p": {
+      "esportista": {
+       "mood": 1
+      }
+     },
+     "r": "Silêncio absoluto do outro lado."
+    },
+    {
+     "t": "Mandar flores no trabalho dela",
+     "fx": {
+      "mood": 5,
+      "aff": 2
+     },
+     "p": {
+      "vaidosa": {
+       "mood": 2
+      },
+      "timida": {
+       "mood": -1
+      }
+     },
+     "r": "As colegas dela ficam encantadas."
+    }
+   ]
+  },
+  {
+   "id": "vitoria_comemorar",
+   "when": "after_win",
+   "t": "VOCÊ FOI DEMAIS HOJE! Vamos comemorar?",
+   "o": [
+    {
+     "t": "Jantar só vocês dois",
+     "fx": {
+      "mood": 5,
+      "aff": 2
+     },
+     "p": {
+      "romantica": {
+       "mood": 3
+      }
+     },
+     "r": "Noite perfeita."
+    },
+    {
+     "t": "Chamar os amigos para casa",
+     "fx": {
+      "mood": 3,
+      "lvl": 1
+     },
+     "p": {
+      "festeira": {
+       "mood": 4
+      },
+      "timida": {
+       "mood": -2
+      }
+     },
+     "r": "A casa fica cheia de alegria."
+    },
+    {
+     "t": "Descansar: o corpo pede",
+     "fx": {
+      "mood": 1
+     },
+     "p": {
+      "esportista": {
+       "mood": 3
+      },
+      "festeira": {
+       "mood": -3
+      }
+     },
+     "r": "Ela faz um chá e vocês assistem aos melhores momentos."
+    },
+    {
+     "t": "Agradecer o apoio dela na arquibancada",
+     "fx": {
+      "mood": 4,
+      "trust": 3
+     },
+     "p": {
+      "carinhosa": {
+       "mood": 3
+      }
+     },
+     "r": "\"Eu gritei tanto que perdi a voz.\""
+    }
+   ]
+  },
+  {
+   "id": "derrota_apoio",
+   "when": "after_loss",
+   "t": "Vi o jogo. Quer conversar ou prefere ficar quieto?",
+   "o": [
+    {
+     "t": "Desabafar com ela",
+     "fx": {
+      "mood": 3,
+      "trust": 4
+     },
+     "p": {
+      "carinhosa": {
+       "mood": 3
+      },
+      "madura": {
+       "mood": 2
+      }
+     },
+     "r": "Ela escuta tudo sem interromper."
+    },
+    {
+     "t": "Pedir só um abraço",
+     "fx": {
+      "mood": 4,
+      "aff": 3
+     },
+     "p": {
+      "romantica": {
+       "mood": 2
+      }
+     },
+     "r": "O abraço resolve mais que qualquer palavra."
+    },
+    {
+     "t": "Ficar quieto o resto da noite",
+     "fx": {
+      "mood": -1,
+      "trust": 1
+     },
+     "p": {
+      "independente": {
+       "mood": 2
+      },
+      "carinhosa": {
+       "mood": -2
+      }
+     },
+     "r": "Ela respeita o seu tempo."
+    },
+    {
+     "t": "Descontar o mau humor nela",
+     "fx": {
+      "mood": -6,
+      "trust": -4
+     },
+     "r": "Ela vai dormir sem dizer boa noite."
+    }
+   ]
+  },
+  {
+   "id": "conhecer_4",
+   "when": "contact",
+   "t": "Oi! Vi que você curtiu minha foto... Tudo bem?",
+   "o": [
+    {
+     "t": "Puxar conversa sobre a foto",
+     "fx": {
+      "mood": 3,
+      "lvl": 2
+     },
+     "p": {
+      "vaidosa": {
+       "mood": 3
+      },
+      "artistica": {
+       "mood": 2
+      }
+     },
+     "r": "Vocês conversam até tarde."
+    },
+    {
+     "t": "Mandar um elogio direto",
+     "fx": {
+      "mood": 2,
+      "lvl": 1
+     },
+     "p": {
+      "romantica": {
+       "mood": 2
+      },
+      "independente": {
+       "mood": -2
+      }
+     },
+     "r": "\"Hahaha, direto ao ponto.\""
+    },
+    {
+     "t": "Fazer uma piada",
+     "fx": {
+      "mood": 3,
+      "lvl": 1
+     },
+     "p": {
+      "divertida": {
+       "mood": 4
+      },
+      "madura": {
+       "mood": -1
+      }
+     },
+     "r": "Ela manda muitos risos."
+    },
+    {
+     "t": "Responder só \"tudo\"",
+     "fx": {
+      "mood": -2
+     },
+     "r": "A conversa morre ali."
+    }
+   ]
+  },
+  {
+   "id": "conhecer_5",
+   "when": "contact",
+   "t": "Você vai jogar no fim de semana? Meu irmão é seu fã.",
+   "o": [
+    {
+     "t": "Mandar ingressos para os dois",
+     "fx": {
+      "mood": 4,
+      "lvl": 2,
+      "trust": 2
+     },
+     "p": {
+      "familia": {
+       "mood": 4
+      }
+     },
+     "r": "Ela manda foto dos dois na arquibancada."
+    },
+    {
+     "t": "Prometer um autógrafo para ele",
+     "fx": {
+      "mood": 3,
+      "lvl": 1
+     },
+     "p": {
+      "carinhosa": {
+       "mood": 2
+      }
+     },
+     "r": "\"Ele vai surtar!\""
+    },
+    {
+     "t": "\"Só ele é meu fã?\"",
+     "fx": {
+      "mood": 2,
+      "lvl": 1
+     },
+     "p": {
+      "divertida": {
+       "mood": 3
+      },
+      "timida": {
+       "mood": -2
+      }
+     },
+     "r": "Ela manda um emoji envergonhado."
+    },
+    {
+     "t": "\"Vou sim.\"",
+     "fx": {
+      "mood": -1
+     },
+     "r": "Ela esperava um pouco mais de conversa."
+    }
+   ]
+  }
+ ]
+}

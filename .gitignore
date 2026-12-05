@@ -1,0 +1,10 @@
+# Godot
+.godot/
+# Saida de build e APKs
+build/
+*.apk
+*.aab
+# Credenciais de exportacao (nunca enviar)
+export_credentials.cfg
+*.keystore
+*.jks

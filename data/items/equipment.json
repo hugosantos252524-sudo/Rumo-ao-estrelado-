@@ -1,0 +1,1164 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "EQ-CHU-001",
+   "n": "Chuteira de Base",
+   "d": "A chuteira que veio com você da base. Confortável, sem truques.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "comum",
+   "price": 0,
+   "st": {},
+   "req": {},
+   "brand": "Lobos",
+   "pal": [
+    "#2b2b2b",
+    "#c41e3a"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-001.webp"
+  },
+  {
+   "id": "EQ-CHU-002",
+   "n": "Brisa Society",
+   "d": "Leve e barata. Ajuda no arranque curto.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "comum",
+   "price": 70,
+   "st": {
+    "ace": 1,
+    "agi": 1
+   },
+   "req": {},
+   "brand": "Brisa",
+   "pal": [
+    "#f2f2f2",
+    "#1f4fb5"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-002.webp"
+  },
+  {
+   "id": "EQ-CHU-003",
+   "n": "Atlas Couro Clássico",
+   "d": "Couro macio: a bola gruda no pé.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "comum",
+   "price": 90,
+   "st": {
+    "con": 2
+   },
+   "req": {},
+   "brand": "Atlas",
+   "pal": [
+    "#3a2416",
+    "#e8c547"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-003.webp"
+  },
+  {
+   "id": "EQ-CHU-004",
+   "n": "Fúria Speed",
+   "d": "Placa rígida e travas em lâmina para quem vive de velocidade.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "incomum",
+   "price": 320,
+   "st": {
+    "vel": 2,
+    "ace": 2,
+    "con": -1
+   },
+   "req": {},
+   "brand": "Fúria",
+   "pal": [
+    "#ff5f1f",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-004.webp"
+  },
+  {
+   "id": "EQ-CHU-005",
+   "n": "Vértice Precision",
+   "d": "Cabedal com textura para chutes colocados.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "incomum",
+   "price": 360,
+   "st": {
+    "fin": 2,
+    "pas": 1,
+    "con": 1
+   },
+   "req": {},
+   "brand": "Vértice",
+   "pal": [
+    "#1f7a3d",
+    "#ffffff"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-005.webp"
+  },
+  {
+   "id": "EQ-CHU-006",
+   "n": "Trovão Control",
+   "d": "Gola em meia e cabedal fino: domínio de bola fino.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "incomum",
+   "price": 340,
+   "st": {
+    "con": 2,
+    "dri": 2
+   },
+   "req": {},
+   "brand": "Trovão",
+   "pal": [
+    "#5c2d91",
+    "#e8c547"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-006.webp"
+  },
+  {
+   "id": "EQ-CHU-007",
+   "n": "Fúria Speed Elite",
+   "d": "A versão de elite da Speed: 165 gramas de pura aceleração.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "raro",
+   "price": 1100,
+   "st": {
+    "vel": 3,
+    "ace": 3,
+    "agi": 1,
+    "for": -1
+   },
+   "req": {
+    "lvl": 6
+   },
+   "brand": "Fúria",
+   "pal": [
+    "#ff2d55",
+    "#ffd23f"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-007.webp"
+  },
+  {
+   "id": "EQ-CHU-008",
+   "n": "Vértice Sniper",
+   "d": "Zona de chute reforçada. Feita para artilheiros.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "raro",
+   "price": 1250,
+   "st": {
+    "fin": 4,
+    "con": 2
+   },
+   "req": {
+    "lvl": 6
+   },
+   "brand": "Vértice",
+   "pal": [
+    "#0b2a5b",
+    "#6cb4ee"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-008.webp"
+  },
+  {
+   "id": "EQ-CHU-009",
+   "n": "Atlas Tanque",
+   "d": "Robusta e protegida para quem disputa cada bola.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "raro",
+   "price": 950,
+   "st": {
+    "for": 2,
+    "def": 2,
+    "pro": 2,
+    "ace": -1
+   },
+   "req": {
+    "lvl": 5
+   },
+   "brand": "Atlas",
+   "pal": [
+    "#37474f",
+    "#ffca28"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-009.webp"
+  },
+  {
+   "id": "EQ-CHU-010",
+   "n": "Trovão Maestro",
+   "d": "Para quem pensa o jogo: passe e controle de primeira.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "epico",
+   "price": 3200,
+   "st": {
+    "pas": 4,
+    "con": 3,
+    "dri": 2
+   },
+   "req": {
+    "lvl": 12,
+    "rep": 30
+   },
+   "brand": "Trovão",
+   "pal": [
+    "#7a1020",
+    "#e8c547"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-010.webp"
+  },
+  {
+   "id": "EQ-CHU-011",
+   "n": "Fúria Relâmpago",
+   "d": "Edição limitada. Rápida demais para muitos marcadores.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "epico",
+   "price": 3600,
+   "st": {
+    "vel": 4,
+    "ace": 4,
+    "dri": 2,
+    "con": -1
+   },
+   "req": {
+    "lvl": 14,
+    "rep": 35
+   },
+   "brand": "Fúria",
+   "pal": [
+    "#111111",
+    "#00e5ff"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-011.webp"
+  },
+  {
+   "id": "EQ-CHU-012",
+   "n": "Chuteira de Ouro Lendária",
+   "d": "Banhada a ouro, feita sob medida. Especialista no gol: não ajuda na marcação.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "lendario",
+   "price": 12000,
+   "st": {
+    "fin": 5,
+    "con": 4,
+    "dri": 3,
+    "def": -2
+   },
+   "req": {
+    "lvl": 22,
+    "rep": 60
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#d4af37",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "chuteira_ouro",
+   "img": "res://assets/items/EQ-CHU-012.webp"
+  },
+  {
+   "id": "EQ-CHU-013",
+   "n": "Sombra Negra",
+   "d": "Lendária e levíssima: travas adaptáveis a qualquer gramado, mas protege pouco nas divididas.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "lendario",
+   "price": 11000,
+   "st": {
+    "vel": 3,
+    "ace": 3,
+    "agi": 3,
+    "con": 3,
+    "fin": 1,
+    "for": -2,
+    "pro": -1
+   },
+   "req": {
+    "lvl": 20,
+    "rep": 55
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#151515",
+    "#c41e3a"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "chuteira_preta",
+   "img": "res://assets/items/EQ-CHU-013.webp"
+  },
+  {
+   "id": "EQ-CHU-014",
+   "n": "Alfa Contrato Pro",
+   "d": "Exclusiva do patrocínio Chuteiras Alfa. Não está à venda.",
+   "cat": "chuteiras",
+   "slot": "boots",
+   "rar": "epico",
+   "price": 4000,
+   "st": {
+    "vel": 2,
+    "ace": 2,
+    "fin": 2,
+    "con": 2
+   },
+   "req": {},
+   "brand": "Alfa",
+   "pal": [
+    "#ffffff",
+    "#c41e3a"
+   ],
+   "train": 0.0,
+   "excl": "Chuteiras Alfa",
+   "art": "boot",
+   "img": "res://assets/items/EQ-CHU-014.webp"
+  },
+  {
+   "id": "EQ-CAN-001",
+   "n": "Caneleira Escolar",
+   "d": "Plástico simples. Melhor que nada.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "comum",
+   "price": 60,
+   "st": {
+    "pro": 1
+   },
+   "req": {},
+   "brand": "Brisa",
+   "pal": [
+    "#e0e0e0",
+    "#1565c0"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-001.webp"
+  },
+  {
+   "id": "EQ-CAN-002",
+   "n": "Atlas Guard",
+   "d": "Espuma dupla para as divididas.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "comum",
+   "price": 110,
+   "st": {
+    "pro": 2
+   },
+   "req": {},
+   "brand": "Atlas",
+   "pal": [
+    "#263238",
+    "#c41e3a"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-002.webp"
+  },
+  {
+   "id": "EQ-CAN-003",
+   "n": "Vértice Leve",
+   "d": "Carbono fino: protege sem pesar.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "incomum",
+   "price": 380,
+   "st": {
+    "pro": 2,
+    "agi": 1
+   },
+   "req": {},
+   "brand": "Vértice",
+   "pal": [
+    "#1f4fb5",
+    "#ffffff"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-003.webp"
+  },
+  {
+   "id": "EQ-CAN-004",
+   "n": "Atlas Muralha",
+   "d": "Para zagueiros: aguenta qualquer chegada.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "raro",
+   "price": 1000,
+   "st": {
+    "pro": 4,
+    "def": 2,
+    "vel": -1
+   },
+   "req": {
+    "lvl": 5
+   },
+   "brand": "Atlas",
+   "pal": [
+    "#4e342e",
+    "#ffcc80"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-004.webp"
+  },
+  {
+   "id": "EQ-CAN-005",
+   "n": "Trovão Carbono Pro",
+   "d": "Molde 3D da sua canela. Proteção de seleção.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "epico",
+   "price": 2900,
+   "st": {
+    "pro": 4,
+    "def": 2,
+    "for": 1
+   },
+   "req": {
+    "lvl": 12
+   },
+   "brand": "Trovão",
+   "pal": [
+    "#111111",
+    "#e8c547"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-005.webp"
+  },
+  {
+   "id": "EQ-CAN-006",
+   "n": "Escudo do Lobo",
+   "d": "Lendária. Dizem que nenhum jogador se lesionou usando uma.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "lendario",
+   "price": 9000,
+   "st": {
+    "pro": 6,
+    "def": 3,
+    "agi": -1
+   },
+   "req": {
+    "lvl": 20,
+    "rep": 50
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#7a1020",
+    "#d4af37"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-006.webp"
+  },
+  {
+   "id": "EQ-MEI-001",
+   "n": "Meião Básico",
+   "d": "Algodão grosso. Cumpre o serviço.",
+   "cat": "meias",
+   "slot": "socks",
+   "rar": "comum",
+   "price": 50,
+   "st": {
+    "res": 1
+   },
+   "req": {},
+   "brand": "Brisa",
+   "pal": [
+    "#ffffff",
+    "#c41e3a"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "sock",
+   "img": "res://assets/items/EQ-MEI-001.webp"
+  },
+  {
+   "id": "EQ-MEI-002",
+   "n": "Meia Antiderrapante",
+   "d": "Sola emborrachada: o pé não escorrega na chuteira.",
+   "cat": "meias",
+   "slot": "socks",
+   "rar": "comum",
+   "price": 90,
+   "st": {
+    "agi": 1,
+    "ace": 1
+   },
+   "req": {},
+   "brand": "Atlas",
+   "pal": [
+    "#111111",
+    "#ffffff"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "sock",
+   "img": "res://assets/items/EQ-MEI-002.webp"
+  },
+  {
+   "id": "EQ-MEI-003",
+   "n": "Compressão Vértice",
+   "d": "Compressão graduada: menos cansaço no fim do jogo.",
+   "cat": "meias",
+   "slot": "socks",
+   "rar": "incomum",
+   "price": 300,
+   "st": {
+    "res": 3
+   },
+   "req": {},
+   "brand": "Vértice",
+   "pal": [
+    "#1f7a3d",
+    "#e8c547"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "sock",
+   "img": "res://assets/items/EQ-MEI-003.webp"
+  },
+  {
+   "id": "EQ-MEI-004",
+   "n": "Fúria Grip Pro",
+   "d": "Aderência total para mudanças de direção.",
+   "cat": "meias",
+   "slot": "socks",
+   "rar": "raro",
+   "price": 900,
+   "st": {
+    "agi": 2,
+    "ace": 2,
+    "dri": 1
+   },
+   "req": {
+    "lvl": 6
+   },
+   "brand": "Fúria",
+   "pal": [
+    "#ff5f1f",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "sock",
+   "img": "res://assets/items/EQ-MEI-004.webp"
+  },
+  {
+   "id": "EQ-MEI-005",
+   "n": "Maratona Elite",
+   "d": "Para quem corre o campo todo os 90 minutos.",
+   "cat": "meias",
+   "slot": "socks",
+   "rar": "epico",
+   "price": 2600,
+   "st": {
+    "res": 5,
+    "vel": 1
+   },
+   "req": {
+    "lvl": 12
+   },
+   "brand": "Trovão",
+   "pal": [
+    "#0b2a5b",
+    "#ffffff"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "sock",
+   "img": "res://assets/items/EQ-MEI-005.webp"
+  },
+  {
+   "id": "EQ-LUV-001",
+   "n": "Luva de Goleiro Treino",
+   "d": "Látex básico para goleiros. Jogador de linha não recebe bônus.",
+   "cat": "luvas",
+   "slot": "gloves",
+   "rar": "comum",
+   "price": 80,
+   "st": {
+    "ref": 2,
+    "con": 1
+   },
+   "req": {
+    "pos": [
+     "Goleiro"
+    ]
+   },
+   "brand": "Brisa",
+   "pal": [
+    "#ff5f1f",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "glove",
+   "img": "res://assets/items/EQ-LUV-001.webp"
+  },
+  {
+   "id": "EQ-LUV-002",
+   "n": "Atlas Grip Goleiro",
+   "d": "Palma de látex alemão para goleiros.",
+   "cat": "luvas",
+   "slot": "gloves",
+   "rar": "raro",
+   "price": 1000,
+   "st": {
+    "ref": 4,
+    "con": 2
+   },
+   "req": {
+    "pos": [
+     "Goleiro"
+    ],
+    "lvl": 6
+   },
+   "brand": "Atlas",
+   "pal": [
+    "#c6ff00",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "glove",
+   "img": "res://assets/items/EQ-LUV-002.webp"
+  },
+  {
+   "id": "EQ-LUV-003",
+   "n": "Paredão Lendário",
+   "d": "Para goleiros lendários: grossas e pesadas. Jogador de linha não recebe bônus.",
+   "cat": "luvas",
+   "slot": "gloves",
+   "rar": "lendario",
+   "price": 9500,
+   "st": {
+    "ref": 6,
+    "con": 3,
+    "pro": 2,
+    "agi": -1
+   },
+   "req": {
+    "pos": [
+     "Goleiro"
+    ],
+    "lvl": 20
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#d4af37",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "glove",
+   "img": "res://assets/items/EQ-LUV-003.webp"
+  },
+  {
+   "id": "EQ-TRE-001",
+   "n": "Kit de Cones",
+   "d": "Cones para treinar condução. +5% de chance de evoluir no treino.",
+   "cat": "treino",
+   "slot": "training",
+   "rar": "comum",
+   "price": 70,
+   "st": {
+    "dri": 1
+   },
+   "req": {},
+   "brand": "Brisa",
+   "pal": [
+    "#ff6d00",
+    "#ffffff"
+   ],
+   "train": 0.05,
+   "excl": "",
+   "art": "cone_laranja",
+   "img": "res://assets/items/EQ-TRE-001.webp"
+  },
+  {
+   "id": "EQ-TRE-002",
+   "n": "Escada de Agilidade",
+   "d": "Coordenação e pés rápidos. +6% no treino.",
+   "cat": "treino",
+   "slot": "training",
+   "rar": "incomum",
+   "price": 280,
+   "st": {
+    "agi": 2
+   },
+   "req": {},
+   "brand": "Atlas",
+   "pal": [
+    "#ffd23f",
+    "#111111"
+   ],
+   "train": 0.06,
+   "excl": "",
+   "art": "escada",
+   "img": "res://assets/items/EQ-TRE-002.webp"
+  },
+  {
+   "id": "EQ-TRE-003",
+   "n": "Halteres Ajustáveis",
+   "d": "Força para as divididas. +6% no treino.",
+   "cat": "treino",
+   "slot": "training",
+   "rar": "incomum",
+   "price": 320,
+   "st": {
+    "for": 2
+   },
+   "req": {},
+   "brand": "Atlas",
+   "pal": [
+    "#455a64",
+    "#c41e3a"
+   ],
+   "train": 0.06,
+   "excl": "",
+   "art": "halter",
+   "img": "res://assets/items/EQ-TRE-003.webp"
+  },
+  {
+   "id": "EQ-TRE-004",
+   "n": "Colete GPS",
+   "d": "Mede cada metro corrido. +10% de chance de evoluir no treino.",
+   "cat": "treino",
+   "slot": "training",
+   "rar": "raro",
+   "price": 1300,
+   "st": {
+    "res": 1,
+    "vel": 1
+   },
+   "req": {
+    "lvl": 6
+   },
+   "brand": "Vértice",
+   "pal": [
+    "#c6ff00",
+    "#111111"
+   ],
+   "train": 0.1,
+   "excl": "",
+   "art": "vest",
+   "img": "res://assets/items/EQ-TRE-004.webp"
+  },
+  {
+   "id": "EQ-TRE-005",
+   "n": "Faixa Elástica Pro",
+   "d": "Resistência progressiva para arranques. +8% no treino.",
+   "cat": "treino",
+   "slot": "training",
+   "rar": "raro",
+   "price": 900,
+   "st": {
+    "ace": 2
+   },
+   "req": {
+    "lvl": 5
+   },
+   "brand": "Fúria",
+   "pal": [
+    "#c41e3a",
+    "#111111"
+   ],
+   "train": 0.08,
+   "excl": "",
+   "art": "band",
+   "img": "res://assets/items/EQ-TRE-005.webp"
+  },
+  {
+   "id": "EQ-TRE-006",
+   "n": "Centro de Treino Portátil",
+   "d": "Sensores, cronômetro e plano de treino. +15% no treino.",
+   "cat": "treino",
+   "slot": "training",
+   "rar": "epico",
+   "price": 3400,
+   "st": {
+    "res": 1,
+    "agi": 1
+   },
+   "req": {
+    "lvl": 12
+   },
+   "brand": "Trovão",
+   "pal": [
+    "#111111",
+    "#00e5ff"
+   ],
+   "train": 0.15,
+   "excl": "",
+   "art": "cronometro",
+   "img": "res://assets/items/EQ-TRE-006.webp"
+  },
+  {
+   "id": "EQ-ACE-001",
+   "n": "Faixa de Cabelo",
+   "d": "Tira o suor dos olhos na hora do chute.",
+   "cat": "acessorios",
+   "slot": "acc",
+   "rar": "comum",
+   "price": 40,
+   "st": {
+    "fin": 1
+   },
+   "req": {},
+   "brand": "Brisa",
+   "pal": [
+    "#ffffff",
+    "#c41e3a"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "headband",
+   "img": "res://assets/items/EQ-ACE-001.webp"
+  },
+  {
+   "id": "EQ-ACE-002",
+   "n": "Munhequeira",
+   "d": "Conforto e estilo nos punhos.",
+   "cat": "acessorios",
+   "slot": "acc",
+   "rar": "comum",
+   "price": 45,
+   "st": {
+    "con": 1
+   },
+   "req": {},
+   "brand": "Brisa",
+   "pal": [
+    "#c41e3a",
+    "#ffffff"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "wrist",
+   "img": "res://assets/items/EQ-ACE-002.webp"
+  },
+  {
+   "id": "EQ-ACE-003",
+   "n": "Protetor Bucal",
+   "d": "Mais confiança nas disputas pelo alto.",
+   "cat": "acessorios",
+   "slot": "acc",
+   "rar": "incomum",
+   "price": 260,
+   "st": {
+    "pro": 2,
+    "for": 1
+   },
+   "req": {},
+   "brand": "Atlas",
+   "pal": [
+    "#00b0ff",
+    "#ffffff"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "mouth",
+   "img": "res://assets/items/EQ-ACE-003.webp"
+  },
+  {
+   "id": "EQ-ACE-004",
+   "n": "Luvas Térmicas de Linha",
+   "d": "Para jogos no frio. Feitas para jogador de linha.",
+   "cat": "acessorios",
+   "slot": "acc",
+   "rar": "incomum",
+   "price": 240,
+   "st": {
+    "con": 1,
+    "pas": 1
+   },
+   "req": {},
+   "brand": "Atlas",
+   "pal": [
+    "#111111",
+    "#c41e3a"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "fieldglove",
+   "img": "res://assets/items/EQ-ACE-004.webp"
+  },
+  {
+   "id": "EQ-ACE-005",
+   "n": "Fones de Concentração",
+   "d": "Sua playlist antes do jogo: foco total.",
+   "cat": "acessorios",
+   "slot": "acc",
+   "rar": "raro",
+   "price": 900,
+   "st": {
+    "fin": 1,
+    "pas": 1,
+    "con": 1
+   },
+   "req": {
+    "lvl": 5
+   },
+   "brand": "Vértice",
+   "pal": [
+    "#111111",
+    "#d4af37"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "phones",
+   "img": "res://assets/items/EQ-ACE-005.webp"
+  },
+  {
+   "id": "EQ-ACE-006",
+   "n": "Relógio Esportivo",
+   "d": "Controla ritmo e recuperação.",
+   "cat": "acessorios",
+   "slot": "acc",
+   "rar": "raro",
+   "price": 1100,
+   "st": {
+    "res": 2,
+    "ace": 1
+   },
+   "req": {
+    "lvl": 6
+   },
+   "brand": "Trovão",
+   "pal": [
+    "#263238",
+    "#00e5ff"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "watch",
+   "img": "res://assets/items/EQ-ACE-006.webp"
+  },
+  {
+   "id": "EQ-ACE-007",
+   "n": "Braçadeira de Capitão",
+   "d": "Liderança no braço. Exige ser capitão ou ter reputação alta.",
+   "cat": "acessorios",
+   "slot": "acc",
+   "rar": "epico",
+   "price": 3000,
+   "st": {
+    "def": 2,
+    "pas": 2,
+    "for": 1
+   },
+   "req": {
+    "lvl": 10,
+    "rep": 40
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#d4af37",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "armband",
+   "img": "res://assets/items/EQ-ACE-007.webp"
+  },
+  {
+   "id": "EQ-ACE-008",
+   "n": "Garrafa Volt",
+   "d": "Exclusiva do patrocínio Energético Volt.",
+   "cat": "acessorios",
+   "slot": "acc",
+   "rar": "raro",
+   "price": 1200,
+   "st": {
+    "res": 3
+   },
+   "req": {},
+   "brand": "Volt",
+   "pal": [
+    "#ffd23f",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "Energético Volt",
+   "art": "garrafa",
+   "img": "res://assets/items/EQ-ACE-008.webp"
+  },
+  {
+   "id": "EQ-ACE-009",
+   "n": "Tornozeleira Pro",
+   "d": "Firmeza no tornozelo para dribles curtos.",
+   "cat": "acessorios",
+   "slot": "acc",
+   "rar": "incomum",
+   "price": 280,
+   "st": {
+    "agi": 1,
+    "pro": 1,
+    "dri": 1
+   },
+   "req": {},
+   "brand": "Atlas",
+   "pal": [
+    "#111111",
+    "#ffffff"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "wrist",
+   "img": "res://assets/items/EQ-ACE-009.webp"
+  },
+  {
+   "id": "EQ-COS-001",
+   "n": "Camisa Retrô do Lobos",
+   "d": "Réplica da camisa dos anos 80. Só estilo, sem bônus.",
+   "cat": "cosmeticos",
+   "slot": "visual",
+   "rar": "incomum",
+   "price": 150,
+   "st": {},
+   "req": {},
+   "brand": "Lobos",
+   "pal": [
+    "#c41e3a",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shirt",
+   "img": "res://assets/items/EQ-COS-001.webp"
+  },
+  {
+   "id": "EQ-COS-002",
+   "n": "Agasalho Preto e Ouro",
+   "d": "Para chegar ao estádio com classe.",
+   "cat": "cosmeticos",
+   "slot": "visual",
+   "rar": "raro",
+   "price": 600,
+   "st": {},
+   "req": {},
+   "brand": "Lobos",
+   "pal": [
+    "#111111",
+    "#d4af37"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "jacket",
+   "img": "res://assets/items/EQ-COS-002.webp"
+  },
+  {
+   "id": "EQ-COS-003",
+   "n": "Camisa Branca Clássica",
+   "d": "Elegância simples.",
+   "cat": "cosmeticos",
+   "slot": "visual",
+   "rar": "comum",
+   "price": 80,
+   "st": {},
+   "req": {},
+   "brand": "Brisa",
+   "pal": [
+    "#f5f5f5",
+    "#c41e3a"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shirt",
+   "img": "res://assets/items/EQ-COS-003.webp"
+  },
+  {
+   "id": "EQ-COS-004",
+   "n": "Agasalho Banco Delta",
+   "d": "Exclusivo do patrocínio Banco Delta.",
+   "cat": "cosmeticos",
+   "slot": "visual",
+   "rar": "raro",
+   "price": 800,
+   "st": {},
+   "req": {},
+   "brand": "Delta",
+   "pal": [
+    "#0b2a5b",
+    "#ffffff"
+   ],
+   "train": 0.0,
+   "excl": "Banco Delta",
+   "art": "jacket",
+   "img": "res://assets/items/EQ-COS-004.webp"
+  },
+  {
+   "id": "EQ-COS-005",
+   "n": "Jaqueta Lendária do Ídolo",
+   "d": "Bordada à mão. Só quem tem fama pode vestir.",
+   "cat": "cosmeticos",
+   "slot": "visual",
+   "rar": "lendario",
+   "price": 8000,
+   "st": {},
+   "req": {
+    "rep": 70
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#7a1020",
+    "#d4af37"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "jacket",
+   "img": "res://assets/items/EQ-COS-005.webp"
+  }
+ ]
+}

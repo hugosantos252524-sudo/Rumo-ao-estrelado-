@@ -1,0 +1,421 @@
+{
+ "keys": [
+  "fin",
+  "pas",
+  "dri",
+  "vel",
+  "for",
+  "res",
+  "vis",
+  "dec",
+  "mar"
+ ],
+ "names": {
+  "fin": "Finalização",
+  "pas": "Passe",
+  "dri": "Drible",
+  "vel": "Velocidade",
+  "for": "Força",
+  "res": "Resistência",
+  "vis": "Visão",
+  "dec": "Decisão/Tática",
+  "mar": "Marcação"
+ },
+ "short": {
+  "fin": "FIN",
+  "pas": "PAS",
+  "dri": "DRI",
+  "vel": "VEL",
+  "for": "FOR",
+  "res": "RES",
+  "vis": "VIS",
+  "dec": "DEC",
+  "mar": "MAR"
+ },
+ "styles": {
+  "Velocista": [
+   58,
+   52,
+   66,
+   78,
+   48,
+   64,
+   52,
+   52,
+   40
+  ],
+  "Finalizador": [
+   78,
+   52,
+   60,
+   64,
+   62,
+   56,
+   54,
+   56,
+   35
+  ],
+  "Armador": [
+   56,
+   78,
+   64,
+   56,
+   48,
+   60,
+   78,
+   66,
+   44
+  ],
+  "Driblador": [
+   58,
+   60,
+   78,
+   68,
+   44,
+   58,
+   60,
+   54,
+   38
+  ],
+  "Defensor": [
+   38,
+   56,
+   46,
+   58,
+   74,
+   70,
+   56,
+   64,
+   78
+  ],
+  "Físico": [
+   56,
+   50,
+   50,
+   60,
+   78,
+   76,
+   48,
+   54,
+   56
+  ]
+ },
+ "style_desc": {
+  "Velocista": "Rápido nos arranques.",
+  "Finalizador": "Letal na frente do gol.",
+  "Armador": "Cérebro do time.",
+  "Driblador": "Habilidade no 1 contra 1.",
+  "Defensor": "Forte na marcação.",
+  "Físico": "Domina no choque."
+ },
+ "pos_bonus": {
+  "Atacante": {
+   "fin": 6,
+   "vel": 2
+  },
+  "Meia": {
+   "pas": 4,
+   "vis": 4
+  },
+  "Volante": {
+   "mar": 6,
+   "pas": 3,
+   "res": 3
+  },
+  "Zagueiro": {
+   "mar": 8,
+   "for": 5
+  }
+ },
+ "weights": {
+  "Atacante": [
+   4,
+   1,
+   2,
+   2,
+   1,
+   1,
+   1,
+   1,
+   0
+  ],
+  "Meia": [
+   1,
+   3,
+   2,
+   1,
+   0,
+   1,
+   3,
+   2,
+   0
+  ],
+  "Volante": [
+   0,
+   2,
+   0,
+   1,
+   2,
+   2,
+   1,
+   2,
+   3
+  ],
+  "Zagueiro": [
+   0,
+   1,
+   0,
+   2,
+   3,
+   1,
+   0,
+   2,
+   4
+  ]
+ },
+ "positions": [
+  "Atacante",
+  "Meia",
+  "Volante",
+  "Zagueiro"
+ ],
+ "numbers": {
+  "Atacante": 9,
+  "Meia": 10,
+  "Volante": 5,
+  "Zagueiro": 4
+ },
+ "feet": [
+  "Destro",
+  "Canhoto",
+  "Ambidestro"
+ ],
+ "skills": [
+  [
+   "Finalizador nato",
+   "fin",
+   75,
+   "shot"
+  ],
+  [
+   "Visão de jogo",
+   "vis",
+   75,
+   "pass"
+  ],
+  [
+   "Driblador habilidoso",
+   "dri",
+   75,
+   "dribble"
+  ],
+  [
+   "Muralha",
+   "mar",
+   75,
+   "def"
+  ],
+  [
+   "Velocidade explosiva",
+   "vel",
+   78,
+   "def"
+  ],
+  [
+   "Líder",
+   "dec",
+   75,
+   "*"
+  ]
+ ],
+ "skill_tree": {
+  "Finalizador": [
+   [
+    "Finalização precisa",
+    "shot",
+    0.04
+   ],
+   [
+    "Chute colocado",
+    "shot",
+    0.04
+   ],
+   [
+    "Finalização sob pressão",
+    "*",
+    0.05
+   ],
+   [
+    "Matador da área",
+    "shot",
+    0.07
+   ]
+  ],
+  "Armador": [
+   [
+    "Passe vertical",
+    "pass",
+    0.04
+   ],
+   [
+    "Visão de jogo",
+    "pass",
+    0.04
+   ],
+   [
+    "Passe decisivo",
+    "*",
+    0.05
+   ],
+   [
+    "Maestro",
+    "pass",
+    0.07
+   ]
+  ],
+  "Driblador": [
+   [
+    "Controle de bola",
+    "dribble",
+    0.04
+   ],
+   [
+    "Drible curto",
+    "dribble",
+    0.04
+   ],
+   [
+    "Drible em velocidade",
+    "*",
+    0.05
+   ],
+   [
+    "Especialista no 1 contra 1",
+    "dribble",
+    0.07
+   ]
+  ],
+  "Defensor": [
+   [
+    "Leitura de jogo",
+    "def",
+    0.04
+   ],
+   [
+    "Desarme firme",
+    "def",
+    0.04
+   ],
+   [
+    "Liderança na defesa",
+    "*",
+    0.05
+   ],
+   [
+    "Muralha",
+    "def",
+    0.07
+   ]
+  ],
+  "Velocista": [
+   [
+    "Arranque",
+    "dribble",
+    0.04
+   ],
+   [
+    "Recuperação veloz",
+    "def",
+    0.04
+   ],
+   [
+    "Contra-ataque",
+    "*",
+    0.05
+   ],
+   [
+    "Foguete",
+    "shot",
+    0.07
+   ]
+  ],
+  "Físico": [
+   [
+    "Força no choque",
+    "def",
+    0.04
+   ],
+   [
+    "Proteção de bola",
+    "dribble",
+    0.04
+   ],
+   [
+    "Fôlego de ferro",
+    "*",
+    0.05
+   ],
+   [
+    "Dominante",
+    "shot",
+    0.07
+   ]
+  ]
+ },
+ "traits": [
+  "Frio",
+  "Temperamental",
+  "Líder",
+  "Técnico",
+  "Guerreiro",
+  "Carismático",
+  "Ambicioso",
+  "Disciplinado"
+ ],
+ "personalities": {
+  "confiante": {
+   "n": "Confiante",
+   "desc": "Postura aberta, queixo erguido, sorriso de canto.",
+   "st": {
+    "conf": 5
+   }
+  },
+  "serio": {
+   "n": "Sério",
+   "desc": "Expressão fechada e focada.",
+   "st": {
+    "coach": 4
+   }
+  },
+  "carismatico": {
+   "n": "Carismático",
+   "desc": "Sempre sorrindo. Conquista torcida e imprensa.",
+   "st": {
+    "pop": 4
+   }
+  },
+  "competitivo": {
+   "n": "Competitivo",
+   "desc": "Expressão determinada, olhar de vencedor.",
+   "st": {
+    "mor": 3,
+    "conf": 2
+   }
+  },
+  "calmo": {
+   "n": "Calmo",
+   "desc": "Tranquilo sob pressão.",
+   "st": {
+    "mor": 5
+   }
+  },
+  "brincalhao": {
+   "n": "Brincalhão",
+   "desc": "Alegria e irreverência no vestiário.",
+   "st": {
+    "pop": 2,
+    "mor": 2
+   }
+  }
+ }
+}

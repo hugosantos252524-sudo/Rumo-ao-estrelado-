@@ -1,0 +1,11 @@
+{
+ "name": "Mister Andrade",
+ "challenge_offer": "\"{nick}, preciso que você melhore sua {attr}. Mostra pra mim em 3 semanas.\"",
+ "challenge_done": "\"Ele ouviu e evoluiu na {attr}. É isso que eu quero.\"",
+ "challenge_fail": "O técnico cobra {n}: o desafio de {attr} não foi cumprido.",
+ "talk": {
+  "bench": "\"Você vai começar no banco. Ganhe seu espaço no treino.\"",
+  "start": "\"Você é titular. Confio em você.\"",
+  "rest": "\"Descansa hoje. Preciso de você inteiro no jogo.\""
+ }
+}

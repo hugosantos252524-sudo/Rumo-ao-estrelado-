@@ -1,0 +1,89 @@
+{
+ "expressions": [
+  "neutro",
+  "confiante",
+  "feliz",
+  "comemorando",
+  "determinado",
+  "pensativo",
+  "surpreso",
+  "irritado",
+  "triste",
+  "cansado"
+ ],
+ "expression_fallback": {
+  "determinado": "confiante"
+ },
+ "heroes": [
+  {
+   "id": "M01",
+   "key": "rafa",
+   "apelido": "Rafa",
+   "nome": "Rafael Moura",
+   "posicao": "Atacante",
+   "numero": 9,
+   "estilo": "Finalizador",
+   "personalidade": "competitivo",
+   "pe": "Destro",
+   "aparencia": "Cabelo castanho bagunçado",
+   "perfil": "Focado, competitivo e líder nato.",
+   "sprite_dir": "res://assets/players/rafa"
+  },
+  {
+   "id": "M02",
+   "key": "theo",
+   "apelido": "Théo",
+   "nome": "Théo Albuquerque",
+   "posicao": "Meia",
+   "numero": 10,
+   "estilo": "Armador",
+   "personalidade": "brincalhao",
+   "pe": "Canhoto",
+   "aparencia": "Loiro arrepiado com degradê",
+   "perfil": "Brincalhão e leal.",
+   "sprite_dir": "res://assets/players/theo"
+  },
+  {
+   "id": "M03",
+   "key": "davi",
+   "apelido": "Davi",
+   "nome": "Davi Ferraz",
+   "posicao": "Volante",
+   "numero": 5,
+   "estilo": "Defensor",
+   "personalidade": "calmo",
+   "pe": "Destro",
+   "aparencia": "Ruivo cacheado com sardas",
+   "perfil": "Calmo e estratégico.",
+   "sprite_dir": "res://assets/players/davi"
+  },
+  {
+   "id": "M04",
+   "key": "leo",
+   "apelido": "Léo",
+   "nome": "Leonardo Prado",
+   "posicao": "Meia",
+   "numero": 7,
+   "estilo": "Driblador",
+   "personalidade": "carismatico",
+   "pe": "Canhoto",
+   "aparencia": "Cabelo longo ondulado e cavanhaque",
+   "perfil": "Criativo e ousado.",
+   "sprite_dir": "res://assets/players/leo"
+  },
+  {
+   "id": "M05",
+   "key": "kaue",
+   "apelido": "Kauê",
+   "nome": "Kauê Santos",
+   "posicao": "Zagueiro",
+   "numero": 4,
+   "estilo": "Físico",
+   "personalidade": "serio",
+   "pe": "Destro",
+   "aparencia": "Cabelo crespo curto, pele negra",
+   "perfil": "Líder e determinado.",
+   "sprite_dir": "res://assets/players/kaue"
+  }
+ ]
+}

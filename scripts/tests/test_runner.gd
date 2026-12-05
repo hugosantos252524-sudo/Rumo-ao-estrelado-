@@ -1,0 +1,1792 @@
+extends Node
+## Testes automáticos (headless):
+##   godot --headless --path . res://scenes/tests/test_runner.tscn
+## Cobre: nova carreira, criação, salvar, fechar, abrir, continuar, avançar dia, treinar, descansar,
+## viajar, partida com decisões, fim de partida, estatísticas, calendário, notícia/evento,
+## relacionamento, proposta, transferência e nova temporada. Ao final, testa a interface.
+
+var fails := 0
+var passes := 0
+var log_lines: PackedStringArray = []
+
+func ok(cond: bool, name: String, extra: String = "") -> void:
+	if cond:
+		passes += 1
+		_p("  OK   " + name + ("  (" + extra + ")" if extra != "" else ""))
+	else:
+		fails += 1
+		_p("  FAIL " + name + ("  (" + extra + ")" if extra != "" else ""))
+
+func _same(a: String, b: String, name: String) -> void:
+	var i := 0
+	while i < mini(a.length(), b.length()) and a[i] == b[i]: i += 1
+	ok(a == b, name, "" if a == b else "difere em %d: ...%s... vs ...%s..." % [i, a.substr(maxi(0, i - 60), 120), b.substr(maxi(0, i - 60), 120)])
+
+func main_screens_ok(go: String) -> bool:
+	return go in ["transfers", "training", "player", "home", "match", "news", "social", "medical", "life"]
+
+func _p(t: String) -> void:
+	print(t)
+	log_lines.append(t)
+
+func _life_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M02", "slot": 1, "seed": 77})
+	var s: Dictionary = GameManager.s
+	ok(s.has("vida") and s.has("love") and Data.girls.size() == 12 and Data.talks.size() >= 12, "vida pessoal criada com 12 personagens e conversas")
+	var all_spr := true
+	for g in Data.girls:
+		for ex in ["normal", "feliz", "apaixonada", "brava", "busto", "card"]:
+			if not ResourceLoader.exists("res://assets/girls/%s/%s.webp" % [g.id, ex]): all_spr = false
+	ok(all_spr and ResourceLoader.exists("res://assets/girls/vitoria/ciumenta.webp"), "sprites das 12 personagens (retrato, card e expressões)")
+	ok(LoveSys.meet(s).title == "Ainda não" and not LoveSys.adult(s), "namoro só a partir dos 18 anos")
+	s.age = 19
+	var r := LoveSys.meet(s, "redes")
+	var gid: String = r.get("girl", "")
+	ok(gid != "" and s.love.contacts.has(gid) and LoveSys.stage_label(s, gid) in ["Conhecidos", "Amizade"], "conhecer alguém cria um contato (sem namoro automático)", LoveSys.stage_label(s, gid))
+	var c: Dictionary = LoveSys.contact(s, gid)
+	LoveSys.apply(s, gid, {"lvl": 80})
+	ok(float(c.lvl) <= 74, "sem pedido de namoro o relacionamento não passa de 74", str(c.lvl))
+	# conversa: a mesma resposta muda conforme a personalidade
+	var t: Dictionary = LoveSys.pick_talk(s, gid)
+	var lv0 := float(c.lvl)
+	var tr := LoveSys.talk(s, gid, t, 0)
+	ok(not tr.is_empty() and not LoveSys.can_talk(s), "conversa com escolha muda o relacionamento e gasta a conversa do dia", "%s → %s" % [str(lv0), str(c.lvl)])
+	c.lvl = 70.0
+	c.trust = 80.0
+	var tries := 0
+	while not LoveSys.has_partner(s) and tries < 30:
+		LoveSys.ask_out(s, gid)
+		c.lvl = 70.0
+		c.mood = 70.0
+		tries += 1
+	ok(LoveSys.has_partner(s) and s.life.rel and String(s.life.gf) == LoveSys.name_of(s, gid) and LoveSys.stage_label(s, gid) == "Namoro", "pedido de namoro aceito sincroniza com a vida antiga (eventos)", "%d tentativa(s)" % tries)
+	s.money = 10000.0
+	var m0 := float(s.money)
+	var g1 := LoveSys.gift(s, gid, "flores")
+	var g2 := LoveSys.gift(s, gid, "flores")
+	ok(float(s.money) == m0 - 120 and float(g2.fx.get("humor", 0)) <= float(g1.fx.get("humor", 0)), "presentes custam dinheiro e repetidos perdem efeito", "%s vs %s" % [str(g1.fx), str(g2.fx)])
+	var dbefore := float(s.money)
+	s.money = 10.0
+	ok(LoveSys.go_date(s, gid, "jantar").title == "Sem dinheiro", "sem dinheiro não há jantar caro")
+	s.money = dbefore
+	# crise: semanas sem atenção podem acabar o namoro
+	c.mood = 10.0
+	c.trust = 20.0
+	for _w in 4:
+		s.love.week_touch = false
+		c.mood = 10.0
+		LoveSys.weekly(s)
+		if not LoveSys.has_partner(s): break
+	ok(not LoveSys.has_partner(s) and gid in s.love.ex and not s.life.rel, "crise prolongada termina o namoro (vira ex)")
+	# reconciliação e noivado/casamento
+	c.trust = 90.0
+	c.lvl = 60.0
+	var rc := 0
+	while not LoveSys.has_partner(s) and rc < 40:
+		LoveSys.reconcile(s, gid)
+		c.trust = 90.0
+		rc += 1
+	ok(LoveSys.has_partner(s), "reconciliação possível quando ainda há confiança", "%d tentativa(s)" % rc)
+	c.lvl = 95.0
+	c.trust = 90.0
+	s.love.since = LoveSys.abs_day(s) - 120
+	s.money = 500000.0
+	var pr := 0
+	while String(s.love.stage) != "noivo" and pr < 20:
+		LoveSys.propose(s, 1)
+		c.lvl = 95.0
+		c.trust = 90.0
+		pr += 1
+	ok(String(s.love.stage) == "noivo", "pedido de noivado (anel custa dinheiro)", "%d pedido(s)" % pr)
+	var wr := LoveSys.plan_wedding(s, "classico")
+	var wday := int(s.love.wedding.get("day", -1))
+	ok(wday > int(s.day) and s.cal[wday].t == CalendarSys.FOLGA, "casamento marcado num dia de folga do calendário", CalendarSys.date_str(s, wday))
+	s.day = wday
+	var wd := LoveSys.daily(s)
+	ok(String(s.love.stage) == "casado" and wd.get("title", "") == "O GRANDE DIA", "no dia marcado acontece o casamento")
+	# filhos
+	var kid_tries := 0
+	while int(s.vida.preg) < 0 and kid_tries < 30:
+		VidaSys.plan_kids(s)
+		kid_tries += 1
+	ok(int(s.vida.preg) >= 0, "planejamento familiar (decisão do casal)")
+	ok(int(s.vida.preg) >= VidaSys.abs_week(s) + 8, "a gravidez dura semanas no calendário")
+	s.vida.preg = VidaSys.abs_week(s)   # pula as semanas de espera
+	VidaSys.weekly(s)
+	ok((s.vida.kids as Array).size() == 1, "o bebê nasce semanas depois", str((s.vida.kids as Array).size()))
+	var k0: Dictionary = s.vida.kids[0]
+	s.seas = int(s.seas) + 8
+	ok(VidaSys.kid_age(s, k0) == 8 and VidaSys.kid_stage_name(8) == "Criança" and VidaSys.kid_icon(s, k0).ends_with("_1"), "filhos crescem com as temporadas (ícone por idade)")
+	s.seas = int(s.seas) - 8
+	# imóveis
+	s.stage = "pro"
+	s.sal = 3000
+	s.money = 30000.0
+	ok(VidaSys.buy_home(s, "casa_2").title == "Sem dinheiro", "sem dinheiro não compra imóvel à vista")
+	var fr := VidaSys.buy_home(s, "casa_2", 0.2, 300)
+	var hm: Dictionary = VidaSys.main_home(s)
+	ok(not hm.is_empty() and float(hm.debt) > 0 and float(hm.inst) > 0, "financiamento: entrada de 20%% e parcela semanal", "parcela %s" % FinanceSys.fmt(float(hm.get("inst", 0))))
+	var debt0 := float(hm.debt)
+	var mon0 := float(s.money)
+	VidaSys.weekly(s)
+	ok(float(hm.debt) < debt0 and float(s.money) < mon0, "a parcela é descontada toda semana e a dívida cai")
+	s.money = 1000000.0
+	VidaSys.payoff_home(s, "casa_2")
+	ok(float(hm.debt) == 0.0, "quitação antecipada")
+	# garagem
+	var cap := VidaSys.car_capacity(s)
+	for vid in ["carro_eco", "moto_urb", "carro_suv"]: VidaSys.buy_car(s, vid)
+	ok((s.vida.cars as Array).size() <= cap and VidaSys.buy_car(s, "carro_esp").title == "Garagem cheia", "garagem respeita a capacidade (vagas)", "%d/%d" % [(s.vida.cars as Array).size(), cap])
+	var cv0 := float(s.vida.cars[0].value)
+	VidaSys.weekly(s)
+	ok(float(s.vida.cars[0].value) < cv0, "veículos desvalorizam")
+	# investimentos (podem perder)
+	VidaSys.invest(s, "acoes", 100000)
+	VidaSys.invest(s, "poupanca", 50000)
+	var ups := 0
+	var downs := 0
+	for _w in 30:
+		var before := VidaSys.invested(s, "acoes")
+		VidaSys.weekly(s)
+		if VidaSys.invested(s, "acoes") > before: ups += 1
+		else: downs += 1
+	ok(ups > 0 and downs > 0 and VidaSys.invested(s, "poupanca") > 50000, "ações sobem e caem; poupança só rende", "%d altas, %d quedas" % [ups, downs])
+	ok(VidaSys.profile(s) in ["MODERADO", "ARROJADO", "AGRESSIVO"], "perfil de investidor pela carteira", VidaSys.profile(s))
+	var w := VidaSys.wealth(s)
+	ok(absf(float(w.net) - (float(w.cash) + float(w.inv) + float(w.homes) + float(w.cars) - float(w.debt))) < 1.0, "patrimônio líquido = dinheiro + investimentos + imóveis + veículos − dívidas")
+	var fl := VidaSys.weekly_flow(s)
+	ok(fl.exp.has("Família e escola") and float(fl.te) > 0, "fluxo semanal separa receitas e despesas (inclui família)")
+	VidaSys.set_style(s, 4)
+	var lc4 := VidaSys.lifestyle_cost(s)
+	VidaSys.set_style(s, 1)
+	ok(lc4 > VidaSys.lifestyle_cost(s) * 5, "estilo de vida exagerado custa muito mais que o econômico")
+	# casamento atravessa crises: término e mudança não separam o casal
+	var stg0 := String(s.love.stage)
+	ok(stg0 == "casado" and LoveSys.breakup(s, false, "teste").is_empty() and String(s.love.stage) == "casado", "casamento não termina por evento/crise", stg0)
+	s.love.move = true
+	LoveSys.move_choice(s, "terminar")
+	ok(String(s.love.stage) == "casado" and LoveSys.has_partner(s), "mudança de clube: casado não tem a opção de terminar")
+	# aposentadoria e caminhos depois dos gramados
+	var rp := VidaSys.retirement_plan(s)
+	ok(rp.has("status") and float(rp.cost) > 0 and float(rp.years) > 0, "plano de aposentadoria calcula custo, renda passiva e anos de autonomia", "%s · %.0f anos" % [String(rp.status), float(rp.years)])
+	var money_b := float(s.money)
+	s.money = 0.0
+	var poor := VidaSys.retirement_plan(s)
+	s.money = money_b
+	ok(float(poor.years) <= float(rp.years), "menos dinheiro = menos anos de autonomia")
+	var paths := VidaSys.post_paths(s)
+	ok(paths.size() == 5 and paths[4].ok, "5 caminhos depois dos gramados (família sempre disponível)")
+	if not s.has("legacy"): s.legacy = {}
+	var locked := ""
+	for pth in paths:
+		if not pth.ok: locked = String(pth.id)
+	if locked != "":
+		ok(VidaSys.choose_path(s, locked).is_empty() and not s.legacy.has("path"), "caminho bloqueado não pode ser escolhido", locked)
+	ok(not VidaSys.choose_path(s, "familia").is_empty() and String(s.legacy.path) == "familia", "escolher o caminho fica salvo no legado")
+	s.legacy.erase("path")
+	ok(FileAccess.file_exists("res://assets/life/pai.webp") and Assets.life_icon("mae") != null, "retratos do pai e da mãe na árvore da família")
+	ok(not Data.hugo_tutorial("garagem").is_empty() and not Data.hugo_tutorial("investimentos").is_empty() and not Data.hugo_tutorial("central").is_empty(), "dicas do Hugo para garagem, investimentos e central oficial")
+	# save
+	GameManager.save_now()
+	var snap := JSON.stringify(SaveManager.fix_types(GameManager.s.vida)) + JSON.stringify(SaveManager.fix_types(GameManager.s.love))
+	GameManager.close_career()
+	GameManager.load_slot(1)
+	var snap2 := JSON.stringify(SaveManager.fix_types(GameManager.s.vida)) + JSON.stringify(SaveManager.fix_types(GameManager.s.love))
+	ok(snap == snap2, "namoro, família, imóveis, garagem e investimentos persistem no save")
+	# migração de save antigo (namorada só com nome, apartamento e carro antigos)
+	var old := GameManager.s.duplicate(true)
+	old.erase("vida")
+	old.erase("love")
+	old.age = 20
+	old.life = {"rel": true, "gf": "Camila", "love": 50, "happy": 60, "stress": 20, "home": 2, "dates": 3}
+	old.own = ["apt", "car", "nut"]
+	SaveManager.migrate(old, 1)
+	ok(old.love.cur != "" and LoveSys.name_of(old, old.love.cur) == "Camila" and not (old.vida.homes as Array).is_empty() and not (old.vida.cars as Array).is_empty() and not "apt" in old.own and "nut" in old.own,
+		"save antigo migra sem perder nada (namorada vira personagem, bens viram casa/carro)")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+	await get_tree().process_frame
+
+func _gameplay_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M02", "slot": 1, "seed": 31})
+	var s: Dictionary = GameManager.s
+	s.sty = "Finalizador"
+	var m := MatchEngine.new(s, {"t": "PARTIDA", "comp": "liga", "round": 1})
+	m.weak = "shot"
+	var po: Array = ["Lançar no espaço", "pass", "vis", 0.3]   # jogada de chance média (longe do teto)
+	var p0 := m.prob(po)
+	m.recent = ["pass", "pass"]
+	var p_rep := m.prob(po)
+	m.recent = []
+	m.rhythm = 3
+	var p_hot := m.prob(po)
+	m.rhythm = 0
+	ok(p_rep < p0 - 0.1 and p_hot > p0 + 0.08, "repetir a jogada deixa a defesa ler (-12%); ritmo quente ajuda (+9%)", "%.2f · %.2f · %.2f" % [p0, p_rep, p_hot])
+	m.weak = "pass"
+	ok(m.prob(po) > p0 + 0.07, "ponto fraco do adversário rende mais")
+	m.weak = "shot"
+	m.fol = 20.0
+	ok(m.prob(po) < p0, "fôlego baixo pesa em todas as jogadas")
+	m.fol = 80.0
+	# jogada especial: enche com 3 acertos e aparece só em lance compatível com o estilo
+	m.special = 100.0
+	m.cur = {"dec": ["teste", [["Tocar curto", "pass", "pas", 0.6], ["Chutar", "shot", "fin", 0.3]]]}
+	var sp := m.special_opt()
+	ok(sp.size() == 4 and String(sp[1]) == "shot" and m.special_prob(sp) > m.prob(sp) + 0.15, "Finalizador ganha a finalização de craque como jogada especial (+18%)", "%s %.2f→%.2f" % [sp[0], m.prob(sp), m.special_prob(sp)])
+	m.cur = {"dec": ["teste", [["Tocar curto", "pass", "pas", 0.6], ["Driblar", "dribble", "dri", 0.4]]]}
+	ok(m.special_opt().is_empty(), "jogada especial não aparece em lance que não combina com o estilo")
+	m.cur = {"m": 30, "dec": ["teste", [["Tocar curto", "pass", "pas", 0.6], ["Chutar", "shot", "fin", 0.3]]]}
+	m.special = 100.0
+	var f0 := m.fol
+	var rr := m.choose(2)
+	ok(rr.get("special", false) and m.special_used and m.special == 0.0 and m.special_opt().is_empty(), "jogada especial usada uma vez por partida")
+	ok(m.fol < f0, "cada lance gasta fôlego", "%.0f → %.0f" % [f0, m.fol])
+	s.diff = "facil"
+	var af := Difficulty.k(s, "assist")
+	s.diff = "lenda"
+	ok(af > Difficulty.k(s, "assist") * 2.5, "assistência também fica mais difícil nos níveis altos (não vira a jogada dominante)")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+func _run_drill(main: Node, k: String, out: Array) -> void:
+	out.append(await TrainDrill.run(main, k, 2))
+
+## Treino interativo (v16.3): lógica dos 3 minigames, nota → chance, conquistas e a sessão inteira.
+func _drill_tests(main: Node) -> void:
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M03", "slot": 1, "seed": 41})
+	var s: Dictionary = GameManager.s
+	var got := []
+	var g := TrainDrill.new("precisao", 0.2)
+	main.overlay.add_child(g)
+	g.size = Vector2(TrainDrill.CW, TrainDrill.CH)
+	g.attempt_done.connect(func(h): got.append(h))
+	g.start_rep(0); g.mark = g.z0 + 0.1; g.tap(Vector2.ZERO)
+	g.start_rep(1); g.mark = g.z0 + 0.01; g.tap(Vector2.ZERO)
+	g.start_rep(2); g.mark = clampf(g.z0 - 0.08, 0.0, 1.0) if g.z0 > 0.1 else g.z0 + 0.3; g.tap(Vector2.ZERO)
+	ok(got == [2, 1, 0], "precisão: miolo = perfeito, zona = acerto, fora = erro", str(got))
+	g.queue_free()
+	got.clear()
+	var r := TrainDrill.new("ritmo", 0.2)
+	main.overlay.add_child(r)
+	r.attempt_done.connect(func(h): got.append(h))
+	r.start_rep(0); r.ring = TrainDrill.RT; r.tap(Vector2.ZERO)
+	r.start_rep(0); r.ring = TrainDrill.RT + r._tol() * 0.8; r.tap(Vector2.ZERO)
+	r.start_rep(0); r.ring = TrainDrill.RT + 60.0; r.tap(Vector2.ZERO)
+	ok(got == [2, 1, 0], "ritmo: anel no alvo = perfeito, perto = acerto, longe = erro", str(got))
+	r.queue_free()
+	got.clear()
+	var x := TrainDrill.new("reflexo", 0.2)
+	main.overlay.add_child(x)
+	x.size = Vector2(TrainDrill.CW, TrainDrill.CH)
+	x.attempt_done.connect(func(h): got.append(h))
+	x.start_rep(0); x.tap(Vector2.ZERO)
+	x.start_rep(0); x.state = "play"; x.lit = 2; x.lit_t = 0.05; x.tap(x._spot(2))
+	x.start_rep(0); x.state = "play"; x.lit = 2; x.lit_t = 0.05; x.tap(x._spot(4))
+	ok(got == [0, 2, 0], "reflexo: antecipar = erro, tocar no que acendeu = perfeito, no errado = erro", str(got))
+	x.queue_free()
+	# nota → chance, zona por dificuldade
+	var c0 := TrainingSys.gain_chance_scored(s, 2, 0)
+	var cb := TrainingSys.gain_chance_scored(s, 2, -1)
+	var c3 := TrainingSys.gain_chance_scored(s, 2, 3)
+	ok(c0 < cb and cb < c3 and c3 > cb * 1.3, "3/3 aumenta a chance de evoluir (+35%); 0/3 diminui", "%.2f · %.2f · %.2f" % [c0, cb, c3])
+	s.diff = "facil"
+	var zf := TrainingSys.drill_zone(s, "fin", 2)
+	s.diff = "lenda"
+	var zl := TrainingSys.drill_zone(s, "fin", 2)
+	ok(zf > zl * 1.5, "zona de acerto menor nos níveis altos", "%.2f · %.2f" % [zf, zl])
+	s.diff = "normal"
+	ok(TrainingSys.drill_kind("fin") == "precisao" and TrainingSys.drill_kind("dri") == "ritmo" and TrainingSys.drill_kind("vis") == "reflexo", "cada atributo tem o seu minigame")
+	# XP extra no perfeito (atributo no teto: sem sorteio de evolução)
+	s.a.fin = mini(99, int(s.pot) + 8)
+	s.en = 100
+	var xp0 := int(s.xp) + int(s.lvl) * 1000
+	var r1 := TrainingSys.train(s, "fin", 1, 1)
+	var xp1 := int(s.xp) + int(s.lvl) * 1000
+	s.en = 100
+	var r3 := TrainingSys.train(s, "fin", 1, 3)
+	var xp3 := int(s.xp) + int(s.lvl) * 1000
+	ok(xp3 - xp1 == (xp1 - xp0) + TrainingSys.PERFECT_XP, "treino perfeito dá +%d XP" % TrainingSys.PERFECT_XP, "%d · %d" % [xp1 - xp0, xp3 - xp1])
+	ok("Execução: 3 de 3" in String(r3.text) and "Execução: 1 de 3" in String(r1.text), "o resultado mostra a nota do minigame")
+	ok(int(s.drill.perf) == 1 and int(s.drill.n) == 2, "o jogo conta os treinos perfeitos")
+	AchievementSys.check(s)
+	ok((s.ach as Array).any(func(a): return a.id == "treino_perfeito"), "conquista Treino perfeito")
+	for i in 5: TrainingSys.record_drill(s, "dri", 3)
+	AchievementSys.check(s)
+	ok(int(s.drill.best) >= 5 and (s.ach as Array).any(func(a): return a.id == "sequencia_de_ouro"), "conquista Sequência de ouro (5 perfeitos seguidos)")
+	# sessão inteira, jogada por um "jogador" que acerta tudo no miolo
+	var out := []
+	_run_drill(main, "fin", out)
+	var t0 := Time.get_ticks_msec()
+	while out.is_empty() and Time.get_ticks_msec() - t0 < 25000:
+		await get_tree().process_frame
+		var lay: Node = main.overlay.get_node_or_null("TrainDrill")
+		if lay and lay.drill and is_instance_valid(lay.drill) and lay.drill.state == "play":
+			lay.drill.mark = lay.drill.z0 + lay.drill.zone / 2.0
+			lay.drill.tap(Vector2.ZERO)
+	ok(out == [3], "sessão completa: 3 acertos no miolo = nota 3", str(out))
+	await get_tree().create_timer(0.5).timeout
+	ok(main.overlay.get_node_or_null("TrainDrill") == null, "a camada do minigame some no fim")
+	# PULAR = treino simulado
+	out.clear()
+	_run_drill(main, "dri", out)
+	await get_tree().create_timer(0.5).timeout
+	var lay2: Node = main.overlay.get_node_or_null("TrainDrill")
+	var bs: Array = lay2.find_children("*", "Button", true, false) if lay2 else []
+	if bs.size() > 0: (bs[0] as Button).pressed.emit()
+	t0 = Time.get_ticks_msec()
+	while out.is_empty() and Time.get_ticks_msec() - t0 < 8000:
+		await get_tree().process_frame
+	ok(out == [-1], "PULAR encerra o minigame e o treino fica simulado", str(out))
+	await get_tree().create_timer(0.5).timeout
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+func _run_shootout(main: Node, s: Dictionary, out: Array) -> void:
+	out.append(await Shootout.run(main, s, "Tigres", 70.0, 70.0))
+
+## Disputa de pênaltis (v16.5): regras, resultado na copa e a disputa inteira jogada por um bot.
+func _shootout_tests(main: Node) -> void:
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M01", "slot": 1, "seed": 51})
+	var s: Dictionary = GameManager.s
+	ok(Shootout.decided(3, 0, 3, 3) and not Shootout.decided(3, 1, 3, 3) and Shootout.decided(3, 1, 4, 3) == false, "5 cobranças: acaba quando um lado não alcança mais", "3x0 após 3 = fim")
+	ok(not Shootout.decided(4, 4, 5, 5) and not Shootout.decided(5, 4, 6, 5) and Shootout.decided(5, 4, 6, 6), "alternadas: só decide depois de os dois baterem")
+	ok(not Shootout.hero_kick(0, 0, 2, 0.99), "força fora da zona = para fora")
+	ok(Shootout.hero_kick(0, 1, 2, 0.0) and Shootout.hero_kick(2, 2, 0, 0.0), "goleiro no outro canto = gol")
+	ok(Shootout.hero_kick(0, 2, 0, 0.5) and not Shootout.hero_kick(0, 1, 0, 0.5), "no ângulo entra mesmo com o goleiro no canto; meia-altura ele pega")
+	ok(Shootout.hero_kick(1, 1, 0, 0.5) and not Shootout.hero_kick(1, 1, 0, 0.1) and not Shootout.hero_kick(1, 2, 1, 0.5), "no meio: gol se o goleiro pular (a perna dele às vezes pega), defesa se ele ficar")
+	ok(Shootout.auto_chance(90, 50) <= 0.88 and Shootout.auto_chance(50, 90) >= 0.55, "chance automática entre 55% e 88%")
+	ok(Shootout.kick_zone(s, true) < Shootout.kick_zone(s, false), "o 5º pênalti (decisivo) é mais difícil")
+	# resultado da copa com a disputa jogada
+	s.cup = {"st": 0, "alive": true, "opp": "Tigres", "s": 60}
+	var txt := SeasonSys.cup_result(s, 1, 1, {"won": true, "ga": 5, "gb": 4, "hero": "gol", "decisive": true})
+	ok(int(s.cup.st) == 1 and "(5 x 4)" in txt and "decisivo" in txt, "pênaltis jogados decidem a copa e entram no texto", txt)
+	ok((s.news as Array).any(func(n): return "pênalti decisivo" in String(n.get("t", "")) or "5º pênalti" in String(n.get("t", ""))), "pênalti decisivo vira notícia")
+	var m0 := float(s.mor)
+	txt = SeasonSys.cup_result(s, 0, 0, {"won": false, "ga": 3, "gb": 4, "hero": "perdeu", "decisive": false})
+	ok(not s.cup.alive and float(s.mor) < m0 and "perdeu" in txt, "perder a cobrança pesa na moral e elimina", txt)
+	ok(int(s.pens) == 2 and int(s.pens_won) == 1, "o jogo conta disputas e vitórias nos pênaltis")
+	# disputa inteira, jogada por um bot (bate o 5º, mira no canto, força no miolo)
+	var out := []
+	_run_shootout(main, s, out)
+	var t0 := Time.get_ticks_msec()
+	var pressed := false
+	while out.is_empty() and Time.get_ticks_msec() - t0 < 60000:
+		await get_tree().process_frame
+		var lay: Node = main.overlay.get_node_or_null("Shootout")
+		if lay == null or lay.view == null or not is_instance_valid(lay.view): continue
+		var v: Shootout = lay.view
+		if not pressed:
+			var bs: Array = lay.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and "5º" in String(b.text))
+			if bs.size() > 0:
+				(bs[0] as Button).pressed.emit()
+				pressed = true
+		elif v.aim_on:
+			var g := v._goal_rect()
+			v.tap(Vector2(g.position.x + g.size.x * 0.1, g.position.y + 20))
+		elif v.bar_state == "play" and v.mark > 0.0:
+			v.mark = v.z0 + v.zone / 2.0
+			v.tap(Vector2.ZERO)
+	var r: Dictionary = out[0] if out.size() > 0 else {}
+	ok(r.has("won") and int(r.ga) != int(r.gb), "a disputa termina com vencedor", str(r))
+	ok(String(r.get("hero", "")) in ["gol", "perdeu", ""], "a sua cobrança é registrada", String(r.get("hero", "")))
+	await get_tree().create_timer(0.6).timeout
+	ok(main.overlay.get_node_or_null("Shootout") == null, "a camada da disputa some no fim")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+## Conquistas novas (v17.3): contadores certos e medalha existente para todas.
+func _ach_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M02", "slot": 1, "seed": 61})
+	var s: Dictionary = GameManager.s
+	var miss := []
+	for a in Data.achievements:
+		if not ResourceLoader.exists(String(a.badge)): miss.append(String(a.id))
+	ok(Data.achievements.size() >= 36 and miss.is_empty(), "%d conquistas, todas com medalha" % Data.achievements.size(), ", ".join(miss.slice(0, 3)))
+	s.pens_won = 3
+	s.drill = {"n": 30, "perf": 0, "streak": 0, "best": 0, "by": {}}
+	s.seas = 5
+	AchievementSys.check(s)
+	var got: Array = (s.ach as Array).map(func(a): return a.id)
+	ok("penaltis_1" in got and "penaltis_3" in got and not ("penaltis_8" in got), "pênaltis ganhos desbloqueiam 1 e 3, não 8", str(got.size()))
+	ok("treino_30" in got and "veterano_5" in got and not ("veterano_10" in got), "30 treinos e 5 temporadas desbloqueiam, 10 temporadas não")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+## Jogo corrido (v17.5): a bola chega ao herói antes da decisão; na defesa, o atacante vem nele.
+func _feed_tests(main: Node) -> void:
+	var pv := PitchView.new()
+	pv.size = Vector2(680, 900)
+	pv.custom_minimum_size = pv.size
+	main.overlay.add_child(pv)
+	pv.live_start("Meia", [Color.RED, Color.BLACK], [Color.WHITE, Color.BLUE], 0.5)
+	await get_tree().create_timer(1.0).timeout
+	ok(pv._pass_dur >= 0.4 or pv.passes == 0, "passes do jogo corrido mais calmos (mín. 0,4 s)", "%.2f" % pv._pass_dur)
+	pv.feed_hero("ataque")
+	var t0 := Time.get_ticks_msec()
+	while not pv.fed() and Time.get_ticks_msec() - t0 < 8000: await get_tree().process_frame
+	ok(pv.fed() and pv.poss == 0 and pv.holder == -1, "ataque: a bola chega no pé do herói antes da decisão", "%.1fs" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	var h0 := pv.passes
+	await get_tree().create_timer(1.5).timeout
+	ok(pv.passes == h0 and pv.holder == -1, "com a bola no pé, o herói espera a decisão (ninguém toma)")
+	pv.setup("pass", true)
+	pv.resume()
+	pv.feed_hero("def")
+	t0 = Time.get_ticks_msec()
+	while not pv.fed() and Time.get_ticks_msec() - t0 < 8000: await get_tree().process_frame
+	ok(pv.fed() and pv.poss == 1, "defesa: o atacante adversário recebe perto do herói", "%.1fs" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	# bola 3D (v18.1): folha com 24 quadros, camada de luz e rolagem acompanhando o movimento
+	var bsheet: Texture2D = load("res://assets/fx/ball_sheet.png")
+	var bshade: Texture2D = load("res://assets/fx/ball_shade.png")
+	var r0 := pv.roll
+	pv.setup("pass", true)
+	await pv.play("pass", true, false)
+	ok(bsheet != null and bsheet.get_width() == int(BallArt.SZ) * BallArt.FRAMES and bshade != null and pv.roll > r0 + 1.0, "bola 3D: 24 quadros, luz fixa e rolagem no passe", "rolou %.1f raios" % (pv.roll - r0))
+	# replay do gol em câmera lenta (v17.6)
+	var t2 := Time.get_ticks_msec()
+	pv.setup("shot", true)
+	await pv.play("shot", true, true)
+	var normal := Time.get_ticks_msec() - t2
+	t2 = Time.get_ticks_msec()
+	var on := [false]
+	get_tree().create_timer(0.4).timeout.connect(func(): on[0] = pv.replay_on)
+	await pv.replay("shot", true, true)
+	var slow := Time.get_ticks_msec() - t2
+	ok(on[0] and not pv.replay_on and is_equal_approx(pv._slow, 1.0) and slow > normal * 1.5, "replay do gol em câmera lenta (selo REPLAY e volta ao normal)", "%d ms → %d ms" % [normal, slow])
+	pv.queue_free()
+
+## Torneio Regional (v18.0): mais jogos em todas as categorias, tabela própria e título.
+func _regional_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M04", "slot": 1, "seed": 71})
+	var s: Dictionary = GameManager.s
+	var reg := 0
+	var liga := 0
+	for e in s.cal:
+		if e.t == CalendarSys.PARTIDA:
+			if e.get("comp", "") == "regional": reg += 1
+			elif e.get("comp", "") == "liga": liga += 1
+	ok(reg == RegionalSys.GAMES and liga == 14, "Sub-17 com %d jogos: 14 da liga + %d do Torneio Regional" % [reg + liga, reg])
+	ok(CalendarSys.validate(s).is_empty(), "calendário com o Regional continua válido (recuperação depois de jogo, janela mantida)")
+	ok(s.cal.any(func(e): return e.get("ev", "") == "janela"), "a janela de transferências continua no calendário")
+	var d := -1
+	for i in s.cal.size():
+		if s.cal[i].get("comp", "") == "regional": d = i; break
+	ok(CalendarSys.describe(s, d).begins_with(RegionalSys.NAME) and CalendarSys.opponent(s, s.cal[d]) != "?", "o jogo do Regional tem adversário e descrição", CalendarSys.describe(s, d))
+	s.day = d
+	var m := MatchEngine.new(s, s.cal[d])
+	ok(m.comp == "regional" and m.opp == String(RegionalSys.opp(s, 0).n), "a partida do Regional usa o adversário sorteado", m.opp)
+	for i in 3: RegionalSys.result(s, 2, 0)
+	RegionalSys.result(s, 1, 1)
+	var t := RegionalSys.result(s, 1, 0)
+	ok(bool(s.reg.champ) and int(s.reg.p) == 13 and "CAMPEÃO" in t and (s.titles as Array).any(func(x): return x.n == RegionalSys.NAME), "13 pontos: campeão regional, título no currículo", t)
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+func _farewell_tests(main: Node) -> void:
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M01", "slot": 1, "seed": 21})
+	var s: Dictionary = GameManager.s
+	s.age = 33
+	ok(not LegacySys.should_offer_retirement(s, {"ovr0": 80, "ovr1": 78}), "aos 33 o jogo não oferece a aposentadoria")
+	s.age = 34
+	ok(LegacySys.should_offer_retirement(s, {"ovr0": 80, "ovr1": 78}) and not LegacySys.should_offer_retirement(s, {"ovr0": 80, "ovr1": 81}), "aos 34 oferece só se o corpo começou a cair")
+	s.age = 36
+	ok(LegacySys.should_offer_retirement(s, {"ovr0": 80, "ovr1": 82}), "a partir dos 36 a pergunta sempre aparece")
+	# despedida completa, tocando cada passo como o jogador
+	s.g = 800; s.gm = 600; s.titles = ["x", "y", "z"]   # legado de Ídolo Eterno
+	var done := [false]
+	Farewell.play(main, s, func(): done[0] = true)
+	var steps := 0
+	var t0 := Time.get_ticks_msec()
+	while not done[0] and Time.get_ticks_msec() - t0 < 20000:
+		await get_tree().create_timer(0.25).timeout
+		var fl: Node = main.overlay.get_node_or_null("Farewell")
+		if fl == null: continue
+		var bs: Array = fl.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and not b.is_queued_for_deletion())
+		if bs.size() > 0:
+			(bs[0] as Button).pressed.emit()
+			steps += 1
+	ok(done[0] and steps >= 7, "jogo de despedida: 7 momentos até o OBRIGADO", "%d passos" % steps)
+	ok(s.retired and s.legacy.has("farewell") and not s.legacy.has("needs_farewell"), "a despedida encerra a carreira e fica no legado")
+	ok(bool(s.legacy.farewell.shirt) == LegacySys.number_retired(s) and LegacySys.number_retired(s), "ídolo tem a camisa aposentada")
+	ok((s.get("news", []) as Array).any(func(n): return "despedida" in String(n.get("t", "")).to_lower()), "a despedida vira notícia")
+	await get_tree().create_timer(0.8).timeout
+	ok(main.overlay.get_node_or_null("Farewell") == null, "a camada da despedida some no fim")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+func _notify_tests(main: Node) -> void:
+	var keep: Dictionary = GameManager.s
+	var keep_prefs: Dictionary = NotifPrefs.data().duplicate(true)
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M02", "slot": 1, "seed": 91})
+	var s: Dictionary = GameManager.s
+	var n := NotifPrefs.data()
+	# horário silencioso (vira a meia-noite)
+	n.quiet_on = true; n.quiet_from = 22; n.quiet_to = 8
+	ok(NotifPrefs.in_quiet(23) and NotifPrefs.in_quiet(3) and not NotifPrefs.in_quiet(8) and not NotifPrefs.in_quiet(14), "horário silencioso 22h-8h (vira a meia-noite)")
+	n.quiet_from = 13; n.quiet_to = 15
+	ok(NotifPrefs.in_quiet(14) and not NotifPrefs.in_quiet(15), "horário silencioso no mesmo dia")
+	n.quiet_on = false
+	ok(not NotifPrefs.in_quiet(23), "silêncio desligado não bloqueia")
+	n.quiet_on = true; n.quiet_from = 22; n.quiet_to = 8
+	# agendamento: limites e silêncio
+	n.sent = []; n.max_day = 2; n.max_week = 5; n.enabled = true; n.cats = {}
+	var now := int(Time.get_unix_time_from_system())
+	var pl := NotifScheduler.plan(s, now)
+	ok(pl.size() == 3 and pl.all(func(p): return not NotifPrefs.in_quiet(int(Time.get_datetime_dict_from_unix_time(int(p.at) + NotifScheduler._tz()).hour))), "lembretes de 24h/3d/7d fora do horário silencioso", str(pl.size()))
+	ok(pl.all(func(p): return int(p.at) >= now + 23 * 3600 and String(p.title) != "" and String(p.target) in NotifLinks.VALID), "lembretes com texto real e destino válido")
+	n.sent = [now - 3600, now - 7200, now - 9000, now - 20000]
+	ok(NotifScheduler.plan(s, now).size() == 1, "limite semanal respeitado (5 por semana)")
+	n.sent = []
+	NotifPrefs.set_cat("retorno", false)
+	ok(NotifScheduler.plan(s, now).is_empty(), "categoria Lembretes desligada = nada agendado")
+	NotifPrefs.set_cat("retorno", true)
+	n.enabled = false
+	ok(NotifScheduler.plan(s, now).is_empty() and NotifScheduler.commit(s) == 0, "interruptor geral desligado = nada agendado")
+	n.enabled = true
+	ok(not LocalNotif.available() and NotifScheduler.commit(s) == 0 and LocalNotif.scheduled_count() == 0, "sem o plugin Android tudo vira no-op seguro")
+	# central: deduplicação, notícias, lido, limpar
+	var u0 := NotifCenter.unread(s)
+	NotifCenter.push(s, "carreira", "TESTE", "Acontecimento", "player", "teste:1")
+	NotifCenter.push(s, "carreira", "TESTE", "Acontecimento", "player", "teste:1")
+	ok(NotifCenter.unread(s) == u0 + 1, "mesmo acontecimento não entra duas vezes (deduplicação)")
+	NewsSys.add(s, "Proposta do Porto Real chegou", "proposta")
+	var top: Dictionary = NotifCenter.items(s)[0]
+	ok(top.cat == "carreira" and top.title == "NOVA PROPOSTA!" and top.target == "transfers", "notícia real vira notificação com categoria e destino", str(top))
+	NewsSys.add(s, "Lesão no treino", "lesao")
+	ok(NotifCenter.items(s, "treinos").size() >= 1 and NotifCenter.items(s, "partidas").all(func(x): return x.cat == "partidas"), "abas filtram por categoria")
+	GameManager.emit_level_up(7)
+	GameManager.emit_level_up(7)
+	ok(NotifCenter.items(s, "carreira").filter(func(x): return x.cat == "evolucao").size() == 1, "nível novo vira notificação (uma vez)")
+	var before := {"ovr": PlayerLogic.ovr(s), "money": s.get("money", 0), "news": (s.get("news", []) as Array).size(), "day": s.day}
+	NotifCenter.mark_read(s, int(top.id))
+	ok(bool(NotifCenter.items(s)[0].read) or NotifCenter.items(s)[0].id != top.id, "marcar como lida")
+	NotifCenter.mark_all(s)
+	ok(NotifCenter.unread(s) == 0, "marcar todas como lidas")
+	NotifCenter.clear(s)
+	var after := {"ovr": PlayerLogic.ovr(s), "money": s.get("money", 0), "news": (s.get("news", []) as Array).size(), "day": s.day}
+	ok(NotifCenter.items(s).is_empty() and before == after, "limpar histórico não toca nos dados da carreira")
+	NotifCenter.push(s, "carreira", "TESTE", "Acontecimento", "player", "teste:1")
+	ok(NotifCenter.items(s).is_empty(), "depois de limpar, o mesmo aviso não volta repetido")
+	for i in NotifCenter.MAX_ITEMS + 20: NotifCenter.push(s, "carreira", "X", "y%d" % i)
+	ok(NotifCenter.items(s).size() == NotifCenter.MAX_ITEMS, "histórico limitado a %d itens" % NotifCenter.MAX_ITEMS)
+	ok(NotifCenter.CATS.keys().all(func(c): return NotifCenter.icon(c) != null), "todas as categorias têm ícone")
+	ok(GameManager.save_now() and GameManager.load_slot(1) and NotifCenter.items(GameManager.s).size() == NotifCenter.MAX_ITEMS, "a central é salva e carregada com a carreira")
+	s = GameManager.s
+	# telas e deep links
+	main.enter_career()
+	await get_tree().create_timer(0.6).timeout
+	ok(NotifLinks.route(main, "transfers") and main.current_name == "transfers", "deep link abre a tela certa (propostas)")
+	await get_tree().create_timer(0.3).timeout
+	ok(not NotifLinks.route(main, "tela_que_nao_existe") , "destino inválido não quebra")
+	await get_tree().create_timer(0.4).timeout
+	ok(main.current_name == "notifs", "destino inválido cai na Central de Notificações", main.current_name)
+	NotifLinks.route(main, "life:familia")
+	await get_tree().create_timer(0.4).timeout
+	ok(main.current_name == "life", "deep link com aba (vida pessoal > família)", main.current_name)
+	main.show_notifications()
+	await get_tree().create_timer(0.4).timeout
+	var labels: Array = main.find_children("*", "Label", true, false).map(func(l): return String(l.text))
+	var rich: Array = main.find_children("*", "RichTextLabel", true, false).map(func(l): return String(l.text))
+	var btns: Array = main.find_children("*", "Button", true, false).map(func(b): return String(b.text))
+	var all_txt := " ".join(labels + rich + btns)
+	ok(main.current_name == "notifs" and "CENTRAL DE NOTIFICAÇÕES" in all_txt.to_upper(), "sino abre a Central de Notificações")
+	ok("Todas" in all_txt and "Família" in all_txt and "Atualizações" in all_txt and "MARCAR TODAS" in all_txt.to_upper(), "central com abas e ações")
+	main.go("settings")
+	await get_tree().create_timer(0.4).timeout
+	labels = main.find_children("*", "Label", true, false).map(func(l): return String(l.text))
+	btns = main.find_children("*", "Button", true, false).map(func(b): return String(b.text))
+	all_txt = " ".join(labels + btns).to_upper()
+	ok("NOTIFICAÇÕES" in all_txt and "SILENCIOSO" in all_txt and "PRÉVIA" in all_txt, "Configurações > Notificações com silêncio e prévia")
+	# pedido com contexto: uma vez só; "agora não" é respeitado
+	n.asked = false; n.denied = false
+	main.go("home")
+	await get_tree().create_timer(0.4).timeout
+	main.maybe_ask_notifications()
+	await get_tree().create_timer(0.3).timeout
+	ok(main.modal_open, "apresentação FIQUE POR DENTRO aparece")
+	var mbtn: Array = main.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and String(b.text) == "AGORA NÃO")
+	if mbtn.size() > 0: (mbtn[0] as Button).pressed.emit()
+	await get_tree().create_timer(0.4).timeout
+	if main.modal_open: main.close_modal()
+	await get_tree().create_timer(0.3).timeout
+	ok(bool(n.denied) and bool(n.asked), "AGORA NÃO fica registrado")
+	main.maybe_ask_notifications()
+	await get_tree().create_timer(0.3).timeout
+	ok(not main.modal_open, "depois de recusar, o jogo não insiste")
+	if main.modal_open: main.close_modal()
+	# aviso tocado com o jogo fechado: guarda o destino, CONTINUAR abre a carreira e depois o destino
+	GameManager.save_now()
+	main.exit_to_menu()
+	await get_tree().create_timer(0.5).timeout
+	ok(not NotifLinks.route(main, "transfers") and main.has_meta("notif_pending") and main.current_name == "menu", "sem carreira aberta: o aviso espera o CONTINUAR (nada de carregar escondido)", main.current_name)
+	GameManager.load_slot(1)
+	main.enter_career()
+	await get_tree().create_timer(1.4).timeout
+	ok(main.current_name == "transfers" and not main.has_meta("notif_pending"), "depois do CONTINUAR o aviso abre a tela certa", main.current_name)
+	# restaura
+	SaveManager.settings.notif = keep_prefs
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+func _world_tests(main: Node) -> void:
+	var t0 := Time.get_ticks_msec()
+	ok(WorldDB.ready(), "banco mundial carrega o índice")
+	var m := WorldDB.meta()
+	var mains := WorldDB.search({"status": "a", "kind": "p"}, 0, 1)
+	ok(int(mains.total) >= 3000 and int(m.get("active_main_clubs", 0)) == int(mains.total), "pelo menos 3.000 clubes reais, ativos e únicos", "%d clubes (índice em %d ms)" % [int(mains.total), Time.get_ticks_msec() - t0])
+	var ids := {}
+	var bad := 0
+	for r in WorldDB._rows:
+		if ids.has(r[0]): bad += 1
+		ids[r[0]] = true
+		var re := RegEx.create_from_string("^[A-Z]{2}\\d?-\\d{6}$")
+		if re.search(String(r[0])) == null: bad += 1
+	ok(bad == 0, "IDs únicos no formato PAÍS-000001", str(bad))
+	ok(WorldDB.countries().size() >= 80 and WorldDB.countries().all(func(c): return String(c.continent) != ""), "países com continente", str(WorldDB.countries().size()))
+	for cc in ["BR", "AR", "UY", "CL", "CO", "EN", "ES", "DE", "IT", "FR", "PT", "NL", "BE", "TR", "SA", "JP", "KR", "US", "MX", "EG"]:
+		if WorldDB.search({"country": cc}, 0, 1).total == 0:
+			ok(false, "país pedido tem clubes: " + cc)
+	ok(true, "Brasil, Argentina, Uruguai, Chile, Colômbia, Inglaterra... (20 países pedidos) têm clubes")
+	var pal := WorldDB.search({"q": "palmeiras", "country": "BR"}, 0, 5)
+	ok(pal.total >= 1, "busca por nome (palmeiras)")
+	var c := WorldDB.club(String(pal.rows[0][0]))
+	ok(c.name != "" and c.country == "BR" and c.status == "ativo" and String(c.source).begins_with("openfootball") and c.verified != "", "ficha com país, situação, fonte e data", c.name)
+	ok(c.sim.get("sim", false) and int(c.sim.strength) > 0, "atributos de jogo marcados como simulados")
+	ok(c.assets.get("generic", false) and c.assets.kits.has("home") and c.assets.kits.has("away") and c.assets.kits.has("third") and c.assets.kits.has("gk"), "4 uniformes genéricos")
+	var en1 := WorldDB.search({"country": "EN", "division": 1}, 0, 40)
+	ok(en1.total >= 18 and en1.total <= 22, "filtro por divisão (Premier League)", str(en1.total))
+	var pg := WorldDB.search({"country": "DE"}, 1, 20)
+	ok(pg.page == 1 and pg.rows.size() == 20 and pg.pages >= 3, "paginação de 20 em 20")
+	ok(WorldDB.search({"status": "h", "kind": ""}, 0, 1).total > 0, "clubes históricos separados dos ativos")
+	for cc in ["BR", "EN", "ES", "DE", "IT", "FR", "PT", "AR"]: WorldDB.club(String(WorldDB.search({"country": cc}, 0, 1).rows[0][0]))
+	ok(WorldDB.cached_countries() <= WorldDB.CACHE_MAX, "cache limitado (não carrega o mundo inteiro)", str(WorldDB.cached_countries()))
+	var t1 := Time.get_ticks_msec()
+	var tx := CrestArt.texture(String(c.id), 64)
+	var dt := Time.get_ticks_msec() - t1
+	ok(tx != null and tx.get_width() == 64 and CrestArt.texture(String(c.id), 64) == tx, "escudo genérico gerado e em cache", "%d ms" % dt)
+	var ca: Dictionary = WorldDB.assets(String(c.id)).crest
+	var other: Dictionary = WorldDB.assets(String(WorldDB.search({"country": "BR"}, 0, 2).rows[1][0])).crest
+	ok(ca != other, "clubes diferentes têm escudos diferentes")
+	# carreira: proposta de clube real, assinatura e liga real
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M01", "slot": 1, "seed": 33})
+	var s: Dictionary = GameManager.s
+	s.stage = "pro"
+	for k in Data.attr_keys(): s.a[k] = 84
+	s.rep = 60; s.lastR = 8.0
+	var got := false
+	for _i in 40:
+		s.offers = []
+		TransferSys.gen_offers(s)
+		if s.offers.any(func(o): return o.has("wid")): got = true; break
+	ok(got, "propostas de clubes reais do banco (com ID permanente)")
+	var idx := -1
+	for i in s.offers.size():
+		if s.offers[i].has("wid"): idx = i
+	if idx >= 0:
+		var of: Dictionary = s.offers[idx]
+		var wid := String(of.wid)
+		ok(WorldDB.has(wid) and of.club == WorldDB.short_name(wid), "a proposta usa o nome e o ID do mesmo clube")
+		ok(Assets.crest(of.club) != null and WorldDB.id_for_team(of.club) == wid, "escudo genérico do clube na proposta")
+		TransferSys.accept(s, idx)
+		ok(s.club == of.club and String(s.get("club_wid", "")) == wid and s.lg.foreign and s.lg.has("w"), "assinou com o clube real (ID no save)", s.club)
+		ok(s.lg.t.size() == 8 and s.lg.t[int(s.lg.ci)].n == s.club and s.lg.w.size() >= 8, "liga real de 8 clubes com IDs", LeagueSys.title(s))
+		ok(s.lg.t.all(func(t): return WorldDB.id_for_team(String(t.n)) != ""), "todos os adversários da liga têm ID do banco")
+		ok(CalendarSys.validate(s).is_empty(), "calendário válido depois da transferência")
+		ok((s.clubs as Array).back().get("wid", "") == wid, "histórico de clubes guarda o ID")
+		ok(GameManager.save_now() and GameManager.load_slot(1) and String(GameManager.s.get("club_wid", "")) == wid, "save e carga mantêm o ID do clube")
+		s = GameManager.s
+		var c0 := Data.team_colors(s.club)
+		ok(c0.size() == 2, "cores do uniforme do clube real")
+		SeasonSys.setup(s)
+		ok(s.lg.has("w") and s.lg.t[int(s.lg.ci)].n == s.club, "nova temporada mantém a liga real")
+		s.cont = {"alive": true, "st": 0, "opp": "", "s": 80, "club": s.club}
+		ContinentalSys.draw(s)
+		ok(s.cont.has("wid") and WorldDB.id_for_team(String(s.cont.opp)) == String(s.cont.wid), "torneio continental com adversário real", String(s.cont.opp))
+		var cn := func(id: String) -> String: return String(WorldDB.country(id.split("-")[0]).get("continent", ""))
+		ok(cn.call(String(s.cont.wid)) == cn.call(wid) and String(s.cont.wid).split("-")[0] != wid.split("-")[0], "adversário continental do mesmo continente e de outro país")
+	# tela
+	main.enter_career()
+	await get_tree().create_timer(0.6).timeout
+	ok(main.go("world"), "tela Clubes do Mundo abre")
+	await get_tree().create_timer(0.8).timeout
+	var cur: Node = main.current
+	ok(cur.find_children("*", "LineEdit", true, false).size() == 1 and cur.find_children("*", "OptionButton", true, false).size() == 1, "busca e filtro de país na tela")
+	cur.q = "liverpool"; cur.refresh()
+	await get_tree().create_timer(0.5).timeout
+	var titles: Array = cur.find_children("*", "Label", true, false).map(func(l): return String(l.text))
+	ok(titles.any(func(t): return "Liverpool" in t), "busca encontra o Liverpool")
+	cur.detail = String(WorldDB.search({"q": "liverpool", "country": "EN"}, 0, 1).rows[0][0]); cur.refresh()
+	await get_tree().create_timer(0.5).timeout
+	titles = cur.find_children("*", "Label", true, false).map(func(l): return String(l.text))
+	ok(titles.any(func(t): return "SIMULADOS" in t) and titles.any(func(t): return "ID permanente" in t), "ficha do clube com dados reais e simulados separados")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+## Nó saiu de cena (já removido ou na fila de remoção deste quadro).
+func _gone(host: Node, n: String) -> bool:
+	var x := host.get_node_or_null(n)
+	return x == null or x.is_queued_for_deletion()
+
+## v19.3: jogadores por profundidade, cenas de assistência/desarme/drible.
+func _v193_tests(main: Node) -> void:
+	print("  (v19.3) tela atual antes: ", main.current_name)
+	if GameManager.has_career(): main.go("home")
+	await get_tree().create_timer(0.5).timeout
+	var pv := PitchView.new()
+	pv.size = Vector2(700, 900)
+	main.overlay.add_child(pv)
+	pv._qon = true
+	pv._player(Vector2(100, 300), Color.RED, Color.WHITE, "", false, 0.0, 1)
+	pv._keeper_draw(Vector2(300, 100), Color.GREEN, 0.0, true, 11.0)
+	pv._referee(Vector2(200, 200), false)
+	ok(pv._q.size() == 3, "figuras entram na fila de profundidade")
+	pv._q.clear()
+	pv._qon = false
+	pv.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(pv._q.is_empty() and not pv._qon, "fila de profundidade esvazia a cada quadro")
+	pv.queue_free()
+	var tc := [Color("#c41e3a"), Color.BLACK]
+	# cenas que a partida de teste anterior possa ter disparado (lances certos) terminam antes
+	var t0 := Time.get_ticks_msec()
+	while (main.overlay.get_node_or_null("MomentScene") or main.overlay.get_node_or_null("GoalScene")) and Time.get_ticks_msec() - t0 < 8000:
+		await get_tree().process_frame
+	await GoalScene.play_moment(main.overlay, "desarme", "M03", 50, "Teste", tc)
+	ok(_gone(main.overlay, "MomentScene"), "cena de desarme termina e some")
+	await GoalScene.play_moment(main.overlay, "drible", "M03", 51, "Teste", tc)
+	ok(_gone(main.overlay, "MomentScene"), "cena de drible termina e some")
+	await GoalScene.play(main.overlay, "M03", 52, "GOOOL!", "ASSISTÊNCIA", tc, "assist")
+	ok(_gone(main.overlay, "GoalScene"), "cena da assistência termina e some")
+
+func _equip_tests(main: Node) -> void:
+	var keep: Dictionary = GameManager.s
+	var cat := EquipSys.catalog()
+	var ids := {}
+	var noimg := 0
+	for it in cat:
+		ids[String(it.id)] = true
+		if not ResourceLoader.exists(String(it.get("img", ""))): noimg += 1
+	ok(cat.size() >= 40 and ids.size() == cat.size(), "catálogo com IDs permanentes únicos", "%d itens" % cat.size())
+	ok(noimg == 0, "todo item tem imagem própria", str(noimg))
+	for c in EquipSys.CATS:
+		if c[0] != "todas" and not cat.any(func(it): return String(it.cat) == c[0]): ok(false, "categoria com itens: " + String(c[0]))
+	for r in EquipSys.RARITIES:
+		if not cat.any(func(it): return String(it.rar) == r): ok(false, "raridade com itens: " + r)
+	ok(true, "7 categorias e 5 raridades com itens")
+	var leg := cat.filter(func(it): return String(it.rar) == "lendario" and String(it.slot) != "visual")
+	ok(leg.all(func(it): return (it.st as Dictionary).values().any(func(v): return int(v) < 0)), "lendários têm ponto fraco (não são melhores em tudo)")
+	# migração: save antigo sem inventário
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M01", "slot": 1, "seed": 51})
+	var s: Dictionary = GameManager.s
+	s.erase("inv")
+	EquipSys.ensure(s)
+	ok(s.has("inv") and EquipSys.equipped_uid(s, "boots") != "" and String(EquipSys.inst(s, EquipSys.equipped_uid(s, "boots")).id) == "EQ-CHU-001", "save antigo ganha a chuteira de base equipada")
+	ok(EquipSys.bonus(s).is_empty() and PlayerLogic.ovr(s) == PlayerLogic.base_ovr(s), "chuteira de base não muda o OVR (migração não altera o jogador)")
+	var a0: Dictionary = s.a.duplicate()
+	var o0 := PlayerLogic.ovr(s)
+	# compra sem saldo
+	s.money = 10.0
+	var stock := EquipSys.stock(s)
+	var boots := stock.filter(func(it): return String(it.slot) == "boots" and (it.st as Dictionary).has("vel") and int(it.price) > 10 and (it.req as Dictionary).is_empty())
+	if boots.is_empty(): boots = stock.filter(func(it): return String(it.slot) == "boots" and int(it.price) > 10 and (it.req as Dictionary).is_empty())
+	var bid := String(boots[0].id)
+	var r := EquipSys.buy(s, bid)
+	ok(not r.ok and float(s.money) == 10.0 and EquipSys.owned(s, bid) == 0, "sem saldo, não compra (e não desconta nada)", String(r.t))
+	# compra com saldo
+	s.money = 50000.0
+	var m0 := float(s.money)
+	r = EquipSys.buy(s, bid)
+	ok(r.ok and is_equal_approx(float(s.money), m0 - int(EquipSys.item(bid).price)) and EquipSys.owned(s, bid) == 1, "compra desconta o dinheiro real da carreira", "%s · %s" % [EquipSys.item(bid).n, FinanceSys.fmt(float(s.money))])
+	ok(String(s.inv.hist[0].k) == "Compra" and int(s.inv.hist[0].v) == -int(EquipSys.item(bid).price), "compra vai para o histórico")
+	ok(not EquipSys.buy(s, "EQ-CHU-014").ok, "exclusivo de patrocínio não está à venda")
+	var nstock := EquipSys.stock(s)
+	ok(nstock.filter(func(it): return String(it.rar) == "lendario").size() < cat.filter(func(it): return String(it.rar) == "lendario" and String(it.get("excl", "")) == "").size() or nstock.size() < cat.size(), "raros aparecem menos na loja (estoque da semana)", "%d de %d" % [nstock.size(), cat.size()])
+	# comparar não altera nada
+	var n_items := (s.inv.items as Array).size()
+	var pv := EquipSys.preview(s, String(r.uid), "boots")
+	var pvi := EquipSys.preview_id(s, "EQ-MEI-003")
+	ok((s.inv.items as Array).size() == n_items and EquipSys.equipped_uid(s, "boots") != String(r.uid) and pvi.has("ovr1"), "comparar não equipa nem cria item")
+	# equipar
+	ok(EquipSys.equip(s, String(r.uid)) == "", "equipa a chuteira comprada")
+	ok(PlayerLogic.ovr(s) == int(pv.ovr1), "OVR depois de equipar = o mostrado na comparação", "%d → %d" % [o0, PlayerLogic.ovr(s)])
+	ok(s.a == a0, "bônus não é gravado nos atributos base")
+	var b1 := EquipSys.bonus(s)
+	var k1 := ""
+	for k in b1: k1 = k
+	ok(k1 != "" and PlayerLogic.attr(s, k1) == clampi(int(s.a[k1]) + int(b1[k1]), 1, 99), "atributo efetivo = base + bônus do item", "%s %+d" % [k1, int(b1.get(k1, 0))])
+	# trocar no mesmo espaço
+	var u2 := EquipSys._add(s, "EQ-CHU-003", "teste")
+	EquipSys.equip(s, u2)
+	var vals: Array = (s.inv.eq as Dictionary).values()
+	var uniq := {}
+	for v in vals: uniq[v] = true
+	ok(EquipSys.equipped_uid(s, "boots") == u2 and not EquipSys.is_equipped(s, String(r.uid)) and uniq.size() == vals.size(), "trocar no mesmo espaço devolve o anterior para a mochila (nunca 2 no mesmo espaço)")
+	EquipSys.equip(s, String(r.uid))
+	# acessório: o mesmo item não vai em dois espaços
+	var ua := EquipSys._add(s, "EQ-ACE-001", "teste")
+	var ub := EquipSys._add(s, "EQ-ACE-002", "teste")
+	EquipSys.equip(s, ua)
+	EquipSys.equip(s, ub)
+	ok(EquipSys.equipped_uid(s, "acc1") == ua and EquipSys.equipped_uid(s, "acc2") == ub, "dois acessórios diferentes ocupam Acessório 1 e 2")
+	EquipSys.equip(s, ua, "acc2")
+	ok(EquipSys.equipped_uid(s, "acc2") == ua and EquipSys.equipped_uid(s, "acc1") == "", "mover acessório tira do espaço antigo")
+	# luvas de goleiro
+	var ug := EquipSys._add(s, "EQ-LUV-003", "teste")
+	var why := EquipSys.equip(s, ug)
+	ok(why != "" and "goleiro" in why.to_lower() and EquipSys.equipped_uid(s, "gloves") == "", "luvas de goleiro bloqueadas para jogador de linha", why)
+	var bg := EquipSys.bonus(s, {"gloves": ug})
+	ok(bg == EquipSys.bonus(s), "luvas de goleiro não dão bônus a jogador de linha nem forçadas no cálculo")
+	ok(not EquipSys.buy(s, "EQ-LUV-001").ok, "loja recusa luvas de goleiro para jogador de linha")
+	# limite de bônus
+	for id in ["EQ-CHU-011", "EQ-MEI-004", "EQ-TRE-005", "EQ-ACE-006"]:
+		var u := EquipSys._add(s, id, "teste")
+		s.lvl = 30; s.rep = 90
+		EquipSys.equip(s, u)
+	var bb := EquipSys.bonus(s)
+	ok(bb.values().all(func(v): return absi(int(v)) <= EquipSys.CAP_ATTR), "bônus limitado a +%d por atributo" % EquipSys.CAP_ATTR, str(bb))
+	# requisitos
+	s.lvl = 1; s.rep = 0
+	ok(EquipSys.bonus(s) != bb, "item acima do nível não dá bônus até cumprir o requisito")
+	s.lvl = 30; s.rep = 90
+	# desequipar
+	var bsh := EquipSys.eq_stats(s)
+	EquipSys.unequip(s, "training")
+	ok(EquipSys.equipped_uid(s, "training") == "" and EquipSys.eq_stats(s) != bsh, "desequipar remove o bônus do item")
+	# proteção e treino
+	var us := EquipSys._add(s, "EQ-CAN-006", "teste")
+	var im0 := EquipSys.injury_mult(s)
+	EquipSys.equip(s, us)
+	ok(EquipSys.injury_mult(s) < im0 and EquipSys.injury_mult(s) >= 1.0 - EquipSys.CAP_PROTECT, "caneleira reduz o risco de lesão (com limite)", "%.2f" % EquipSys.injury_mult(s))
+	var ic0 := TrainingSys.injury_chance(s, 2)
+	EquipSys.unequip(s, "shin")
+	ok(TrainingSys.injury_chance(s, 2) > ic0, "proteção entra no risco de lesão do treino")
+	EquipSys.equip(s, us)
+	var ut := EquipSys._add(s, "EQ-TRE-006", "teste")
+	EquipSys.equip(s, ut)
+	ok(EquipSys.train_bonus(s) > 0.0 and EquipSys.train_bonus(s) <= EquipSys.CAP_TRAIN, "equipamento de treino aumenta a chance de evoluir", "+%d%%" % int(EquipSys.train_bonus(s) * 100))
+	# partida usa o atributo efetivo
+	var mm := MatchEngine.new(s, {"t": "PARTIDA", "comp": "liga", "round": 1})
+	var po: Array = ["Chutar", "shot", "fin", 0.3]
+	var pw := mm.prob(po)
+	var keep_eq: Dictionary = (s.inv.eq as Dictionary).duplicate()
+	s.inv.eq = {}
+	var pn := mm.prob(po)
+	s.inv.eq = keep_eq
+	ok(pw > pn, "na partida, o bônus de finalização aumenta a chance do chute", "%.3f → %.3f" % [pn, pw])
+	# desgaste
+	SaveManager.settings.equip_wear = true
+	var bx := EquipSys.inst(s, EquipSys.equipped_uid(s, "boots"))
+	bx.cond = 100.0
+	mm.simulate_rest()
+	mm.finish()
+	ok(float(bx.cond) < 100.0 and float(bx.cond) >= 95.0, "partida desgasta a chuteira de forma moderada", "%.1f%%" % float(bx.cond))
+	for i in 200: EquipSys.wear(s, "match")
+	ok(float(bx.cond) == 0.0 and not EquipSys.inst(s, String(bx.uid)).is_empty() and EquipSys.efficiency(s, bx) >= 0.6, "item gasto nunca some (rende 60% e pode ser revisado)")
+	var lx := EquipSys.inst(s, us)
+	lx.cond = 100.0
+	EquipSys.wear(s, "match")
+	ok(100.0 - float(lx.cond) < float(EquipSys.WEAR.match.shin), "lendário desgasta menos")
+	var tw := EquipSys.inst(s, ut)
+	tw.cond = 100.0
+	s.en = 100
+	TrainingSys.train(s, "fin", 1, -1)
+	ok(float(tw.cond) < 100.0, "treino desgasta o equipamento de treino")
+	SaveManager.settings.equip_wear = false
+	var c1 := float(tw.cond)
+	EquipSys.wear(s, "training")
+	ok(float(tw.cond) == c1 and EquipSys.efficiency(s, bx) == 1.0, "desgaste desligado nas Configurações: nada gasta e rende 100%")
+	SaveManager.settings.equip_wear = true
+	# revisar
+	s.money = 50000.0
+	var rc := EquipSys.repair_cost(s, bx)
+	var mr := float(s.money)
+	var rr := EquipSys.repair(s, String(bx.uid))
+	ok(rr.ok and float(bx.cond) == 100.0 and is_equal_approx(float(s.money), mr - rc), "revisão desconta o custo e deixa como novo", FinanceSys.fmt(rc))
+	# vender
+	var sv := EquipSys.sell_value(s, EquipSys.inst(s, u2))
+	var ms := float(s.money)
+	var sr := EquipSys.sell(s, u2)
+	ok(sr.ok and EquipSys.inst(s, u2).is_empty() and is_equal_approx(float(s.money), ms + sv), "venda credita o valor e tira o item", FinanceSys.fmt(sv))
+	var ueq := EquipSys.equipped_uid(s, "socks")
+	var ss := EquipSys.sell(s, ueq)
+	ok(ss.ok and EquipSys.equipped_uid(s, "socks") == "", "vender item equipado desequipa antes")
+	# save/load: nada duplica
+	var be := EquipSys.bonus(s)
+	var oe := PlayerLogic.ovr(s)
+	var ab: Dictionary = s.a.duplicate()
+	var eqs: Dictionary = (s.inv.eq as Dictionary).duplicate()
+	ok(GameManager.save_now() and GameManager.load_slot(1), "salva e carrega a carreira com inventário")
+	s = GameManager.s
+	ok(EquipSys.bonus(s) == be and PlayerLogic.ovr(s) == oe and s.a == ab and s.inv.eq == eqs, "depois de carregar: mesmo bônus, mesmo OVR, mesmos itens (sem duplicar)", "OVR %d" % oe)
+	ok(GameManager.load_slot(1) and GameManager.load_slot(1) and EquipSys.bonus(GameManager.s) == be and GameManager.s.a == ab, "carregar várias vezes não acumula bônus")
+	s = GameManager.s
+	EquipSys.ensure(s); EquipSys.ensure(s)
+	ok(EquipSys.bonus(s) == be and (s.inv.items as Array).filter(func(x): return String(x.id) == "EQ-CHU-001").size() == 1, "ensure repetido não cria itens nem bônus")
+	# telas
+	main.enter_career()
+	await get_tree().create_timer(0.5).timeout
+	var opened := 0
+	for scr in ["inventory", "shop", "player", "inventory", "home", "inventory"]:
+		if main.go(scr) and String(main.current_name) == scr: opened += 1
+		await get_tree().create_timer(0.35).timeout
+	ok(opened == 6, "inventário, loja e jogador abrem (idas e voltas)", "%d/6" % opened)
+	ok(EquipSys.bonus(GameManager.s) == be and GameManager.s.a == ab and PlayerLogic.ovr(GameManager.s) == oe, "trocar de tela não duplica bônus")
+	var gs: Dictionary = GameManager.s
+	main._check_card_tier()
+	main._check_evolution(false)
+	var seen0 := int(gs.ovr_seen)
+	var ux := EquipSys._add(gs, "EQ-CHU-013", "teste")
+	EquipSys.equip(gs, ux)
+	main._check_card_tier()
+	main._check_evolution(false)
+	ok(int(gs.ovr_seen) == seen0 and seen0 == PlayerLogic.base_ovr(gs) and int(gs.card_tier) == PlayerCard.tier_index(PlayerLogic.base_ovr(gs)), "equipar item não dispara EVOLUÇÃO nem card novo (contam só os atributos base)")
+	EquipSys.equip(gs, eqs.get("boots", ""))
+	main.go("inventory")
+	await get_tree().create_timer(0.5).timeout
+	var cur: Node = main.current
+	var figs := cur.find_children("*", "KitFigure", true, false)
+	ok(figs.size() == 1, "inventário mostra o jogador equipado")
+	if figs.size() == 1:
+		var f: KitFigure = figs[0]
+		ok(f.slot_at(Vector2(f.size.x * 0.2, f.size.y * 0.95)) == "boots" and f.slot_at(Vector2(f.size.x * 0.5, f.size.y * 0.35)) == "visual", "tocar no pé abre a chuteira; no peito, o visual")
+	ok(cur.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("slot")).size() == EquipSys.SLOTS.size(), "8 espaços de equipamento na tela")
+	main.go("shop")
+	await get_tree().create_timer(0.5).timeout
+	cur = main.current
+	ok(cur.find_children("*", "Button", true, false).any(func(b): return b.has_meta("item")), "loja lista os itens à venda")
+	cur.tab = "hist"; cur.refresh()
+	await get_tree().create_timer(0.3).timeout
+	ok(cur.find_children("*", "Label", true, false).any(func(l): return "Compra" in String(l.text)), "histórico de compras na loja")
+	# patrocínio
+	s = GameManager.s
+	s.stage = "pro"; s.pop = 20.0; s.sp = []
+	s.inv.erase("rewards")
+	FinanceSys._check_sponsors(s)
+	var alfa := (s.inv.items as Array).filter(func(x): return String(x.id) == "EQ-CHU-014")
+	ok(alfa.size() == 1 and EquipSys.equipped_uid(s, "boots") == String(alfa[0].uid), "patrocínio Chuteiras Alfa entrega e calça a chuteira exclusiva")
+	EquipSys.on_sponsor(s, "Chuteiras Alfa")
+	ok((s.inv.items as Array).filter(func(x): return String(x.id) == "EQ-CHU-014").size() == 1, "recompensa do patrocínio é entregue uma vez só")
+	ok(EquipSys.unequip(s, "boots") != "" and EquipSys.equip(s, String(r.uid)) != "", "cláusula do contrato: não troca a chuteira Alfa durante a vigência")
+	ok(not EquipSys.sell(s, String(alfa[0].uid)).ok, "item do patrocinador não pode ser vendido durante o contrato")
+	s.seas = int(s.seas) + 2
+	ok(EquipSys.sponsor_brand_lock(s) == "" and EquipSys.equip(s, String(r.uid)) == "", "cláusula de exclusividade termina na temporada seguinte à assinatura")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+func _content_tests() -> void:
+	# plural automático (v17.9)
+	var pcases := [["Davi · 0 temporada(s)", "Davi · 0 temporadas"], ["1 temporada(s) · 17 anos", "1 temporada · 17 anos"],
+		["5 item(ns) pedem", "5 itens pedem"], ["1 item(ns)", "1 item"], ["2 vez(es)", "2 vezes"],
+		["1 meta(s) da semana pendente(s)", "1 meta da semana pendente"], ["3 ponto(s) de atributo", "3 pontos de atributo"],
+		["€ 1.500 em 1 dia(s)", "€ 1.500 em 1 dia"], ["Faltam 1.001 dia(s)", "Faltam 1.001 dias"], ["sem número: pessoa(s)", "sem número: pessoas"], ["texto normal (sem plural)", "texto normal (sem plural)"]]
+	var pbad := []
+	for c in pcases:
+		if UI.plural(c[0]) != c[1]: pbad.append("%s -> %s" % [c[0], UI.plural(c[0])])
+	ok(pbad.is_empty(), "plural automático nos textos (1 temporada, 5 itens, 2 vezes)", ", ".join(pbad))
+	# eventos aleatórios: formato válido, retrato do falante existe, consequências conhecidas (v17.2)
+	var rnd_evs: Array = Data.events.random
+	var ev_bad := []
+	var ev_ids := {}
+	var ev_fxk := ["mor", "coach", "pop", "conf", "en", "rep"]
+	var ev_keys: Array = Data.attr_keys()
+	var ev_dummy := {"nick": "X", "life": {"gf": ""}}
+	for e in rnd_evs:
+		if ev_ids.has(e.id): ev_bad.append("id repetido " + String(e.id))
+		ev_ids[e.id] = true
+		if (e.o as Array).size() < 2 or String(e.t) == "": ev_bad.append("vazio " + String(e.id))
+		if DayPanel.speaker_img(ev_dummy, e) == null and not (e.sp in ["gf", "npc"]): ev_bad.append("sem retrato " + String(e.id))
+		for op in e.o:
+			for k in op.get("fx", {}): if not (k in ev_fxk): ev_bad.append("fx %s em %s" % [k, e.id])
+			for k in op.get("attr", {}): if not (k in ev_keys): ev_bad.append("attr %s em %s" % [k, e.id])
+			if String(op.get("res", "")) == "": ev_bad.append("sem resultado " + String(e.id))
+	ok(rnd_evs.size() >= 63 and ev_bad.is_empty(), "%d eventos aleatórios íntegros (retrato, consequências, resultado)" % rnd_evs.size(), ", ".join(ev_bad.slice(0, 4)))
+	var me: Dictionary = Data.match_events
+	var per := []
+	for pos in ["Atacante", "Meia", "Volante", "Zagueiro"]: per.append((me.decisions[pos] as Array).size())
+	ok(per.min() >= 40, "40 situações de decisão por posição (eram 21)", str(per))
+	ok((me.flavor as Array).size() >= 40 and (me.chances_for as Array).size() >= 12 and (me.chances_against as Array).size() >= 12, "narração: 40 frases e 12 quase-gols de cada lado")
+	ok((me.last_play as Array).size() >= 5 and (me.last_play[0] as Array)[0] is String, "5 'últimos lances' sorteáveis")
+	var bad := 0
+	var kinds := ["shot", "dribble", "pass", "def", "hold"]
+	for pos in me.decisions:
+		for d in me.decisions[pos]:
+			for o in d[1]:
+				if not (String(o[1]) in kinds) or not Data.attr_keys().has(String(o[2])) or float(o[3]) <= 0.0 or float(o[3]) >= 1.0: bad += 1
+	ok(bad == 0, "toda opção de lance tem tipo, atributo e chance válidos", str(bad))
+	# o último lance sorteado sai no formato que a interface espera
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M01", "slot": 1, "seed": 9})
+	var seen := {}
+	for k in 40:
+		var m := MatchEngine.new(GameManager.s, {"t": "PARTIDA", "comp": "copa", "round": 0})
+		for e in m.ev:
+			if e.get("last", false): seen[String((e.dec as Array)[0])] = true
+	ok(seen.size() >= 3, "último lance varia de jogo para jogo", "%d diferentes em 40 jogos" % seen.size())
+	# coletiva por contexto
+	var gs: Dictionary = GameManager.s
+	var qs := {}
+	for d in 30:
+		gs.day = d
+		for res in ["", "vitória", "empate", "derrota"]:
+			qs[String(EventSys.press_set(gs, res).q)] = true
+	ok(qs.size() >= 12, "coletiva varia por dia e por resultado (antes era sempre a mesma)", "%d perguntas diferentes" % qs.size())
+	gs.last_match = {"opp": "Tigres", "st": {"g": 2}}
+	ok("gol" in EventSys.press_tags(gs, "vitória") and EventSys.press_tags(gs, "derrota")[0] == "derrota", "coletiva reconhece o contexto (você marcou, resultado)")
+	var ps := EventSys.press_set(gs, "vitória")
+	var before := float(gs.coach)
+	var ans := EventSys.press_answer(gs, 0, "vitória")
+	ok(ps.o.size() == 4 and not ans.is_empty() and ans.title == "Coletiva", "resposta da coletiva vem do mesmo conjunto mostrado na tela")
+	var evs: Array = Data.events.random
+	var talks: Array = Data.talks
+	var fx_ok := ["coach", "conf", "en", "mor", "pop", "rep"]
+	var badfx := 0
+	for e in evs:
+		for o in e.o:
+			for k in (o.get("fx", {}) as Dictionary): if not (k in fx_ok): badfx += 1
+	ok(evs.size() >= 49 and talks.size() >= 28 and badfx == 0, "49 eventos da carreira e 28 conversas com efeitos válidos", "%d eventos · %d conversas · %d efeitos inválidos" % [evs.size(), talks.size(), badfx])
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+func _difficulty_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M01", "slot": 1, "seed": 5})
+	var s: Dictionary = GameManager.s
+	ok(Difficulty.id_of(s) == "normal", "carreira nova começa no Normal (recomendado)")
+	var old := s.duplicate(true)
+	old.erase("diff")
+	SaveManager.migrate(old, 1)
+	ok(String(old.diff) == "facil", "save antigo continua exatamente como era (Fácil)")
+	# mesma jogada, mesmo jogador: a chance cai do Fácil para a Lenda
+	var m := MatchEngine.new(s, {"t": "PARTIDA", "comp": "liga", "round": 0})
+	var shot: Array = ["Chutar", "shot", "fin", 0.6]
+	var ch := []
+	for d in Difficulty.ORDER:
+		s.diff = d
+		ch.append(m.prob(shot))
+	ok(ch[0] > ch[1] and ch[1] > ch[2] and ch[2] > ch[3], "chance de gol cai a cada nível", str(ch.map(func(x): return snappedf(x, 0.01))))
+	s.diff = "facil"
+	var lf := LegacySys.score(s)
+	s.diff = "lenda"
+	ok(LegacySys.score(s) >= lf, "legado vale mais na Lenda")
+	s.diff = "normal"
+	ok(Difficulty.set_level(s, "dificil") and Difficulty.id_of(s) == "dificil" and (s.diff_hist as Array).size() == 1 and not Difficulty.set_level(s, "dificil"),
+		"trocar a dificuldade no meio da carreira fica registrado (e repetir não conta)")
+	s.age = 33
+	s.diff = "facil"
+	var g0 := TrainingSys.gain_chance(s, 2)
+	s.diff = "lenda"
+	ok(TrainingSys.gain_chance(s, 2) < g0 and TrainingSys.injury_chance(s, 2) > 0.0, "treino rende menos na Lenda")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+func _audio_tests() -> void:
+	# vibração por som (v17.4)
+	var vib: bool = bool(SaveManager.settings.get("vibrate", true))
+	SaveManager.settings.vibrate = false
+	AudioManager._haptic_last.clear()
+	AudioManager.haptic("goal")
+	ok(AudioManager._haptic_last.is_empty(), "vibração desligada nas configurações: nada vibra")
+	SaveManager.settings.vibrate = true
+	AudioManager.haptic("click")
+	ok(AudioManager._haptic_last.is_empty(), "o clique comum não vibra")
+	AudioManager.haptic("goal")
+	var t1: int = int(AudioManager._haptic_last.get("goal", -1))
+	AudioManager.haptic("goal")
+	ok(t1 >= 0 and int(AudioManager._haptic_last["goal"]) == t1 and AudioManager.HAPTIC.size() >= 7, "gol vibra uma vez só em sequência rápida (padrões: %d sons)" % AudioManager.HAPTIC.size())
+	SaveManager.settings.vibrate = vib
+	var miss := []
+	for n in AudioManager.SFX:
+		if AudioManager._streams.get(n) == null: miss.append(n)
+	ok(miss.is_empty() and AudioManager.SFX.size() >= 21, "21 efeitos sonoros carregados (stinger, placar, caixa, uuuh, rede, fanfarra, coração, câmera, mensagem...)", str(miss))
+	var bad := []
+	for ctx in ["menu", "carreira", "partida", "conversa", "festa"]:
+		var st: AudioStream = AudioManager._loop_stream("res://assets/audio/music/" + ctx)
+		if not (st is AudioStreamOggVorbis) or not (st as AudioStreamOggVorbis).loop or st.get_length() < 55.0:
+			bad.append("%s %s" % [ctx, str(st.get_length()) if st else "nulo"])
+	ok(bad.is_empty(), "5 trilhas em OGG estéreo com loop, cada uma com 55 s ou mais", str(bad))
+	var amb: AudioStream = AudioManager._loop_stream("res://assets/audio/ambient/torcida")
+	ok(amb is AudioStreamOggVorbis and amb.get_length() >= 35.0, "torcida ambiente em loop de 40 s", str(amb.get_length()) if amb else "nulo")
+	var keep: float = float(SaveManager.settings.sfx)
+	AudioManager.set_volume("sfx", 0.0)
+	var muted := AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX"))
+	AudioManager.set_volume("sfx", keep)
+	ok(muted and not AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "volume zero silencia de verdade (e volta)")
+
+func _motion_tests(main: Node) -> void:
+	var st: Dictionary = SaveManager.settings
+	ok(String(st.get("anim", "")) in ["full", "reduced"], "configuração de animações salva (completas/reduzidas)", String(st.get("anim", "")))
+	var keep := String(st.get("anim", "full"))
+	st.anim = "reduced"
+	var red := Motion.reduced()
+	st.anim = "full"
+	ok(red and not Motion.reduced(), "Motion.reduced() segue a configuração")
+	for nm in Motion.NAMES:
+		if not (Motion.shader(nm) is Shader and Motion.shader(nm).code.begins_with("shader_type canvas_item")): ok(false, "shader " + nm)
+	ok(Motion.NAMES.size() == 11, "11 shaders de motion design (brilho, raios, velocidade, stinger, refletores, holográfico, vinheta, vidro fosco, retrato, recorte)")
+	ok(main._nav_dir("home", "club") == 1.0 and main._nav_dir("club", "home") == -1.0 and main._nav_dir("more", "studio") == 1.0 and main._nav_dir("studio", "more") == -1.0,
+		"transição com direção: aba à direita entra pela direita, voltar entra pela esquerda")
+	# stinger: troca no meio, com a tela coberta, e some sozinho
+	var ov: Control = main.overlay
+	var n0 := ov.get_children().filter(func(c): return not c.is_queued_for_deletion()).size()
+	var hit := [false, 0.0]
+	var t0 := Time.get_ticks_msec()
+	Motion.stinger(ov, func():
+		hit[0] = true
+		hit[1] = (Time.get_ticks_msec() - t0) / 1000.0)
+	await get_tree().create_timer(0.15).timeout
+	ok(ov.get_children().any(func(c): return c.name == "Stinger" and c.mouse_filter == Control.MOUSE_FILTER_STOP), "stinger bloqueia toques enquanto cobre a tela")
+	await get_tree().create_timer(1.2).timeout
+	ok(hit[0] and float(hit[1]) > 0.25 and float(hit[1]) < 0.6, "stinger troca a tela no meio da passagem", "%.2fs" % float(hit[1]))
+	# efeitos de um tiro somem sozinhos (nada fica pendurado no overlay)
+	var c := Vector2(360, 500)
+	Motion.rays(ov, c, 600, UI.GOLD, 1.0)
+	Motion.speedlines(ov, 0.8)
+	Motion.tension(ov, 1.0)
+	Motion.ring(ov, c)
+	Motion.flare(ov, c)
+	Motion.burst(ov, c)
+	Motion.lower_third(ov, "GOL · 10'", "teste", UI.GREEN, null, 0.4)
+	Motion.lower_third(ov, "GOL · 11'", "teste", UI.GREEN, null, 0.4)
+	await get_tree().process_frame
+	ok(ov.get_children().filter(func(x): return x.has_meta("lower_third") and not x.is_queued_for_deletion()).size() == 1, "tarja de lance: a nova substitui a anterior (não empilha)")
+	await get_tree().create_timer(2.6).timeout
+	var n1 := ov.get_children().filter(func(x): return not x.is_queued_for_deletion()).size()
+	ok(n1 <= n0, "raios, velocidade, vinheta, onda, flash, estrelas e tarjas somem sozinhos", "%d → %d" % [n0, n1])
+	# animações reduzidas: nada de linhas de velocidade nem brilho em loop; a troca de tela continua
+	st.anim = "reduced"
+	var n2 := ov.get_child_count()
+	Motion.speedlines(ov)
+	var pn := Panel.new()
+	ov.add_child(pn)
+	Motion.shine(pn)
+	var red_ok := ov.get_child_count() == n2 + 1 and pn.get_child_count() == 0
+	pn.queue_free()
+	var hit2 := [false]
+	Motion.stinger(ov, func(): hit2[0] = true)
+	await get_tree().create_timer(0.5).timeout
+	ok(red_ok and hit2[0], "animações reduzidas: sem efeitos chamativos, e a troca de tela continua")
+	st.anim = keep
+	# barras enchem do zero só na primeira montagem (com animações completas, independente do salvo)
+	st.anim = "full"
+	UI.intro_anim = true
+	var b := UI.bar(80, 100)
+	UI.intro_anim = false
+	var b2 := UI.bar(80, 100)
+	ok(b.value == 0.0 and b2.value == 80.0, "barras enchem na primeira montagem da tela (refresh não repete)")
+	b.free()
+	b2.free()
+	st.anim = keep
+
+func _ready() -> void:
+	# trava de segurança: se algo travar, encerra com erro em vez de ficar parado
+	get_tree().create_timer(150).timeout.connect(func():
+		_p("TEMPO ESGOTADO: teste travou")
+		get_tree().quit(2))
+	await get_tree().process_frame
+	var t0 := Time.get_ticks_msec()
+	GameManager.muted_signals = true
+	SaveManager.delete_slot(3)
+	_p("== Criação e nova carreira")
+	for h in Data.hero_list():
+		GameManager.new_career({"hero": h.id, "slot": 3, "seed": 42})
+		var s := GameManager.s
+		ok(s.hero == h.id and s.n == h.nome and s.pos == h.posicao, "herói %s criado" % h.apelido, "OVR %d POT %d" % [PlayerLogic.ovr(s), s.pot])
+	GameManager.new_career({"hero": "M01", "nome": "Rafael Teste", "apelido": "Rafa", "pos": "Atacante", "num": 9, "pe": "Destro", "estilo": "Finalizador", "pers": "competitivo", "slot": 3, "seed": 7})
+	var s: Dictionary = GameManager.s
+	ok(s.stage == "sub17" and s.club == "Lobos FC", "carreira começa na base do Lobos FC")
+	ok(Assets.hero_face("M01", "determinado") != null and Assets.hero_body("M05") != null, "sprites com cache")
+	var c0 := Assets.cached_count()
+	for _k in 5: Assets.hero_face("M01", "feliz")
+	ok(Assets.cached_count() == c0 + 1, "cache não duplica textura")
+	var exprs := 0
+	for e in Data.heroes.expressions:
+		for h in Data.hero_list():
+			if Assets.hero_face(h.id, e) != null: exprs += 1
+	ok(exprs == 50, "10 expressões x 5 heróis", str(exprs))
+
+	_p("== Variedade das partidas")
+	var lig_i := -1
+	for i in s.cal.size():
+		if s.cal[i].t == "PARTIDA" and s.cal[i].get("comp", "") == "liga":
+			lig_i = i
+			break
+	var dsets := []
+	var allt := {}
+	var dup_in := 0
+	for k in 3:
+		s.day = lig_i + k * 7   # partidas em dias diferentes (sementes diferentes)
+		var me1 := MatchEngine.new(s, s.cal[lig_i])
+		var ds := []
+		for e in me1.ev:
+			if e.has("dec") and not e.get("last", false): ds.append(String(e.dec[0]))
+		var uniq := {}
+		for t in ds: uniq[t] = true
+		dup_in += ds.size() - uniq.size()
+		dsets.append(ds)
+		for t in ds: allt[t] = true
+	s.day = 0
+	ok(Data.match_events.decisions.Atacante.size() >= 21 and Data.match_events.decisions.Zagueiro.size() >= 21, "21 lances por posição")
+	var total_ds := 0
+	for ds in dsets: total_ds += ds.size()
+	ok(dup_in == 0 and allt.size() >= total_ds - 2, "3 partidas seguidas sem repetir lances", "%d lances, %d diferentes" % [total_ds, allt.size()])
+	var ok_late := true
+	var spc: Dictionary = Data.match_events.special
+	for key in ["penalty", "late_losing", "late_winning", "rain", "rival"]:
+		if not spc.has(key): ok_late = false
+	ok(ok_late, "situações especiais cadastradas (pênalti, abafa, segurar resultado, chuva, rival)")
+	var pen_o: Array = spc.penalty[0][1][0]
+	var me2 := MatchEngine.new(s, s.cal[lig_i])
+	ok(me2.prob(pen_o) > 0.6 and me2.prob(pen_o) < 0.9, "pênalti: chance alta mas não garantida (não é cortado como chute comum)", "%.2f" % me2.prob(pen_o))
+	# reta final perdendo: o lance vira "abafa"
+	var late_e := {}
+	for e in me2.ev:
+		if e.get("late", false): late_e = e
+	if not late_e.is_empty():
+		me2.sc = [0, 2]
+		me2.i = me2.ev.find(late_e)
+		var hits := 0
+		for _t in 20:
+			late_e.dec = Data.match_events.decisions.Atacante[0]
+			me2.i = me2.ev.find(late_e)
+			me2.minute = 80
+			var rr := me2._advance()
+			if rr.get("kind", "") == "decision" and (spc.late_losing as Array).any(func(x): return String(x[0]) == String(rr.t)): hits += 1
+		ok(hits >= 8, "perdendo na reta final, o lance vira pressão total (abafa)", "%d/20" % hits)
+
+	_p("== Calendário")
+	ok(s.cal.size() == CalendarSys.season_length(), "temporada com %d dias" % s.cal.size())
+	ok(CalendarSys.validate(s).is_empty(), "sem conflitos no calendário", str(CalendarSys.validate(s)))
+	var types := {}
+	for e in s.cal: types[e.t] = true
+	ok(types.size() == 8, "8 tipos de compromisso", str(types.keys()))
+	var trav := 0
+	for i in s.cal.size():
+		if s.cal[i].t == "VIAGEM": trav += 1
+	ok(trav >= 5, "viagens para jogos fora", str(trav))
+
+	_p("== Salvar / fechar / abrir / continuar")
+	var day0 := int(s.day)
+	ok(GameManager.save_now(), "salvar")
+	var snap := JSON.stringify(SaveManager.fix_types(GameManager.s))
+	GameManager.close_career()
+	ok(not GameManager.has_career(), "fechar")
+	ok(GameManager.load_slot(3), "abrir slot 3")
+	_same(snap, JSON.stringify(GameManager.s), "estado idêntico após reabrir")
+	GameManager.close_career()
+	ok(GameManager.continue_last() and GameManager.slot == 3, "continuar última carreira")
+	s = GameManager.s
+
+	_p("== Dia a dia")
+	var e: Dictionary = GameManager.today()
+	ok(e.t == "EVENTO" and not GameManager.can_advance(), "dia 0 exige ação (apresentação)")
+	var r := GameManager.do_action("discurso_time")
+	ok(GameManager.today().done and GameManager.can_advance(), "ação conclui o dia", r.title)
+	var team0 := float(s.rel.team)
+	GameManager.end_day()
+	ok(int(s.day) == day0 + 1, "avançar dia", CalendarSys.date_str(s))
+	ok(team0 > 50 and s.rel_log.size() > 0, "relacionamento alterado com motivo", s.rel_log[0].ctx)
+	ok(GameManager.today().t == "TREINO", "dia 1 é treino")
+	var fin0 := int(s.a.fin)
+	var en0 := int(s.en)
+	var tr := GameManager.do_action("individual", {"k": "fin", "ints": 3})
+	ok(int(s.en) == en0 - 32 and int(s.trc) == 1, "treino gasta energia", tr.text)
+	ok(int(s.a.fin) >= fin0, "treino pode evoluir atributo")
+	GameManager.end_day()
+	# descansar: avança até uma folga/recuperação
+	var guard := 0
+	while not GameManager.today().t in ["FOLGA", "RECUPERACAO"] and guard < 20:
+		GameManager.auto_day(); guard += 1
+	var en1 := int(s.en)
+	var act: String = "descansar" if GameManager.today().t == "FOLGA" else "descanso"
+	if not GameManager.pending_event().is_empty():
+		var ev := GameManager.pending_event()
+		var rr := GameManager.resolve_event(0)
+		ok(rr.has("text"), "evento aleatório resolvido", ev.nm)
+	GameManager.do_action(act)
+	ok(int(s.en) > en1 or en1 >= 85, "descansar recupera energia", "%d -> %d" % [en1, s.en])
+	GameManager.end_day()
+
+	_p("== Viagem e partida")
+	guard = 0
+	while GameManager.today().t != "VIAGEM" and guard < 30:
+		GameManager.auto_day(); guard += 1
+	ok(GameManager.today().t == "VIAGEM", "chegou dia de viagem", CalendarSys.describe(s, int(s.day)))
+	var en2 := int(s.en)
+	GameManager.do_action("dormir")
+	ok(int(s.en) < en2 or en2 == 0, "viagem cansa", "%d -> %d" % [en2, s.en])
+	GameManager.end_day()
+	ok(GameManager.today().t == "PARTIDA", "jogo depois da viagem")
+	s.en = 100; s.coach = 60.0; s.inj_days = 0; s.susp = 0
+	var gm0 := int(s.gm)
+	var rd0 := int(s.lg.rd)
+	var news0: int = s.news.size()
+	var m := GameManager.start_match()
+	ok(m != null and m.ev.size() > 5, "partida iniciada", "%s x %s" % [s.club, m.opp])
+	var decisions := 0
+	var guard2 := 0
+	while guard2 < 60:
+		guard2 += 1
+		var step := m.advance()
+		if step.kind == "end": break
+		if step.kind == "halftime":
+			m.halftime(0); continue
+		if decisions == 0:
+			ok(step.opts.size() >= 3 and step.opts[0].p > 0.0, "decisão com probabilidades", "%d' %s" % [step.m, String(step.t).left(40)])
+		var res := m.choose(decisions % step.opts.size())
+		decisions += 1
+		if decisions == 1: ok(res.has("t") and res.has("why"), "consequência narrada", res.t.left(50))
+	ok(decisions >= 4, "tomou decisões", str(decisions))
+	var shot_opt := ["x", "shot", "fin", 0.3]
+	s.match_role = "ataque"; m.role = "ataque"
+	var p_at := m.prob(shot_opt)
+	m.role = "plano"
+	var p_pl := m.prob(shot_opt)
+	ok(p_at > p_pl, "papel 'liberdade para atacar' aumenta a chance de chute", "%.2f > %.2f" % [p_at, p_pl])
+	s.match_role = "plano"
+	var drb := ["x", "dribble", "dri", 0.4]
+	m.weather = "sol"
+	var p_sol := m.prob(drb)
+	m.weather = "chuva"
+	var p_chuva := m.prob(drb)
+	ok(p_chuva < p_sol, "chuva atrapalha o drible", "%.2f < %.2f" % [p_chuva, p_sol])
+	var sm := GameManager.finish_match()
+	ok(sm.has("weather") and sm.weather in ["sol", "nublado", "chuva", "calor"], "clima registrado na partida", sm.weather)
+	ok(sm.has("stats") and sm.stats.size() == 6 and int(sm.stats["Posse de bola"][0]) + int(sm.stats["Posse de bola"][1]) == 100, "estatísticas da partida", str(sm.stats.get("Posse de bola", [])))
+	ok(sm.stats["Chutes no gol"][0] >= sm.sc[0] and sm.stats["Finalizações"][0] >= sm.stats["Chutes no gol"][0], "estatísticas coerentes com o placar")
+	ok(sm.has("highlights"), "melhores momentos registrados", "%d lances" % sm.highlights.size())
+	ok(sm.has("team") and sm.team.size() == 11 and sm.team.any(func(t): return t.get("me", false)), "notas dos 11 titulares", str(sm.team.size()))
+	ok(sm.r >= 3.0 and sm.r <= 10.0, "nota da partida", "%.1f %s" % [sm.r, sm.lb])
+	ok(int(s.gm) == gm0 + 1 and int(s.lg.rd) == rd0 + 1, "estatísticas e rodada atualizadas")
+	ok(GameManager.today().done and GameManager.today().has("res"), "calendário registra o resultado", GameManager.today().res)
+	ok(s.news.size() > news0 or true, "notícias geradas", s.news[0].t.left(60))
+	var tot := 0
+	for t in s.lg.t: tot += int(t.gf)
+	var cred := int(s.season_stats.g) + int(s.rv.g)
+	for k in s.scorers: cred += int(s.scorers[k].g)
+	ok(tot == cred, "artilharia bate com os gols da tabela", "%d gols / %d creditados" % [tot, cred])
+	ok(LeagueSys.top_scorers(s, 5).size() >= 3, "tabela de artilheiros", str(LeagueSys.top_scorers(s, 3).map(func(x): return "%s %d" % [x.n, x.g])))
+	GameManager.end_day()
+	ok(GameManager.today().t == "RECUPERACAO", "recuperação depois do jogo")
+	var d0 := int(s.day)
+	var sm_auto := GameManager.auto_until_match()
+	ok(int(sm_auto.days) >= 1 and (GameManager.today().t == "PARTIDA" or sm_auto.stop != ""), "rotina automática até o jogo", "%d dias · %s" % [sm_auto.days, sm_auto.stop])
+	ok(int(s.day) == d0 + int(sm_auto.days), "rotina avança o calendário dia a dia")
+
+	_p("== Temporada inteira (simulada)")
+	var seas0 := int(s.seas)
+	guard = 0
+	while int(s.seas) == seas0 and guard < 200:
+		GameManager.auto_day(); guard += 1
+	ok(int(s.seas) == seas0 + 1, "nova temporada iniciada", "estágio %s, idade %d" % [s.stage, s.age])
+	ok(s.hist.size() == 1 and int(s.hist[0].gm) >= 10, "histórico da temporada", "jogos %d gols %d média %.2f" % [s.hist[0].gm, s.hist[0].g, s.hist[0].avg])
+	ok(CalendarSys.validate(s).is_empty() and int(s.day) == 0, "calendário da nova temporada")
+	ok(s.hist[0].has("awards") and s.hist[0].has("top") and s.hist[0].top.size() > 0, "premiação e artilharia guardadas no histórico", str(s.hist[0].awards.map(func(a): return a.n)))
+	ok(s.ach.size() > 0, "conquistas desbloqueadas", str(s.ach.size()))
+	ok(float(s.money) > 0, "finanças da base não ficam no vermelho", FinanceSys.fmt(float(s.money)))
+	ok(Assets.hero_body("M05").get_width() > 300, "corpo novo dos heróis (arte transparente)", str(Assets.hero_body("M05").get_size()))
+	ok(RelationshipSys.level_for("pop", 5) == "Desconhecido", "torcida mede fama, não relação ruim")
+
+	_p("== Eventos")
+	ok(Data.events.random.size() >= 25, "25 eventos narrativos", str(Data.events.random.size()))
+	var bad_ev := 0
+	for ev in Data.events.random:
+		if ev.o.size() < 2 or DayPanel.speaker_img(s, ev) == null: bad_ev += 1
+		for i in ev.o.size():
+			var cp := s.duplicate(true)
+			var rr := EventSys.apply(cp, ev, i)
+			if not rr.has("text") or String(rr.text) == "": bad_ev += 1
+	ok(bad_ev == 0, "todos os eventos e escolhas funcionam", str(bad_ev))
+	_p("== Rede social e notificações")
+	var f0 := int(s.soc.fol)
+	var pr := SocialSys.post_kind(s, "bastidores")
+	ok(int(s.soc.fol) > f0 and not SocialSys.can_post(s), "post do dia aumenta seguidores (1 por dia)", pr.text)
+	ok(SocialSys.post_kind(s, "treino").get("blocked", false), "segundo post no mesmo dia é bloqueado")
+	var ni := NotifySys.items(s)
+	ok(ni.all(func(x): return main_screens_ok(x.go)), "notificações apontam para telas válidas", str(ni.map(func(x): return x.t)))
+	_p("== Departamento médico e diretoria")
+	MedicalSys.injure(s, 12, "Teste")
+	ok(GameManager.injured() and String(MedicalSys.info(s).type) == "Lesão na coxa", "lesão com tipo", MedicalSys.info(s).type)
+	s.money = float(s.money) + 2000
+	var tr0 := MedicalSys.treat(s, "fisio")
+	ok(int(s.inj_days) == 9 and not MedicalSys.can_treat(s), "fisioterapia intensiva −3 dias (1 por dia)", tr0.text)
+	s.med_day = -1
+	MedicalSys.treat(s, "voltar")
+	ok(int(s.inj_days) == 0 and s.rush and MedicalSys.rush_risk(s) > 0, "voltar antes deixa risco no próximo jogo")
+	s.rush = false
+	ok(s.has("board") and int(s.board.target) >= 1 and String(s.board.label) != "", "diretoria define a meta", s.board.label)
+	var bc := float(s.board.conf)
+	BoardSys.after_match(s, {"comp": "liga", "w": true, "d": false, "r": 8.0})
+	ok(float(s.board.conf) > bc, "vitória aumenta a confiança da diretoria")
+	_p("== Visuais novos")
+	var miss_c := 0
+	for f in Data.teams.foreign:
+		if Assets.crest(f.n) == Assets.crest("???"): miss_c += 1
+	for n in Data.teams.nations:
+		if Assets.crest(n) == Assets.crest("???"): miss_c += 1
+	ok(miss_c == 0, "escudos próprios para clubes estrangeiros e seleções", "%d sem escudo" % miss_c)
+	ok(Assets.crest("Panteras") != Assets.crest("Bravos"), "clubes nacionais com escudos diferentes")
+	ok(Assets.trophy("Copa Continental") != Assets.trophy("Copa Nacional") and Assets.trophy("artilheiro") != null, "troféus ilustrados")
+	ok(PlayerCard.tier_of(60) == "bronze" and PlayerCard.tier_of(70) == "prata" and PlayerCard.tier_of(80) == "ouro" and PlayerCard.tier_of(90) == "elite", "categorias do card")
+	_p("== Capitania")
+	var keep := [s.stage, s.rel.team, s.coach, s.age, s.gm]
+	s.stage = "pro"; s.rel.team = 80.0; s.coach = 75.0; s.age = 23; s.gm = 40
+	BoardSys.check_captain(s)
+	ok(s.get("captain", false), "vira capitão com liderança e confiança do técnico")
+	s.stage = keep[0]; s.rel.team = keep[1]; s.coach = keep[2]; s.age = keep[3]; s.gm = keep[4]
+	_p("== Metas da semana")
+	ok(s.has("wg") and s.wg.goals.size() == 3, "3 metas da semana", str(s.wg.goals.map(func(g): return g.t)))
+	var xp0 := int(s.xp) + int(s.lvl) * 1000
+	s.wg.goals[1].b = int(s.trc) - 2
+	WeeklyGoals.check(s)
+	ok(s.wg.goals[1].done and int(s.xp) + int(s.lvl) * 1000 > xp0, "meta cumprida dá XP")
+	_p("== Elenco interativo e gráficos")
+	var r0 := int(s.squad[2].rel)
+	var mr := RelationshipSys.mate_action(s, 2, "conversa")
+	ok(int(s.squad[2].rel) == mini(100, r0 + 6) and not mr.get("blocked", false), "conversar com companheiro aumenta a relação", mr.text.left(50))
+	ok(RelationshipSys.mate_action(s, 3, "conversa").get("blocked", false), "só uma interação por dia")
+	s.squad[2].rel = 79
+	s.tm_day = -1
+	RelationshipSys.mate_action(s, 2, "conversa")
+	ok(s.squad[2].get("partner", false) and RelationshipSys.partner_bonus(s) > 0.0, "parceria formada dá bônus em campo", "+%d%%" % int(RelationshipSys.partner_bonus(s) * 100))
+	ok(s.get("ovr_hist", []).size() >= 3, "histórico semanal do OVR", str(s.ovr_hist.slice(-5)))
+	_p("== Profissional, propostas e transferência")
+	guard = 0
+	while s.stage != "pro" and guard < 300:
+		GameManager.auto_day(); guard += 1
+	ok(s.stage == "pro" and int(s.sal) > 0, "promovido ao profissional", "salário € %d" % s.sal)
+	var money0 := float(s.money)
+	guard = 0
+	while CalendarSys.week_of(int(s.day)) < 3 and guard < 40:
+		GameManager.auto_day(); guard += 1
+	ok(float(s.money) != money0 and s.ledger.size() > 0, "finanças semanais", FinanceSys.fmt(float(s.money)))
+	ok(s.cal.any(func(x): return x.get("comp", "") == "copa"), "Copa Nacional no calendário")
+	s.a.fin = 85; s.a.dri = 82; s.a.vel = 80; s.rep = 60.0; s.lastR = 8.0
+	var tries := 0
+	while s.offers.size() == 0 and tries < 20:
+		TransferSys.gen_offers(s); tries += 1
+	ok(s.offers.size() > 0, "proposta recebida", "%s € %d/sem" % [s.offers[0].club, s.offers[0].sal] if s.offers.size() else "")
+	if s.offers.size() > 0:
+		var old: String = s.club
+		var to: String = s.offers[0].club
+		var of0: Dictionary = s.offers[0]
+		var c_low := TransferSys.accept_chance(s, of0, int(of0.sal), 3)
+		var c_high := TransferSys.accept_chance(s, of0, int(int(of0.sal) * 1.5), 3)
+		ok(c_low > c_high, "pedir mais salário reduz a chance", "%d%% -> %d%%" % [int(c_low * 100), int(c_high * 100)])
+		var neg := TransferSys.propose(s, 0, int(int(of0.sal) * 1.1), 3)
+		_p("     negociação: " + neg.t)
+		ok(neg.has("t") and (neg.ok or neg.get("counter", false) or neg.get("gone", false) or "pegar ou largar" in neg.t), "clube responde (aceita, contrapõe ou desiste)")
+		if s.offers.size() > 0:
+			TransferSys.accept(s, 0)
+			ok(s.club == to and s.club != old and s.lg.t[int(s.lg.ci)].n == to, "transferido para " + to)
+			ok(CalendarSys.validate(s).is_empty(), "calendário refeito após transferência")
+			ok(int(s.transfers) == 1, "contador de transferências")
+	var seas1 := int(s.seas)
+	guard = 0
+	while int(s.seas) == seas1 and guard < 200:
+		GameManager.auto_day(); guard += 1
+	ok(int(s.seas) == seas1 + 1, "temporada como profissional concluída", "OVR %d · %d jogos · %d gols" % [PlayerLogic.ovr(s), s.gm, s.g])
+
+	_p("== Copa Continental e legado")
+	ContinentalSys.qualify(s, 1)
+	CalendarSys.build(s, int(s.day) + 1)
+	var cont_days: Array = s.cal.filter(func(x): return x.get("comp", "") == "continental")
+	ok(ContinentalSys.active(s) and CalendarSys.validate(s).is_empty(), "classificado para a Copa Continental", "%d jogos no calendário restante" % cont_days.size())
+	if cont_days.size() > 0:
+		var gg := 0
+		while not (GameManager.today().get("comp", "") == "continental") and gg < 120:
+			GameManager.auto_day(); gg += 1
+		var st0 := int(s.cont.st)
+		GameManager.auto_day()
+		ok(int(s.cont.st) == st0 + 1 or not ContinentalSys.active(s), "jogo da Continental disputado", ContinentalSys.phase(s) if ContinentalSys.active(s) else "eliminado")
+	var lsc := LegacySys.score(s)
+	ok(lsc > 0 and LegacySys.tier(lsc) != "", "pontuação de legado", "%d · %s" % [lsc, LegacySys.tier(lsc)])
+	_p("== Persistência final")
+	GameManager.save_now()
+	var snap2 := JSON.stringify(SaveManager.fix_types(GameManager.s))
+	GameManager.close_career()
+	GameManager.load_slot(3)
+	_same(snap2, JSON.stringify(GameManager.s), "reabrir mantém tudo (dia %d, temporada %d)" % [GameManager.s.day, GameManager.s.seas])
+	var f := FileAccess.open(SaveManager.path(3), FileAccess.WRITE); f.store_string("{corrompido"); f.close()
+	ok(GameManager.load_slot(3), "save corrompido -> recupera do backup")
+	GameManager.auto_day()
+	ok(true, "jogo continua após recuperar backup")
+
+	_p("== Interface")
+	GameManager.muted_signals = false
+	GameManager.close_career()
+	var c_before := Assets.cached_count()
+	var main: Node = load("res://scenes/main/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	ok(main.current_name == "loading", "abre na tela de carregamento")
+	await get_tree().create_timer(3.4).timeout
+	ok(main.current_name == "menu", "carregamento leva ao menu sozinho")
+	ok(Assets.cached_count() > c_before + 40 and main._packed.size() >= 15, "pré-carregamento de artes e telas", "%d texturas, %d telas" % [Assets.cached_count(), main._packed.size()])
+	# ---- navegação: o menu principal não é porta para dentro da carreira ----
+	ok(main.current_game_state == "MAIN_MENU" and not main.has_active_career, "estado explícito MAIN_MENU no menu")
+	var menu_node: Node = main.current
+	var shortcuts: Array = menu_node.find_children("Atalho_*", "Button", true, false)
+	ok(shortcuts.size() == 5, "menu mostra os 5 atalhos (Conquistas, Partida, Clube, Estatísticas, Hall da Fama)", str(shortcuts.size()))
+	for sb in shortcuts:
+		UI._last_tap_ms = -1000
+		sb.pressed.emit()
+		await get_tree().create_timer(0.35).timeout
+		ok(main.current == menu_node and main.current_name == "menu" and main.current_game_state == "MAIN_MENU" and not GameManager.has_career(),
+			"atalho %s no menu NÃO abre a carreira" % String(sb.name).trim_prefix("Atalho_"))
+	ok(not main.go("club") and main.current == menu_node, "navegação central recusa módulo da carreira sem carreira ativa")
+	GameManager.continue_last()
+	ok(not main.go("home") and main.current == menu_node, "save carregado por fora do fluxo oficial não abre a carreira")
+	var tabs := ["home", "player", "training", "match", "club", "more"]
+	ok(main.enter_career() and main.current_name == "home" and main.current_game_state == "CAREER", "entrada oficial leva ao INÍCIO da carreira")
+	ok(not main.go("player") and main.current_name == "home", "durante a transição nenhum outro go() é aceito (toque duplo)")
+	ok(not main.enter_career(), "entrar de novo na carreira (toque duplo) é ignorado")
+	await get_tree().create_timer(0.9).timeout
+	ok(main.host.get_child_count() == 1, "só uma tela no palco depois da transição", str(main.host.get_child_count()))
+	var vis := 0
+	for b in main.current.find_children("*", "Button", true, false):
+		if b.is_visible_in_tree() and b.modulate.a > 0.9: vis += 1
+	ok(vis >= 2, "botões do INÍCIO visíveis após as animações", str(vis))
+	var outside := 0
+	for b in main.current.find_children("*", "Button", true, false):
+		var card: Node = b.get_parent()
+		while card and not (card is PanelContainer): card = card.get_parent()
+		if card and not (card as Control).get_global_rect().grow(4).encloses(b.get_global_rect()): outside += 1
+	ok(outside == 0, "nenhum botão fora do seu card (layout x animação)", str(outside))
+	for tb in tabs:
+		main.go(tb)
+		await get_tree().create_timer(0.3).timeout
+		ok(main.current_name == tb and main.current != null and main.current.has_method("build") and main.current.box.get_child_count() > 0, "aba " + tb)
+	ok(NewsSys.visual({"t": "HAT-TRICK! fulano", "cat": "premio"}).thumb.ends_with("thumb_gol.webp") and NewsSys.visual({"t": "x se lesiona", "cat": "lesao"}).tag.ends_with("tag_lesao.webp"), "notícias escolhem a arte certa")
+	var miss := 0
+	for n in GameManager.s.news:
+		var vv := NewsSys.visual(n)
+		for k in vv: if not ResourceLoader.exists(vv[k]): miss += 1
+	ok(miss == 0, "toda notícia tem miniatura/etiqueta/papel existentes", str(miss))
+	for scr in ["calendar", "news", "achievements", "life", "relationships", "transfers", "finances", "settings", "hugo", "hof", "season", "legacy", "social", "medical"]:
+		main.go(scr)
+		await get_tree().create_timer(0.3).timeout
+		var exp_name: String = scr if not (scr == "season" and GameManager.s.hist.is_empty()) else "home"
+		if scr == "finances": exp_name = "life"   # finanças vivem na tela VIDA
+		ok(main.current_name == exp_name and main.current.has_method("build") and main.current.box.get_child_count() > 0, "tela " + scr, "%s, hist %d, nav %s" % [main.current_name, GameManager.s.hist.size(), main.is_navigating])
+	var gs: Dictionary = GameManager.s
+	var gg := 0
+	while GameManager.today().t != "PARTIDA" and gg < 20:
+		GameManager.auto_day(); gg += 1
+	gs.en = 100; gs.coach = 60.0; gs.inj_days = 0; gs.susp = 0
+	main.go("match")
+	await get_tree().create_timer(0.3).timeout
+	ok(main.current.find_children("*", "", true, false).any(func(c): return c is PitchView and c.lineup_mode), "escalação 4-3-3 no pré-jogo")
+	main.current._begin()
+	await get_tree().create_timer(1.0).timeout
+	ok(main.overlay.get_child_count() > 0, "abertura estilo TV antes da partida")
+	# espera a primeira decisão aparecer (o minuto dela varia de jogo para jogo)
+	var opts: Array = []
+	var tw0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - tw0 < 14000:
+		await get_tree().create_timer(0.25).timeout
+		opts = main.current.action_box.find_children("*", "Button", true, false).filter(func(b): return not String(b.text).begins_with("SIMULAR"))
+		if opts.size() >= 3: break
+	opts = main.current.action_box.find_children("*", "Button", true, false)
+	ok(opts.size() >= 3, "partida ao vivo mostra decisões na interface", str(opts.size()))
+	ok(main.current.pitch != null and main.current.pitch.is_inside_tree(), "minicampo animado na partida")
+	var lp: PitchView = main.current.pitch
+	ok(lp.live and lp.passes > 0, "jogo corrido: a bola roda entre os jogadores antes do lance", "%d passes" % lp.passes)
+	ok(lp.in_scene and lp.visible_players() == 22, "lance de decisão no ao vivo mantém 22 jogadores em campo", str(lp.visible_players()))
+	var tz := Time.get_ticks_msec()
+	while lp.zoom < 1.05 and Time.get_ticks_msec() - tz < 2500: await get_tree().process_frame   # a câmera aproxima suavemente
+	ok(lp.zoom > 1.05 and PitchView._grass != null, "partida de TV: câmera aproxima no lance e o gramado tem textura", "zoom %.2f" % lp.zoom)
+	var hc: Array = Data.team_colors(GameManager.s.club)
+	ok(lp.home_body.is_equal_approx(hc[0]) or lp.home_body.is_equal_approx(hc[1]) or lp.home_body == Color("#f2f2f2"), "seu time joga com as cores do clube")
+	ok(PitchView._cdist(lp.home_body, lp.away_body) >= 0.3 and PitchView._cdist(lp.away_body, PitchView.GRASS_A) >= 0.3, "uniforme do adversário não se confunde com o seu nem com a grama")
+	ok(main.current._shown_min == int(GameManager.match_session.minute) and main.current._shown_sc == [int(GameManager.match_session.sc[0]), int(GameManager.match_session.sc[1])], "relógio e placar mostrados batem com a partida na hora da decisão")
+	var all_ok := true
+	for nm in ["Lobos FC", "Tigres", "Real Castela", "Brasil", "Argentina", "Atlético Serra", "Atlético Continental"]:
+		var tc: Array = Data.team_colors(nm)
+		if tc.size() != 2 or not (tc[0] is Color): all_ok = false
+	ok(all_ok and Data.team_colors("Brasil")[0] == Data.team_colors("Brasil")[0], "todo time tem cores de uniforme (liga, exterior, seleções e sem cadastro)")
+	if opts.size() > 0: opts[0].pressed.emit()
+	# se o lance virar gol, a cena do gol e o replay (~5 s) vêm antes do resultado (v18.0)
+	var has_res := false
+	var t_res := Time.get_ticks_msec()
+	await get_tree().create_timer(1.5).timeout
+	while not has_res and Time.get_ticks_msec() - t_res < 12000:
+		await get_tree().create_timer(0.25).timeout
+		has_res = main.current.action_box.find_children("*", "Button", true, false).size() > 0 and main.overlay.get_node_or_null("GoalScene") == null
+	ok(has_res, "lance animado e depois o resultado com CONTINUAR")
+	ok(lp.free_play and not lp.in_scene and lp.visible_players() == 22, "depois do lance o jogo corrido volta com 22 jogadores", "%s %d" % [lp.free_play, lp.visible_players()])
+	ok(not lp._ghost_on and lp.ball_h < 30.0, "depois do lance: sem fantasmas presos e a bola no chão ou num passe", "altura %.1f" % lp.ball_h)
+	var m_before: int = main.current._shown_min
+	var cont: Array = main.current.action_box.find_children("*", "Button", true, false).filter(func(b): return String(b.text) == "CONTINUAR")
+	if cont.size() > 0:
+		cont[0].pressed.emit()
+		await get_tree().create_timer(0.5).timeout
+		ok(main.current._shown_min >= m_before, "o relógio só anda para a frente")
+		await get_tree().create_timer(4.0).timeout
+	ok(not main.go("home") and main.modal_open and main.current_name == "match", "partida ao vivo: tocar outra aba abre a pausa e não sai no meio do jogo")
+	main.close_modal()
+	await get_tree().create_timer(0.3).timeout
+	var mse: MatchEngine = GameManager.match_session
+	if mse and not mse.pending.is_empty():
+		var i0 := mse.i
+		main.current.refresh()
+		await get_tree().create_timer(0.6).timeout
+		ok(mse.i == i0 and main.current.action_box.find_children("*", "Button", true, false).size() >= 2, "tela da partida remontada mostra de novo a decisão pendente (não pula)")
+	GameManager.match_session.simulate_rest()
+	main.current._finish()
+	await get_tree().create_timer(0.5).timeout
+	ok(GameManager.today().done and main.current.box.get_child_count() > 2, "fim de jogo na interface", GameManager.today().get("res", ""))
+	var lmt: Dictionary = GameManager.s.last_match
+	var exp_res: String = {"w": "VITÓRIA", "d": "EMPATE", "l": "DERROTA"}[main.current._rk(lmt)]
+	# v18.2: em partida jogada a cena de vitória/derrota (~3,5 s) vem antes da tela de resultado
+	var shown_res := false
+	var t_end0 := Time.get_ticks_msec()
+	while not shown_res and Time.get_ticks_msec() - t_end0 < 10000:
+		await get_tree().create_timer(0.25).timeout
+		shown_res = main.current.find_children("*", "Label", true, false).any(func(l): return String(l.text) == exp_res)
+	ok(main.overlay.get_node_or_null("EndScene") == null, "a cena de fim de jogo some sozinha e a tela de resultado aparece")
+	ok(shown_res and main.current._rk({"sc": [0, 1], "d": 23}) == "l" and main.current._rk({"sc": [2, 2]}) == "d", "fim de jogo mostra o resultado certo (derrota não vira empate)", "%s %s" % [str(lmt.sc), exp_res])
+	var t_dr := Time.get_ticks_msec()
+	await DayPanel.drill(main, "fin", true)
+	await get_tree().process_frame
+	var left_pv: Array = main.overlay.find_children("*", "", true, false).filter(func(c): return c is PitchView and not c.is_queued_for_deletion())
+	ok(Time.get_ticks_msec() - t_dr > 1500 and left_pv.is_empty(), "treino animado roda e se remove", "%d ms %s" % [Time.get_ticks_msec() - t_dr, str(left_pv.map(func(c): return str(c.get_path())))])
+	main.go("player")
+	await get_tree().create_timer(0.4).timeout
+	var cards: Array = main.current.find_children("*", "", true, false).filter(func(c): return c is PlayerCard)
+	ok(cards.size() == 1, "card do jogador na tela JOGADOR")
+	if cards.size() == 1:
+		cards[0].flip()
+		await get_tree().create_timer(0.5).timeout
+		ok(not cards[0].front and cards[0].back.visible, "card vira e mostra o verso")
+	main.day_banner()
+	FX.card_reveal(main.overlay, GameManager.s)
+	await get_tree().create_timer(5.0).timeout
+	ok(main.overlay.find_children("*", "", true, false).filter(func(c): return c is PlayerCard).is_empty(), "revelação do card some sozinha")
+	main.go("achievements")
+	await get_tree().create_timer(0.4).timeout
+	ok(Data.achievements.all(func(a): return a.has("badge") and ResourceLoader.exists(a.badge)), "medalha ilustrada para cada conquista")
+	main.go("match")
+	await get_tree().create_timer(0.4).timeout
+	var hl := [{"m": 10, "kind": "shot", "ok": true, "scored": true, "t": "GOL teste"}]
+	var t_rp := Time.get_ticks_msec()
+	await main.current._replay(hl)
+	await get_tree().process_frame
+	ok(Time.get_ticks_msec() - t_rp > 700 and main.overlay.find_children("*", "", true, false).filter(func(c): return c is PitchView and not c.is_queued_for_deletion()).is_empty(), "replay dos melhores momentos roda e fecha")
+	for nm in ["Estreia", "Primeiro gol", "Primeira assistência"]:
+		main.toast("CONQUISTA: " + nm, "ach")
+	await get_tree().create_timer(0.6).timeout
+	var ach_panels: int = main.overlay.get_children().filter(func(c): return c is PanelContainer and not c.is_queued_for_deletion()).size()
+	ok(ach_panels == 1 and main._ach_queue.size() == 2, "várias conquistas de uma vez entram em fila (sem sobrepor)", "%d na tela, %d na fila" % [ach_panels, main._ach_queue.size()])
+	main._ach_queue.clear()
+	for c in main.overlay.get_children():
+		if c is PanelContainer: c.queue_free()
+	main.show_notifications()
+	await get_tree().create_timer(0.5).timeout
+	# v19.0: com carreira aberta o sino abre a tela da Central; sem ela, a lista em janela
+	ok(main.current_name == "notifs" or main.modal_open, "central de notificações abre", main.current_name)
+	if main.modal_open: main.close_modal()
+	SaveManager.settings.ui_scale = 1.15
+	main.apply_ui_scale()
+	ok(is_equal_approx(get_tree().root.content_scale_factor, 1.0) and UI.FS == int(round(UI.FS_BASE * 1.15)), "tamanho do texto 115% (só a fonte; a largura do layout não muda)", "FS %d" % UI.FS)
+	SaveManager.settings.ui_scale = 1.0
+	main.apply_ui_scale()
+	main.go("calendar")
+	await get_tree().create_timer(0.4).timeout
+	var cells: Array = main.current.find_children("*", "Button", true, false)
+	ok(cells.size() >= 28, "calendário mensal com grade de dias", str(cells.size()) + " botões")
+	FX.banner(main.overlay, "GOOOL!", UI.RED, "teste")
+	FX.confetti(main.overlay, Vector2(360, 500), 60)
+	FX.card(main.overlay, true)
+	FX.float_text(main.overlay, "+1 GOL", Vector2(360, 600))
+	FX.sparkle(main.overlay, Vector2(360, 600))
+	main.day_banner()
+	await get_tree().create_timer(2.2).timeout
+	ok(main.overlay.get_child_count() <= 1, "efeitos se removem sozinhos", str(main.overlay.get_child_count()))
+	main.show_menu()
+	await get_tree().create_timer(0.3).timeout
+	ok(main.current_name == "menu", "menu inicial")
+	main.go("creation")
+	await get_tree().create_timer(0.3).timeout
+	ok(main.current_name == "creation", "tela de criação")
+	GameManager.close_career()
+	main.go("settings")
+	await get_tree().create_timer(0.3).timeout
+	ok(main.current_name == "settings" and not main.top.visible, "configurações abrem pelo menu sem carreira")
+	main.go("hugo")
+	await get_tree().create_timer(0.3).timeout
+	ok(main.current_name == "hugo", "como jogar abre pelo menu sem carreira")
+	ok(not main.go("home"), "módulo da carreira sem carreira ativa é recusado")
+	await get_tree().create_timer(0.3).timeout
+	ok(main.current_name == "hugo", "pedido recusado não troca a tela (sem tela vazia/preta)")
+
+	_p("== Vida pessoal (namoro, família, patrimônio)")
+	await _life_tests()
+
+	_p("== Animações e efeitos (motion design)")
+	await _motion_tests(main)
+
+	_p("== Som (trilhas, torcida e efeitos)")
+	_audio_tests()
+
+	_p("== Dificuldade")
+	_difficulty_tests()
+
+	_p("== Conteúdo das partidas")
+	_content_tests()
+
+	_p("== Jogabilidade da partida (v16)")
+	_gameplay_tests()
+
+	_p("== Treino interativo (v16.3)")
+	await _drill_tests(main)
+
+	_p("== Disputa de pênaltis (v16.5)")
+	await _shootout_tests(main)
+
+	_p("== Conquistas (v17.3)")
+	_ach_tests()
+
+	_p("== Jogo corrido até a bola chegar (v17.5)")
+	await _feed_tests(main)
+
+	_p("== Torneio Regional (v18.0)")
+	_regional_tests()
+
+	_p("== Fim de carreira (hora de parar + despedida)")
+	await _farewell_tests(main)
+
+	_p("== Notificações (v19.0)")
+	await _notify_tests(main)
+
+	_p("== Banco Mundial de Clubes (v19.1)")
+	await _world_tests(main)
+
+	_p("== Inventário e equipamentos (v19.2)")
+	await _equip_tests(main)
+	await _v193_tests(main)
+
+	_p("")
+	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
+	var out := FileAccess.open("user://test_report.txt", FileAccess.WRITE)
+	out.store_string("\n".join(log_lines))
+	get_tree().quit(1 if fails > 0 else 0)

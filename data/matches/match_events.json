@@ -1,0 +1,5476 @@
+{
+ "decisions": {
+  "Atacante": [
+   [
+    "A bola sobra na entrada da área e o zagueiro vem fechando.",
+    [
+     [
+      "Chutar de primeira",
+      "shot",
+      "fin",
+      0.22
+     ],
+     [
+      "Driblar o zagueiro",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Tocar para o companheiro livre",
+      "pass",
+      "pas",
+      0.55
+     ],
+     [
+      "Segurar e esperar apoio",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Você vence na velocidade e fica de frente para o goleiro.",
+    [
+     [
+      "Encobrir o goleiro",
+      "shot",
+      "fin",
+      0.3
+     ],
+     [
+      "Chutar rasteiro no canto",
+      "shot",
+      "fin",
+      0.35
+     ],
+     [
+      "Driblar o goleiro",
+      "dribble",
+      "dri",
+      0.35
+     ],
+     [
+      "Rolar para o companheiro",
+      "pass",
+      "pas",
+      0.55
+     ]
+    ]
+   ],
+   [
+    "Cruzamento da direita, bola alta na área.",
+    [
+     [
+      "Cabecear no canto",
+      "shot",
+      "for",
+      0.2
+     ],
+     [
+      "Dominar no peito e bater",
+      "shot",
+      "fin",
+      0.25
+     ],
+     [
+      "Escorar para o companheiro",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Deixar passar",
+      "hold",
+      "dec",
+      0.9
+     ]
+    ]
+   ],
+   [
+    "Pênalti a favor do seu time e a bola está com você.",
+    [
+     [
+      "Bater forte no meio",
+      "shot",
+      "fin",
+      0.5
+     ],
+     [
+      "Bater colocado no canto",
+      "shot",
+      "fin",
+      0.55
+     ],
+     [
+      "Cavadinha",
+      "shot",
+      "dri",
+      0.35
+     ]
+    ]
+   ],
+   [
+    "Rebote na pequena área, goleiro caído.",
+    [
+     [
+      "Completar para o gol",
+      "shot",
+      "fin",
+      0.45
+     ],
+     [
+      "Chutar de primeira",
+      "shot",
+      "fin",
+      0.35
+     ],
+     [
+      "Dominar e girar",
+      "shot",
+      "dri",
+      0.3
+     ],
+     [
+      "Tocar para trás",
+      "pass",
+      "pas",
+      0.5
+     ]
+    ]
+   ],
+   [
+    "Troca de passes rápida na entrada da área.",
+    [
+     [
+      "Tabelar com o companheiro",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Entrar driblando",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Chutar de fora da área",
+      "shot",
+      "fin",
+      0.15
+     ],
+     [
+      "Recuar a bola",
+      "hold",
+      "pas",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "O árbitro marca falta contra você e o rival reclama. O clima esquenta.",
+    [
+     [
+      "Manter a calma",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Reclamar com o árbitro",
+      "hold",
+      "dec",
+      0.6
+     ],
+     [
+      "Pedir calma ao time",
+      "pass",
+      "vis",
+      0.7
+     ],
+     [
+      "Responder ao rival",
+      "def",
+      "for",
+      0.45
+     ]
+    ]
+   ],
+   [
+    "Pressão alta: dois marcadores vêm em cima de você.",
+    [
+     [
+      "Proteger a bola",
+      "dribble",
+      "for",
+      0.5
+     ],
+     [
+      "Tocar de primeira",
+      "pass",
+      "pas",
+      0.65
+     ],
+     [
+      "Girar e escapar",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Chutão para longe",
+      "hold",
+      "dec",
+      0.9
+     ]
+    ]
+   ],
+   [
+    "Você sente o cansaço, mas o jogo está aberto.",
+    [
+     [
+      "Acelerar mesmo assim",
+      "dribble",
+      "res",
+      0.45
+     ],
+     [
+      "Sair do lance e poupar fôlego",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Tabelar rápido",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Marcar à distância",
+      "def",
+      "res",
+      0.55
+     ]
+    ]
+   ],
+   [
+    "Lançamento longo nas costas da zaga, você dispara.",
+    [
+     [
+      "Finalizar de primeira",
+      "shot",
+      "fin",
+      0.25
+     ],
+     [
+      "Dominar e driblar o goleiro",
+      "dribble",
+      "dri",
+      0.35
+     ],
+     [
+      "Esperar o apoio e tocar",
+      "pass",
+      "pas",
+      0.55
+     ],
+     [
+      "Proteger a bola no corpo",
+      "hold",
+      "for",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "O goleiro sai mal e a bola fica viva na pequena área.",
+    [
+     [
+      "Empurrar para o gol",
+      "shot",
+      "fin",
+      0.38
+     ],
+     [
+      "Tocar por cobertura",
+      "shot",
+      "dec",
+      0.3
+     ],
+     [
+      "Rolar para o companheiro",
+      "pass",
+      "pas",
+      0.55
+     ],
+     [
+      "Garantir a posse",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Você recebe de costas para o gol, com o zagueiro colado.",
+    [
+     [
+      "Girar e bater",
+      "shot",
+      "fin",
+      0.2
+     ],
+     [
+      "Dar o pivô para o meia",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Tentar o giro no drible",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Cavar a falta",
+      "hold",
+      "for",
+      0.75
+     ]
+    ]
+   ],
+   [
+    "A zaga rebate e a bola cai no seu pé, fora da área.",
+    [
+     [
+      "Bater de chapa no canto",
+      "shot",
+      "fin",
+      0.16
+     ],
+     [
+      "Ajeitar e chutar forte",
+      "shot",
+      "for",
+      0.15
+     ],
+     [
+      "Abrir na ponta",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Recuar para recomeçar",
+      "hold",
+      "dec",
+      0.88
+     ]
+    ]
+   ],
+   [
+    "Tabela rápida pela esquerda, você entra na área em diagonal.",
+    [
+     [
+      "Chutar cruzado",
+      "shot",
+      "fin",
+      0.24
+     ],
+     [
+      "Cortar para o pé bom",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Cruzar rasteiro",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Segurar no canto",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Escanteio a favor, você ataca a primeira trave.",
+    [
+     [
+      "Desviar de cabeça",
+      "shot",
+      "for",
+      0.2
+     ],
+     [
+      "Ajeitar para o zagueiro",
+      "pass",
+      "dec",
+      0.5
+     ],
+     [
+      "Bater de voleio",
+      "shot",
+      "fin",
+      0.14
+     ],
+     [
+      "Puxar a marcação",
+      "hold",
+      "dec",
+      0.88
+     ]
+    ]
+   ],
+   [
+    "O zagueiro erra o passe e você rouba a bola na intermediária.",
+    [
+     [
+      "Arrancar para o gol",
+      "dribble",
+      "vel",
+      0.42
+     ],
+     [
+      "Chutar de longe na hora",
+      "shot",
+      "fin",
+      0.15
+     ],
+     [
+      "Achar o companheiro na corrida",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Esperar o time",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Lance no limite do impedimento... o bandeira não levanta!",
+    [
+     [
+      "Seguir e finalizar",
+      "shot",
+      "fin",
+      0.27
+     ],
+     [
+      "Driblar o último homem",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Tocar para quem vem de trás",
+      "pass",
+      "pas",
+      0.52
+     ],
+     [
+      "Parar e reclamar",
+      "hold",
+      "dec",
+      0.6
+     ]
+    ]
+   ],
+   [
+    "Cruzamento rasteiro atravessa a área.",
+    [
+     [
+      "Carrinho para empurrar",
+      "shot",
+      "vel",
+      0.24
+     ],
+     [
+      "Dominar e bater",
+      "shot",
+      "fin",
+      0.22
+     ],
+     [
+      "Deixar passar para o ponta",
+      "pass",
+      "dec",
+      0.45
+     ],
+     [
+      "Recompor a jogada",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Mano a mano com o lateral, perto da linha de fundo.",
+    [
+     [
+      "Ir para cima no drible",
+      "dribble",
+      "dri",
+      0.42
+     ],
+     [
+      "Cruzar alto",
+      "pass",
+      "pas",
+      0.45
+     ],
+     [
+      "Cortar para dentro e chutar",
+      "shot",
+      "fin",
+      0.16
+     ],
+     [
+      "Segurar e esperar",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "O goleiro adversário está adiantado e você recebe no meio-campo.",
+    [
+     [
+      "Chutar do meio da rua",
+      "shot",
+      "fin",
+      0.08
+     ],
+     [
+      "Avançar em velocidade",
+      "dribble",
+      "vel",
+      0.4
+     ],
+     [
+      "Lançar o ponta",
+      "pass",
+      "vis",
+      0.45
+     ],
+     [
+      "Tocar e se movimentar",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Bate-rebate na área depois de uma falta.",
+    [
+     [
+      "Bater na raça",
+      "shot",
+      "for",
+      0.22
+     ],
+     [
+      "Dominar com calma",
+      "shot",
+      "dec",
+      0.2
+     ],
+     [
+      "Rolar para trás",
+      "pass",
+      "pas",
+      0.55
+     ],
+     [
+      "Proteger e cavar a falta",
+      "hold",
+      "for",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Escanteio fechado: a bola vem na altura da sua cabeça, no primeiro pau.",
+    [
+     [
+      "Cabecear para o gol",
+      "shot",
+      "for",
+      0.26
+     ],
+     [
+      "Desviar de leve para trás",
+      "shot",
+      "dec",
+      0.24
+     ],
+     [
+      "Ajeitar de cabeça para quem chega",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Deixar passar e proteger",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Contra-ataque: você recebe no meio-campo com espaço na frente.",
+    [
+     [
+      "Arrancar em velocidade",
+      "dribble",
+      "vel",
+      0.4
+     ],
+     [
+      "Lançar o ponta na corrida",
+      "pass",
+      "vis",
+      0.52
+     ],
+     [
+      "Conduzir e chamar a marcação",
+      "hold",
+      "dec",
+      0.8
+     ],
+     [
+      "Arriscar de longe",
+      "shot",
+      "fin",
+      0.16
+     ]
+    ]
+   ],
+   [
+    "Rebote do goleiro: a bola espirra na pequena área.",
+    [
+     [
+      "Empurrar para a rede",
+      "shot",
+      "fin",
+      0.34
+     ],
+     [
+      "Ajeitar e bater no canto",
+      "shot",
+      "dec",
+      0.3
+     ],
+     [
+      "Tocar para trás",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Proteger até o time chegar",
+      "hold",
+      "for",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Você recebe de costas para o gol com o zagueiro colado.",
+    [
+     [
+      "Girar em cima dele",
+      "dribble",
+      "dri",
+      0.34
+     ],
+     [
+      "Fazer o pivô e devolver",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Segurar e cavar a falta",
+      "hold",
+      "for",
+      0.8
+     ],
+     [
+      "Chutar de virada",
+      "shot",
+      "fin",
+      0.18
+     ]
+    ]
+   ],
+   [
+    "Lançamento longo nas costas da defesa, a bola quica uma vez.",
+    [
+     [
+      "Bater de primeira, de voleio",
+      "shot",
+      "fin",
+      0.2
+     ],
+     [
+      "Dominar e partir para o goleiro",
+      "dribble",
+      "vel",
+      0.36
+     ],
+     [
+      "Cabecear para o meio",
+      "pass",
+      "vis",
+      0.44
+     ],
+     [
+      "Matar no peito e esperar",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Falta frontal, perto da meia-lua. O capitão deixa você bater.",
+    [
+     [
+      "Bater por cima da barreira",
+      "shot",
+      "fin",
+      0.22
+     ],
+     [
+      "Bater forte no canto do goleiro",
+      "shot",
+      "for",
+      0.2
+     ],
+     [
+      "Rolar para o chute de quem vem de trás",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Levantar na área",
+      "pass",
+      "vis",
+      0.46
+     ]
+    ]
+   ],
+   [
+    "Cruzamento rasteiro da direita, você chega antes do zagueiro.",
+    [
+     [
+      "Dar um toquinho para dentro",
+      "shot",
+      "fin",
+      0.32
+     ],
+     [
+      "Dar o calcanhar",
+      "shot",
+      "dri",
+      0.2
+     ],
+     [
+      "Deixar passar para o companheiro",
+      "pass",
+      "dec",
+      0.48
+     ],
+     [
+      "Dominar e proteger",
+      "hold",
+      "dec",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Você pressiona a saída de bola e o zagueiro vacila.",
+    [
+     [
+      "Roubar e finalizar",
+      "shot",
+      "fin",
+      0.26
+     ],
+     [
+      "Roubar e driblar o goleiro",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Roubar e servir o companheiro",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Só travar e recuperar a posse",
+      "hold",
+      "vel",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Tabela rápida com o meia na entrada da área.",
+    [
+     [
+      "Devolver de primeira e infiltrar",
+      "pass",
+      "pas",
+      0.52
+     ],
+     [
+      "Chutar na saída da tabela",
+      "shot",
+      "fin",
+      0.26
+     ],
+     [
+      "Cortar para o pé bom",
+      "dribble",
+      "dri",
+      0.36
+     ],
+     [
+      "Recuar e reorganizar",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Um contra um com o último zagueiro, campo aberto.",
+    [
+     [
+      "Pedalada e arranque",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Chutar antes do bote",
+      "shot",
+      "fin",
+      0.22
+     ],
+     [
+      "Esperar o apoio e tocar",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Segurar e cavar a falta",
+      "hold",
+      "for",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Cobrança de lateral longa na área, a bola cai no meio da confusão.",
+    [
+     [
+      "Bater de bate-pronto",
+      "shot",
+      "fin",
+      0.22
+     ],
+     [
+      "Cabecear para baixo",
+      "shot",
+      "for",
+      0.24
+     ],
+     [
+      "Escorar para o lado",
+      "pass",
+      "dec",
+      0.46
+     ],
+     [
+      "Disputar e segurar",
+      "hold",
+      "for",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Seu time troca passes e o goleiro adversário sai mal do gol.",
+    [
+     [
+      "Chutar por cobertura",
+      "shot",
+      "fin",
+      0.28
+     ],
+     [
+      "Driblar o goleiro adiantado",
+      "dribble",
+      "dri",
+      0.34
+     ],
+     [
+      "Tocar para o gol vazio do companheiro",
+      "pass",
+      "vis",
+      0.52
+     ],
+     [
+      "Esperar a defesa errar de novo",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Bola espirrada na intermediária, você e o volante dividem.",
+    [
+     [
+      "Ganhar no corpo e avançar",
+      "dribble",
+      "for",
+      0.36
+     ],
+     [
+      "Tocar de primeira para o ponta",
+      "pass",
+      "pas",
+      0.54
+     ],
+     [
+      "Chutar de longe de primeira",
+      "shot",
+      "fin",
+      0.16
+     ],
+     [
+      "Proteger e girar",
+      "hold",
+      "for",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Você corta da esquerda para o meio, de frente para a área.",
+    [
+     [
+      "Bater colocado no ângulo",
+      "shot",
+      "fin",
+      0.24
+     ],
+     [
+      "Passar por mais um",
+      "dribble",
+      "dri",
+      0.34
+     ],
+     [
+      "Enfiar entre os zagueiros",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Abrir o jogo",
+      "hold",
+      "pas",
+      0.84
+     ]
+    ]
+   ],
+   [
+    "O goleiro rival repõe curto e a bola fica viva perto de você.",
+    [
+     [
+      "Antecipar e chutar",
+      "shot",
+      "vel",
+      0.26
+     ],
+     [
+      "Antecipar e driblar",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Antecipar e rolar para o lado",
+      "pass",
+      "pas",
+      0.48
+     ],
+     [
+      "Pressionar sem fazer falta",
+      "hold",
+      "res",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Você recebe no bico da área, marcado por dois.",
+    [
+     [
+      "Chutar de trivela",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Driblar os dois na linha de fundo",
+      "dribble",
+      "dri",
+      0.3
+     ],
+     [
+      "Cruzar para o segundo pau",
+      "pass",
+      "vis",
+      0.46
+     ],
+     [
+      "Segurar e esperar o lateral",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Contra-ataque três contra dois e a bola está com você.",
+    [
+     [
+      "Finalizar sozinho",
+      "shot",
+      "fin",
+      0.24
+     ],
+     [
+      "Atrair e servir quem está livre",
+      "pass",
+      "vis",
+      0.56
+     ],
+     [
+      "Driblar o último homem",
+      "dribble",
+      "dri",
+      0.34
+     ],
+     [
+      "Diminuir o ritmo e organizar",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Bola alçada na área, o goleiro sai do gol e você chega junto.",
+    [
+     [
+      "Tocar de cabeça antes dele",
+      "shot",
+      "vel",
+      0.24
+     ],
+     [
+      "Disputar e ficar com a sobra",
+      "shot",
+      "for",
+      0.2
+     ],
+     [
+      "Escorar para trás",
+      "pass",
+      "dec",
+      0.44
+     ],
+     [
+      "Não arriscar a falta no goleiro",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ],
+   [
+    "Você puxa a marcação e abre espaço; a bola volta para você livre.",
+    [
+     [
+      "Bater de primeira, rasteiro",
+      "shot",
+      "fin",
+      0.3
+     ],
+     [
+      "Ajeitar e escolher o canto",
+      "shot",
+      "dec",
+      0.28
+     ],
+     [
+      "Dar a assistência para quem infiltrou",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Segurar a posse",
+      "hold",
+      "dec",
+      0.84
+     ]
+    ]
+   ]
+  ],
+  "Meia": [
+   [
+    "O volante encontra você livre entre as linhas.",
+    [
+     [
+      "Lançar o atacante",
+      "pass",
+      "vis",
+      0.45
+     ],
+     [
+      "Avançar e tentar driblar",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Arriscar de longe",
+      "shot",
+      "fin",
+      0.15
+     ],
+     [
+      "Tocar de lado e manter a posse",
+      "hold",
+      "pas",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Falta perigosa na entrada da área, a bola é sua.",
+    [
+     [
+      "Bater direto no gol",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Cruzar na área",
+      "pass",
+      "pas",
+      0.45
+     ],
+     [
+      "Tocar curto e ensaiar",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Passar a responsabilidade",
+      "hold",
+      "dec",
+      0.9
+     ]
+    ]
+   ],
+   [
+    "Contra-ataque rápido, você conduz a bola.",
+    [
+     [
+      "Acelerar e finalizar",
+      "shot",
+      "fin",
+      0.25
+     ],
+     [
+      "Passar para o ponta",
+      "pass",
+      "pas",
+      0.55
+     ],
+     [
+      "Driblar o marcador",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Esperar o time subir",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Escanteio a favor, você vai cobrar.",
+    [
+     [
+      "Cruzar na primeira trave",
+      "pass",
+      "pas",
+      0.45
+     ],
+     [
+      "Bola na segunda trave",
+      "pass",
+      "vis",
+      0.45
+     ],
+     [
+      "Cobrança curta",
+      "pass",
+      "dec",
+      0.6
+     ],
+     [
+      "Chutar direto",
+      "shot",
+      "fin",
+      0.1
+     ]
+    ]
+   ],
+   [
+    "O time perde a bola e você precisa recompor.",
+    [
+     [
+      "Voltar marcando",
+      "def",
+      "res",
+      0.55
+     ],
+     [
+      "Fechar a linha de passe",
+      "def",
+      "dec",
+      0.55
+     ],
+     [
+      "Fazer falta tática",
+      "def",
+      "for",
+      0.6
+     ],
+     [
+      "Esperar posicionado",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Espaço aberto na direita para um lançamento longo.",
+    [
+     [
+      "Inverter o jogo",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Passe em profundidade",
+      "pass",
+      "pas",
+      0.45
+     ],
+     [
+      "Conduzir pelo meio",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Seguir no toque curto",
+      "hold",
+      "pas",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "O árbitro marca falta contra você e o rival reclama. O clima esquenta.",
+    [
+     [
+      "Manter a calma",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Reclamar com o árbitro",
+      "hold",
+      "dec",
+      0.6
+     ],
+     [
+      "Pedir calma ao time",
+      "pass",
+      "vis",
+      0.7
+     ],
+     [
+      "Responder ao rival",
+      "def",
+      "for",
+      0.45
+     ]
+    ]
+   ],
+   [
+    "Pressão alta: dois marcadores vêm em cima de você.",
+    [
+     [
+      "Proteger a bola",
+      "dribble",
+      "for",
+      0.5
+     ],
+     [
+      "Tocar de primeira",
+      "pass",
+      "pas",
+      0.65
+     ],
+     [
+      "Girar e escapar",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Chutão para longe",
+      "hold",
+      "dec",
+      0.9
+     ]
+    ]
+   ],
+   [
+    "Você sente o cansaço, mas o jogo está aberto.",
+    [
+     [
+      "Acelerar mesmo assim",
+      "dribble",
+      "res",
+      0.45
+     ],
+     [
+      "Sair do lance e poupar fôlego",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Tabelar rápido",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Marcar à distância",
+      "def",
+      "res",
+      0.55
+     ]
+    ]
+   ],
+   [
+    "Você recebe livre na meia-lua.",
+    [
+     [
+      "Chutar colocado",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Enfiar para o atacante",
+      "pass",
+      "vis",
+      0.48
+     ],
+     [
+      "Driblar o volante",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Abrir o jogo",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "O adversário pressiona a saída e você recebe de costas.",
+    [
+     [
+      "Girar no drible",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Tocar de primeira para o lado",
+      "pass",
+      "pas",
+      0.7
+     ],
+     [
+      "Inverter o jogo",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Segurar e sofrer a falta",
+      "hold",
+      "for",
+      0.75
+     ]
+    ]
+   ],
+   [
+    "Escanteio a seu favor: você vai cobrar.",
+    [
+     [
+      "Fechado no primeiro pau",
+      "pass",
+      "pas",
+      0.45
+     ],
+     [
+      "Cobrança curta ensaiada",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Tentar o gol olímpico",
+      "shot",
+      "fin",
+      0.05
+     ],
+     [
+      "Na marca do pênalti",
+      "pass",
+      "vis",
+      0.48
+     ]
+    ]
+   ],
+   [
+    "O ponta abre espaço pela direita e o lateral sobe.",
+    [
+     [
+      "Lançar no espaço",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Tabelar com o lateral",
+      "pass",
+      "pas",
+      0.62
+     ],
+     [
+      "Arriscar o chute",
+      "shot",
+      "fin",
+      0.14
+     ],
+     [
+      "Conduzir pelo meio",
+      "dribble",
+      "dri",
+      0.4
+     ]
+    ]
+   ],
+   [
+    "A linha defensiva adversária está muito alta.",
+    [
+     [
+      "Lançar por cima da zaga",
+      "pass",
+      "vis",
+      0.42
+     ],
+     [
+      "Infiltrar na corrida",
+      "dribble",
+      "vel",
+      0.38
+     ],
+     [
+      "Toque curto e paciência",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Chute de longe",
+      "shot",
+      "fin",
+      0.1
+     ]
+    ]
+   ],
+   [
+    "Seu time troca passes e você recebe na intermediária.",
+    [
+     [
+      "Passe vertical entre linhas",
+      "pass",
+      "vis",
+      0.47
+     ],
+     [
+      "Drible e aceleração",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Chutar de longe",
+      "shot",
+      "fin",
+      0.12
+     ],
+     [
+      "Rodar a bola",
+      "hold",
+      "dec",
+      0.88
+     ]
+    ]
+   ],
+   [
+    "Falta lateral perto da área, a bola é sua.",
+    [
+     [
+      "Cruzar com veneno",
+      "pass",
+      "pas",
+      0.47
+     ],
+     [
+      "Bater direto surpreendendo",
+      "shot",
+      "fin",
+      0.08
+     ],
+     [
+      "Tocar curto para o zagueiro",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Ensaiar a jogada",
+      "pass",
+      "vis",
+      0.42
+     ]
+    ]
+   ],
+   [
+    "Você rouba a bola do volante adversário.",
+    [
+     [
+      "Contra-atacar em velocidade",
+      "dribble",
+      "vel",
+      0.42
+     ],
+     [
+      "Passe rápido para o atacante",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Chutar de primeira",
+      "shot",
+      "fin",
+      0.14
+     ],
+     [
+      "Segurar para o time subir",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "O atacante faz o corta-luz e a bola chega limpa para você.",
+    [
+     [
+      "Finalizar de primeira",
+      "shot",
+      "fin",
+      0.24
+     ],
+     [
+      "Dominar e driblar",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Devolver na tabela",
+      "pass",
+      "pas",
+      0.55
+     ],
+     [
+      "Tocar para trás",
+      "hold",
+      "dec",
+      0.88
+     ]
+    ]
+   ],
+   [
+    "Jogo truncado no meio, com muitas faltas.",
+    [
+     [
+      "Acalmar o jogo com posse",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Buscar o drible e cavar falta",
+      "dribble",
+      "dri",
+      0.42
+     ],
+     [
+      "Lançamento longo",
+      "pass",
+      "vis",
+      0.4
+     ],
+     [
+      "Chute de longe",
+      "shot",
+      "fin",
+      0.1
+     ]
+    ]
+   ],
+   [
+    "Depois de uma tabela, você fica cara a cara com o goleiro.",
+    [
+     [
+      "Tocar no canto",
+      "shot",
+      "fin",
+      0.32
+     ],
+     [
+      "Cavadinha",
+      "shot",
+      "dec",
+      0.26
+     ],
+     [
+      "Rolar para o atacante",
+      "pass",
+      "pas",
+      0.58
+     ],
+     [
+      "Driblar o goleiro",
+      "dribble",
+      "dri",
+      0.34
+     ]
+    ]
+   ],
+   [
+    "O técnico pede para você se aproximar do atacante.",
+    [
+     [
+      "Infiltrar na área",
+      "dribble",
+      "vel",
+      0.38
+     ],
+     [
+      "Arriscar a tabela",
+      "pass",
+      "pas",
+      0.55
+     ],
+     [
+      "Chegar para finalizar",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Manter a posição",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Você recebe entre as linhas, de frente para a defesa.",
+    [
+     [
+      "Enfiar a bola para o atacante",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Arriscar de fora da área",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Partir para cima no drible",
+      "dribble",
+      "dri",
+      0.36
+     ],
+     [
+      "Girar o jogo para o lado",
+      "hold",
+      "pas",
+      0.84
+     ]
+    ]
+   ],
+   [
+    "Escanteio a favor: o técnico pede para você cobrar.",
+    [
+     [
+      "Cobrança fechada no primeiro pau",
+      "pass",
+      "vis",
+      0.48
+     ],
+     [
+      "Cobrança curta e tabela",
+      "pass",
+      "pas",
+      0.58
+     ],
+     [
+      "Bola na marca do pênalti",
+      "pass",
+      "for",
+      0.46
+     ],
+     [
+      "Olímpico, direto para o gol",
+      "shot",
+      "fin",
+      0.08
+     ]
+    ]
+   ],
+   [
+    "Contra-ataque puxado por você pelo meio.",
+    [
+     [
+      "Lançar o ponta em profundidade",
+      "pass",
+      "vis",
+      0.52
+     ],
+     [
+      "Conduzir até a área",
+      "dribble",
+      "vel",
+      0.36
+     ],
+     [
+      "Chutar da intermediária",
+      "shot",
+      "fin",
+      0.16
+     ],
+     [
+      "Esperar o time chegar",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Falta na lateral da área, ângulo ruim para o chute.",
+    [
+     [
+      "Cruzar na cabeça do zagueiro",
+      "pass",
+      "vis",
+      0.48
+     ],
+     [
+      "Bater direto, surpreendendo",
+      "shot",
+      "fin",
+      0.16
+     ],
+     [
+      "Rolar curto para o cruzamento",
+      "pass",
+      "pas",
+      0.56
+     ],
+     [
+      "Trabalhar a bola",
+      "hold",
+      "dec",
+      0.84
+     ]
+    ]
+   ],
+   [
+    "O volante rival pressiona alto e você recebe colado nele.",
+    [
+     [
+      "Dar o chapéu e sair jogando",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Tocar de primeira para trás",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Girar e lançar",
+      "pass",
+      "vis",
+      0.44
+     ],
+     [
+      "Proteger e sofrer a falta",
+      "hold",
+      "for",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "A bola sobra na entrada da área depois de um corte da defesa.",
+    [
+     [
+      "Chutar de primeira",
+      "shot",
+      "fin",
+      0.24
+     ],
+     [
+      "Dominar e bater colocado",
+      "shot",
+      "dec",
+      0.22
+     ],
+     [
+      "Enfiar para o atacante",
+      "pass",
+      "vis",
+      0.48
+     ],
+     [
+      "Recomeçar a jogada",
+      "hold",
+      "pas",
+      0.84
+     ]
+    ]
+   ],
+   [
+    "Seu atacante faz a diagonal e pede a bola nas costas do lateral.",
+    [
+     [
+      "Lançamento de três dedos",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Passe rasteiro por dentro",
+      "pass",
+      "pas",
+      0.52
+     ],
+     [
+      "Ignorar e chutar",
+      "shot",
+      "fin",
+      0.16
+     ],
+     [
+      "Segurar e esperar outra opção",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Tabela com o lateral pela esquerda, você chega à linha de fundo.",
+    [
+     [
+      "Cruzamento rasteiro para trás",
+      "pass",
+      "pas",
+      0.52
+     ],
+     [
+      "Cruzar alto no segundo pau",
+      "pass",
+      "vis",
+      0.46
+     ],
+     [
+      "Invadir a área driblando",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Chutar cruzado",
+      "shot",
+      "fin",
+      0.18
+     ]
+    ]
+   ],
+   [
+    "Jogo truncado: o técnico pede mais calma na posse.",
+    [
+     [
+      "Ditar o ritmo com passes curtos",
+      "hold",
+      "pas",
+      0.86
+     ],
+     [
+      "Inverter o jogo de uma vez",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Acelerar no drible",
+      "dribble",
+      "dri",
+      0.34
+     ],
+     [
+      "Arriscar de longe",
+      "shot",
+      "fin",
+      0.14
+     ]
+    ]
+   ],
+   [
+    "Você rouba a bola no meio-campo e o adversário está desarrumado.",
+    [
+     [
+      "Lançar de primeira",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Conduzir em velocidade",
+      "dribble",
+      "vel",
+      0.38
+     ],
+     [
+      "Tocar e infiltrar",
+      "pass",
+      "pas",
+      0.56
+     ],
+     [
+      "Segurar e organizar",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Bola longa do goleiro: você ganha a segunda bola.",
+    [
+     [
+      "Ajeitar para o atacante",
+      "pass",
+      "pas",
+      0.54
+     ],
+     [
+      "Avançar com a bola",
+      "dribble",
+      "dri",
+      0.34
+     ],
+     [
+      "Chutar de longe",
+      "shot",
+      "fin",
+      0.14
+     ],
+     [
+      "Proteger e esperar",
+      "hold",
+      "for",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Cobrança de falta de longe, a uns 30 metros.",
+    [
+     [
+      "Bater com efeito no ângulo",
+      "shot",
+      "fin",
+      0.14
+     ],
+     [
+      "Levantar na área",
+      "pass",
+      "vis",
+      0.46
+     ],
+     [
+      "Jogada ensaiada rasteira",
+      "pass",
+      "pas",
+      0.52
+     ],
+     [
+      "Tocar curto e manter a posse",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ],
+   [
+    "Seu time está atrás e o adversário recua todo o time.",
+    [
+     [
+      "Procurar o passe entre as linhas",
+      "pass",
+      "vis",
+      0.46
+     ],
+     [
+      "Chutar de fora para mudar o jogo",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Puxar a marcação no drible",
+      "dribble",
+      "dri",
+      0.34
+     ],
+     [
+      "Abrir para o lateral cruzar",
+      "hold",
+      "pas",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Você recebe na meia-lua e o goleiro está adiantado.",
+    [
+     [
+      "Tentar a cobertura",
+      "shot",
+      "fin",
+      0.2
+     ],
+     [
+      "Bater rasteiro e forte",
+      "shot",
+      "for",
+      0.22
+     ],
+     [
+      "Servir o atacante na pequena área",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Recuar a bola",
+      "hold",
+      "dec",
+      0.84
+     ]
+    ]
+   ],
+   [
+    "O ponta adversário sobe e deixa um buraco nas costas.",
+    [
+     [
+      "Lançar o lateral nesse espaço",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Avançar por ali você mesmo",
+      "dribble",
+      "vel",
+      0.36
+     ],
+     [
+      "Tocar curto e girar o jogo",
+      "pass",
+      "pas",
+      0.58
+     ],
+     [
+      "Manter a posição",
+      "hold",
+      "dec",
+      0.84
+     ]
+    ]
+   ],
+   [
+    "Você divide uma bola aérea no meio-campo com o volante rival.",
+    [
+     [
+      "Cabecear para o atacante",
+      "pass",
+      "for",
+      0.46
+     ],
+     [
+      "Matar no peito e sair jogando",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Afastar para frente",
+      "hold",
+      "for",
+      0.8
+     ],
+     [
+      "Escorar para o companheiro",
+      "pass",
+      "pas",
+      0.52
+     ]
+    ]
+   ],
+   [
+    "Lance de transição: dois adversários voltam correndo.",
+    [
+     [
+      "Passe de primeira no espaço vazio",
+      "pass",
+      "vis",
+      0.48
+     ],
+     [
+      "Arrancar pelo meio",
+      "dribble",
+      "vel",
+      0.36
+     ],
+     [
+      "Chutar antes de eles voltarem",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Esperar a linha subir",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Seu atacante foi derrubado e o juiz deixa seguir: vantagem!",
+    [
+     [
+      "Aproveitar e finalizar",
+      "shot",
+      "fin",
+      0.24
+     ],
+     [
+      "Enfiar para o ponta",
+      "pass",
+      "vis",
+      0.48
+     ],
+     [
+      "Driblar o zagueiro que voltou",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Parar e cobrar a falta",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ],
+   [
+    "A torcida pede ousadia: a bola chega para você na intermediária.",
+    [
+     [
+      "Lençol no marcador",
+      "dribble",
+      "dri",
+      0.3
+     ],
+     [
+      "Lançamento de 40 metros",
+      "pass",
+      "vis",
+      0.44
+     ],
+     [
+      "Bomba de longe",
+      "shot",
+      "for",
+      0.14
+     ],
+     [
+      "Jogar simples",
+      "hold",
+      "pas",
+      0.88
+     ]
+    ]
+   ]
+  ],
+  "Volante": [
+   [
+    "O adversário constrói a jogada pelo meio.",
+    [
+     [
+      "Dar o bote no desarme",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Fechar a linha de passe",
+      "def",
+      "dec",
+      0.6
+     ],
+     [
+      "Fazer falta tática",
+      "def",
+      "for",
+      0.65
+     ],
+     [
+      "Recuar e se posicionar",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Você recupera a bola na frente da área.",
+    [
+     [
+      "Lançar de longe",
+      "pass",
+      "vis",
+      0.4
+     ],
+     [
+      "Tocar curto para o meia",
+      "pass",
+      "pas",
+      0.75
+     ],
+     [
+      "Avançar com a bola",
+      "dribble",
+      "dri",
+      0.45
+     ],
+     [
+      "Chutar de longe",
+      "shot",
+      "fin",
+      0.12
+     ]
+    ]
+   ],
+   [
+    "Bola dividida no meio-campo.",
+    [
+     [
+      "Ir firme na dividida",
+      "def",
+      "for",
+      0.5
+     ],
+     [
+      "Antecipar o passe",
+      "def",
+      "dec",
+      0.55
+     ],
+     [
+      "Esperar o erro",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Pedir ajuda",
+      "hold",
+      "dec",
+      0.9
+     ]
+    ]
+   ],
+   [
+    "Contra-ataque rival com superioridade numérica.",
+    [
+     [
+      "Voltar na corrida",
+      "def",
+      "vel",
+      0.5
+     ],
+     [
+      "Fechar o centroavante",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Fazer falta e parar a jogada",
+      "def",
+      "for",
+      0.6
+     ],
+     [
+      "Segurar a posição",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Seu time sai jogando e você é a opção de saída.",
+    [
+     [
+      "Lançar o meia",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Tocar para o zagueiro",
+      "pass",
+      "pas",
+      0.8
+     ],
+     [
+      "Conduzir e atrair o marcador",
+      "dribble",
+      "dri",
+      0.45
+     ],
+     [
+      "Devolver para o goleiro",
+      "hold",
+      "dec",
+      0.9
+     ]
+    ]
+   ],
+   [
+    "Bola parada perigosa contra o seu time.",
+    [
+     [
+      "Formar a barreira",
+      "def",
+      "dec",
+      0.6
+     ],
+     [
+      "Fechar o ângulo",
+      "def",
+      "mar",
+      0.55
+     ],
+     [
+      "Sair e bloquear o chute",
+      "def",
+      "for",
+      0.5
+     ],
+     [
+      "Ficar na marcação",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "O árbitro marca falta contra você e o rival reclama. O clima esquenta.",
+    [
+     [
+      "Manter a calma",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Reclamar com o árbitro",
+      "hold",
+      "dec",
+      0.6
+     ],
+     [
+      "Pedir calma ao time",
+      "pass",
+      "vis",
+      0.7
+     ],
+     [
+      "Responder ao rival",
+      "def",
+      "for",
+      0.45
+     ]
+    ]
+   ],
+   [
+    "Pressão alta: dois marcadores vêm em cima de você.",
+    [
+     [
+      "Proteger a bola",
+      "dribble",
+      "for",
+      0.5
+     ],
+     [
+      "Tocar de primeira",
+      "pass",
+      "pas",
+      0.65
+     ],
+     [
+      "Girar e escapar",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Chutão para longe",
+      "hold",
+      "dec",
+      0.9
+     ]
+    ]
+   ],
+   [
+    "Você sente o cansaço, mas o jogo está aberto.",
+    [
+     [
+      "Acelerar mesmo assim",
+      "dribble",
+      "res",
+      0.45
+     ],
+     [
+      "Sair do lance e poupar fôlego",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Tabelar rápido",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Marcar à distância",
+      "def",
+      "res",
+      0.55
+     ]
+    ]
+   ],
+   [
+    "Contra-ataque adversário em três contra dois.",
+    [
+     [
+      "Dar o bote",
+      "def",
+      "mar",
+      0.45
+     ],
+     [
+      "Fazer a falta tática",
+      "def",
+      "for",
+      0.62
+     ],
+     [
+      "Recuar fechando o meio",
+      "def",
+      "dec",
+      0.55
+     ],
+     [
+      "Acompanhar sem atacar",
+      "hold",
+      "vel",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Você recebe do zagueiro sob pressão.",
+    [
+     [
+      "Girar e lançar",
+      "pass",
+      "vis",
+      0.42
+     ],
+     [
+      "Tocar de lado com segurança",
+      "pass",
+      "pas",
+      0.75
+     ],
+     [
+      "Driblar o primeiro marcador",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Devolver ao goleiro",
+      "hold",
+      "dec",
+      0.88
+     ]
+    ]
+   ],
+   [
+    "O meia adversário arma o chute da entrada da área.",
+    [
+     [
+      "Bloquear o chute",
+      "def",
+      "for",
+      0.55
+     ],
+     [
+      "Dar o carrinho",
+      "def",
+      "mar",
+      0.45
+     ],
+     [
+      "Fechar o espaço",
+      "def",
+      "dec",
+      0.58
+     ],
+     [
+      "Deixar para o zagueiro",
+      "hold",
+      "dec",
+      0.7
+     ]
+    ]
+   ],
+   [
+    "A bola sobra na sua frente, a 30 metros do gol.",
+    [
+     [
+      "Bater forte de longe",
+      "shot",
+      "for",
+      0.14
+     ],
+     [
+      "Lançar o atacante",
+      "pass",
+      "vis",
+      0.45
+     ],
+     [
+      "Conduzir para o meio",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Recomeçar a jogada",
+      "hold",
+      "dec",
+      0.88
+     ]
+    ]
+   ],
+   [
+    "Seu time perde a bola e o adversário tenta a transição.",
+    [
+     [
+      "Pressionar na hora",
+      "def",
+      "vel",
+      0.5
+     ],
+     [
+      "Falta para parar o lance",
+      "def",
+      "for",
+      0.65
+     ],
+     [
+      "Cobrir o espaço do lateral",
+      "def",
+      "dec",
+      0.58
+     ],
+     [
+      "Recompor sem pressa",
+      "hold",
+      "res",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "O camisa 10 rival tenta passar por você.",
+    [
+     [
+      "Antecipar",
+      "def",
+      "dec",
+      0.5
+     ],
+     [
+      "Desarme firme",
+      "def",
+      "mar",
+      0.52
+     ],
+     [
+      "Usar o corpo",
+      "def",
+      "for",
+      0.55
+     ],
+     [
+      "Ceder espaço e acompanhar",
+      "hold",
+      "vel",
+      0.75
+     ]
+    ]
+   ],
+   [
+    "Escanteio a favor e você fica na sobra.",
+    [
+     [
+      "Chutar o rebote de primeira",
+      "shot",
+      "fin",
+      0.12
+     ],
+     [
+      "Recolocar na área",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Segurar o contra-ataque",
+      "def",
+      "dec",
+      0.65
+     ],
+     [
+      "Avançar com a bola",
+      "dribble",
+      "dri",
+      0.38
+     ]
+    ]
+   ],
+   [
+    "Inversão de jogo: a bola vem alta para você.",
+    [
+     [
+      "Dominar e acelerar",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Ajeitar de cabeça para o meia",
+      "pass",
+      "for",
+      0.55
+     ],
+     [
+      "Lançar de primeira",
+      "pass",
+      "vis",
+      0.38
+     ],
+     [
+      "Matar no peito e segurar",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Seu time está sendo pressionado na defesa.",
+    [
+     [
+      "Sair jogando com calma",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Chutão para longe",
+      "hold",
+      "for",
+      0.85
+     ],
+     [
+      "Puxar o contra-ataque",
+      "dribble",
+      "vel",
+      0.38
+     ],
+     [
+      "Lançamento preciso",
+      "pass",
+      "vis",
+      0.4
+     ]
+    ]
+   ],
+   [
+    "Cobrança de lateral rápida do adversário.",
+    [
+     [
+      "Interceptar",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Pressionar o receptor",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Fechar o meio",
+      "def",
+      "dec",
+      0.6
+     ],
+     [
+      "Esperar a jogada",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Você tem a bola e o lateral passa em velocidade.",
+    [
+     [
+      "Lançar na corrida",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Tocar curto e infiltrar",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Avançar no drible",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Chute surpresa",
+      "shot",
+      "fin",
+      0.1
+     ]
+    ]
+   ],
+   [
+    "O atacante adversário segura a bola de costas.",
+    [
+     [
+      "Dar o bote por trás",
+      "def",
+      "mar",
+      0.42
+     ],
+     [
+      "Apertar sem fazer falta",
+      "def",
+      "dec",
+      0.55
+     ],
+     [
+      "Antecipar o passe dele",
+      "def",
+      "vel",
+      0.5
+     ],
+     [
+      "Esperar o apoio",
+      "hold",
+      "dec",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "O meia rival recebe livre na entrada da sua área.",
+    [
+     [
+      "Dar o bote",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Fechar o ângulo do chute",
+      "def",
+      "dec",
+      0.54
+     ],
+     [
+      "Fazer a falta tática",
+      "def",
+      "for",
+      0.6
+     ],
+     [
+      "Esperar a cobertura",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Você recupera a bola e vê o atacante se desmarcando.",
+    [
+     [
+      "Lançamento longo para ele",
+      "pass",
+      "vis",
+      0.46
+     ],
+     [
+      "Tocar curto e sair jogando",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Avançar com a bola",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Segurar a posse",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ],
+   [
+    "Contra-ataque adversário: você é o único entre o meia e a área.",
+    [
+     [
+      "Correr de costas e retardar",
+      "def",
+      "res",
+      0.52
+     ],
+     [
+      "Dar o carrinho",
+      "def",
+      "mar",
+      0.44
+     ],
+     [
+      "Falta tática no meio-campo",
+      "def",
+      "for",
+      0.6
+     ],
+     [
+      "Chamar a linha de defesa",
+      "hold",
+      "dec",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Escanteio contra: você marca o cabeceador mais alto deles.",
+    [
+     [
+      "Ganhar no corpo",
+      "def",
+      "for",
+      0.5
+     ],
+     [
+      "Antecipar e cortar",
+      "def",
+      "dec",
+      0.48
+     ],
+     [
+      "Marcar por zona",
+      "def",
+      "mar",
+      0.52
+     ],
+     [
+      "Segurar a camisa (arriscado)",
+      "hold",
+      "for",
+      0.76
+     ]
+    ]
+   ],
+   [
+    "A bola sobra para você na intermediária ofensiva.",
+    [
+     [
+      "Chutar de longe",
+      "shot",
+      "fin",
+      0.14
+     ],
+     [
+      "Abrir para o ponta",
+      "pass",
+      "pas",
+      0.58
+     ],
+     [
+      "Enfiar para o atacante",
+      "pass",
+      "vis",
+      0.46
+     ],
+     [
+      "Recomeçar a jogada",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ],
+   [
+    "O adversário troca passes rápidos pelo meio.",
+    [
+     [
+      "Pressionar quem tem a bola",
+      "def",
+      "res",
+      0.5
+     ],
+     [
+      "Interceptar a linha de passe",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Fechar o espaço central",
+      "def",
+      "mar",
+      0.54
+     ],
+     [
+      "Recuar e proteger a área",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Seu zagueiro sobe para o ataque e você fica na cobertura.",
+    [
+     [
+      "Fechar a posição dele",
+      "hold",
+      "dec",
+      0.84
+     ],
+     [
+      "Pressionar a saída deles",
+      "def",
+      "res",
+      0.48
+     ],
+     [
+      "Dar o primeiro combate",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Antecipar o lançamento",
+      "def",
+      "vel",
+      0.46
+     ]
+    ]
+   ],
+   [
+    "Bola dividida no círculo central, chão molhado.",
+    [
+     [
+      "Entrar firme na bola",
+      "def",
+      "for",
+      0.5
+     ],
+     [
+      "Esperar e antecipar",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Tocar de primeira",
+      "pass",
+      "pas",
+      0.54
+     ],
+     [
+      "Proteger e girar",
+      "hold",
+      "for",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "O camisa 10 deles tenta o drible em cima de você.",
+    [
+     [
+      "Não cair na finta",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Dar o bote seco",
+      "def",
+      "mar",
+      0.48
+     ],
+     [
+      "Empurrar para a lateral",
+      "def",
+      "vel",
+      0.54
+     ],
+     [
+      "Fazer a falta",
+      "hold",
+      "for",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Falta a favor no meio-campo, a defesa deles está desarrumada.",
+    [
+     [
+      "Cobrar rápido",
+      "pass",
+      "pas",
+      0.58
+     ],
+     [
+      "Lançar na área",
+      "pass",
+      "vis",
+      0.46
+     ],
+     [
+      "Tocar curto e organizar",
+      "hold",
+      "dec",
+      0.86
+     ],
+     [
+      "Bater de longe",
+      "shot",
+      "for",
+      0.12
+     ]
+    ]
+   ],
+   [
+    "Você é pressionado por dois na saída de bola.",
+    [
+     [
+      "Driblar e sair",
+      "dribble",
+      "dri",
+      0.3
+     ],
+     [
+      "Tocar de primeira para o zagueiro",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Inverter o jogo",
+      "pass",
+      "vis",
+      0.44
+     ],
+     [
+      "Proteger e sofrer falta",
+      "hold",
+      "for",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "O atacante rival recua para buscar o jogo e arrasta você.",
+    [
+     [
+      "Acompanhar até o meio",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Passar a marcação e guardar posição",
+      "hold",
+      "dec",
+      0.84
+     ],
+     [
+      "Antecipar o passe para ele",
+      "def",
+      "vel",
+      0.46
+     ],
+     [
+      "Encostar e incomodar",
+      "def",
+      "res",
+      0.52
+     ]
+    ]
+   ],
+   [
+    "Seu time perde a bola no ataque: transição defensiva.",
+    [
+     [
+      "Fazer a falta na hora",
+      "def",
+      "for",
+      0.58
+     ],
+     [
+      "Recuperar correndo",
+      "def",
+      "res",
+      0.5
+     ],
+     [
+      "Cercar sem dar o bote",
+      "def",
+      "dec",
+      0.54
+     ],
+     [
+      "Correr para a área",
+      "hold",
+      "vel",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "A bola chega na sua frente dentro da área adversária, no rebote.",
+    [
+     [
+      "Bater de primeira",
+      "shot",
+      "fin",
+      0.22
+     ],
+     [
+      "Dominar e tocar para o lado",
+      "pass",
+      "pas",
+      0.52
+     ],
+     [
+      "Bater colocado",
+      "shot",
+      "dec",
+      0.2
+     ],
+     [
+      "Proteger para o time voltar",
+      "hold",
+      "for",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Lançamento longo adversário em direção ao seu ponta-esquerda.",
+    [
+     [
+      "Cobrir o lado",
+      "def",
+      "vel",
+      0.5
+     ],
+     [
+      "Cabecear para longe",
+      "def",
+      "for",
+      0.52
+     ],
+     [
+      "Ler a jogada e interceptar",
+      "def",
+      "dec",
+      0.5
+     ],
+     [
+      "Recompor o meio",
+      "hold",
+      "dec",
+      0.84
+     ]
+    ]
+   ],
+   [
+    "O jogo pede calma: vocês estão ganhando por um gol.",
+    [
+     [
+      "Girar a posse com paciência",
+      "hold",
+      "pas",
+      0.88
+     ],
+     [
+      "Lançar para matar o jogo",
+      "pass",
+      "vis",
+      0.42
+     ],
+     [
+      "Avançar e prender a bola",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Chutar de longe",
+      "shot",
+      "fin",
+      0.12
+     ]
+    ]
+   ],
+   [
+    "O meia rival faz a tabela e infiltra na sua área.",
+    [
+     [
+      "Acompanhar a infiltração",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Cortar o passe de volta",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Chegar no carrinho",
+      "def",
+      "for",
+      0.44
+     ],
+     [
+      "Avisar o zagueiro",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Você recebe livre no meio e o lateral pede a bola na frente.",
+    [
+     [
+      "Lançar o lateral na corrida",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Tocar curto e aproximar",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Conduzir até a intermediária",
+      "dribble",
+      "dri",
+      0.34
+     ],
+     [
+      "Segurar e esperar",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ],
+   [
+    "Fim de jogo, o adversário cruza tudo na área.",
+    [
+     [
+      "Afastar de cabeça",
+      "def",
+      "for",
+      0.54
+     ],
+     [
+      "Marcar a sobra na entrada da área",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Bloquear o cruzamento",
+      "def",
+      "vel",
+      0.48
+     ],
+     [
+      "Recuar para ajudar a zaga",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ]
+  ],
+  "Zagueiro": [
+   [
+    "Atacante rival entra em velocidade nas suas costas.",
+    [
+     [
+      "Acompanhar na corrida",
+      "def",
+      "vel",
+      0.5
+     ],
+     [
+      "Dar o carrinho",
+      "def",
+      "mar",
+      0.45
+     ],
+     [
+      "Antecipar a jogada",
+      "def",
+      "dec",
+      0.55
+     ],
+     [
+      "Chamar a cobertura",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Bola alta na sua área.",
+    [
+     [
+      "Subir e afastar",
+      "def",
+      "for",
+      0.6
+     ],
+     [
+      "Cabecear para escanteio",
+      "def",
+      "dec",
+      0.7
+     ],
+     [
+      "Deixar o goleiro sair",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Sair jogando de cabeça",
+      "pass",
+      "pas",
+      0.5
+     ]
+    ]
+   ],
+   [
+    "Escanteio contra o seu time.",
+    [
+     [
+      "Marcar o homem forte",
+      "def",
+      "mar",
+      0.6
+     ],
+     [
+      "Zona: cobrir o espaço",
+      "def",
+      "dec",
+      0.6
+     ],
+     [
+      "Ficar na trave",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Fazer falta",
+      "def",
+      "for",
+      0.65
+     ]
+    ]
+   ],
+   [
+    "Atacante tenta o drible dentro da sua área.",
+    [
+     [
+      "Segurar sem fazer falta",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Dar o bote",
+      "def",
+      "vel",
+      0.45
+     ],
+     [
+      "Fechar o ângulo de chute",
+      "def",
+      "dec",
+      0.6
+     ],
+     [
+      "Chamar o goleiro",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Você ganha a bola no chão e há espaço na frente.",
+    [
+     [
+      "Sair jogando",
+      "pass",
+      "pas",
+      0.7
+     ],
+     [
+      "Lançar o atacante",
+      "pass",
+      "vis",
+      0.4
+     ],
+     [
+      "Avançar com a bola",
+      "dribble",
+      "dri",
+      0.45
+     ],
+     [
+      "Chutão para a frente",
+      "hold",
+      "dec",
+      0.9
+     ]
+    ]
+   ],
+   [
+    "Cruzamento rasteiro na pequena área.",
+    [
+     [
+      "Cortar de carrinho",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Antecipar o atacante",
+      "def",
+      "dec",
+      0.55
+     ],
+     [
+      "Dividir pela força",
+      "def",
+      "for",
+      0.55
+     ],
+     [
+      "Deixar para o goleiro",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "O árbitro marca falta contra você e o rival reclama. O clima esquenta.",
+    [
+     [
+      "Manter a calma",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Reclamar com o árbitro",
+      "hold",
+      "dec",
+      0.6
+     ],
+     [
+      "Pedir calma ao time",
+      "pass",
+      "vis",
+      0.7
+     ],
+     [
+      "Responder ao rival",
+      "def",
+      "for",
+      0.45
+     ]
+    ]
+   ],
+   [
+    "Pressão alta: dois marcadores vêm em cima de você.",
+    [
+     [
+      "Proteger a bola",
+      "dribble",
+      "for",
+      0.5
+     ],
+     [
+      "Tocar de primeira",
+      "pass",
+      "pas",
+      0.65
+     ],
+     [
+      "Girar e escapar",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Chutão para longe",
+      "hold",
+      "dec",
+      0.9
+     ]
+    ]
+   ],
+   [
+    "Você sente o cansaço, mas o jogo está aberto.",
+    [
+     [
+      "Acelerar mesmo assim",
+      "dribble",
+      "res",
+      0.45
+     ],
+     [
+      "Sair do lance e poupar fôlego",
+      "hold",
+      "dec",
+      0.85
+     ],
+     [
+      "Tabelar rápido",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Marcar à distância",
+      "def",
+      "res",
+      0.55
+     ]
+    ]
+   ],
+   [
+    "Lançamento longo para o centroavante deles.",
+    [
+     [
+      "Ganhar no alto",
+      "def",
+      "for",
+      0.58
+     ],
+     [
+      "Antecipar o domínio",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Deixar quicar e afastar",
+      "hold",
+      "dec",
+      0.8
+     ],
+     [
+      "Recuar de cabeça ao goleiro",
+      "pass",
+      "pas",
+      0.6
+     ]
+    ]
+   ],
+   [
+    "O atacante tenta o drible no mano a mano.",
+    [
+     [
+      "Esperar o tempo certo",
+      "def",
+      "dec",
+      0.55
+     ],
+     [
+      "Dar o bote",
+      "def",
+      "mar",
+      0.48
+     ],
+     [
+      "Usar o corpo",
+      "def",
+      "for",
+      0.55
+     ],
+     [
+      "Forçar para a linha de fundo",
+      "hold",
+      "vel",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Você recupera a bola e tem espaço para sair.",
+    [
+     [
+      "Lançar o atacante",
+      "pass",
+      "vis",
+      0.4
+     ],
+     [
+      "Tocar para o volante",
+      "pass",
+      "pas",
+      0.72
+     ],
+     [
+      "Avançar conduzindo",
+      "dribble",
+      "dri",
+      0.36
+     ],
+     [
+      "Afastar sem risco",
+      "hold",
+      "dec",
+      0.9
+     ]
+    ]
+   ],
+   [
+    "Escanteio a favor: você sobe para a área.",
+    [
+     [
+      "Cabecear no gol",
+      "shot",
+      "for",
+      0.22
+     ],
+     [
+      "Desviar para o segundo pau",
+      "pass",
+      "dec",
+      0.45
+     ],
+     [
+      "Atrapalhar o goleiro",
+      "hold",
+      "for",
+      0.8
+     ],
+     [
+      "Ficar para a sobra",
+      "def",
+      "dec",
+      0.65
+     ]
+    ]
+   ],
+   [
+    "Cruzamento rasteiro perigoso na sua área.",
+    [
+     [
+      "Carrinho para cortar",
+      "def",
+      "mar",
+      0.55
+     ],
+     [
+      "Antecipar o atacante",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Afastar de qualquer jeito",
+      "def",
+      "for",
+      0.62
+     ],
+     [
+      "Deixar para o goleiro",
+      "hold",
+      "dec",
+      0.72
+     ]
+    ]
+   ],
+   [
+    "O ponta corta para dentro e prepara o chute.",
+    [
+     [
+      "Bloquear o chute",
+      "def",
+      "for",
+      0.55
+     ],
+     [
+      "Dar o bote",
+      "def",
+      "mar",
+      0.45
+     ],
+     [
+      "Fechar o ângulo",
+      "def",
+      "dec",
+      0.6
+     ],
+     [
+      "Esperar a cobertura",
+      "hold",
+      "dec",
+      0.72
+     ]
+    ]
+   ],
+   [
+    "Linha de impedimento: o atacante está no limite.",
+    [
+     [
+      "Subir a linha",
+      "def",
+      "dec",
+      0.5
+     ],
+     [
+      "Acompanhar a corrida",
+      "def",
+      "vel",
+      0.52
+     ],
+     [
+      "Recuar e cobrir",
+      "def",
+      "dec",
+      0.6
+     ],
+     [
+      "Avisar o goleiro",
+      "hold",
+      "dec",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "A bola fica com você sob pressão do centroavante.",
+    [
+     [
+      "Driblar o atacante",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Tocar para o goleiro",
+      "pass",
+      "pas",
+      0.75
+     ],
+     [
+      "Chutão para o ataque",
+      "hold",
+      "for",
+      0.85
+     ],
+     [
+      "Passe vertical arriscado",
+      "pass",
+      "vis",
+      0.38
+     ]
+    ]
+   ],
+   [
+    "Falta perigosa contra: você está na barreira.",
+    [
+     [
+      "Saltar na barreira",
+      "def",
+      "for",
+      0.62
+     ],
+     [
+      "Não virar as costas",
+      "def",
+      "dec",
+      0.6
+     ],
+     [
+      "Sair da barreira no rebote",
+      "def",
+      "vel",
+      0.5
+     ],
+     [
+      "Organizar a marcação",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Contra-ataque: você é o último homem.",
+    [
+     [
+      "Atrasar o atacante",
+      "def",
+      "dec",
+      0.55
+     ],
+     [
+      "Dar o carrinho",
+      "def",
+      "mar",
+      0.42
+     ],
+     [
+      "Acompanhar na corrida",
+      "def",
+      "vel",
+      0.5
+     ],
+     [
+      "Falta para parar (cartão)",
+      "def",
+      "for",
+      0.7
+     ]
+    ]
+   ],
+   [
+    "A bola espirra na sua área depois de um chute.",
+    [
+     [
+      "Afastar de primeira",
+      "def",
+      "for",
+      0.62
+     ],
+     [
+      "Dominar e sair jogando",
+      "pass",
+      "pas",
+      0.55
+     ],
+     [
+      "Proteger para o goleiro",
+      "hold",
+      "dec",
+      0.8
+     ],
+     [
+      "Bloquear o rebote",
+      "def",
+      "mar",
+      0.55
+     ]
+    ]
+   ],
+   [
+    "O adversário troca passes na entrada da área.",
+    [
+     [
+      "Sair na pressão",
+      "def",
+      "vel",
+      0.48
+     ],
+     [
+      "Manter a linha",
+      "def",
+      "dec",
+      0.6
+     ],
+     [
+      "Desarmar o meia",
+      "def",
+      "mar",
+      0.48
+     ],
+     [
+      "Recuar fechando o gol",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Cruzamento na sua área, o centroavante deles sobe com você.",
+    [
+     [
+      "Cabecear para longe",
+      "def",
+      "for",
+      0.54
+     ],
+     [
+      "Antecipar o centroavante",
+      "def",
+      "dec",
+      0.5
+     ],
+     [
+      "Marcar no corpo",
+      "def",
+      "mar",
+      0.52
+     ],
+     [
+      "Deixar o goleiro sair",
+      "hold",
+      "dec",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Escanteio a favor: você sobe para cabecear.",
+    [
+     [
+      "Cabecear firme para o gol",
+      "shot",
+      "for",
+      0.2
+     ],
+     [
+      "Desviar no primeiro pau",
+      "shot",
+      "dec",
+      0.16
+     ],
+     [
+      "Escorar para o meio",
+      "pass",
+      "vis",
+      0.42
+     ],
+     [
+      "Atrapalhar o goleiro",
+      "hold",
+      "for",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "O atacante rival recebe de costas, encostado em você.",
+    [
+     [
+      "Não deixar girar",
+      "def",
+      "mar",
+      0.54
+     ],
+     [
+      "Antecipar o passe",
+      "def",
+      "dec",
+      0.48
+     ],
+     [
+      "Dar o bote por trás (perigoso)",
+      "def",
+      "for",
+      0.4
+     ],
+     [
+      "Esperar a cobertura do volante",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Saída de bola pressionada: o atacante vem em cima de você.",
+    [
+     [
+      "Driblar o atacante",
+      "dribble",
+      "dri",
+      0.28
+     ],
+     [
+      "Tocar curto para o volante",
+      "pass",
+      "pas",
+      0.58
+     ],
+     [
+      "Chutão para frente",
+      "hold",
+      "for",
+      0.86
+     ],
+     [
+      "Devolver para o goleiro",
+      "pass",
+      "dec",
+      0.6
+     ]
+    ]
+   ],
+   [
+    "Linha de impedimento: o lançamento vai sair.",
+    [
+     [
+      "Subir a linha",
+      "def",
+      "dec",
+      0.5
+     ],
+     [
+      "Acompanhar o atacante",
+      "def",
+      "vel",
+      0.48
+     ],
+     [
+      "Recuar e cobrir",
+      "hold",
+      "dec",
+      0.8
+     ],
+     [
+      "Pressionar quem vai lançar",
+      "def",
+      "res",
+      0.46
+     ]
+    ]
+   ],
+   [
+    "Dois contra um: você é o último homem.",
+    [
+     [
+      "Retardar e esperar ajuda",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Atacar quem tem a bola",
+      "def",
+      "mar",
+      0.46
+     ],
+     [
+      "Fechar a linha de passe",
+      "def",
+      "vel",
+      0.48
+     ],
+     [
+      "Falta tática (cartão certo)",
+      "hold",
+      "for",
+      0.76
+     ]
+    ]
+   ],
+   [
+    "Bola longa nas costas: você e o ponta deles correm juntos.",
+    [
+     [
+      "Ganhar na corrida",
+      "def",
+      "vel",
+      0.48
+     ],
+     [
+      "Afastar de carrinho",
+      "def",
+      "mar",
+      0.46
+     ],
+     [
+      "Proteger para o goleiro sair",
+      "hold",
+      "for",
+      0.8
+     ],
+     [
+      "Tocar de cabeça para o goleiro",
+      "pass",
+      "dec",
+      0.5
+     ]
+    ]
+   ],
+   [
+    "Você recebe livre no campo de defesa, o meio está congestionado.",
+    [
+     [
+      "Lançamento longo para o atacante",
+      "pass",
+      "vis",
+      0.42
+     ],
+     [
+      "Conduzir até o meio-campo",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Tocar para o lateral",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Girar para o outro zagueiro",
+      "hold",
+      "dec",
+      0.88
+     ]
+    ]
+   ],
+   [
+    "Falta perigosa contra: o juiz manda formar a barreira.",
+    [
+     [
+      "Organizar a barreira",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Pular na hora certa",
+      "def",
+      "for",
+      0.5
+     ],
+     [
+      "Marcar o rebote",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Avisar o goleiro do canto",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "O centroavante deles tenta o drible na entrada da área.",
+    [
+     [
+      "Esperar e tirar a bola",
+      "def",
+      "dec",
+      0.5
+     ],
+     [
+      "Dar o carrinho",
+      "def",
+      "mar",
+      0.44
+     ],
+     [
+      "Empurrar para fora",
+      "def",
+      "vel",
+      0.5
+     ],
+     [
+      "Manter a distância",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Bola parada ofensiva: falta na lateral, você na área.",
+    [
+     [
+      "Atacar a bola no primeiro pau",
+      "shot",
+      "for",
+      0.18
+     ],
+     [
+      "Fazer o bloqueio para o companheiro",
+      "pass",
+      "dec",
+      0.48
+     ],
+     [
+      "Cabecear para o meio",
+      "pass",
+      "vis",
+      0.42
+     ],
+     [
+      "Ficar de olho no contra-ataque",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ],
+   [
+    "Rebote na sua área, a bola sobra quicando.",
+    [
+     [
+      "Afastar de primeira",
+      "def",
+      "for",
+      0.56
+     ],
+     [
+      "Dominar e sair jogando",
+      "dribble",
+      "dri",
+      0.3
+     ],
+     [
+      "Tocar para o goleiro",
+      "pass",
+      "pas",
+      0.56
+     ],
+     [
+      "Proteger até o goleiro pegar",
+      "hold",
+      "for",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "O lateral deles cruza rasteiro para trás.",
+    [
+     [
+      "Cortar o cruzamento",
+      "def",
+      "dec",
+      0.5
+     ],
+     [
+      "Marcar quem chega de trás",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Bloquear com o corpo",
+      "def",
+      "for",
+      0.52
+     ],
+     [
+      "Fechar o primeiro pau",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Contra-ataque adversário pelo seu lado, o lateral ficou no ataque.",
+    [
+     [
+      "Sair na cobertura",
+      "def",
+      "vel",
+      0.48
+     ],
+     [
+      "Fazer a falta longe da área",
+      "def",
+      "for",
+      0.58
+     ],
+     [
+      "Fechar o meio e esperar",
+      "hold",
+      "dec",
+      0.8
+     ],
+     [
+      "Dar o bote no portador",
+      "def",
+      "mar",
+      0.46
+     ]
+    ]
+   ],
+   [
+    "Fim de jogo, seu time ganhando: o adversário lança tudo na área.",
+    [
+     [
+      "Ganhar pelo alto",
+      "def",
+      "for",
+      0.54
+     ],
+     [
+      "Afastar para a lateral",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Marcar o centroavante colado",
+      "def",
+      "mar",
+      0.52
+     ],
+     [
+      "Segurar a bola no canto",
+      "hold",
+      "for",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Você tem espaço e o meio-campo pede a bola.",
+    [
+     [
+      "Passe vertical entre as linhas",
+      "pass",
+      "vis",
+      0.44
+     ],
+     [
+      "Tocar seguro para o volante",
+      "pass",
+      "pas",
+      0.62
+     ],
+     [
+      "Avançar com a bola",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Girar a bola atrás",
+      "hold",
+      "dec",
+      0.88
+     ]
+    ]
+   ],
+   [
+    "Atacante veloz recebe aberto e parte para cima de você.",
+    [
+     [
+      "Acompanhar sem dar o bote",
+      "def",
+      "vel",
+      0.5
+     ],
+     [
+      "Dar o bote na hora certa",
+      "def",
+      "mar",
+      0.46
+     ],
+     [
+      "Empurrar para a linha de fundo",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Fazer a falta",
+      "hold",
+      "for",
+      0.78
+     ]
+    ]
+   ],
+   [
+    "Escanteio contra, marcação individual no camisa 9.",
+    [
+     [
+      "Ganhar no corpo",
+      "def",
+      "for",
+      0.52
+     ],
+     [
+      "Antecipar o cabeceio",
+      "def",
+      "dec",
+      0.48
+     ],
+     [
+      "Marcar de frente",
+      "def",
+      "mar",
+      0.5
+     ],
+     [
+      "Fechar o primeiro pau",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Bola na área adversária, você ficou por lá depois do escanteio.",
+    [
+     [
+      "Bater de primeira",
+      "shot",
+      "fin",
+      0.16
+     ],
+     [
+      "Ajeitar de cabeça para o atacante",
+      "pass",
+      "vis",
+      0.44
+     ],
+     [
+      "Proteger e esperar",
+      "hold",
+      "for",
+      0.8
+     ],
+     [
+      "Voltar correndo para a defesa",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ]
+  ]
+ },
+ "last_play": [
+  [
+   "Última jogada do jogo. O estádio inteiro está de pé e a bola sobra para você.",
+   [
+    [
+     "Arriscar o chute no ângulo",
+     "shot",
+     "fin",
+     0.28
+    ],
+    [
+     "Driblar e finalizar",
+     "dribble",
+     "dri",
+     0.32
+    ],
+    [
+     "Passe decisivo para o companheiro",
+     "pass",
+     "vis",
+     0.48
+    ],
+    [
+     "Segurar a bola e ganhar tempo",
+     "hold",
+     "dec",
+     0.88
+    ]
+   ]
+  ],
+  [
+   "Acréscimos estourando: a bola cai na sua frente dentro da área.",
+   [
+    [
+     "Chutar no canto",
+     "shot",
+     "fin",
+     0.3
+    ],
+    [
+     "Driblar o goleiro",
+     "dribble",
+     "dri",
+     0.32
+    ],
+    [
+     "Rolar para quem chega",
+     "pass",
+     "pas",
+     0.5
+    ],
+    [
+     "Proteger e sofrer o pênalti",
+     "hold",
+     "for",
+     0.78
+    ]
+   ]
+  ],
+  [
+   "Última falta do jogo, perto da área. O estádio em silêncio.",
+   [
+    [
+     "Bater direto no ângulo",
+     "shot",
+     "fin",
+     0.2
+    ],
+    [
+     "Cruzar para a cabeçada",
+     "pass",
+     "vis",
+     0.46
+    ],
+    [
+     "Jogada ensaiada",
+     "pass",
+     "pas",
+     0.52
+    ],
+    [
+     "Bater forte por baixo da barreira",
+     "shot",
+     "for",
+     0.18
+    ]
+   ]
+  ],
+  [
+   "Contra-ataque no último segundo, você de frente para o gol.",
+   [
+    [
+     "Bater cruzado",
+     "shot",
+     "fin",
+     0.32
+    ],
+    [
+     "Tocar por cobertura",
+     "shot",
+     "dri",
+     0.24
+    ],
+    [
+     "Esperar o companheiro",
+     "pass",
+     "pas",
+     0.52
+    ],
+    [
+     "Segurar no canto até o apito",
+     "hold",
+     "dec",
+     0.86
+    ]
+   ]
+  ],
+  [
+   "A última bola do jogo vem alta na área. É agora ou nunca.",
+   [
+    [
+     "Voleio",
+     "shot",
+     "fin",
+     0.2
+    ],
+    [
+     "Cabeceio firme",
+     "shot",
+     "for",
+     0.24
+    ],
+    [
+     "Escorar para o companheiro",
+     "pass",
+     "vis",
+     0.44
+    ],
+    [
+     "Dominar e girar",
+     "dribble",
+     "dri",
+     0.3
+    ]
+   ]
+  ]
+ ],
+ "flavor": [
+  "A torcida canta o seu nome.",
+  "O técnico grita orientações da beira do campo.",
+  "Chuva começa a cair no gramado.",
+  "O árbitro avisa sobre falta de tempo.",
+  "O técnico pede mais intensidade na marcação.",
+  "A torcida faz a ola nas arquibancadas.",
+  "O jogo fica truncado, com muitas faltas no meio-campo.",
+  "Os dois times se estudam e a bola rola de pé em pé.",
+  "O capitão reúne o time num rápido pedido de atenção.",
+  "O árbitro conversa com os capitães para acalmar o jogo.",
+  "Um torcedor invade o campo e o jogo fica parado por um minuto.",
+  "O massagista entra para atender um jogador caído.",
+  "A defesa adversária faz a linha de impedimento com perfeição.",
+  "Você pede a bola e aponta o espaço vazio.",
+  "O banco adversário reclama de uma falta não marcada.",
+  "O goleiro adversário demora para repor a bola e leva bronca do árbitro.",
+  "O narrador lembra que você era gandula neste estádio quando criança.",
+  "Bandeirões tremulam atrás do gol.",
+  "Um sinalizador acende na arquibancada e o juiz para o jogo por um instante.",
+  "O goleiro adversário reclama de uma luz de laser na arquibancada.",
+  "O auxiliar levanta a bandeira e anula um lance.",
+  "A câmera mostra a sua família na tribuna.",
+  "O técnico adversário pede calma ao time.",
+  "O capitão bate palmas e cobra intensidade.",
+  "O vento muda a direção da bola nos lançamentos.",
+  "O jogo fica truncado, muita disputa no meio-campo.",
+  "O juiz para o jogo para atendimento médico.",
+  "A torcida faz a ola na arquibancada.",
+  "Olheiros de clubes europeus anotam algo na prancheta.",
+  "O comentarista elogia a sua movimentação sem a bola.",
+  "O banco de reservas se levanta num lance de perigo.",
+  "A bola sai pela linha lateral e o jogo esfria por alguns segundos.",
+  "Um torcedor invade o campo e é retirado pelos seguranças.",
+  "O VAR revisa um lance e a torcida prende a respiração.",
+  "Os dois times trocam passes sem objetivo.",
+  "O gramado está pesado e o jogo fica mais lento.",
+  "Um grito de 'olé' ecoa a cada passe do seu time.",
+  "A transmissão mostra o placar de outro jogo que interessa na tabela.",
+  "O preparador físico chama dois reservas para aquecer.",
+  "Fotógrafos se posicionam atrás do gol esperando o lance."
+ ],
+ "slots": [
+  10,
+  24,
+  38,
+  55,
+  68,
+  80
+ ],
+ "pos_affinity": {
+  "Atacante": {
+   "shot": 0.06,
+   "dribble": 0.03,
+   "pass": 0.01
+  },
+  "Meia": {
+   "pass": 0.06,
+   "shot": 0.02,
+   "dribble": 0.03,
+   "hold": 0.02
+  },
+  "Volante": {
+   "def": 0.07,
+   "pass": 0.03,
+   "hold": 0.02
+  },
+  "Zagueiro": {
+   "def": 0.08,
+   "hold": 0.03
+  }
+ },
+ "halftime": [
+  [
+   "Pedir a bola mais vezes",
+   {
+    "conf": 2
+   },
+   "ofensivo"
+  ],
+  [
+   "Seguir a orientação do técnico",
+   {
+    "coach": 2
+   },
+   "tatico"
+  ],
+  [
+   "Poupar energia",
+   {
+    "en": 8
+   },
+   "poupar"
+  ]
+ ],
+ "social_good": [
+  "QUE GOLAÇO!",
+  "Esse garoto tem futuro.",
+  "Craque demais!",
+  "Orgulho de ter você no time!",
+  "Que jogador! Fica no clube pra sempre.",
+  "Esse é o futuro da seleção.",
+  "Melhor promessa da base dos últimos anos.",
+  "Assisti duas vezes o lance. Absurdo.",
+  "Camisa vendida! Já comprei a minha.",
+  "Joga demais, que visão de jogo."
+ ],
+ "social_bad": [
+  "Ainda precisa provar muito.",
+  "Hoje foi fraco.",
+  "Banco nele!",
+  "Sumiu no jogo de hoje.",
+  "Precisa treinar mais finalização.",
+  "Tá devendo, cadê aquele jogador?",
+  "O técnico tem que sacar ele.",
+  "Muita marra e pouco futebol hoje.",
+  "Calma, jovem, ainda vai acertar."
+ ],
+ "special": {
+  "penalty": [
+   [
+    "Pênalti para o seu time! O técnico aponta para você bater.",
+    [
+     [
+      "Bater forte no canto",
+      "shot",
+      "fin",
+      0.62,
+      "pen"
+     ],
+     [
+      "Deslocar o goleiro com calma",
+      "shot",
+      "dec",
+      0.6,
+      "pen"
+     ],
+     [
+      "Cavadinha",
+      "shot",
+      "dri",
+      0.42,
+      "pen"
+     ],
+     [
+      "Bater no meio, com força",
+      "shot",
+      "for",
+      0.55,
+      "pen"
+     ]
+    ]
+   ],
+   [
+    "Pênalti no último minuto! O goleiro deles é especialista em defender pênaltis.",
+    [
+     [
+      "Bater rasteiro no canto",
+      "shot",
+      "fin",
+      0.6,
+      "pen"
+     ],
+     [
+      "Esperar o goleiro cair",
+      "shot",
+      "dec",
+      0.58,
+      "pen"
+     ],
+     [
+      "Bater no alto, com força",
+      "shot",
+      "for",
+      0.52,
+      "pen"
+     ],
+     [
+      "Paradinha",
+      "shot",
+      "dri",
+      0.46,
+      "pen"
+     ]
+    ]
+   ],
+   [
+    "O juiz marca pênalti depois de revisar no VAR. A bola é sua.",
+    [
+     [
+      "Bater forte no canto",
+      "shot",
+      "fin",
+      0.62,
+      "pen"
+     ],
+     [
+      "Deslocar com calma",
+      "shot",
+      "dec",
+      0.6,
+      "pen"
+     ],
+     [
+      "Cavadinha",
+      "shot",
+      "dri",
+      0.42,
+      "pen"
+     ],
+     [
+      "Bater no meio",
+      "shot",
+      "for",
+      0.55,
+      "pen"
+     ]
+    ]
+   ]
+  ],
+  "late_losing": [
+   [
+    "Seu time perde e o tempo está acabando. A bola chega em você.",
+    [
+     [
+      "Arriscar de qualquer jeito",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Partir para cima no drible",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Cruzar na área",
+      "pass",
+      "pas",
+      0.48
+     ],
+     [
+      "Cavar uma falta",
+      "hold",
+      "for",
+      0.75
+     ]
+    ]
+   ],
+   [
+    "Abafa no fim: o time todo no ataque e a bola sobra para você.",
+    [
+     [
+      "Chutar de primeira",
+      "shot",
+      "fin",
+      0.2
+     ],
+     [
+      "Levantar na área",
+      "pass",
+      "vis",
+      0.46
+     ],
+     [
+      "Tentar a jogada individual",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Rolar para quem chega",
+      "pass",
+      "pas",
+      0.55
+     ]
+    ]
+   ],
+   [
+    "Último ataque e o goleiro de vocês sobe para a área. A bola chega até você.",
+    [
+     [
+      "Chutar de primeira",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Cruzar para o goleiro cabecear",
+      "pass",
+      "vis",
+      0.44
+     ],
+     [
+      "Driblar e tentar o chute",
+      "dribble",
+      "dri",
+      0.36
+     ],
+     [
+      "Tocar curto e manter a pressão",
+      "pass",
+      "pas",
+      0.52
+     ]
+    ]
+   ],
+   [
+    "A torcida empurra, o tempo acaba: você recebe na intermediária.",
+    [
+     [
+      "Bomba de longe",
+      "shot",
+      "for",
+      0.14
+     ],
+     [
+      "Lançamento na área",
+      "pass",
+      "vis",
+      0.44
+     ],
+     [
+      "Partir para cima",
+      "dribble",
+      "vel",
+      0.36
+     ],
+     [
+      "Tocar para o lado e insistir",
+      "pass",
+      "pas",
+      0.54
+     ]
+    ]
+   ]
+  ],
+  "late_winning": [
+   [
+    "Vocês vencem e o adversário se lança ao ataque.",
+    [
+     [
+      "Segurar a bola no canto",
+      "hold",
+      "for",
+      0.82
+     ],
+     [
+      "Matar o jogo no contra-ataque",
+      "dribble",
+      "vel",
+      0.38
+     ],
+     [
+      "Fazer a falta tática",
+      "def",
+      "for",
+      0.62
+     ],
+     [
+      "Tocar e girar a posse",
+      "pass",
+      "pas",
+      0.7
+     ]
+    ]
+   ],
+   [
+    "Pressão final do adversário: a bola vem na sua direção.",
+    [
+     [
+      "Afastar sem pensar",
+      "def",
+      "for",
+      0.68
+     ],
+     [
+      "Dominar e esfriar o jogo",
+      "hold",
+      "dec",
+      0.8
+     ],
+     [
+      "Puxar o contra-ataque",
+      "dribble",
+      "vel",
+      0.36
+     ],
+     [
+      "Lançar para o atacante",
+      "pass",
+      "vis",
+      0.42
+     ]
+    ]
+   ],
+   [
+    "Vocês ganham e o adversário pressiona com tudo. A bola sobra no seu pé.",
+    [
+     [
+      "Prender a bola no ataque",
+      "hold",
+      "for",
+      0.84
+     ],
+     [
+      "Contra-ataque para matar o jogo",
+      "dribble",
+      "vel",
+      0.36
+     ],
+     [
+      "Tocar e girar",
+      "pass",
+      "pas",
+      0.68
+     ],
+     [
+      "Chutão para longe",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ],
+   [
+    "Faltam dois minutos. O técnico pede para segurar o resultado.",
+    [
+     [
+      "Cair pela ponta e ganhar tempo",
+      "hold",
+      "dec",
+      0.86
+     ],
+     [
+      "Buscar o terceiro gol",
+      "shot",
+      "fin",
+      0.16
+     ],
+     [
+      "Tocar curto entre os zagueiros",
+      "pass",
+      "pas",
+      0.7
+     ],
+     [
+      "Cavar a falta",
+      "hold",
+      "for",
+      0.8
+     ]
+    ]
+   ]
+  ],
+  "rain": [
+   [
+    "Gramado encharcado: a bola para numa poça perto de você.",
+    [
+     [
+      "Chutar antes do marcador",
+      "shot",
+      "fin",
+      0.16
+     ],
+     [
+      "Conduzir com cuidado",
+      "dribble",
+      "dri",
+      0.32
+     ],
+     [
+      "Passe pelo alto",
+      "pass",
+      "vis",
+      0.45
+     ],
+     [
+      "Afastar o perigo",
+      "hold",
+      "for",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "A chuva aperta e a bola espirra de um jeito estranho na sua frente.",
+    [
+     [
+      "Chutar de primeira, rasteiro",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Dominar com segurança",
+      "hold",
+      "dec",
+      0.84
+     ],
+     [
+      "Tocar de primeira",
+      "pass",
+      "pas",
+      0.48
+     ],
+     [
+      "Arriscar o drible no molhado",
+      "dribble",
+      "dri",
+      0.28
+     ]
+    ]
+   ],
+   [
+    "Campo pesado: o passe do companheiro morre na metade do caminho.",
+    [
+     [
+      "Correr e chegar antes",
+      "dribble",
+      "vel",
+      0.34
+     ],
+     [
+      "Disputar no corpo",
+      "hold",
+      "for",
+      0.8
+     ],
+     [
+      "Lançar de primeira",
+      "pass",
+      "vis",
+      0.42
+     ],
+     [
+      "Chutar de longe aproveitando o quique",
+      "shot",
+      "fin",
+      0.14
+     ]
+    ]
+   ]
+  ],
+  "rival": [
+   [
+    "{rival}, seu rival, vem para cima de você no lance.",
+    [
+     [
+      "Encarar no drible",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Ganhar no corpo",
+      "def",
+      "for",
+      0.52
+     ],
+     [
+      "Tocar e deixar ele no vácuo",
+      "pass",
+      "pas",
+      0.6
+     ],
+     [
+      "Não cair na provocação",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "{rival} provoca você antes de uma cobrança de falta.",
+    [
+     [
+      "Responder com futebol: pedir a bola",
+      "pass",
+      "pas",
+      0.56
+     ],
+     [
+      "Ignorar e manter o foco",
+      "hold",
+      "dec",
+      0.86
+     ],
+     [
+      "Encarar no próximo lance",
+      "dribble",
+      "dri",
+      0.34
+     ],
+     [
+      "Discutir com ele (arriscado)",
+      "def",
+      "for",
+      0.42
+     ]
+    ]
+   ],
+   [
+    "Lance dividido com {rival}: a bola fica no meio de vocês dois.",
+    [
+     [
+      "Entrar firme",
+      "def",
+      "for",
+      0.5
+     ],
+     [
+      "Antecipar com inteligência",
+      "def",
+      "dec",
+      0.52
+     ],
+     [
+      "Tocar antes do choque",
+      "pass",
+      "pas",
+      0.56
+     ],
+     [
+      "Puxar para o drible",
+      "dribble",
+      "dri",
+      0.34
+     ]
+    ]
+   ]
+  ]
+ },
+ "flavor_home": [
+  "A torcida da casa empurra o time a cada lance.",
+  "O estádio inteiro canta o hino do clube.",
+  "Bandeirões tomam conta da arquibancada.",
+  "Mosaico gigante da torcida no começo do jogo.",
+  "A bateria da organizada não para um segundo.",
+  "Casa cheia: ingressos esgotados para este jogo.",
+  "Os torcedores cantam o seu nome antes de cada escanteio.",
+  "O estádio vira um caldeirão a cada ataque do seu time."
+ ],
+ "flavor_away": [
+  "A torcida adversária vaia cada toque do seu time.",
+  "Ambiente hostil: o estádio pressiona o árbitro.",
+  "Pouca gente do seu lado da arquibancada, mas ela canta alto.",
+  "Moedas são jogadas perto da bandeirinha de escanteio.",
+  "A torcida adversária canta provocações a cada toque seu.",
+  "O gramado do visitante é mais curto e a bola corre rápido.",
+  "Um pequeno grupo de torcedores do seu time faz barulho no setor visitante.",
+  "O vestiário visitante estava sem água quente: o time entrou irritado."
+ ],
+ "chances_for": [
+  "Que chance! O chute do companheiro passa raspando a trave.",
+  "Na trave! A bola explode no poste e volta para o goleiro.",
+  "O goleiro adversário faz um milagre e salva o gol certo.",
+  "Cabeçada perigosa do zagueiro, por cima do travessão.",
+  "O goleiro adversário faz um milagre no chute de fora da área.",
+  "A cabeçada do zagueiro do seu time passa rente ao travessão.",
+  "Gol anulado! O auxiliar marca impedimento por centímetros.",
+  "O chute desvia na zaga e sai em escanteio.",
+  "Contra-ataque rápido, mas o último passe sai forte demais.",
+  "O ponta tenta de cavadinha e a bola passa por cima.",
+  "Bola na trave de novo! A torcida não acredita.",
+  "O goleiro rival sai bem e abafa o atacante do seu time."
+ ],
+ "chances_against": [
+  "Susto! O atacante adversário chuta e o goleiro do seu time espalma.",
+  "Bola na trave do seu gol! Que alívio.",
+  "O adversário perde um gol feito na pequena área.",
+  "Chute de longe do adversário, rente ao travessão.",
+  "O goleiro do seu time salva com a ponta dos dedos.",
+  "O atacante deles cabeceia sozinho, mas para fora.",
+  "Gol deles anulado pelo VAR por impedimento.",
+  "O zagueiro do seu time tira em cima da linha!",
+  "Chute de longe deles, a bola passa assobiando perto da trave.",
+  "Bola na trave do seu gol e a torcida suspira de alívio.",
+  "O ponta adversário invade a área e chuta cruzado, para fora.",
+  "O goleiro do seu time defende em dois tempos."
+ ]
+}

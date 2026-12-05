@@ -1,0 +1,290 @@
+[
+ {
+  "id": "primeiro_gol",
+  "n": "Primeiro gol",
+  "stat": "g",
+  "gte": 1,
+  "tier": "bronze",
+  "badge": "res://assets/badges/primeiro_gol.png"
+ },
+ {
+  "id": "primeira_assist_ncia",
+  "n": "Primeira assistência",
+  "stat": "as",
+  "gte": 1,
+  "tier": "bronze",
+  "badge": "res://assets/badges/primeira_assist_ncia.png"
+ },
+ {
+  "id": "hat_trick",
+  "n": "Hat-trick",
+  "stat": "hat",
+  "gte": 1,
+  "tier": "prata",
+  "badge": "res://assets/badges/hat_trick.png"
+ },
+ {
+  "id": "10_gols_na_carreira",
+  "n": "10 gols na carreira",
+  "stat": "g",
+  "gte": 10,
+  "tier": "prata",
+  "badge": "res://assets/badges/10_gols_na_carreira.png"
+ },
+ {
+  "id": "50_gols_na_carreira",
+  "n": "50 gols na carreira",
+  "stat": "g",
+  "gte": 50,
+  "tier": "ouro",
+  "badge": "res://assets/badges/50_gols_na_carreira.png"
+ },
+ {
+  "id": "primeira_convoca_o",
+  "n": "Primeira convocação",
+  "stat": "nt_call",
+  "gte": 1,
+  "tier": "bronze",
+  "badge": "res://assets/badges/primeira_convoca_o.png"
+ },
+ {
+  "id": "gol_pela_sele_o",
+  "n": "Gol pela seleção",
+  "stat": "nt_g",
+  "gte": 1,
+  "tier": "prata",
+  "badge": "res://assets/badges/gol_pela_sele_o.png"
+ },
+ {
+  "id": "primeiro_t_tulo",
+  "n": "Primeiro título",
+  "stat": "titles",
+  "gte": 1,
+  "tier": "prata",
+  "badge": "res://assets/badges/primeiro_t_tulo.png"
+ },
+ {
+  "id": "campe_o_do_mundo",
+  "n": "Campeão do mundo",
+  "stat": "wc",
+  "gte": 1,
+  "tier": "ouro",
+  "badge": "res://assets/badges/campe_o_do_mundo.png"
+ },
+ {
+  "id": "campe_o_da_copa",
+  "n": "Campeão da Copa",
+  "stat": "cups",
+  "gte": 1,
+  "tier": "prata",
+  "badge": "res://assets/badges/campe_o_da_copa.png"
+ },
+ {
+  "id": "n_vel_10",
+  "n": "Nível 10",
+  "stat": "lvl",
+  "gte": 10,
+  "tier": "prata",
+  "badge": "res://assets/badges/n_vel_10.png"
+ },
+ {
+  "id": "reputa_o_50",
+  "n": "Reputação 50",
+  "stat": "rep",
+  "gte": 50,
+  "tier": "prata",
+  "badge": "res://assets/badges/reputa_o_50.png"
+ },
+ {
+  "id": "overall_80",
+  "n": "Overall 80",
+  "stat": "ovr",
+  "gte": 80,
+  "tier": "ouro",
+  "badge": "res://assets/badges/overall_80.png"
+ },
+ {
+  "id": "primeiros_100_mil",
+  "n": "Primeiros € 100 mil",
+  "stat": "money",
+  "gte": 100000,
+  "tier": "ouro",
+  "badge": "res://assets/badges/primeiros_100_mil.png"
+ },
+ {
+  "id": "10_mil_seguidores",
+  "n": "10 mil seguidores",
+  "stat": "fol",
+  "gte": 10000,
+  "tier": "ouro",
+  "badge": "res://assets/badges/10_mil_seguidores.png"
+ },
+ {
+  "id": "estreia",
+  "n": "Estreia",
+  "stat": "gm",
+  "gte": 1,
+  "tier": "bronze",
+  "badge": "res://assets/badges/estreia.png"
+ },
+ {
+  "id": "titularidade",
+  "n": "Titularidade",
+  "stat": "starts",
+  "gte": 5,
+  "tier": "prata",
+  "badge": "res://assets/badges/titularidade.png"
+ },
+ {
+  "id": "primeira_transfer_ncia",
+  "n": "Primeira transferência",
+  "stat": "transfers",
+  "gte": 1,
+  "tier": "bronze",
+  "badge": "res://assets/badges/primeira_transfer_ncia.png"
+ },
+ {
+  "id": "dolo_do_clube",
+  "n": "Ídolo do clube",
+  "stat": "idol",
+  "gte": 1,
+  "tier": "ouro",
+  "badge": "res://assets/badges/dolo_do_clube.png"
+ },
+ {
+  "id": "1_000_minutos",
+  "n": "1.000 minutos",
+  "stat": "mins",
+  "gte": 1000,
+  "tier": "prata",
+  "badge": "res://assets/badges/1_000_minutos.png"
+ },
+ {
+  "id": "primeira_titularidade",
+  "n": "Primeira titularidade",
+  "stat": "starts",
+  "gte": 1,
+  "tier": "bronze",
+  "badge": "res://assets/badges/primeira_titularidade.png"
+ },
+ {
+  "id": "50_jogos",
+  "n": "50 jogos",
+  "stat": "gm",
+  "gte": 50,
+  "tier": "ouro",
+  "badge": "res://assets/badges/50_jogos.png"
+ },
+ {
+  "id": "melhor_em_campo",
+  "n": "Melhor em campo",
+  "stat": "motm",
+  "gte": 1,
+  "tier": "bronze",
+  "badge": "res://assets/badges/melhor_em_campo.png"
+ },
+ {
+  "id": "transfer_ncia_internacional",
+  "n": "Transferência internacional",
+  "stat": "intl",
+  "gte": 1,
+  "tier": "prata",
+  "badge": "res://assets/badges/transfer_ncia_internacional.png"
+ },
+ {
+  "id": "10_jogos",
+  "n": "10 jogos",
+  "stat": "gm",
+  "gte": 10,
+  "tier": "prata",
+  "badge": "res://assets/badges/10_jogos.png"
+ },
+ {
+  "id": "t_tulo_nacional",
+  "n": "Título nacional",
+  "stat": "league_titles",
+  "gte": 1,
+  "tier": "prata",
+  "badge": "res://assets/badges/t_tulo_nacional.png"
+ },
+ {
+  "id": "t_tulo_internacional",
+  "n": "Título internacional",
+  "stat": "intl_titles",
+  "gte": 1,
+  "tier": "ouro",
+  "badge": "res://assets/badges/t_tulo_internacional.png"
+ },
+ {
+  "id": "treino_perfeito",
+  "n": "Treino perfeito",
+  "stat": "drill_perf",
+  "gte": 1,
+  "tier": "bronze",
+  "badge": "res://assets/badges/treino_perfeito.png"
+ },
+ {
+  "id": "rato_de_ct",
+  "n": "Rato de CT (10 treinos perfeitos)",
+  "stat": "drill_perf",
+  "gte": 10,
+  "tier": "prata",
+  "badge": "res://assets/badges/rato_de_ct.png"
+ },
+ {
+  "id": "sequencia_de_ouro",
+  "n": "Sequência de ouro (5 perfeitos seguidos)",
+  "stat": "drill_best",
+  "gte": 5,
+  "tier": "ouro",
+  "badge": "res://assets/badges/sequencia_de_ouro.png"
+ },
+ {
+  "id": "penaltis_1",
+  "n": "Frio na hora H (1 vitória nos pênaltis)",
+  "stat": "pens_won",
+  "gte": 1,
+  "tier": "bronze",
+  "badge": "res://assets/badges/penaltis_1.png"
+ },
+ {
+  "id": "penaltis_3",
+  "n": "Especialista em disputas (3 vitórias nos pênaltis)",
+  "stat": "pens_won",
+  "gte": 3,
+  "tier": "prata",
+  "badge": "res://assets/badges/penaltis_3.png"
+ },
+ {
+  "id": "penaltis_8",
+  "n": "Rei dos pênaltis (8 vitórias nas disputas)",
+  "stat": "pens_won",
+  "gte": 8,
+  "tier": "ouro",
+  "badge": "res://assets/badges/penaltis_8.png"
+ },
+ {
+  "id": "treino_30",
+  "n": "Dedicação total (30 treinos no minigame)",
+  "stat": "drill_n",
+  "gte": 30,
+  "tier": "prata",
+  "badge": "res://assets/badges/treino_30.png"
+ },
+ {
+  "id": "veterano_5",
+  "n": "Veterano (5 temporadas)",
+  "stat": "seas",
+  "gte": 5,
+  "tier": "prata",
+  "badge": "res://assets/badges/veterano_5.png"
+ },
+ {
+  "id": "veterano_10",
+  "n": "Lenda de longa data (10 temporadas)",
+  "stat": "seas",
+  "gte": 10,
+  "tier": "ouro",
+  "badge": "res://assets/badges/veterano_10.png"
+ }
+]

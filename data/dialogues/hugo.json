@@ -1,0 +1,492 @@
+[
+ {
+  "id": "intro",
+  "title": "Introdução",
+  "cat": "carreira",
+  "expr": "feliz",
+  "pages": [
+   "Fala, {n}! 👋 Eu sou o [b]Hugo[/b], seu guia no Rumo ao Estrelato.",
+   "Vou te acompanhar na carreira e mostrar como cada sistema funciona. Não vou jogar por você: [b]as decisões são suas[/b]. Meu trabalho é mostrar o caminho."
+  ]
+ },
+ {
+  "id": "criacao",
+  "title": "Criar jogador",
+  "cat": "jogador",
+  "expr": "explicando",
+  "pages": [
+   "Aqui você cria o seu atleta. Escolha um dos 5 jogadores — a aparência fica com você [b]a carreira inteira[/b].",
+   "Posição, estilo, pé e corpo definem os [b]atributos iniciais[/b]. A personalidade dá um bônus no começo. Pense no tipo de craque que você quer ser.",
+   "Escolha também a [b]dificuldade[/b]: Normal é o recomendado. No Difícil e na Lenda cada gol é suado, e o legado vale mais. Dá para mudar depois em Configurações."
+  ]
+ },
+ {
+  "id": "inicio",
+  "title": "Início",
+  "cat": "carreira",
+  "expr": "feliz",
+  "pages": [
+   "Essa é a sua base. Aqui você vê o próximo jogo, a semana, as metas e as notícias.",
+   "Dica rápida: o ciclo da semana é [b]treinar → jogar → evoluir[/b]. O sino lá em cima avisa quando alguém quer falar com você."
+  ]
+ },
+ {
+  "id": "atributos",
+  "title": "Atributos",
+  "cat": "jogador",
+  "expr": "explicando",
+  "pages": [
+   "Seus [b]atributos[/b] (finalização, passe, drible, velocidade…) decidem as chances de cada jogada.",
+   "Cada nível te dá [b]pontos[/b]. Gaste no botão [b]+[/b] da tela JOGADOR. O [b]OVR[/b] é a média ponderada pela sua posição."
+  ]
+ },
+ {
+  "id": "evolucao",
+  "title": "Evolução",
+  "cat": "jogador",
+  "expr": "animado",
+  "pages": [
+   "Boa, primeiro treino feito! Treino individual tem chance de subir [b]+1[/b] no atributo escolhido e sempre dá XP.",
+   "XP sobe o nível; nível dá pontos e talentos. O [b]potencial[/b] é o teto do seu jogador — dá para passar um pouco dele treinando muito."
+  ]
+ },
+ {
+  "id": "treino",
+  "title": "Treino",
+  "cat": "treino",
+  "expr": "explicando",
+  "pages": [
+   "Chegamos ao treino. Aqui você decide como desenvolver seu jogador.",
+   "Cada treino melhora um atributo diferente, mas gasta [b]energia[/b] e tem risco de fadiga e lesão. Você tem [b]3 sessões[/b] por semana.",
+   "Escolha o tipo, a intensidade e o foco, confira a [b]previsão[/b] e toque em [b]INICIAR TREINO[/b]."
+  ]
+ },
+ {
+  "id": "energia",
+  "title": "Energia",
+  "cat": "treino",
+  "expr": "pensativo",
+  "pages": [
+   "A [b]energia[/b] cai com treinos e jogos e volta ao avançar a semana e ao descansar.",
+   "Com energia baixa você erra mais na partida e o risco de lesão sobe. Treinar demais também é um problema."
+  ]
+ },
+ {
+  "id": "moral",
+  "title": "Moral",
+  "cat": "jogador",
+  "expr": "confiante",
+  "pages": [
+   "A [b]moral[/b] é o seu ânimo. Vitórias, boas notas, vida pessoal em dia e conversas boas aumentam.",
+   "Moral alta melhora levemente as suas decisões. Moral baixa pesa em campo."
+  ]
+ },
+ {
+  "id": "confianca",
+  "title": "Confiança",
+  "cat": "jogador",
+  "expr": "confiante",
+  "pages": [
+   "[b]Confiança[/b] é acreditar em si mesmo. Cresce com boas atuações e gols.",
+   "Em lances apertados no fim do jogo, confiança baixa aumenta a pressão sobre você."
+  ]
+ },
+ {
+  "id": "partida",
+  "title": "Partidas",
+  "cat": "partidas",
+  "expr": "animado",
+  "pages": [
+   "Aqui está uma das partes mais importantes da sua carreira.",
+   "As partidas funcionam por [b]narrativa[/b]: você recebe situações e escolhe o que fazer. Suas escolhas mudam o resultado da jogada."
+  ]
+ },
+ {
+  "id": "decisoes",
+  "title": "Decisões",
+  "cat": "partidas",
+  "expr": "explicando",
+  "pages": [
+   "Cada decisão considera seus [b]atributos[/b], sua [b]posição[/b], seu estilo, sua [b]energia[/b], sua confiança e o adversário.",
+   "O atributo que entra na conta aparece no botão. Arriscar mais pode render mais — ou custar a bola."
+  ]
+ },
+ {
+  "id": "nota",
+  "title": "Nota da partida",
+  "cat": "partidas",
+  "expr": "explicando",
+  "pages": [
+   "Fim de jogo! A [b]nota[/b] vai de 3 a 10 e depende de gols, assistências, chances, desarmes e erros.",
+   "Nota alta sobe reputação, moral e a confiança do treinador. Nota 8+ é [b]melhor em campo[/b]."
+  ]
+ },
+ {
+  "id": "gols",
+  "title": "Gols e assistências",
+  "cat": "partidas",
+  "expr": "animado",
+  "pages": [
+   "Gol vale muito na nota, principalmente para atacantes. Assistência pesa mais para meias.",
+   "Cada gol e assistência entra nas estatísticas, nas metas e nas conquistas."
+  ]
+ },
+ {
+  "id": "objetivos",
+  "title": "Objetivos",
+  "cat": "carreira",
+  "expr": "confiante",
+  "pages": [
+   "Você tem objetivos de [b]partida[/b], da [b]semana[/b], da [b]temporada[/b] e da [b]carreira[/b].",
+   "Cumprir objetivos dá XP e ajuda a subir de categoria. Fique de olho no fim de cada jogo."
+  ]
+ },
+ {
+  "id": "clube",
+  "title": "Clube",
+  "cat": "clube",
+  "expr": "explicando",
+  "pages": [
+   "Essa é a casa do seu time: escalação, elenco, tabela, calendário, comissão e estrutura.",
+   "Toque num companheiro para ver personalidade, amizade e rivalidade — e interagir com ele."
+  ]
+ },
+ {
+  "id": "elenco",
+  "title": "Elenco",
+  "cat": "clube",
+  "expr": "neutro",
+  "pages": [
+   "O elenco é [b]vivo[/b]: cada jogador tem moral, forma, amizade, confiança e rivalidade com você.",
+   "Conversar, elogiar e treinar junto aproxima; provocar cria rivalidade. Assistências deixam o parceiro feliz."
+  ]
+ },
+ {
+  "id": "treinador",
+  "title": "Treinador",
+  "cat": "clube",
+  "expr": "pensativo",
+  "pages": [
+   "A confiança do [b]treinador[/b] decide se você começa jogando. Abaixo de 35, você começa no banco.",
+   "Treine com a equipe, jogue bem e converse com ele. Pedir para sair ou faltar com respeito derruba a relação.",
+   "Cada técnico tem [b]personalidade[/b] e uma [b]preferência[/b]: fazer o que ele gosta dá confiança extra. Ele lembra das suas atitudes.",
+   "De vez em quando ele lança um [b]desafio[/b]: evoluir um atributo em 3 semanas. Cumprir rende confiança e XP; falhar custa caro."
+  ]
+ },
+ {
+  "id": "capitao",
+  "title": "Capitão",
+  "cat": "relacionamentos",
+  "expr": "confiante",
+  "pages": [
+   "O [b]capitão[/b] influencia o vestiário. Ter ele do seu lado deixa o grupo mais unido."
+  ]
+ },
+ {
+  "id": "companheiros",
+  "title": "Companheiros",
+  "cat": "relacionamentos",
+  "expr": "feliz",
+  "pages": [
+   "Amizade com os [b]companheiros[/b] melhora o clima do time e rende convites e mensagens."
+  ]
+ },
+ {
+  "id": "rival",
+  "title": "Rival",
+  "cat": "relacionamentos",
+  "expr": "surpreso",
+  "pages": [
+   "Todo craque tem um [b]rival[/b]. A mídia vai comparar vocês a temporada inteira.",
+   "Superar o rival na artilharia dá reputação e confiança."
+  ]
+ },
+ {
+  "id": "agente",
+  "title": "Agente",
+  "cat": "transferencias",
+  "expr": "pensativo",
+  "pages": [
+   "O [b]agente[/b] cuida das suas propostas e contratos. Boas decisões de carreira fortalecem a relação.",
+   "Na tela do [b]agente[/b] você pede conselhos, manda procurar clubes e tenta renegociar o contrato."
+  ]
+ },
+ {
+  "id": "contrato",
+  "title": "Contrato",
+  "cat": "transferencias",
+  "expr": "explicando",
+  "pages": [
+   "O [b]contrato[/b] tem salário, duração e número da camisa. Quando chega ao último ano, fique atento à renovação."
+  ]
+ },
+ {
+  "id": "transferencias",
+  "title": "Transferências",
+  "cat": "transferencias",
+  "expr": "pensativo",
+  "pages": [
+   "Calma, {n}. Antes de aceitar uma proposta, olha o [b]salário[/b], o [b]tempo de contrato[/b] e a força do clube.",
+   "Você pode [b]aceitar[/b], [b]negociar[/b] (uma vez), [b]esperar[/b] ou [b]recusar[/b]. Pedir transferência atrai clubes, mas irrita treinador e torcida."
+  ]
+ },
+ {
+  "id": "proposta",
+  "title": "Proposta recebida",
+  "cat": "transferencias",
+  "expr": "surpreso",
+  "pages": [
+   "Chegou proposta! 📨 Essa escolha pode mudar sua carreira.",
+   "Vá em [b]MAIS › TRANSFERÊNCIAS[/b] e compare antes de decidir."
+  ]
+ },
+ {
+  "id": "salario",
+  "title": "Salário",
+  "cat": "financas",
+  "expr": "neutro",
+  "pages": [
+   "O [b]salário[/b] cai toda semana. Patrocínios somam; despesas da vida descontam."
+  ]
+ },
+ {
+  "id": "financas",
+  "title": "Finanças",
+  "cat": "financas",
+  "expr": "explicando",
+  "pages": [
+   "Aqui fica o retrato do seu dinheiro: [b]patrimônio[/b], fluxo semanal, estilo de vida e extrato.",
+   "Patrimônio = saldo + imóveis + veículos + investimentos − dívidas. Estilo de vida caro aumenta a felicidade, mas pesa no fluxo.",
+   "Perto dos 30 anos aparece o [b]plano de aposentadoria[/b]: ele mostra quantos anos seu patrimônio sustenta o padrão de vida depois de parar."
+  ]
+ },
+ {
+  "id": "noticias",
+  "title": "Notícias",
+  "cat": "noticias",
+  "expr": "feliz",
+  "pages": [
+   "O jornal fala de [b]você[/b]: estreia, gols, propostas, crises. Tudo nasce do que acontece na carreira."
+  ]
+ },
+ {
+  "id": "vida",
+  "title": "Vida pessoal",
+  "cat": "vida",
+  "expr": "feliz",
+  "pages": [
+   "A vida fora de campo importa, {n}. [b]Felicidade[/b] e [b]estresse[/b] mexem na sua moral e na sua energia.",
+   "Na tela [b]VIDA[/b] ficam seis áreas: Relacionamento, Família, Imóveis, Garagem, Investimentos e Finanças.",
+   "Tudo conversa com a carreira: um encontro marcado aparece no calendário, uma casa melhor recupera mais energia e um filho muda a sua rotina."
+  ]
+ },
+ {
+  "id": "relacionamentos",
+  "title": "Relacionamentos",
+  "cat": "relacionamentos",
+  "expr": "explicando",
+  "pages": [
+   "Aqui você acompanha treinador, capitão, companheiros, rival, agente, família, torcida e imprensa.",
+   "Toque numa pessoa para ver o histórico e agir. As relações ficam salvas e mudam com suas decisões."
+  ]
+ },
+ {
+  "id": "namorada",
+  "title": "Relacionamento",
+  "cat": "vida",
+  "expr": "piscando",
+  "pages": [
+   "Relacionamento é parceria. Conheça pessoas nas folgas e converse com calma: [b]afinidade[/b] e [b]confiança[/b] crescem aos poucos.",
+   "O caminho é Conhecidos → Amizade → Interesse → Namoro → Noivado → Casamento. Cada etapa pede tempo e atenção.",
+   "Responda as mensagens, marque encontros nas folgas e lembre do aniversário. Ciúme e falta de tempo geram crises — conversar resolve.",
+   "Casamento é para quem se escolhe: depois do sim, o casal atravessa as crises junto."
+  ]
+ },
+ {
+  "id": "familia",
+  "title": "Família",
+  "cat": "vida",
+  "expr": "feliz",
+  "pages": [
+   "A família é a base emocional da carreira. Ligar para casa é de graça e alivia o estresse.",
+   "Casado, vocês podem planejar filhos. Cada filho tem nome, personalidade e interesses, cresce a cada temporada e tem custo de escola.",
+   "Passar tempo com a família aumenta a [b]harmonia[/b]. A árvore genealógica mostra todo mundo."
+  ]
+ },
+ {
+  "id": "casa",
+  "title": "Imóveis",
+  "cat": "vida",
+  "expr": "confiante",
+  "pages": [
+   "Do apartamento alugado à mansão: casa melhor recupera mais energia no descanso e reduz o estresse toda semana.",
+   "Dá para comprar à vista ou [b]financiar[/b] com entrada mínima de 20%. A parcela cai toda semana — se o saldo não cobrir, a reserva cobre.",
+   "Imóvel valoriza (ou desvaloriza) com o tempo e entra no seu patrimônio. Manutenção também custa."
+  ]
+ },
+ {
+  "id": "reputacao",
+  "title": "Reputação",
+  "cat": "carreira",
+  "expr": "confiante",
+  "pages": [
+   "[b]Reputação[/b] é o que o futebol pensa de você. Sobe com boas notas e títulos e atrai clubes maiores."
+  ]
+ },
+ {
+  "id": "popularidade",
+  "title": "Popularidade",
+  "cat": "carreira",
+  "expr": "animado",
+  "pages": [
+   "[b]Popularidade[/b] é o carinho da torcida e das redes. Abre patrocínios e aumenta seguidores."
+  ]
+ },
+ {
+  "id": "conquistas",
+  "title": "Conquistas",
+  "cat": "conquistas",
+  "expr": "animado",
+  "pages": [
+   "Primeiro gol, primeira titularidade, 50 jogos… cada [b]conquista[/b] é desbloqueada sozinha e dá recompensa."
+  ]
+ },
+ {
+  "id": "titulos",
+  "title": "Títulos",
+  "cat": "conquistas",
+  "expr": "animado",
+  "pages": [
+   "Campeão! 🏆 Títulos ficam para sempre no seu [b]legado[/b] e no Hall da Fama.",
+   "Agora o desafio é manter o nível. Craque de verdade ganha de novo."
+  ]
+ },
+ {
+  "id": "estatisticas",
+  "title": "Estatísticas",
+  "cat": "estatisticas",
+  "expr": "explicando",
+  "pages": [
+   "Jogos, gols, assistências, nota, minutos e cartões — por carreira, temporada e clube."
+  ]
+ },
+ {
+  "id": "carreira",
+  "title": "Carreira",
+  "cat": "carreira",
+  "expr": "confiante",
+  "pages": [
+   "Você começa na base [b]Sub-17[/b], sobe para o Sub-20 e chega ao profissional cumprindo os objetivos de cada etapa."
+  ]
+ },
+ {
+  "id": "convocacao",
+  "title": "Convocação",
+  "cat": "carreira",
+  "expr": "surpreso",
+  "pages": [
+   "Convocado para a [b]seleção[/b]! 🇧🇷 Jogue a partida da seleção antes de avançar a semana.",
+   "Brilhar pela seleção vale muita reputação."
+  ]
+ },
+ {
+  "id": "calendario",
+  "title": "Calendário",
+  "cat": "clube",
+  "expr": "neutro",
+  "pages": [
+   "O calendário mostra as próximas rodadas e a Copa Nacional. Cada semana tem um jogo."
+  ]
+ },
+ {
+  "id": "comunidade",
+  "title": "Comunidade",
+  "cat": "noticias",
+  "expr": "feliz",
+  "pages": [
+   "Aqui ficam as redes sociais: seguidores, posts e a repercussão das suas atuações."
+  ]
+ },
+ {
+  "id": "eventos",
+  "title": "Eventos especiais",
+  "cat": "carreira",
+  "expr": "pensativo",
+  "pages": [
+   "Entre os jogos surgem [b]momentos da carreira[/b] e capítulos da história. Suas escolhas neles têm consequências de longo prazo."
+  ]
+ },
+ {
+  "id": "configuracoes",
+  "title": "Configurações",
+  "cat": "carreira",
+  "expr": "neutro",
+  "pages": [
+   "Som, música, minigames e backup. E aqui também dá para ligar ou desligar as minhas dicas."
+  ]
+ },
+ {
+  "id": "garagem",
+  "title": "Garagem",
+  "cat": "vida",
+  "expr": "animado",
+  "pages": [
+   "Na [b]garagem[/b] cabem os seus carros e motos. Vagas extras podem ser compradas.",
+   "Veículo é prazer e status, mas desvaloriza toda semana. Compre com o coração e com a calculadora."
+  ]
+ },
+ {
+  "id": "investimentos",
+  "title": "Investimentos",
+  "cat": "financas",
+  "expr": "pensativo",
+  "pages": [
+   "Cada investimento tem [b]risco[/b] e retorno diferentes. Poupança é segura; ações e negócios oscilam bem mais.",
+   "O rendimento cai toda semana e o gráfico mostra a evolução. Diversificar protege o seu patrimônio de semanas ruins."
+  ]
+ },
+ {
+  "id": "aposentadoria",
+  "title": "Depois dos gramados",
+  "cat": "carreira",
+  "expr": "confiante",
+  "pages": [
+   "Toda carreira termina um dia, {n}. Quem planeja chega lá tranquilo.",
+   "Renda passiva de imóveis e investimentos mantém o seu padrão. Na tela de legado você escolhe o próximo capítulo: treinador, comentarista, empresário, embaixador ou família."
+  ]
+ },
+ {
+  "id": "central",
+  "title": "Central Oficial",
+  "cat": "noticias",
+  "expr": "feliz",
+  "pages": [
+   "Essa é a [b]Central Oficial HUGO GAME STUDIO[/b]: novidades, correções e conteúdos de cada versão do jogo.",
+   "As notícias novas ficam marcadas até você abrir. E pelo botão da comunidade você entra no grupo oficial dos jogadores."
+  ]
+ },
+ {
+  "id": "jogadas",
+  "title": "Jogadas com estratégia",
+  "cat": "partidas",
+  "expr": "explicando",
+  "pages": [
+   "Novidade nas partidas, {n}! Agora cada escolha conversa com as outras.",
+   "[b]Ritmo[/b]: acertos seguidos te deixam EM CHAMAS (até +9%). Um erro esfria.",
+   "[b]A defesa lê o seu jogo[/b]: repetir o mesmo tipo de jogada perde força. Misture chute, drible e passe.",
+   "[b]Fôlego[/b]: driblar e marcar cansam mais que tocar. Com o fôlego baixo, tudo fica mais difícil.",
+   "[b]Ponto fraco[/b]: os olheiros avisam no começo do jogo o que rende mais contra aquele adversário. Procure a etiqueta PONTO FRACO.",
+   "[b]Jogada especial[/b]: três acertos enchem a barra dourada e liberam o lance de craque do seu estilo, com chance bem maior. Uma por jogo!"
+  ]
+ },
+ {
+  "id": "fim_tour",
+  "title": "Pronto!",
+  "cat": "carreira",
+  "expr": "confiante",
+  "pages": [
+   "Boa! Agora você já entendeu o básico. 😎",
+   "Quando aparecer algo novo, eu explico na hora. E se quiser rever qualquer coisa, é só abrir [b]MAIS › GUIA DO HUGO[/b]."
+  ]
+ }
+]

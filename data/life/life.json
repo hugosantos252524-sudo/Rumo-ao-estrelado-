@@ -1,0 +1,529 @@
+{
+ "stages": [
+  [
+   0,
+   "Conhecidos"
+  ],
+  [
+   20,
+   "Amizade"
+  ],
+  [
+   40,
+   "Interesse"
+  ],
+  [
+   60,
+   "Namoro"
+  ],
+  [
+   75,
+   "Relacionamento sério"
+  ],
+  [
+   90,
+   "Compromisso profundo"
+  ]
+ ],
+ "dates": [
+  {
+   "id": "cafe",
+   "n": "Café e conversa",
+   "cost": 25,
+   "lvl": 2,
+   "mood": 4,
+   "trust": 3,
+   "en": 0,
+   "ic": "jantar"
+  },
+  {
+   "id": "casa",
+   "n": "Noite em casa (filme e pizza)",
+   "cost": 40,
+   "lvl": 3,
+   "mood": 6,
+   "trust": 2,
+   "en": 4,
+   "ic": "cinema"
+  },
+  {
+   "id": "cinema",
+   "n": "Cinema",
+   "cost": 60,
+   "lvl": 3,
+   "mood": 5,
+   "trust": 1,
+   "en": 0,
+   "ic": "cinema"
+  },
+  {
+   "id": "passeio",
+   "n": "Passeio no parque",
+   "cost": 20,
+   "lvl": 3,
+   "mood": 5,
+   "trust": 3,
+   "en": 2,
+   "ic": "praia"
+  },
+  {
+   "id": "praia",
+   "n": "Dia de praia",
+   "cost": 80,
+   "lvl": 4,
+   "mood": 8,
+   "trust": 2,
+   "en": 3,
+   "ic": "praia"
+  },
+  {
+   "id": "jantar",
+   "n": "Jantar romântico",
+   "cost": 220,
+   "lvl": 4,
+   "mood": 7,
+   "trust": 2,
+   "en": 0,
+   "ic": "jantar"
+  },
+  {
+   "id": "show",
+   "n": "Show / festa",
+   "cost": 150,
+   "lvl": 3,
+   "mood": 9,
+   "trust": 1,
+   "en": -8,
+   "ic": "aniversario"
+  },
+  {
+   "id": "viagem",
+   "n": "Viagem de fim de semana",
+   "cost": 1500,
+   "lvl": 7,
+   "mood": 12,
+   "trust": 4,
+   "en": 5,
+   "ic": "viagem",
+   "min_lvl": 60
+  }
+ ],
+ "gifts": [
+  {
+   "id": "flores",
+   "n": "Flores",
+   "cost": 60,
+   "lvl": 2,
+   "mood": 5
+  },
+  {
+   "id": "perfume",
+   "n": "Perfume",
+   "cost": 280,
+   "lvl": 3,
+   "mood": 7
+  },
+  {
+   "id": "relogio",
+   "n": "Relógio",
+   "cost": 1200,
+   "lvl": 4,
+   "mood": 8
+  },
+  {
+   "id": "joia",
+   "n": "Joia",
+   "cost": 3500,
+   "lvl": 6,
+   "mood": 10
+  }
+ ],
+ "rings": [
+  {
+   "n": "Anel clássico",
+   "cost": 2000
+  },
+  {
+   "n": "Anel com diamante",
+   "cost": 8000
+  },
+  {
+   "n": "Anel de luxo",
+   "cost": 25000
+  }
+ ],
+ "weddings": [
+  {
+   "id": "simples",
+   "n": "Simples (cartório e almoço)",
+   "cost": 4000,
+   "guests": 30,
+   "happy": 8,
+   "pop": 1
+  },
+  {
+   "id": "classico",
+   "n": "Clássico (igreja e festa)",
+   "cost": 18000,
+   "guests": 120,
+   "happy": 12,
+   "pop": 3
+  },
+  {
+   "id": "grande",
+   "n": "Grande festa",
+   "cost": 60000,
+   "guests": 300,
+   "happy": 14,
+   "pop": 6
+  },
+  {
+   "id": "luxo",
+   "n": "Casamento dos sonhos (resort)",
+   "cost": 220000,
+   "guests": 500,
+   "happy": 16,
+   "pop": 10
+  }
+ ],
+ "houses": [
+  {
+   "id": "casa_1",
+   "n": "Casa simples",
+   "price": 45000,
+   "maint": 35,
+   "comfort": 1,
+   "cap": 3,
+   "slots": 1,
+   "area": "Bairro tranquilo"
+  },
+  {
+   "id": "casa_2",
+   "n": "Casa confortável",
+   "price": 140000,
+   "maint": 90,
+   "comfort": 2,
+   "cap": 5,
+   "slots": 2,
+   "area": "Bairro residencial"
+  },
+  {
+   "id": "casa_3",
+   "n": "Apartamento de luxo",
+   "price": 260000,
+   "maint": 160,
+   "comfort": 3,
+   "cap": 4,
+   "slots": 2,
+   "area": "Centro, com segurança 24h"
+  },
+  {
+   "id": "casa_4",
+   "n": "Casa de alto padrão",
+   "price": 650000,
+   "maint": 380,
+   "comfort": 4,
+   "cap": 6,
+   "slots": 4,
+   "area": "Condomínio fechado"
+  },
+  {
+   "id": "casa_5",
+   "n": "Mansão",
+   "price": 1900000,
+   "maint": 1100,
+   "comfort": 5,
+   "cap": 10,
+   "slots": 8,
+   "area": "Beira-mar"
+  }
+ ],
+ "vehicles": [
+  {
+   "id": "carro_eco",
+   "n": "Urbano X",
+   "cat": "Econômico",
+   "price": 14000,
+   "cost": 25,
+   "prest": 1,
+   "comfort": 2,
+   "speed": 170
+  },
+  {
+   "id": "carro_fam",
+   "n": "Família Van 7",
+   "cat": "Familiar",
+   "price": 26000,
+   "cost": 35,
+   "prest": 1,
+   "comfort": 4,
+   "speed": 175
+  },
+  {
+   "id": "carro_suv",
+   "n": "Terra SUV",
+   "cat": "SUV",
+   "price": 42000,
+   "cost": 55,
+   "prest": 2,
+   "comfort": 4,
+   "speed": 200
+  },
+  {
+   "id": "carro_esp",
+   "n": "Horizon GT",
+   "cat": "Esportivo",
+   "price": 95000,
+   "cost": 140,
+   "prest": 3,
+   "comfort": 3,
+   "speed": 280
+  },
+  {
+   "id": "carro_super",
+   "n": "Veloce S",
+   "cat": "Superesportivo",
+   "price": 320000,
+   "cost": 480,
+   "prest": 5,
+   "comfort": 2,
+   "speed": 340
+  },
+  {
+   "id": "moto_urb",
+   "n": "Street 300",
+   "cat": "Moto urbana",
+   "price": 6500,
+   "cost": 12,
+   "prest": 1,
+   "comfort": 1,
+   "speed": 150
+  },
+  {
+   "id": "moto_esp",
+   "n": "Raptor 600",
+   "cat": "Moto esportiva",
+   "price": 18000,
+   "cost": 30,
+   "prest": 2,
+   "comfort": 1,
+   "speed": 250
+  },
+  {
+   "id": "moto_prem",
+   "n": "Falco 1000 R",
+   "cat": "Moto premium",
+   "price": 32000,
+   "cost": 50,
+   "prest": 3,
+   "comfort": 2,
+   "speed": 290
+  },
+  {
+   "id": "moto_tour",
+   "n": "Atlas 1200 Touring",
+   "cat": "Moto touring",
+   "price": 27000,
+   "cost": 42,
+   "prest": 2,
+   "comfort": 3,
+   "speed": 220
+  }
+ ],
+ "slot_price": 8000,
+ "mortgage": {
+  "rate": 0.0011,
+  "min_entry": 0.2,
+  "terms": [
+   150,
+   300,
+   450
+  ]
+ },
+ "investments": [
+  {
+   "id": "poupanca",
+   "n": "Poupança",
+   "risk": "Baixo",
+   "mean": 0.001,
+   "sd": 0.0,
+   "desc": "Rende pouco, mas nunca perde.",
+   "ic": "inv_poupanca"
+  },
+  {
+   "id": "fundos",
+   "n": "Fundos",
+   "risk": "Médio",
+   "mean": 0.0022,
+   "sd": 0.008,
+   "desc": "Gestão profissional. Oscila um pouco.",
+   "ic": "inv_fundos"
+  },
+  {
+   "id": "fii",
+   "n": "Fundos imobiliários",
+   "risk": "Médio",
+   "mean": 0.0018,
+   "sd": 0.006,
+   "desc": "Renda de aluguel e valorização de imóveis.",
+   "ic": "inv_imoveis"
+  },
+  {
+   "id": "acoes",
+   "n": "Ações",
+   "risk": "Alto",
+   "mean": 0.0034,
+   "sd": 0.026,
+   "desc": "Maior potencial. Pode cair bastante.",
+   "ic": "inv_acoes"
+  },
+  {
+   "id": "negocios",
+   "n": "Negócios",
+   "risk": "Muito alto",
+   "mean": 0.0045,
+   "sd": 0.045,
+   "desc": "Empreender: pode multiplicar ou quebrar.",
+   "ic": "inv_negocios"
+  },
+  {
+   "id": "reserva",
+   "n": "Reserva de emergência",
+   "risk": "Nenhum",
+   "mean": 0.0,
+   "sd": 0.0,
+   "desc": "Dinheiro guardado para imprevistos. Cobre contas no vermelho.",
+   "ic": "inv_reserva"
+  }
+ ],
+ "lifestyles": [
+  {
+   "id": 1,
+   "n": "Econômico",
+   "mult": 0.6,
+   "happy": -0.5,
+   "pop": 0.0,
+   "ic": "estilo_1"
+  },
+  {
+   "id": 2,
+   "n": "Confortável",
+   "mult": 1.0,
+   "happy": 0.0,
+   "pop": 0.0,
+   "ic": "estilo_2"
+  },
+  {
+   "id": 3,
+   "n": "Luxuoso",
+   "mult": 2.2,
+   "happy": 0.6,
+   "pop": 0.25,
+   "ic": "estilo_3"
+  },
+  {
+   "id": 4,
+   "n": "Exagerado",
+   "mult": 4.5,
+   "happy": 1.0,
+   "pop": 0.5,
+   "stress": 1.5,
+   "ic": "estilo_4"
+  }
+ ],
+ "child_cost": [
+  60,
+  95,
+  150,
+  110
+ ],
+ "school": [
+  {
+   "n": "Escola pública",
+   "cost": 0,
+   "edu": 0.3
+  },
+  {
+   "n": "Escola particular",
+   "cost": 120,
+   "edu": 0.8
+  },
+  {
+   "n": "Escola internacional",
+   "cost": 420,
+   "edu": 1.2
+  }
+ ],
+ "kid_names": {
+  "m": [
+   "Lucas",
+   "Miguel",
+   "Arthur",
+   "Gabriel",
+   "Theo",
+   "Davi",
+   "Pedro",
+   "Heitor",
+   "Bento",
+   "Rafael",
+   "Joaquim",
+   "Benício"
+  ],
+  "f": [
+   "Alice",
+   "Helena",
+   "Laura",
+   "Maria",
+   "Valentina",
+   "Sofia",
+   "Cecília",
+   "Manuela",
+   "Lívia",
+   "Antonella",
+   "Isis",
+   "Aurora"
+  ]
+ },
+ "kid_pers": [
+  "Curioso",
+  "Brincalhão",
+  "Tímido",
+  "Esportista",
+  "Artista",
+  "Estudioso",
+  "Agitado",
+  "Carinhoso"
+ ],
+ "kid_interest": [
+  "Futebol",
+  "Desenho",
+  "Música",
+  "Videogame",
+  "Ciências",
+  "Dança",
+  "Natação",
+  "Leitura"
+ ],
+ "parents": [
+  [
+   "Carlos",
+   "Helena"
+  ],
+  [
+   "Roberto",
+   "Márcia"
+  ],
+  [
+   "Paulo",
+   "Sandra"
+  ],
+  [
+   "Jorge",
+   "Lúcia"
+  ],
+  [
+   "Antônio",
+   "Cristina"
+  ]
+ ]
+}

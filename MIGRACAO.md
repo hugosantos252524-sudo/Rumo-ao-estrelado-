@@ -1,0 +1,1550 @@
+# Rumo ao Estrelato → Godot 4 · Análise, inventário e plano de migração
+
+Origem: `rumo-ao-estrelato-v10.3.html` (um único HTML de ~10,9 MB com o código base v8.21 e 16 blocos de patch, v9.0 a v10.3).
+Destino: projeto Godot 4.3 (GDScript), Android em retrato, renderizador *Compatibility* (OpenGL ES 3).
+
+---
+
+## 1. Análise do projeto HTML
+
+### Como o HTML funciona
+- **Estado global** `H` (carreira inteira num objeto) e `cur` (tela atual). Tudo é reconstruído com `render()`, que os patches embrulharam mais de 20 vezes.
+- **Tempo semanal**: `adv()` avança uma semana. Cada semana tem 3 "slots" de treino e um jogo.
+- **Save**: `localStorage` (raeS1-3, raeSafe, raeCfg) com cópia no IndexedDB (porque o WebView às vezes apagava o localStorage).
+- **Sprites**: imagens em base64 dentro do HTML (PACK95/98/99/100/101/103, CAST84, LIB84), pintadas em `<canvas>` por `CAST84.paint`.
+- **Sons**: sintetizados ao vivo com WebAudio.
+
+### Problemas estruturais (por isso a migração reorganiza, em vez de copiar)
+| Problema no HTML | Solução no Godot |
+|---|---|
+| Estado global mutável acessado de qualquer lugar; 20+ embrulhos de `render()` | `GameManager` (autoload) dono do estado; sistemas são módulos com funções puras sobre o estado |
+| Tempo semanal: o jogador não vive o dia a dia | Calendário diário com 8 tipos de compromisso e um fluxo único por dia |
+| Dados misturados ao código (times, falas, eventos) | `res://data/*.json` |
+| Imagens base64 no HTML (10 MB, decodificação lenta) | 286 arquivos WebP em `res://assets`, carregados uma vez por `Assets` (cache) |
+| localStorage instável no WebView | Arquivo JSON versionado em `user://`, escrita atômica, `.bak`, migração por versão |
+| Telas empilhadas, pisca preto, paginação | 6 abas fixas, crossfade de 0,18 s sobre o mesmo fundo |
+| `ch` declarado como `const` (falhas silenciosas), patches que sobrescreviam funções de outros | Código tipado e compilado; 71 testes automáticos |
+
+---
+
+## 2. Inventário dos sistemas (EXISTE → FUNCIONA? → MIGRAR? → COMO NO GODOT)
+
+| Sistema | Existe | Funcionava | Migrar | Como ficou no Godot |
+|---|---|---|---|---|
+| Criação (5 heróis) | sim | sim (v10.3) | sim | `creation_screen.gd`: herói, nome, apelido, posição, número, pé, estilo, personalidade e prévia dos atributos. Aparência fixa |
+| Atributos / OVR / potencial | sim | sim | sim, fórmula idêntica | `PlayerLogic.make_attributes`, `ovr`, `develop` |
+| XP / nível / pontos | sim | sim | sim | `PlayerLogic.gain_xp`, `spend_point` |
+| Habilidades + árvore por estilo | sim | parcial (árvore escondida) | sim, melhorado | Habilidades automáticas (SKN) + árvore liberável na tela JOGADOR |
+| Traços (Frio, Líder…) | sim | sim | sim | Influenciam probabilidade e evolução |
+| Treino (3 intensidades) | sim | sim | sim | `TrainingSys.train` (custo 10/20/32, chance 35/60/80%, lesão) |
+| Treino coletivo / recuperação / fisio | sim | sim | sim | `team_training`, `recover` |
+| Desafio do treinador (v10.2) | sim | sim | sim | `CoachChallenge` (21 dias, +2 no atributo) |
+| Calendário | só semanal | — | **refeito** | `CalendarSys`: diário, 8 tipos, validação de conflitos |
+| Partida narrativa | sim | sim | sim, fórmula idêntica | `MatchEngine`: eventos, decisões por posição, intervalo, último lance, cartões, nota |
+| Liga (8 clubes, turno e returno) | sim | sim | sim | `LeagueSys` (método do círculo, Poisson) |
+| Copa Nacional | sim | sim | sim | `SeasonSys.cup_*` (quartas, semi, final; pênaltis) |
+| Seleção / Copa do Mundo | sim | sim | sim | `SeasonSys.call_up` nas semanas 3 e 10 |
+| Base Sub-17 → Sub-20 → profissional | sim | sim | sim | promoção no fim de cada temporada |
+| Rival (10 retratos) | sim | sim | sim | `RivalSys` |
+| Elenco vivo / capitão | sim | sim | sim | `LeagueSys.make_squad` (17 companheiros, capitão) |
+| Relacionamentos com motivo | sim | sim | sim | `RelationshipSys` (técnico, capitão, elenco, empresário, família, namorada, torcida) + histórico |
+| Vida pessoal / namorada / família / casa | sim | sim | sim | `LifeSys` (ações de folga, felicidade, estresse) |
+| Eventos narrativos | sim | sim | sim, dados em JSON | `EventSys` + `data/events/events.json` |
+| Coletivas (pré e pós-jogo) | sim | sim | sim | dia COLETIVA + coletiva pós-jogo |
+| Notícias | sim | sim | sim | `NewsSys` com categoria → imagem do jornal |
+| Redes sociais | sim | sim | sim | `SocialSys` |
+| Finanças / patrocínios / bens | sim | sim | sim | `FinanceSys` (semanal, extrato) |
+| Transferências / negociação / renovação / empresário | sim | sim | sim | `TransferSys` (nacional e internacional) |
+| Conquistas | sim | sim | sim, regras declarativas | `AchievementSys` + `achievements.json` |
+| Objetivos da temporada | sim | sim | sim | `SeasonSys.make_objectives` |
+| Guia do Hugo (44 tutoriais) | sim | sim | sim | `data/dialogues/hugo.json`, guia contextual na 1ª visita + "Guia do Hugo" em MAIS |
+| Música por contexto + efeitos | sim (sintetizado) | sim | sim | WAV gerados + `AudioManager` com 4 barramentos e crossfade |
+| Save com 3 espaços | sim | instável | **refeito** | `SaveManager` |
+| Paginação / "Editar Aparência" | removidos antes | — | não | não existem |
+
+---
+
+## 3. Mapa de dependências
+
+```
+Data (JSON) ──► Assets (cache de texturas)
+   │
+   ▼
+GameManager (estado `s`, RNG, fluxo do dia) ──► SaveManager (user://saves, versão, backup)
+   │
+   ├─ CalendarSys ──► LeagueSys ──► RivalSys
+   ├─ TrainingSys ──► PlayerLogic ──► RelationshipSys, NewsSys, CoachChallenge
+   ├─ MatchEngine ──► PlayerLogic, LeagueSys, SocialSys, FinanceSys
+   ├─ SeasonSys (copa, seleção, fim de temporada) ──► TransferSys, AchievementSys
+   ├─ LifeSys / EventSys ──► RelationshipSys
+   └─ FinanceSys
+AudioManager (barramentos Music / SFX / Voice / Ambient)
+UI: main.gd (barra superior + 6 abas + modais) ──► telas (scenes/*) ──► DayPanel (fluxo do dia)
+```
+
+---
+
+## 4. Plano de migração (etapas executadas)
+
+| # | Etapa | Status | Verificação |
+|---|---|---|---|
+| 1 | Projeto Godot 4.3, pastas, autoloads | ✅ | importa sem erros |
+| 2 | Resolução mobile 720×1280, retrato, `canvas_items` + `expand`, área segura | ✅ | capturas |
+| 3 | GameManager | ✅ | testes |
+| 4 | Jogador (atributos, XP, evolução) | ✅ | testes |
+| 5 | Criação com 5 heróis | ✅ | testes + capturas |
+| 6 | Save versionado (atômico, backup, migração) | ✅ | salvar → fechar → abrir: estado idêntico; save corrompido restaura do backup |
+| 7 | Calendário diário | ✅ | 106 dias, 8 tipos, 0 conflitos |
+| 8 | Treino | ✅ | testes |
+| 9 | Clubes / liga / copa / seleção | ✅ | 3 temporadas simuladas |
+| 10 | Partida narrativa | ✅ | decisões, intervalo, nota, rodada |
+| 11 | Vida pessoal | ✅ | |
+| 12 | Relacionamentos | ✅ | com motivo |
+| 13 | Transferências | ✅ | proposta → negociação → transferência → calendário refeito |
+| 14 | Finanças | ✅ | |
+| 15 | Notícias | ✅ | |
+| 16 | Conquistas | ✅ | |
+| 17 | Sprites com cache (10 expressões) | ✅ | 50/50 rostos; cache sem duplicar |
+| 18 | Áudio (4 barramentos) | ✅ | |
+| 19 | Navegação final (6 abas, crossfade) | ✅ | todas as telas abrem |
+| 20 | Otimização Android | ✅ | `low_processor_mode`, Compatibility, ETC2/ASTC, sem `_process` contínuo |
+| 21 | Testar tudo | ✅ | `scripts/tests/test_runner.gd`: 71/71 |
+
+### Fluxo do dia
+`DIA → EVENTO (evento da folga, se houver) → AÇÃO (escolha) → CONSEQUÊNCIA (modal com variações) → ATUALIZAÇÃO (energia, lesão, semana, convocação, copa) → SAVE → PRÓXIMO DIA`
+
+### Semana-padrão da temporada
+| SEG | TER | QUA | QUI | SEX | SÁB | DOM |
+|---|---|---|---|---|---|---|
+| Recuperação | Treino | Tático / **Copa** / **Seleção** | Folga / Recuperação / Janela | Treino / Coletiva (a cada 3 semanas) | Viagem (jogo fora) / Tático | **Partida da liga** |
+
+Pré-temporada de 7 dias (apresentação, treinos, coletiva) e um dia de encerramento (premiação, evolução, promoção, propostas).
+
+---
+
+## 5. Como rodar e testar
+
+```bash
+godot --path .                                                  # jogar (editor/desktop)
+godot --headless --path . res://scenes/tests/test_runner.tscn   # 71 testes automáticos
+xvfb-run godot --path . res://scenes/tests/screenshots.tscn     # capturas das telas
+```
+
+### Diferenças intencionais em relação ao HTML
+- Tempo diário (antes semanal); lesões em dias.
+- Jogo da Copa às quartas, seleção às quartas nas semanas 3 e 10, viagem no sábado antes de jogo fora.
+- O estado do sorteio (RNG) é salvo: reabrir o jogo reproduz exatamente a mesma carreira.
+
+---
+
+## 6. Exportar para Android
+
+- Predefinição **Android** em `export_presets.cfg`: pacote `com.hugogamestudio.rumoaoestrelato.godot` (instala ao lado da versão HTML, sem conflito), versão 11.0 (código 1100), minSdk 21, targetSdk 34, ARM 32 e 64 bits, retrato, tela cheia imersiva, ícone adaptativo, permissão só de vibração.
+- No editor: *Projeto > Exportar > Android > Exportar Projeto*. Configure em *Editor > Configurações do Editor > Exportar > Android* o caminho do SDK, do Java e a keystore de release.
+- Linha de comando: `godot --headless --path . --export-release "Android" build/RumoAoEstrelato-Godot.apk`
+- Tamanho: cerca de 59 MB, dos quais ~13 MB são o jogo (scripts, dados, 286 sprites e sons) e o resto é o motor Godot para as duas arquiteturas.
+
+## 7. Resultado dos testes (última execução)
+
+`RESULTADO: 71 OK, 0 FALHAS`. Bugs que os testes encontraram e que já foram corrigidos durante o porte:
+1. Números do JSON voltavam como float: `4 in [4.0]` é falso no GDScript, então a Copa e a convocação nunca aconteciam. Agora inteiros são normalizados ao carregar dados e saves.
+2. O estado do gerador aleatório (64 bits) perdia precisão no JSON, então reabrir o save não reproduzia a mesma carreira. Agora ele é salvo como texto.
+3. Os números à direita das barras e os avisos (toasts) quebravam linha a cada caractere. Corrigido com largura mínima e sem quebra automática.
+
+---
+
+## 8. Versão 11.1 (Godot)
+
+- **Calendário mensal** no estilo da referência: grade DOM–SÁB, ícone branco por compromisso, dia de jogo em vermelho com o escudo do adversário, "Próxima" e "HOJE" com borda dourada pulsante, resultado no dia. Painel **Próxima partida** com escudos, competição, estádio, data e horário (liga 16:00, Copa 21:30, seleção 21:45). Toque no dia abre os detalhes; setas trocam o mês. Legenda com os 8 tipos.
+- **Sprites novos** dos 5 heróis: corpo inteiro com fundo transparente (sem moldura), usado na criação, no jogador e no menu.
+- **Animações de efeitos** (`scripts/ui/fx.gd`):
+  - gol: faixa GOOOL!, confete, tremor do placar e vibração;
+  - gol sofrido: lampejo vermelho;
+  - cartão amarelo ou vermelho girando até o centro;
+  - texto flutuante (+1 GOL, BOA!, ERROU);
+  - faixa de VITÓRIA/EMPATE/DERROTA no apito final, com a nota contando até o valor;
+  - faixa de NÍVEL com confete dourado;
+  - faíscas nas conquistas;
+  - faixa com a nova data ao avançar o dia;
+  - consequências aparecendo uma a uma;
+  - barras animando do valor antigo para o novo (verde ao subir, vermelho ao cair);
+  - opções entrando em sequência;
+  - botões que encolhem ao toque;
+  - transição entre telas com deslize leve.
+- **Correções:**
+  - nas categorias de base o saldo ficava negativo, porque havia despesa de profissional sem salário. Agora a base tem ajuda de custo, alojamento pago pelo clube e bicho simbólico;
+  - a "Torcida" aparecia como relação "Ruim" e agora mostra o nível de fama;
+  - o selo de aviso da navegação foi para o canto do ícone.
+- Testes: 76/76.
+
+---
+
+## 9. Versão 11.2 (polimento visual)
+
+- **Tipografia profissional**: Exo 2 no texto e Teko (condensada e inclinada, estilo transmissão) em títulos, botões, placar e números, ambas com licença OFL. Antes era a fonte padrão do Godot.
+- **Tema**:
+  - cards com profundidade (sombra e borda superior mais forte);
+  - cabeçalhos em faixa (barra vermelha, título condensado e linha que esmaece);
+  - botões com degrau 3D que afunda ao tocar;
+  - brilho neon na barra superior e na navegação.
+- **Fundo vivo**: arte do estádio escurecida com vinheta e luzes subindo devagar. Dá para desligar em Configurações para economizar bateria.
+- **Barra superior estilo TV**: nome em fonte condensada, selos de camisa e OVR, dinheiro em destaque e bateria de energia.
+- **Navegação**: indicador vermelho que desliza até a aba ativa, com "soco" no ícone.
+- **INÍCIO**: painel do protagonista com a arte de corpo inteiro, OVR, POT e NÍVEL em números grandes, humor e forma (notas dos últimos 5 jogos em cores).
+- **Placar da partida estilo transmissão**: placar grande, minuto em pílula vermelha, barra de tempo de 0 a 90', competição e mando de campo.
+- **Abertura do menu**: logo entra com brilho atravessando, os heróis entram um a um e depois os botões.
+- **Correção importante**: animar a posição de itens dentro de Containers deslocava as opções para fora do card. A entrada agora usa só opacidade e escala, há uma garantia de visibilidade e foi criado um teste que verifica se algum botão fica fora do seu card.
+- **Testes**: 81/81, incluindo partida jogada pela interface (decisão, resultado e fim de jogo).
+
+---
+
+## 10. Versão 11.3 (menu e jornal novos)
+
+- **Menu no estilo da referência**:
+  - arte principal com elenco e logo "Mobile";
+  - faixa dos corredores com luz dourada correndo em loop;
+  - botões grandes com ícone à esquerda e à direita: Continuar Carreira em destaque (com nome, clube e data), Nova Carreira, Carregar, Configurações e Como Jogar;
+  - fileira de atalhos: Conquistas, Partida, Clube, Estatísticas e Hall da Fama (carregam a última carreira e abrem a tela);
+  - rodapé com o estúdio e a versão;
+  - abertura com brilho atravessando a arte e botões entrando em sequência.
+- **Configurações e Como Jogar** agora abrem direto do menu, sem carreira carregada.
+- **Jornal Rumo ao Estrelato** (43 artes recortadas da folha de referência):
+  - banner;
+  - "Manchete do dia" como capa de jornal em papel: logotipo, data, miniatura, manchete em fonte condensada e etiqueta (Destaque, Polêmica, Lesão, Convocação, Mercado, Transferências, Futuro da Estrela) que entra girando;
+  - lista com ícone de papel por tipo;
+  - animação de virar a página (6 quadros) ao abrir.
+  - Cada notícia escolhe sozinha a arte certa pelo conteúdo: gol histórico, assistência, vitória, derrota, lesão, convocado, Europa, renovação, proposta, mercado, polêmica, treinador, fala do jogador ou prêmio.
+  - Notícias de rotina (conquista, nível) não viram manchete.
+- **Fim de jogo** mostra "O JORNAL DE AMANHÃ" com a manchete da partida.
+- **Hall da Fama** (nova tela): números da carreira, títulos, temporada a temporada, recordes e clubes.
+- **Robustez**:
+  - os timers dos efeitos usam referência fraca (sem erro quando a tela fecha antes);
+  - o teste tem uma trava de tempo: se algo travar, falha em vez de ficar parado.
+- **Testes**: 87/87.
+
+---
+
+## 11. Versão 11.4 (lance animado em campo)
+
+- **Minicampo 2D** na partida (`scripts/ui/pitch_view.gd`), desenhado em código, sem imagens:
+  - gramado listrado, linhas, áreas e gol;
+  - você em destaque com o número da camisa;
+  - companheiros, adversários e goleiro;
+  - bola com rastro.
+- **Cada decisão vira um lance animado** antes do resultado:
+  - chute: bola vai ao gol, ou para fora, ou o goleiro defende;
+  - passe: bola chega ao companheiro e, na assistência, ele finaliza;
+  - drible: você passa pelo marcador ou perde a bola;
+  - desarme: você corta, ou o atacante escapa;
+  - segurar a bola: troca de passes.
+  - Gol pisca o campo em verde e gol sofrido, em vermelho.
+- **A câmera acompanha**: com a decisão na tela, as opções ficam à vista; ao escolher, a tela sobe até o campo durante o lance e depois desce até o resultado. A narração ficou mais compacta.
+- **Testes**: 88/88 (incluem o minicampo e o lance seguido do resultado).
+
+---
+
+## 12. Versão 11.5 (rotina, artilharia e premiação)
+
+- **Rotina até o próximo jogo**: um botão dourado no painel do dia faz o que um profissional faria até a véspera do jogo:
+  - treino coletivo (treino leve se a energia estiver baixa);
+  - estudo do adversário;
+  - regenerativo;
+  - descanso na folga;
+  - dormir na viagem;
+  - resposta humilde na coletiva.
+  - Ela avança dia a dia (salvando a cada dia) e para sozinha em: dia de jogo, evento narrativo, evento especial, proposta nova, desafio novo do treinador ou lesão.
+  - Ao final mostra um resumo (dias, energia, dinheiro e o motivo da parada).
+- **Artilharia da liga**: cada clube tem seus goleadores. Os gols de todas as partidas, inclusive as simuladas, são distribuídos entre eles; o rival marca pelos gols do clube dele. A tabela aparece no CLUBE, com você e o rival destacados. Teste garante que o total da artilharia é igual ao total de gols da tabela.
+- **Cerimônia de fim de temporada**:
+  - tela própria com posição, escudo, números da temporada, evolução do OVR, objetivos e promoção;
+  - premiação: Campeão, Artilheiro, Craque da Temporada (média 7.4+), Revelação (até 19 anos) e Rei das Assistências (6+). Cada prêmio individual dá +3 de reputação e +50 XP e vira notícia;
+  - top 3 da artilharia;
+  - faixa CAMPEÃO/PREMIADO com confete e música de festa.
+  - Prêmios ficam no histórico e no Hall da Fama.
+- **Correção**: a rotina não fica presa num desafio do treinador já pendente; só para quando o desafio é novo.
+- **Testes**: 94/94.
+
+---
+
+## 13. Versão 11.6 (gráficos, escalação e elenco interativo)
+
+- **Radar de atributos** na tela JOGADOR: polígono de 9 eixos desenhado em código, que cresce ao abrir.
+- **Evolução do OVR**: gráfico de linha com o OVR de cada semana (guardado no save, últimas 60 semanas).
+- **Escalação 4-3-3 no pré-jogo**: minicampo com os 11 titulares (os melhores do elenco por posição), você na sua posição em destaque e aviso se começar no banco.
+- **Elenco interativo**: cada companheiro tem relação própria (barra colorida). Tocar abre as opções, com uma interação por dia:
+  - conversar: relação +6;
+  - treinar junto: −8 de energia, relação +4 e 30% de chance de +1 no atributo da posição dele;
+  - pedir conselho (veteranos e capitão): confiança e moral.
+  - Com relação 80 ou mais vira **PARCEIRO** (★): +1% nas decisões da partida por parceiro (até +3%), e isso vira notícia.
+- **Correção de infraestrutura**: `UI.when_ready()` substitui `ready.connect` em nós que já estavam na tela. Conectado depois do `add_child`, o sinal nunca disparava, então o brilho da arte do menu, a luz da faixa dos corredores, o pulso do botão "Avançar", o pulso do dia de hoje no calendário e o giro da etiqueta do jornal não aconteciam.
+- **Testes**: 99/99.
+
+---
+
+## 14. Versão 11.7 (metas, negociação e acessibilidade)
+
+- **Metas da semana** (do HTML original), toda segunda-feira, no INÍCIO, com progresso:
+  - jogar uma partida;
+  - treinar 2 vezes;
+  - uma meta da posição: gol (atacante), assistência (meia) ou nota 6.8+ (volante/zagueiro).
+  - +20 XP por meta; cumprindo todas: +€ 200 e moral +3.
+- **Mesa de negociação**:
+  - controle deslizante de salário (da oferta até +60%) e duração de 1 a 5 anos;
+  - **chance de o clube aceitar** calculada ao vivo pelo teto secreto do clube (que sobe com reputação, empresário e proposta internacional) e pela duração ideal para a sua idade;
+  - 3 rodadas de conversa: o clube aceita, faz contraproposta ou, sem paciência, mantém ("pegar ou largar") ou retira a proposta. Com acordo fechado, é só assinar.
+  - Vale também para renovação.
+- **Tamanho da interface** (90%, 100%, 115%, 130%) em Configurações, aplicado na hora e salvo.
+- **Sons novos**: virar a página do jornal e um "whoosh" suave na troca de telas.
+- **Testes**: 104/104.
+
+---
+
+## 15. Versão 11.8 (auditoria de bugs, balanceamento e animações profissionais)
+
+### Auditoria automatizada pesada (`scenes/tests/stress.tscn`)
+10 carreiras (2 por herói) de 12 temporadas cada, com escolhas **aleatórias** em tudo:
+- treinos, eventos, decisões de partida, intervalo e coletivas;
+- propostas, negociação e transferências;
+- pontos de atributo, desafios do treinador, companheiros e compras.
+
+Também salva e reabre no meio da carreira. A cada dia confere 15 invariantes:
+- energia, moral, confiança, técnico, reputação e popularidade dentro de 0..100;
+- atributos dentro de 20..99;
+- dinheiro válido;
+- calendário válido;
+- clube presente na liga;
+- consistência da tabela;
+- conquistas sem duplicata;
+- save/load idêntico.
+
+Antes: milhares de erros e 2 tipos de problema. Depois: **12.610 dias, ~1.950 partidas, ~200 transferências: 0 erros de script, 0 problemas.**
+
+### Bugs corrigidos
+1. **Liga estrangeira com 7 clubes**: com número ímpar de times, o turno e returno quebrava (erro de índice a cada dia) depois de transferência para o exterior. A lista agora tem 8 clubes (+ Lisboa Imperial), a liga sempre é completada para número par e saves antigos são consertados ao carregar.
+2. **Transferência no meio da temporada para outra liga**: a tabela nova ficava zerada na rodada atual. As rodadas já disputadas agora são simuladas (`LeagueSys.catch_up`).
+3. **Calendário refeito após transferência**: na costura entre dias antigos e novos podia sobrar jogo sem recuperação no dia seguinte ou viagem sem jogo. Agora é corrigido automaticamente.
+
+### Balanceamento (medido na auditoria)
+Antes, um atacante fazia ~2,2 gols por jogo. Ajustes:
+- 6 lances decisivos por jogo (eram 8);
+- peso do atributo na chance de 0,009 para 0,007;
+- multiplicador de finalização de 0,72 para 0,50;
+- gol após drible de 28% para 16%;
+- assistência após bom passe de 22% para 18%.
+
+Agora, com o jogador no auge: atacante **~1,0** gol por jogo, meia ~0,4, volante ~0,13, zagueiro ~0,08.
+
+### Animações e acabamento
+- **Ripple**: onda saindo do ponto tocado em todos os botões.
+- **Subida de nível**: tela própria com raios de luz girando, rosto do herói comemorando com mola, "NÍVEL X" grande e confete; toque para fechar.
+- **Conquista**: medalha deslizando do topo com brilho atravessando e faíscas.
+- **Gol seu**: a faixa GOOOL! traz o rosto do herói comemorando.
+- **Modais**: entram subindo com mola e saem com fade (antes sumiam de uma vez).
+- **Dinheiro na barra superior**: conta até o novo valor e dá um "soco" quando muda.
+- **Herói no INÍCIO**: "respira" (animação idle sutil).
+- **Testes**: 104/104 + auditoria pesada sem problemas.
+
+---
+
+## 16. Versão 11.9 (eventos, papel na partida e notas do time)
+
+- **+14 eventos narrativos** (25 no total), cada um com 3 escolhas e consequências: concorrência na posição, aniversário, ação beneficente, boato de saída, briga no treino, família precisando de ajuda, gravação de comercial, susto físico, fã-clube, mudança tática, convite para a balada, entrevista exclusiva, amigo de infância e semana de clássico. Novas condições: `coach_gte` e `money_gte`.
+- **Conversa pré-jogo com o técnico**, onde você escolhe o seu papel:
+  - *Liberdade para atacar*: chute e drible +3%, defesa −2%, jogo mais aberto (mais gols dos dois lados); técnico −1 se a confiança dele for baixa.
+  - *Seguir o plano*: sem alterações.
+  - *Ajudar na marcação*: desarme e segurar a bola +4%, chute −2%, menos gols sofridos; técnico +1.
+  - A escolha fica salva para os próximos jogos.
+- **Notas do time**: no fim de jogo, os 11 titulares com nota, posição e barra colorida, ordenados, com ★ para o melhor e você destacado. As notas variam com o resultado, o OVR de cada um e o goleiro sem sofrer gol.
+- **Testes**: 108/108 (incluem as 75 escolhas dos 25 eventos e o efeito do papel). Auditoria pesada: 0 problemas.
+
+---
+
+## 17. Versão 12.0 (Copa Continental, fim de carreira e veteranos)
+
+- **Copa Continental** (`scripts/career/continental.gd`):
+  - terminar em 1º ou 2º na liga profissional classifica para a temporada seguinte;
+  - mata-mata das oitavas à final contra os clubes estrangeiros, às quartas-feiras das semanas 2, 5, 9 e 12, com jogo às 21:00 e recuperação no dia seguinte;
+  - empate vai para os pênaltis; a eliminação libera as quartas-feiras seguintes;
+  - o título conta como internacional (+8 de reputação e de popularidade) e vira notícia;
+  - a classificação é do clube: quem se transfere perde a vaga.
+  - Aparece no calendário, no pré-jogo, no clube e na cerimônia de fim de temporada.
+- **Fim de carreira / legado** (`scripts/career/legacy.gd`):
+  - aposentadoria automática aos 38, ou voluntária a partir dos 33 em MAIS → "Encerrar a carreira";
+  - pontos de legado calculados com jogos, gols, assistências, títulos, prêmios, seleção, títulos internacionais e nota média;
+  - cinco faixas: Carreira honesta, Bom profissional, Grande craque, Ídolo eterno e Lenda mundial;
+  - tela própria com o herói, a faixa do legado com contador, números, galeria de títulos, prêmios e clubes, confete e "Começar uma nova carreira".
+- **Veteranos realistas**:
+  - o declínio a partir dos 31 é mais forte e inclui finalização e passe;
+  - o treino rende menos depois dos 30;
+  - quem tem mais de 30 ganha 1 ponto por nível em vez de 3.
+  - Medido: pico de OVR 95–98 e cerca de 84–92 aos 38.
+- **Auditoria pesada** agora até a aposentadoria: 10 carreiras de 23 temporadas, 23.110 dias, cerca de 3.700 partidas, cerca de 370 transferências, **0 erros e 0 problemas**. Testes: 112/112.
+
+---
+
+## 18. Versão 12.1 (tela de carregamento e menu animados)
+
+- **Tela de carregamento** (`scenes/menu/loading.tscn`):
+  - pré-carrega de verdade as 21 telas, as artes principais, os corpos e rostos dos heróis, os escudos, os ícones do calendário e os rostos do Hugo;
+  - carrega em lotes de no máximo 6 ms por quadro, então a animação nunca trava;
+  - logo "Rumo ao Estrelato Mobile" com bordas esfumaçadas, "respirando" e com brilho atravessando;
+  - mascote **correndo com a bola** (5 quadros da arte de referência, ~9 fps), que **comemora** (último quadro) quando termina;
+  - barra de progresso e porcentagem;
+  - dicas do Hugo alternando com fade;
+  - rodapé do estúdio e versão;
+  - mínimo de 2,2 s de marca, seguido de passagem automática para o menu.
+- **Splash do sistema** refeito com o mesmo logo na mesma posição: o Android abre o splash e a tela de carregamento continua dele sem corte.
+- **Menu**:
+  - arte principal com **zoom cinematográfico** lento (Ken Burns, 7 s);
+  - **dois holofotes** de estádio balançando sobre a arte;
+  - brilho atravessando a arte a cada ~5 s;
+  - botão **Continuar Carreira** com reflexo passando e ícone pulsando;
+  - ícones dos atalhos quicando em sequência na abertura;
+  - ao continuar a carreira, transição com zoom na arte, fade avermelhado e "whoosh".
+- **Testes**: 115/115 (abre no carregamento, chega ao menu sozinho, pré-carrega 109 texturas e 21 telas).
+
+---
+
+## 19. Versão 12.2 (treino animado, notificações e rede social)
+
+- **Treino animado**: ao treinar um atributo, abre o minicampo com o exercício correspondente. Finalização mostra chutes ao gol; passe e visão, troca de passes; drible e velocidade, passar pelo marcador; marcação e força, duelos; decisão e resistência, posse. São **3 repetições**, e a última mostra o resultado real (evoluiu ou não), com apito no início e faíscas quando evolui.
+- **Central de notificações**: sino na barra superior com contador; ele balança quando surge algo novo. Lista:
+  - propostas;
+  - desafio do treinador;
+  - pontos para distribuir;
+  - nova habilidade;
+  - contrato acabando;
+  - lesão;
+  - jogo amanhã;
+  - evento pendente;
+  - notícias novas;
+  - metas da semana pendentes (a partir de sexta);
+  - fãs esperando post.
+  - Cada item leva direto à tela certa.
+- **Rede social** (MAIS → Rede social):
+  - perfil `@apelido_oficial` com seguidores e gráfico de crescimento semanal;
+  - **um post por dia**:
+    - Foto do treino: popularidade +1, técnico +1;
+    - Vídeo dos bastidores: popularidade +2, companheiros +2;
+    - Foto com a família: popularidade +1,5, moral +2, família +3;
+    - Recado para o rival: popularidade +3,5, técnico −2, rivalidade +6, com resposta do rival no feed.
+  - Os seguidores ganhos crescem com a popularidade; o feed mostra curtidas e comentários.
+- **Correções**:
+  - emojis removidos dos comentários (a fonte do jogo não tem emoji e mostraria quadrados);
+  - o fechamento do treino animado garante a remoção da camada.
+- **Testes**: 121/121.
+
+---
+
+## 20. Versão 12.3 (diretoria, departamento médico e cabeçalhos ilustrados)
+
+- **Diretoria** (`scripts/career/board.gd`):
+  - na apresentação da temporada, o **Presidente Augusto Lobo** define a meta pela força do elenco: ser campeão, top 3, top 5 ou campanha segura; na base, desenvolver e brigar pelo G-4;
+  - a confiança da diretoria (0–100) sobe e desce a cada jogo da liga, pelo resultado e pela sua nota;
+  - a avaliação no fim da temporada traz consequências: meta cumprida dá +15 de confiança e **aumento salarial de 10%**; ficar muito abaixo da meta tira confiança e, se ela cair abaixo de 30, o clube coloca você **na lista de transferências**;
+  - o painel aparece no CLUBE e a avaliação, na cerimônia de fim de temporada.
+- **Departamento médico** (`scripts/career/medical.gd`):
+  - lesões com tipo pela gravidade: contusão leve, estiramento, lesão na coxa, entorse e lesão grave no joelho;
+  - registro da causa;
+  - tela própria com diagnóstico, **linha do tempo** da recuperação e previsão de retorno;
+  - tratamento uma vez por dia: padrão (grátis, −1 dia), fisioterapia intensiva (€ 500, −3 dias), câmara hiperbárica (€ 1.500, −5 dias, só no profissional) ou **voltar já** (técnico +2, mas 30% de risco de nova lesão, mais longa, no próximo jogo);
+  - aberto pela notificação de lesão e pelo aviso no INÍCIO.
+- **Cabeçalhos ilustrados** com zoom de entrada: Hall da Fama (sala de troféus), Vida pessoal (quarto, apartamento ou casa, conforme a moradia), Transferências (mercado), Finanças (contrato), Relações (vestiário) e Departamento médico.
+- **Correção**: o fechamento do treino animado às vezes deixava a camada na tela. Agora ela sai da árvore na hora; o teste foi estável em 3 execuções seguidas.
+- **Testes**: 127/127. Auditoria pesada (com tratamentos aleatórios e checagem da diretoria): 23.110 dias, **0 problemas**.
+
+---
+
+## 21. Versão 12.4 (auditoria de toque e responsividade)
+
+Nova **auditoria de toque** (`scenes/tests/touch_audit.tscn`), com eventos de touchscreen de verdade (`InputEventScreenTouch`/`InputEventScreenDrag`) nas 18 telas.
+
+### Problema grave encontrado e corrigido
+**Arrastar a tela por cima de botões e cards não rolava (0 px em todas as telas).** No Godot, botões e painéis seguram o toque e a rolagem nativa só começa sobre áreas vazias; no celular a rolagem pareceria travada. Correção pela raiz em `screen_base.gd`:
+- **rolagem por toque própria** em todas as telas, que funciona em qualquer ponto, inclusive sobre botões;
+- **inércia**: ao soltar, a tela continua deslizando e desacelera suavemente, como em apps nativos;
+- quando o gesto vira rolagem (zona morta de 14 px, movimento predominantemente vertical), **o botão sob o dedo é cancelado** e não dispara ao soltar; movimentos horizontais (controles deslizantes) continuam livres.
+
+### Outras melhorias de toque
+- **Proteção contra toque duplo**: um segundo toque em menos de 300 ms é ignorado em todos os botões (antes, tocar duas vezes rápido em "Avançar" podia pular 2 dias).
+- **Áreas de toque mínimas**: todo botão tem pelo menos 80 px de altura (~48 dp); chips de 68 para 80 px; Voltar, "+" e setas do calendário maiores.
+- **Janelas longas** (como as notificações) ganham rolagem e nunca passam da tela.
+
+### Resultado (arquivo `auditoria-toque.txt`)
+- Toque curto: navegação e opções dentro da rolagem funcionam.
+- Arrastar sobre botões/cards rola em todas as 18 telas, sem acionar nada sem querer.
+- 0 botões abaixo do tamanho mínimo.
+- Toque duplo em "Avançar" avança só 1 dia.
+- Tempo para abrir cada tela: **27 a 52 ms** (mesmo em renderização por software).
+- **0 falhas.** Testes principais: 127/127.
+
+---
+
+## 22. Versão 12.5 (clima, capitania e gráfico por temporada)
+
+- **Clima nas partidas**: sol, nublado, chuva (20%) e calor (de dia). Jogos de quarta (Copa e Continental) são **noturnos**.
+  - Chuva: drible −3% e passe −2%.
+  - Calor: o jogo cansa mais (−34 de energia em vez de −28).
+  - Aparece na narração de abertura, no placar ("CHUVA · NOITE") e no **minicampo**: chuva caindo com partículas, tom azulado, campo mais escuro à noite com o brilho dos refletores nos cantos, tom quente no calor.
+- **Capitania**: no profissional, com companheiros 72+, técnico 65+, 21+ anos e 30+ jogos, você vira **capitão** (notícia e aviso).
+  - Braçadeira "C" na barra superior e no elenco.
+  - +2,5% nos lances decisivos a partir dos 75 minutos.
+  - +0,5 de relação com o elenco por semana.
+  - Ao se transferir, a braçadeira fica no clube.
+- **Gráfico de barras** na tela JOGADOR: gols e assistências das últimas 8 temporadas, animado.
+- **Testes**: 130/130. Auditoria pesada: 23.110 dias, 0 problemas. Auditoria de toque: 0 falhas.
+
+---
+
+## 23. Versão 12.6 (visuais novos e animações)
+
+### Artes novas criadas (`gen_visuals.py`, geradas e salvas como PNG)
+- **30 escudos**: 8 clubes estrangeiros, o "Atlético Continental" (clube que completa a liga estrangeira), Panteras e Bravos (que antes repetiam o escudo genérico) e **19 seleções**, nas cores de cada país. Formatos de escudo variados, aro, faixa com as iniciais, estrelas e sombreamento.
+- **8 troféus e prêmios**: taça da Liga (ouro), Copa Nacional e Copa Continental (prata, a continental com alças grandes), Copa do Mundo (globo dourado), chuteira de ouro (Artilheiro), bola de ouro (Craque), medalha com estrela (Revelação) e medalha de prata (Rei das Assistências). Brilho metálico, base de madeira e aura dourada.
+- **4 fundos de card**: bronze, prata, ouro e elite (vermelho e preto).
+
+### Onde aparecem
+- Escudos em todo lugar (propostas, tabela, partidas, calendário), incluindo a Seleção nos jogos de seleção.
+- Troféus no Hall da Fama, na galeria do legado (em grade) e nos prêmios da cerimônia.
+- **Card do jogador** (tela JOGADOR):
+  - frente: OVR, posição, escudo do clube, seleção, retrato, nome e os 9 atributos;
+  - verso: jogos, gols, assistências, média, títulos, prêmios, seleção e seguidores;
+  - **vira com um toque** (o arraste para rolar não vira);
+  - **brilho holográfico** passando em loop.
+- **Card evoluiu**: ao subir de categoria (OVR 65, 75 e 85), tela de revelação com raios girando, o card entrando girando com mola, confete e notícia.
+
+### Animações novas
+- **Torcida no estádio** atrás do placar da partida: arquibancada com torcedores nas cores do clube balançando, flashes de câmera e refletores. No gol, a torcida **pula** e os flashes se multiplicam.
+- **Rede do gol** no minicampo, que **estufa e balança** com mola no gol.
+- **Virada de dia**: folha de calendário com o dia anterior que vira para o novo dia (dia da semana, mês, número grande e compromisso), com som de papel.
+- **Barra de XP** (NV) na barra superior, que anima quando você ganha XP.
+
+### Testes
+- 137/137, incluindo escudos para todos os clubes e seleções, troféus, categorias do card, virar o card e a revelação sumindo sozinha.
+- Auditoria de toque sem falhas (telas abrindo em 23 a 56 ms).
+
+---
+
+## 24. Versão 12.7 (partida estilo TV, melhores momentos e medalhas)
+
+- **Abertura da partida estilo transmissão**:
+  - torcida animada ao fundo;
+  - escudos entrando pelos lados com mola;
+  - nomes dos times;
+  - "VS" caindo em escala com **flash** e explosão da torcida;
+  - competição, estádio, clima e período (noite);
+  - o herói subindo de baixo e apito para começar;
+  - cerca de 2,7 s; **toque para pular**.
+- **Estatísticas da partida** (fim de jogo), em barras duplas animadas com os escudos: posse de bola, finalizações, chutes no gol, escanteios, faltas e cartões. São coerentes com o jogo: chutes no gol ≥ gols e finalizações ≥ chutes no gol; a posse depende da força dos times, do mando de campo e do seu papel.
+- **Melhores momentos**: o motor registra os seus gols, assistências, lances certos e os gols dos times. No fim de jogo, o botão "Melhores momentos (N)" abre o **replay no minicampo**, lance a lance com legenda (até 6 lances; dá para fechar a qualquer momento).
+- **Medalhas das 27 conquistas** (`tools_gen_badges.py`): medalhas de bronze, prata ou ouro conforme a dificuldade, com louros e um ícone por tipo (bola, assistência, hat-trick, bandeira, taça, globo, estrela de nível, OVR, moeda, torcida, camisa, campo, transferência, coroa, relógio). A tela de Conquistas virou uma **galeria** em 3 colunas: desbloqueadas coloridas e "respirando"; bloqueadas apagadas com barra de progresso. O aviso de conquista mostra a medalha.
+- **Robustez**: o fim da animação de um aviso não falha mais se ele for removido antes.
+- **Testes**: 143/143. Auditoria pesada: 0 problemas. Auditoria de toque: 0 falhas.
+
+---
+
+## 25. Versão 12.8 (correção crítica: menu principal x navegação da carreira)
+
+**Problema.** Os 5 atalhos do menu principal (Conquistas, Partida, Clube, Estatísticas, Hall da Fama) carregavam o último save por conta própria (`GameManager.load_slot`) e abriam o módulo direto (`main.go(alvo)`). Isso criava uma segunda porta de entrada para a carreira. Além disso, `main.go()` abria qualquer módulo sempre que havia dados carregados, sem saber se o jogador tinha mesmo entrado na carreira.
+
+**Causa raiz corrigida em `scripts/ui/main.gd` (fonte única da navegação):**
+- `current_game_state`: estado explícito, atualizado só em `main.go()`. Valores: `MAIN_MENU`, `CREATING_PLAYER`, `CAREER`, `MATCH`, `TRAINING`, `CALENDAR`, `CLUB`, `PLAYER`, `LIFE`, `TRANSFERS`, `SETTINGS`, `LOADING`.
+- `has_active_career`: só vira `true` em `enter_career()`, chamada pelos fluxos oficiais (CONTINUAR, CARREGAR, fim da NOVA CARREIRA). Ir ao menu principal sempre desliga e fecha a carreira salva (nenhuma carreira fica aberta "por baixo" do menu).
+- `can_access_career_module()`: proteção central. `go()` recusa qualquer módulo da carreira sem carreira ativa, retorna `false` e **não troca a tela**: nada de tela vazia, preta ou parcial.
+- `is_navigating`: durante a transição (0,26 s) nenhum outro `go()` é aceito. Toque duplo ou toques rápidos nunca abrem duas telas.
+- A tela que sai tem os botões desativados durante o fade. Uma tela que redireciona enquanto é montada (ex.: cerimônia sem temporada) é tratada sem sobrepor telas.
+- `exit_to_menu()`: saída oficial (salva, fecha a carreira e volta ao menu).
+
+**Menu (`menu_screen.gd`).** Os 5 atalhos continuam visíveis, com o mesmo visual. O toque passa pela navegação central como qualquer pedido. No menu ele é recusado e a cena não muda: o ícone balança e um balão logo acima explica o caminho ("Clube abre dentro da carreira: toque em CONTINUAR CARREIRA"). CONTINUAR/CARREGAR entram com zoom e crossfade direto para o INÍCIO, sem quadro escuro (brilho medido quadro a quadro: sem queda a preto). Enquanto entra, o menu ignora outros toques.
+
+**Criação (`creation_screen.gd`).** "Começar" entra pela mesma `enter_career()`, protegido contra toque duplo.
+
+**Robustez.** `UI.when_ready` e a fila de avisos usam referência fraca: trocar de tela rápido não gera mais o erro "Lambda capture was freed".
+
+**Testes.**
+- Nova auditoria com toques reais: `scenes/tests/nav_audit.tscn`, 45 verificações.
+  - Testes 1 a 5: cada atalho no menu continua no MENU PRINCIPAL. O toque chega no próprio botão, sem camada invisível por cima.
+  - Teste 6: CONTINUAR (com toque duplo de propósito) entra uma única vez; depois CLUBE abre o Clube.
+  - Teste 7: PARTIDA abre a Partida.
+  - Teste 8: depois de voltar ao menu, os 5 atalhos de novo não abrem nada.
+  - Também: toques rápidos na barra da carreira não empilham telas.
+  - Auditoria do código: sem `change_scene`; uma única função de navegação; uma única linha que define a tela atual; carregar só pelo menu; criar só pela criação; entrar só pelos fluxos oficiais.
+- `test_runner`: 157/157. Auditoria de toque: 0 falhas.
+
+---
+
+## 26. Versão 12.9 (partida ao vivo: campo inteiro com 22 jogadores)
+
+- **Campo inteiro ao vivo** (`PitchView.live_start`):
+  - o seu 4-3-3 contra um 4-4-2, com os 22 jogadores nas **cores dos clubes**;
+  - as duas áreas, os dois gols com rede e o círculo central;
+  - uma **câmera que acompanha a bola**.
+- **Jogo corrido entre as decisões**:
+  - a bola roda em passes (mais para a frente quando dá, o herói recebe com frequência) e há desarmes conforme a pressão;
+  - os times sobem e descem juntos com a bola, e o mais próximo pressiona quem está com ela;
+  - o jogo corrido **nunca faz gol**: no terço final o goleiro fica com a bola. Os gols vêm só da narração da partida.
+- **Lances de decisão sem "teleporte"**:
+  - os jogadores mais próximos de cada papel saem do fundo e **correm até as posições do lance**, e o resto do time continua posicionado em volta (sempre 22 em campo);
+  - lances de defesa acontecem **no seu campo**, com o seu gol embaixo; se o adversário marca, a bola entra na **sua rede**;
+  - se você escolhe outro tipo de lance, os jogadores se reposicionam antes da jogada.
+- **Gols da narração** (companheiros e adversário): jogada rápida até a rede certa, a rede balança e há saída de bola no meio-campo.
+- **Relógio correndo**:
+  - entre os lances o minuto avança, sem pular, enquanto a bola roda; toque no campo para pular;
+  - o **placar mostrado acompanha a narração** (antes o placar final do trecho aparecia antes do gol ser narrado);
+  - no intervalo, a bola para no meio-campo.
+- **Selo "AO VIVO"** com ponto pulsando e **barra de PRESSÃO** nas cores dos dois times. A pressão parte da força dos times, muda com os lances certos/errados e os gols, e influencia o jogo corrido.
+- **Uniformes**:
+  - cores cadastradas para os 8 clubes do exterior e as 19 seleções; times sem cadastro recebem uma paleta fixa derivada do nome (`Data.team_colors`);
+  - o adversário troca para a segunda cor (ou branco) se ficar parecido com o seu time ou com a grama;
+  - os goleiros recebem cores que não se confundem com nenhum dos times;
+  - a escalação do pré-jogo usa as cores do clube.
+- **Melhores momentos** no campo inteiro com as cores dos clubes; o gol sofrido aparece entrando na sua rede.
+- **Correções**:
+  - o minicampo ignorava a altura pedida (escalação e replay ficavam com 250 px; agora usam 420 px);
+  - montar de novo a tela da partida repetia os efeitos de gols antigos.
+- **Testes**:
+  - `test_runner`: 165/165, com 8 novos para o ao vivo: bola rodando, 22 jogadores no lance e depois dele, cores do clube, contraste dos uniformes, relógio e placar sincronizados, relógio só para a frente, cores para todo time;
+  - auditoria de toque: 0 falhas;
+  - auditoria de navegação: 0 falhas.
+
+---
+
+## 27. Versão 13.0 (caça a bugs com robô, cards novos, texto acessível)
+
+### Caça a bugs automática
+- Novo **robô de exploração** (`scenes/tests/monkey.tscn`): joga pela interface tocando em botões aleatórios de todas as telas e modais por milhares de passos (várias temporadas) e confere invariantes a cada passo: energia, moral e confiança entre 0 e 100, dinheiro válido, atributos entre 1 e 99, calendário, telas empilhadas, camadas presas e dias que não avançam.
+- Nova **auditoria de layout** (`scenes/tests/layout_audit.tscn`): nenhuma tela pode passar da largura em nenhum tamanho de texto (90%, 100% e 130%).
+
+### Bugs corrigidos
+- **Sair da partida no meio**: dava para trocar de aba com o jogo rolando. A partida ficava aberta "pela metade", o dia não avançava e, ao voltar, a decisão pendente era **pulada**. Agora, tocar outra aba durante a partida ao vivo abre uma **pausa** (continuar ou simular o resto), e uma decisão ou intervalo pendente é mostrado de novo se a tela for remontada (`MatchEngine.pending`).
+- **Camada presa na frente do jogo**: sair da tela durante a abertura estilo TV ou o replay dos melhores momentos deixava a camada no overlay para sempre. Agora essas camadas somem junto com a tela, e o FECHAR do replay fecha na hora.
+- **Tamanho da interface 115% e 130% cortava tudo à direita**: a opção ampliava a tela inteira e a largura útil caía de 720 para 553 px (dinheiro, aba MAIS e conteúdo cortados). Virou **Tamanho do texto**: só a fonte muda e o layout mantém a largura. Botões "chip" com texto longo agora quebram linha, e títulos grandes de cabeçalho encolhem para caber. O tema da interface é recriado quando o tamanho muda (antes ficava em cache).
+- **Conquistas sobrepostas**: várias conquistas ao mesmo tempo (ex.: estreia) apareciam uma em cima da outra. Agora entram em fila, uma de cada vez.
+- **Treino animado**: se a tela mudasse durante a animação, o resultado tentava atualizar uma tela já fechada (erro). Agora o resultado aparece mesmo assim, sem erro.
+- **Save à prova de número inválido**: valores NaN ou infinito viravam JSON inválido e o save falhava. Agora são trocados por 0 antes de gravar, e o campo é registrado (`SaveManager.bad_numbers`). Custo: cerca de 1,3 ms por save.
+
+### Visual
+- **Cards do jogador redesenhados** (`tools_gen_cards.py`):
+  - formato de escudo com entalhe no topo;
+  - metal escovado com faixa de brilho e raios sutis atrás do retrato;
+  - moldura dupla;
+  - painel de vidro fosco atrás dos atributos (leitura fácil), divisórias na coluna da esquerda e faixa da categoria;
+  - elite em preto e vermelho com detalhes dourados e brilho na borda;
+  - o retrato agora tem as bordas esfumadas e se funde ao card; o verso ganhou um painel único para os números.
+- **Minicampo**: os jogadores ganharam um brilho que dá volume. No treino animado, os companheiros vestem a camisa do clube e os marcadores usam colete laranja.
+
+### Novidade
+- **Velocidade da partida** (Configurações): Normal, Rápida (1,6x) e Turbo (2,5x) para a narração e o jogo corrido.
+
+### Testes
+- `test_runner`: 168/168, com testes novos para a pausa durante a partida, a decisão pendente que volta, a fila de conquistas e o tamanho do texto.
+- Robô de exploração, depois das correções: 5.000 passos (4.665 toques, 4 temporadas, as 19 telas visitadas) e 3.000 passos (3 temporadas), sem nenhum erro de script e sem problemas.
+- Auditoria pesada, rodando sozinha: 10 carreiras, 23.110 dias, 3.824 partidas, 0 problemas.
+- Auditorias de layout (90%, 100% e 130%), toque e navegação: 0 falhas.
+- Observação: cada teste usa o seu próprio espaço de save (robô no 1, layout no 2, os demais no 3), porque testes rodando ao mesmo tempo no mesmo espaço se atrapalhavam.
+
+---
+
+## 28. Versão 13.1 (partidas variadas, pênalti, quase-gols e correção derrota/empate)
+
+### Bug grave corrigido
+- **Toda derrota aparecia como "EMPATE"**: ao terminar a partida, o código guardava o dia na chave `d`, que é o indicador de empate. Com isso, a faixa de resultado, o fim de jogo, a manchete do jornal e a coletiva mostravam "empate" em toda derrota. O dia agora vai em `day`, e o resultado é calculado pelo placar (`_rk`), o que conserta também os saves antigos. Os resultados de liga e copa já eram gravados certos; o erro estava só na tela.
+
+### Partidas muito mais variadas
+- **21 lances por posição** (eram 9): 48 situações novas para atacante, meia, volante e zagueiro (pivô, rebote, impedimento no limite, escanteio, linha alta, transição, último homem, barreira e outras).
+- **Sem repetição entre partidas**: os lances usados ficam guardados por posição (`s.dec_seen`) e não voltam nas próximas partidas enquanto houver opção (teste: 3 partidas seguidas, 18 lances diferentes).
+- **Situações especiais**:
+  - **pênalti** (mais comum para atacantes e meias, e para o capitão): cena própria no minicampo (bola na marca, goleiro na linha, todos fora da área, goleiro escolhendo um canto) e chance própria, de cerca de 77% para um bom batedor, nunca acima de 88%;
+  - **perdendo na reta final**: o lance vira abafa (pressão total);
+  - **vencendo na reta final**: segurar o resultado;
+  - **gramado encharcado** em dias de chuva;
+  - **duelo direto com o rival**.
+- **Narração mais viva**:
+  - 2 ou 3 frases de ambientação por jogo, tiradas de 16 gerais mais frases de torcida em casa ou fora;
+  - **quase-gols dos dois lados** (trave, milagre do goleiro), em quantidade proporcional à força dos times. Eles aparecem no campo ao vivo (bola na trave ou nas mãos do goleiro), mexem na barra de pressão e têm ícones na narração;
+  - gols e quase-gols narrados nunca brigam pela mesma bola no campo.
+- **Pré-jogo**: raio-x do adversário na tabela (posição, pontos, campanha, gols) e o aviso **CONFRONTO DIRETO** quando os times estão colados na tabela.
+
+### Testes
+- `test_runner`: 174/174, com testes novos para os 21 lances, as 3 partidas sem repetição, as situações especiais, a chance do pênalti, o abafa na reta final e o resultado certo no fim de jogo.
+- Auditoria pesada: 10 carreiras, 3.851 partidas, 0 problemas (artilheiro com média perto de 1 gol por jogo).
+- Robô: 3.000 passos (3 temporadas), 0 problemas.
+- Auditorias de layout, toque e navegação: 0 falhas.
+
+---
+
+## 29. Versão 14.0 (VIDA: namoro, família, patrimônio, Central Oficial, faixas e evolução)
+
+### Sprites novos (`tools/extract_life_sprites.py`)
+- Recortados das folhas enviadas, sem os nomes escritos (o jogo escreve com a própria fonte), com transparência, em WebP:
+  - `assets/girls/<id>/`: 12 personagens com busto, retrato de card e as expressões normal, feliz, apaixonada e brava (a Vitória também tem ciumenta e triste);
+  - `assets/life/`: etapas do relacionamento, filhos por idade e sexo, 5 imóveis, 5 carros e 4 motos, investimentos, estilos de vida e 28 ícones gerais;
+  - `assets/fx/faixas/`: 26 faixas de partida (GOL!, ASSISTÊNCIA!, DESARME!, DRIBLE!, PÊNALTI!, CARTÃO AMARELO/VERMELHO!, INTERVALO!, FIM DE JOGO! e outras).
+- A folha com fundo xadrez desenhado foi recortada preenchendo o fundo a partir das bordas.
+- Na folha original, o 4º filho está rotulado "FILHA (JOVEM)", mas é um rapaz; no jogo ele é o filho jovem.
+
+### Namoro (`scripts/career/love.gd`, `data/life/girls.json`, `data/life/talks.json`)
+- **Personagens:** 12, com idade compatível, profissão, personalidade, programas e presentes preferidos, ciúmes, vontade de ter filhos e aniversário.
+- **Abre aos 18 anos:** antes disso, a tela explica que o foco é a base.
+- **Etapas:** Conhecidos → Amizade → Interesse → (pedido) Namoro → Relacionamento sério → Compromisso profundo → Noivado → Casamento.
+  - Nada avança sozinho: sem pedido, o relacionamento para em 74.
+- **Conversas:** 16, com escolhas cujo efeito muda conforme a personalidade (a mesma resposta agrada uma e irrita outra). Uma conversa por dia, e uma mensagem dela por semana para responder.
+- **Encontros:** 8 programas, só em dia de folga; dá para marcar para a próxima folga (aparece no calendário).
+  - O que ela gosta conta mais que o preço.
+  - Furar um encontro marcado tem consequência.
+- **Presentes:** 4; repetidos perdem efeito.
+- **Pedidos:** namoro (pode pedir mais tempo), noivado (anel de 3 níveis) e casamento planejado (4 tamanhos), com data numa folga do calendário.
+- **Estados do casal:** HARMONIA, ATENÇÃO, TENSÃO, CRISE e RECONCILIAÇÃO, calculados a partir do humor e da confiança dela.
+  - Semanas sem atenção pesam.
+  - Três semanas de crise terminam um namoro ou noivado (o casamento atravessa a crise).
+  - Dá para tentar reconciliação.
+- **Conflitos vindos da carreira:**
+  - treino extra no dia do almoço com ela;
+  - foto com fã;
+  - viagem na folga;
+  - jantar com os sogros;
+  - aniversário esquecido;
+  - mudança de país (ela vai junto, namoro à distância ou término).
+- **Compatibilidade:** o par atual continua em `life.rel/gf/love`, então eventos e telas antigas continuam funcionando.
+
+### Família, imóveis, garagem e investimentos (`scripts/career/vida.gd`, `data/life/life.json`)
+- **Família:**
+  - filhos nascem depois de uma decisão do casal (a gravidez dura semanas no calendário) e crescem a cada temporada (bebê, criança, adolescente, jovem);
+  - cada filho tem personalidade, interesse, relação com você, educação e escola (pública, particular ou internacional);
+  - harmonia familiar e árvore genealógica;
+  - ações com a família, uma por dia.
+- **Imóveis:**
+  - 5 opções, de casa simples a mansão, com compra à vista ou financiada (entrada mínima de 20%, só para profissionais, parcela de até 45% da renda, juros semanais e quitação antecipada);
+  - manutenção semanal e valor de mercado que oscila (pode cair);
+  - venda com taxas;
+  - o conforto da casa ajuda a recuperar energia.
+- **Garagem:** 5 carros e 4 motos com marcas fictícias, manutenção e seguro, desvalorização, prestígio (rende popularidade), veículo principal e vagas.
+- **Investimentos:**
+  - poupança, fundos, fundos imobiliários, ações, negócios e reserva de emergência (que cobre a conta no vermelho);
+  - retornos com risco real (podem perder);
+  - perfil de investidor e gráfico do patrimônio.
+- **Finanças:**
+  - patrimônio líquido;
+  - fluxo da semana, item por item;
+  - estilo de vida (econômico, confortável, luxuoso, exagerado), que muda gastos, felicidade e popularidade;
+  - serviços pessoais.
+- **Despesas sem dobra:** aluguel, empresário e serviços continuam no fechamento antigo; casa, carro, família e estilo de vida ficaram no novo.
+
+### Tela VIDA (`scripts/ui/screens/life_screen.gd`)
+- **Uma tela, seis abas:** Relações, Família, Imóveis, Garagem, Investir e Finanças, trocando o conteúdo no mesmo container.
+- **Uma fonte só:** a tela antiga de Finanças passou a abrir a aba Finanças da VIDA.
+- **Integração:**
+  - notificações da vida (no máximo 3, por prioridade);
+  - calendário marcando encontro, casamento e aniversário;
+  - folga com encontro (escolha do programa), "conhecer pessoas" e dia com a família;
+  - retrato da parceira nos eventos;
+  - casamento e nascimento com destaque e confete.
+
+### Central Oficial HUGO GAME STUDIO (`scripts/core/studio.gd`, `data/studio/news.json`)
+- Novidades por categoria (atualização, notícia, novo conteúdo, correção, evento, comunicado), com lido e não lido, "marcar todas como lidas" e leitura completa.
+- O selo do MAIS mostra quantas novidades há.
+- Acesso pelo MAIS e também pelo menu principal (não depende da carreira).
+- Dados locais, sem fingir servidor; a estrutura já aceita notícias remotas no futuro.
+- **Comunidade oficial:** o link fica numa constante só (`Studio.COMMUNITY_URL`). O botão abre o WhatsApp ou o navegador; se não conseguir, mostra o link para copiar.
+
+### Partida e evolução
+- **Faixas de efeito, só nos lances que importam:** início, intervalo, retorno, fim, gol, assistência, desarme, drible, cartões, pênalti, grande defesa e substituição.
+- **Tela EVOLUÇÃO!:** quando o OVR sobe, mostra o OVR antigo → novo animado, os atributos que subiram, a barra e confete.
+  - Não interrompe partida.
+  - Na tela do jogador, vira só um "+1 OVR".
+
+### Correções
+- **Arredondamento ao salvar:** a normalização usava tolerância relativa e arredondava números grandes (ex.: dinheiro 807884,6 virava 807885). Agora só converte inteiros de verdade.
+- **Janelas que fecham sozinhas** (nível, card evoluiu, evolução): o fechamento automático não falha mais se o jogador já tocou para fechar.
+
+### Saves antigos
+- A namorada antiga vira uma das personagens (pelo nome; se não bater, mantém o nome antigo).
+- Abaixo dos 18 anos, o romance vira amizade, sem punição.
+- Apartamento, casa e carro antigos viram imóvel e veículo de verdade. Nada é apagado.
+
+### Testes
+- `test_runner`: 205/205, com 31 novos para a vida pessoal:
+  - sprites, idade mínima, contato sem namoro automático, limite de 74 sem pedido, conversa por personalidade, pedido de namoro;
+  - presentes repetidos e falta de saldo, crise que termina o namoro, reconciliação, noivado, casamento no calendário;
+  - planejamento familiar, nascimento, filhos crescendo;
+  - imóvel sem saldo, financiamento, parcela semanal, quitação;
+  - capacidade da garagem, desvalorização, investimentos que sobem e caem, perfil, patrimônio, fluxo, estilo de vida;
+  - persistência no save e migração de save antigo.
+- Auditoria pesada (sozinha): 10 carreiras, 23.110 dias, 0 problemas.
+- Auditoria de layout (VIDA com todas as abas cheias e a Central, em 90%, 100% e 130%), toque e navegação: 0 falhas.
+
+## 30. Versão 14.1 (vida no INÍCIO, aposentadoria, legado fora de campo)
+
+### Cartão SUA VIDA no INÍCIO (`scripts/ui/screens/home_screen.gd`)
+- Fica logo abaixo de COMO VOCÊ ESTÁ e resume a vida pessoal sem precisar abrir a VIDA:
+  - quem está ao seu lado (retrato com a expressão do momento), etapa e estado do casal;
+  - mensagem dela esperando resposta (abre direto a aba Relações);
+  - encontro marcado, aniversário próximo, harmonia familiar, filhos e gravidez;
+  - patrimônio, felicidade e estresse.
+- O botão ABRIR VIDA leva à aba certa (Relações ou Família).
+
+### Aposentadoria e depois dos gramados (`scripts/career/vida.gd`)
+- `retirement_plan(s)`: custo da vida por semana (sem o salário), renda passiva estimada dos investimentos e anos de autonomia (15 semanas por ano de jogo).
+  - Status: Aposentadoria garantida, Tranquila (30+ anos), Atenção (10+) ou Arriscada.
+  - Acima de 60 anos de autonomia, a tela mostra "A VIDA TODA".
+- `post_paths(s)` / `choose_path(s, id)`: cinco caminhos depois de parar, alguns com requisito:
+  - treinador (legado de Grande Craque ou reputação 60);
+  - comentarista (popularidade 45);
+  - empresário (patrimônio de € 1 milhão);
+  - embaixador do clube (5 títulos ou ter sido capitão);
+  - vida em família (sempre).
+  - A escolha fica em `legacy.path` e vira notícia.
+- Em Finanças, o cartão PLANEJAMENTO DE APOSENTADORIA aparece a partir dos 27 anos.
+- Na tela de legado, as seções LEGADO FORA DE CAMPO (parceira, filhos, patrimônio e renda) e DEPOIS DOS GRAMADOS.
+
+### Regras do casamento (`scripts/career/love.gd`)
+- `breakup()` não faz nada com o casal casado: eventos e crises afetam humor, felicidade e família, mas não separam.
+- `move_choice()` respeita as mesmas opções da tela: uma escolha indisponível (terminar estando casado, levar junto sem relação forte) vira namoro à distância.
+- O teste de estresse confere em todas as carreiras que ninguém deixa de estar casado.
+
+### Visual e dicas
+- Retratos do pai e da mãe (`assets/life/pai.webp`, `mae.webp`) na lista da família e na árvore genealógica, no lugar da foto da casa.
+- Dicas do Hugo reescritas para VIDA, Relacionamento, Família, Imóveis e Finanças, e novas para Garagem, Investimentos, Aposentadoria e Central Oficial.
+  - Cada aba da VIDA mostra a sua dica na primeira visita (`main.hugo_once`).
+- Central Oficial: notícia da versão 14.1.
+
+### Correções encontradas pelo robô
+- **Central Oficial:** títulos longos de notícia (ex.: "CORREÇÃO: DERROTA APARECIA COMO EMPATE") usavam a fonte de destaque sem quebra de linha e alargavam a tela em até 199 px, cortando o texto e o botão VOLTAR PARA AS NOVIDADES. O título agora quebra linha.
+- **CLUBE com texto em 130%:** o selo "COPA NACIONAL: vivo · próxima fase Quartas de final" não quebrava linha (672 px) e empurrava a tela inteira 12–60 px para fora da borda, cortando a lista do elenco e o botão FINANÇAS (aparecia a partir da 3ª temporada, com as copas vivas).
+  - Correção no componente `UI.badge`: selos curtos continuam compactos; com mais de 22 letras, o selo ocupa a largura disponível e quebra linha.
+  - A auditoria de layout agora monta esse cenário (copa nacional e continental vivas).
+- **Auditoria de toque:** considerava "visível" um botão escondido atrás da barra de navegação inferior e começava o arrasto em cima da barra (falha falsa nas Configurações com texto em 130%). Agora só usa botões dentro da área rolável.
+- **Auditoria de layout cega:** o contêiner de telas (`host`) recorta tudo (para a transição deslizante), e a auditoria tratava qualquer conteúdo dentro de um pai que recorta como "recortado de propósito" — ou seja, nunca acusava estouro dentro das telas.
+  - Agora só valem recortes intencionais dentro da própria tela; a rolagem vertical não conta.
+  - A auditoria também abre a tela de legado e cada notícia da Central.
+  - Conferido: com a correção do título desfeita, ela acusa as 3 notícias; com a correção, 0 falhas.
+
+### Testes
+- `test_runner`: +9 verificações:
+  - casamento não termina por crise nem por mudança de clube;
+  - plano de aposentadoria (menos dinheiro = menos anos);
+  - caminhos bloqueados não podem ser escolhidos e a escolha fica salva;
+  - retratos dos pais e dicas novas existem.
+
+## 31. Versão 15.0 (motion design: shaders, transições de transmissão e comemorações)
+
+### Módulo novo `scripts/ui/motion.gd` (classe `Motion`)
+- **8 shaders de tela** (o projeto tinha um só):
+  - `shine_box`: faixa de luz que atravessa um painel, com máscara de cantos arredondados;
+  - `shine_tex`: brilho direto numa imagem (logo, escudo), respeitando a transparência;
+  - `rays`: raios de luz girando;
+  - `speedlines`: linhas de velocidade saindo do centro;
+  - `stinger`: transição com faixas da marca na diagonal;
+  - `beams`: refletores de estádio no fundo;
+  - `foil`: reflexo holográfico de card;
+  - `vignette`: borda pulsando em momentos de tensão.
+- **Funções:** `shine`, `shine_tex`, `shine_once`, `foil`, `rays`, `speedlines`, `tension`, `ring` (onda de impacto), `flare` (clarão de lente), `burst` (estrelas), `stinger`, `stadium_beams`, `cascade`, `glow_pulse`, `flip` (placar que vira) e `lower_third` (tarja de lance).
+- **Baixo consumo:** o projeto só redesenha quando algo muda (`low_processor_mode`). Por isso:
+  - cada efeito de shader leva um "relógio" (`Ticker`/`FxRect`) que pede redesenho enquanto ele existe;
+  - efeitos de um tiro somem sozinhos;
+  - decoração em loop (brilho periódico, refletores, holográfico) só roda com as luzes do fundo ligadas e as animações completas.
+- **Animações reduzidas** (`settings.anim = "reduced"`, nova opção em Configurações), para acessibilidade e celulares mais fracos:
+  - sem tremor de tela, linhas de velocidade, cascata ou brilho em loop;
+  - lampejos com 40% da força;
+  - stinger vira um escurecer e clarear simples;
+  - raios ficam parados.
+
+### Partículas com textura (`assets/fx/p/`, geradas por código)
+- Confete com dobra sombreada, estrela de 4 pontas, brilho suave (bokeh), faísca, anel de impacto e clarão de lente.
+- Confete, faíscas e as luzes do fundo deixaram de ser quadradinhos; as estrelas e luzes somam luz (modo aditivo).
+
+### Interface
+- **Transições com direção:**
+  - ir para uma aba à direita (ou abrir uma tela "filha") entra pela direita;
+  - voltar entra pela esquerda (`main._nav_dir`).
+- **Movimento ao montar as telas:**
+  - as seções entram em cascata só na primeira montagem da tela (o `refresh` depois de uma ação não pisca);
+  - as abas da VIDA também entram em cascata;
+  - as barras enchem do zero na primeira montagem (`UI.intro_anim`).
+- **Barra inferior e topo:**
+  - o ícone da aba escolhida dá um pulo;
+  - o valor ganho ou gasto sobe ao lado do saldo (com estrelas acima de € 5.000).
+- **Botões, modais e avisos:**
+  - o botão principal "respira" (sombra colorida pulsando): AVANÇAR, IR PARA A PARTIDA, INICIAR PARTIDA, COMEÇAR CARREIRA e o primeiro botão do menu;
+  - botões dourados ganham reflexo periódico;
+  - modais e avisos recebem uma passada de luz ao abrir.
+
+### Partida (grafismo de transmissão)
+- **INICIAR PARTIDA:** stinger cobre a tela e a partida abre por baixo dele.
+- **Abertura:** raios atrás do VS, clarão, onda de impacto, linhas de velocidade e escudos com brilho.
+- **Placar:** vira número a número, na cor de quem marcou.
+- **Gol:** linhas de velocidade, onda no placar, confete nas cores do clube e tarja "GOL · min".
+- **Gol sofrido:** tarja vermelha com o escudo do adversário.
+- **Tarjas dos seus lances:** cartões, drible e desarme.
+  - A tarja fica na altura do campo, para não cobrir o resultado do lance.
+  - Uma tarja nova substitui a anterior.
+  - No fim do jogo, as tarjas saem de cena.
+- **Tensão:** pênalti e último lance com a borda da tela pulsando.
+- **Vitória:** estrelas douradas.
+
+### Comemorações
+- A faixa grande (GOOOL!, VITÓRIA...) ganha raios girando e uma passada de luz.
+- Nível, card que evoluiu e evolução ganham raios de shader.
+- Nível, card e conquista ganham onda de impacto, clarão e estrelas.
+- O card que evolui ganha reflexo holográfico.
+
+### Testes
+- **`test_runner`, +10 verificações:**
+  - configuração de animações;
+  - os 8 shaders;
+  - direção das transições;
+  - o stinger bloqueia toques e troca a tela no meio da passagem;
+  - os efeitos de um tiro somem sozinhos;
+  - a tarja nova substitui a anterior;
+  - o modo reduzido;
+  - as barras enchem só na primeira montagem.
+- **`motion_lab` (cena nova):** dispara e fotografa cada efeito em `user://motionlab`, confere que tudo some sozinho e que o modo reduzido funciona. Erros de compilação de shader aparecem como "SHADER ERROR" na saída.
+
+### Correção encontrada pelo robô durante a 15.0
+- **Partida por baixo de outra tela:** com o stinger, a partida passou a começar cerca de 0,3 s depois do toque em INICIAR PARTIDA. Se a tela mudasse nesse intervalo (o robô dispara botões direto; no celular, o botão Voltar), a partida abria por baixo da outra tela.
+  - Agora, no meio do stinger, a partida só começa se a tela da partida ainda for a atual.
+  - O botão Voltar fica bloqueado durante o stinger.
+  - O callback do stinger usa referência fraca à tela: se a tela foi liberada antes do meio da passagem, ele não faz nada. Antes, isso dava erro de script e deixava a flag de início presa, e a partida daquele dia não começava mais.
+- **Robô, detecção de vazamento:** em vez de contar camadas no overlay (efeitos passageiros novos davam alarme falso), agora acusa um nó que fica no overlay por 80 passos seguidos.
+- **Tela torta depois de um tremor:** `FX.shake` guardava a posição "de descanso" no momento em que começava. Se o tremor começasse enquanto a tela ainda deslizava para entrar, a tela ficava deslocada (o robô viu a PARTIDA 32 px para a esquerda).
+  - Agora uma tela inteira sempre descansa em (0, 0).
+  - `main.go` também recoloca a tela no lugar ao fim da transição.
+- **Gol:** a tarja "GOL · min" entrava junto com a faixa GOOOL! e as duas se sobrepunham no meio da tela. Agora a tarja entra 1,35 s depois, quando a faixa sai, e só se a partida ainda estiver em andamento.
+
+## 32. Versão 15.1 (som: trilhas, torcida e efeitos novos)
+
+### `tools/compose_audio.py` (tudo sintetizado por código, sem amostras de terceiros)
+- **Motor de síntese:**
+  - bateria: bumbo, caixa, palma, chimbal, prato e tons;
+  - percussão de samba: surdo, tamborim, agogô e ganzá;
+  - baixo, pad e metais com filtro que abre e fecha;
+  - pluck/cavaquinho, piano elétrico FM, sino FM, lead com vibrato e cordas;
+  - reverb por convolução e "sidechain" (a mixagem abaixa no bumbo).
+- **5 trilhas (OGG Vorbis estéreo 44,1 kHz, 60–74 s, de ~0,9 a 1,1 MB):**
+
+  | Trilha | Estilo | Tom e andamento | Estrutura |
+  |---|---|---|---|
+  | `menu` | hino épico | lá menor, 118 BPM | introdução de cordas, verso e refrão com metais dobrando a melodia |
+  | `carreira` | pop | ré maior, 104 BPM | riff e sino |
+  | `partida` | tensão | mi menor, 128 BPM | ostinato de baixo, metais em staccato, sino na subida |
+  | `conversa` | lo-fi | fá maior, 84 BPM | sétimas no piano elétrico e chiado de vinil |
+  | `festa` | samba | sol maior, 124 BPM | bateria de escola, cavaquinho e metais |
+
+- **Loop perfeito:** a cauda do reverb e das notas é somada de volta ao começo. Medido: emenda sem salto, exceto o próprio bumbo do compasso 1.
+- **Torcida (`ambient/torcida.ogg`, 40 s):**
+  - murmúrio com ondas;
+  - três trechos de palmas ritmadas (14 pessoas fora de tempo);
+  - dois cantos de coro em vogais.
+- **21 efeitos (WAV mono 44,1 kHz):**
+  - os 10 antigos refeitos;
+  - 11 novos: `stinger`, `flip`, `cash`, `ooh`, `net`, `fanfare`, `heartbeat`, `shutter`, `message`, `impact`, `sparkle`.
+- **Qualidade:**
+  - o ataque do bumbo foi suavizado;
+  - toda nota termina com micro-fade, sem corte seco;
+  - nada satura (0% de amostras acima de 0,98).
+
+### `AudioManager`
+- Música e ambiente aceitam OGG (com `loop = true`) e WAV como reserva. Os WAV antigos de música foram removidos (APK mais leve).
+- 8 canais de efeito.
+- Clique, página, virada, câmera, rede e moeda variam o tom em ±5%.
+
+### Onde os sons novos tocam
+- **Transições e placar:**
+  - stinger de transmissão → `stinger`;
+  - placar virando → `flip`.
+- **Partida:**
+  - quase-gol → `ooh` da torcida;
+  - gol → `net` (rede) além da explosão;
+  - pênalti e último lance → `heartbeat`;
+  - vitória → 5 flashes de fotógrafo (clarão de lente + `shutter`).
+- **Comemorações:**
+  - faixa grande (GOOOL!, VITÓRIA...) → `impact`;
+  - conquista → `fanfare`;
+  - card que evolui → `sparkle`.
+- **Vida:**
+  - dinheiro recebido a partir de € 1.000 → `cash`;
+  - mensagem nova dela → `message` (uma vez por mensagem, não a cada redesenho do INÍCIO).
+
+### Testes
+- **`test_runner`, +4 verificações:**
+  - os 21 efeitos carregam;
+  - as 5 trilhas são OGG com loop e 55 s ou mais;
+  - a torcida tem 40 s;
+  - volume zero silencia o barramento (e volta).
+- O teste das barras deixou de depender da opção de animações salva (o robô às vezes deixa "Reduzidas").
+
+## 33. Versão 15.2 (níveis de dificuldade calibrados)
+
+### Diagnóstico
+- No teste de estresse (10 carreiras completas, **jogadas escolhidas ao acaso**), toda carreira terminava parecida:
+  - aposentadoria aos 38;
+  - OVR entre 86 e 93;
+  - 9 de 10 como Lenda Mundial ou Ídolo Eterno;
+  - atacante com 1,06–1,11 gol por jogo; zagueiro com 0,17.
+- Faltavam desafio e variedade.
+
+### `scripts/career/difficulty.gd` (classe `Difficulty`)
+
+| Chave | O que ajusta | Fácil | Normal | Difícil | Lenda |
+|---|---|---|---|---|---|
+| `shot` | multiplicador de chance de gol no chute (era 0,5 fixo) | 0,50 | 0,30 | 0,22 | 0,17 |
+| `cap` | teto de qualquer jogada | 0,94 | 0,90 | 0,86 | 0,82 |
+| `drib` | drible certo que vira gol | 0,16 | 0,09 | 0,07 | 0,05 |
+| `opp` | força extra dos adversários (menos na seleção) | +0 | +2 | +4 | +6 |
+| `train` | ganho no treino individual | ×1,00 | ×0,85 | ×0,75 | ×0,65 |
+| `aging` | atributos perdidos por temporada a partir dos 31 | +0 | +2 | +3 | +4 |
+| `inj` | risco de lesão (jogo e treino) | ×1,00 | ×1,15 | ×1,30 | ×1,50 |
+| `legacy` | pontuação de legado | ×1,00 | ×1,00 | ×1,10 | ×1,20 |
+
+- **Aplicada em:**
+  - `MatchEngine.prob` (teto e chute), drible-gol, força do adversário e lesão em partida;
+  - `TrainingSys.gain_chance` e `injury_chance`;
+  - `PlayerLogic.develop` (envelhecimento);
+  - `LegacySys.score`.
+- **Escolha e troca:**
+  - escolhida na criação do jogador (padrão Normal, com a dica do Hugo);
+  - trocada em Configurações › DIFICULDADE DA CARREIRA, com confirmação; a troca fica em `diff_hist` e aparece no legado.
+- **Migração:** save sem `diff` vira **Fácil**, idêntico ao equilíbrio anterior (confirmado: a simulação no Fácil reproduz exatamente os números da 15.1).
+
+### Calibração (estresse jogando ao acaso, 10 carreiras por nível)
+
+| Nível | Atacante | Meia | Volante | Zagueiro | Legado |
+|---|---|---|---|---|---|
+| Fácil | 1,08 | 0,62 | 0,20 | 0,18 | 4 Lendas, 5 Ídolos, 1 Grande Craque |
+| Normal | 0,71 | 0,41 | 0,14 | 0,12 | 5 Ídolos, 5 Grandes Craques |
+| Difícil | 0,57 | 0,34 | 0,15 | 0,12 | 6 Ídolos, 4 Grandes Craques |
+| Lenda | 0,45 | 0,29 | 0,12 | 0,09 | 3 Ídolos, 7 Grandes Craques (títulos de 2 a 15) |
+
+Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas faz mais.
+
+### Testes e correções
+- **`stress.gd`:**
+  - recebe `-- <dificuldade> <slot>` e imprime posição, gols por jogo e a distribuição de legado;
+  - antes recarregava sempre o slot 3: com várias simulações em paralelo, uma carregava o save da outra (alarme falso de "save divergente").
+- **Educação dos filhos:** arredondada a 0,01 a cada atualização, para não acumular resíduo de ponto flutuante entre salvar e carregar.
+- **`test_runner`, +6 verificações:**
+  - carreira nova começa no Normal;
+  - save antigo vira Fácil;
+  - a chance de gol da mesma jogada cai a cada nível (0,47 → 0,27 → 0,19 → 0,14);
+  - o legado vale mais na Lenda;
+  - a troca de nível fica registrada;
+  - o treino rende menos na Lenda.
+- **Partida, botão CONTINUAR antigo:** se a tela da partida fosse reconstruída entre o botão aparecer e o toque, `_step` limpava uma área de ações que já não existia (erro de script achado pelo robô).
+  - Agora a tela se remonta e reexibe o lance pendente.
+  - Um segundo toque durante o avanço é ignorado.
+- **Robô mais humano:** depois de 80 ações sem o dia andar, ele tende a voltar ao INÍCIO. O alarme de 160 ações ficou só para bloqueio de verdade; antes disparava quando ele passeava pelo Guia do Hugo e pelo CLUBE.
+
+## 34. Versão 15.3 (partidas muito mais variadas)
+
+### Por quê
+- Uma carreira tem cerca de 380 partidas, com várias decisões em cada.
+- O banco tinha 21 situações por posição, 16 frases de narração, 4 quase-gols de cada lado e **um único** "último lance": o jogador revia os mesmos lances dezenas de vezes.
+
+### `tools/content_v153.py` (acrescenta sem duplicar; pode rodar de novo)
+
+| Banco | Antes | Agora |
+|---|---|---|
+| Decisões por posição (Atacante, Meia, Volante, Zagueiro) | 21 | 40 (+76 situações) |
+| Narração de clima | 16 | 40 |
+| Ambiente de casa | 3 | 8 |
+| Ambiente de fora | 3 | 8 |
+| Quase-gols a favor | 4 | 12 |
+| Quase-gols contra | 4 | 12 |
+| Último lance | 1 | 5 |
+| Pênalti | 1 | 3 |
+| Abafa (perdendo no fim) | 2 | 4 |
+| Segurar o placar (ganhando no fim) | 2 | 4 |
+| Chuva | 1 | 3 |
+| Rival | 1 | 3 |
+| Comentários bons nas redes | 4 | 10 |
+| Comentários ruins nas redes | 3 | 9 |
+
+- **Situações novas:** escanteio (atacando e defendendo), falta frontal e lateral, cabeceio, rebote, pivô de costas, lançamento nas costas, pressão na saída de bola, tabela, um contra um, contra-ataque 3×2, transição defensiva, linha de impedimento, barreira, bola parada ofensiva do zagueiro.
+- **Opções** seguem as faixas de chance existentes:
+  - chute 0,08–0,36;
+  - drible 0,28–0,42;
+  - passe 0,42–0,62;
+  - defesa 0,40–0,60;
+  - segurar 0,76–0,88.
+- **Variedade:** o motor já evita repetir lances recentes (`dec_seen`), então o banco maior entra direto na rotação.
+
+### Motor
+- `last_play` passou a ser uma lista: o último lance é sorteado. O formato antigo (uma jogada só) continua aceito.
+
+### Testes
+- **`test_runner`, +5 verificações:**
+  - 40 situações por posição;
+  - tamanhos mínimos da narração e dos quase-gols;
+  - 5 últimos lances;
+  - toda opção com tipo, atributo e chance válidos;
+  - o último lance varia de jogo para jogo (5 diferentes em 40 jogos de copa).
+
+## 35. Versão 15.4 (coletivas por contexto, eventos e conversas novas)
+
+### Coletiva de imprensa
+- **Antes:** sempre as mesmas 2 perguntas e as mesmas 4 respostas, no pré-jogo e no pós-jogo, a carreira inteira.
+- **Agora:** `events.press_sets` com 28 conjuntos (`tools/content_v154.py` + 6 genéricos acrescentados depois que o teste de variedade apontou pouca variação).
+  - Cada conjunto tem `ctx`, pergunta e 4 respostas no formato antigo (`fx`/`res`).
+  - O momento é uma destas etiquetas: `pre`, `vitoria`, `empate`, `derrota`.
+  - A situação é opcional:
+    - `gol`: você marcou na última partida;
+    - `rival`: o último adversário (ou o próximo da liga, no pré-jogo) é o time do rival;
+    - `boato`: há propostas;
+    - `ma_fase`: média das 3 últimas notas abaixo de 6;
+    - `lider`: 1º lugar a partir da 3ª rodada.
+- **`EventSys.press_tags` / `press_set`:**
+  - quando há situação especial, ela aparece em 60% dos dias;
+  - a escolha é estável no mesmo dia, então a pergunta da tela e a resposta aplicada são do mesmo conjunto;
+  - sem conjuntos, cai no formato antigo.
+- `press_answer(s, i, res)`; as duas telas (dia de coletiva e pós-jogo) usam `press_set`.
+
+### Eventos da carreira (`events.random`, de 29 para 49)
+- **Novos:** visita à base, podcast, companheiro lesionado, chuteira com o seu nome, treino extra de madrugada, polêmica de arbitragem, família no estádio, vídeo viral, conversa com o capitão, folga na praia, elogio do rival, nutricionista, festa de famoso, torcedor no hospital, clube de infância, nova função tática, rumor de seleção, jogo de fantasia, DJ do vestiário, cabeça cheia.
+- Usam só as condições e os efeitos que o motor já conhece; alguns mexem em dinheiro (`money`), com registro no extrato.
+
+### Conversas (`talks`, de 16 para 28)
+- **Namoro (5):** maratona de série, foto do casal, dia ruim no trabalho dela, viagem dos sonhos, amigos dela.
+- **Casamento (3):** rotina de jogos, reforma da sala, aniversário de casamento.
+- **Depois da vitória e da derrota:** uma conversa para cada.
+- **Contato:** 2 conversas novas.
+- Efeitos por personalidade como nas antigas; textos sem emoji (a fonte não tem).
+
+### Testes
+- **`test_runner`, +4 verificações:**
+  - a coletiva varia por dia e resultado (16 perguntas diferentes em 30 dias × 4 momentos);
+  - a coletiva reconhece o contexto;
+  - a resposta vem do mesmo conjunto mostrado;
+  - 49 eventos e 28 conversas, só com efeitos válidos.
+
+## 36. Versão 15.5 (hora de parar e jogo de despedida)
+
+### Fim de carreira
+- **Antes:** o botão ENCERRAR A CARREIRA (33+) cortava direto para o legado, e aos 38 a carreira acabava sozinha. No estresse, **toda** carreira terminava aos 38 com 23 temporadas.
+- **`LegacySys.should_offer_retirement(s, rec)`** (no fim de cada temporada):
+  - a partir dos 34, se o OVR caiu na temporada;
+  - a partir dos 36, sempre.
+  - O resultado fica em `s.retire_offer`, e a cerimônia da temporada mostra **HORA DE PARAR?** com duas opções: FAZER O JOGO DE DESPEDIDA ou JOGAR MAIS UMA TEMPORADA.
+- **Aos 38:** `retire` + `legacy.needs_farewell`. O painel do dia e a cerimônia mostram JOGO DE DESPEDIDA antes do legado.
+- **`Farewell.play(main, s, done)`** (`scripts/ui/farewell.gd`): sequência no estádio, com refletores, raios, stinger, confete e flashes:
+  1. entrada (torcida proporcional à popularidade);
+  2. família em campo (parceira e filhos, ou os pais na tribuna);
+  3. homenagem do técnico (fala conforme o nível de legado);
+  4. mensagem do rival (ou do capitão);
+  5. o último pênalti da carreira: canto 85%, cavadinha 70%, meio 80%, ou deixar o garoto da base bater;
+  6. o estádio canta o seu nome, e a camisa é aposentada se o legado for Ídolo Eterno ou Lenda Mundial;
+  7. OBRIGADO.
+- **Registro:**
+  - `LegacySys.finish_farewell` grava `legacy.farewell` (placar, gol, camisa) e duas notícias;
+  - a tela de legado mostra o placar da despedida e o selo da camisa aposentada.
+
+### Correção de interface encontrada na captura
+- O selo longo "CAMISA X APOSENTADA PELO …" ficou com uma letra por linha: um selo que quebra linha, dentro de um contêiner que encolhe, tem largura quase zero.
+  - Correção no componente: selo longo com largura mínima de 240 px.
+  - A **auditoria de layout** ganhou a checagem "texto em coluna" (rótulo que quebra linha, com 8+ letras e menos de 48 px de largura) e monta um legado com despedida. Conferido: com o defeito de volta, ela acusa nas 3 escalas.
+
+### Testes
+- **`test_runner`, +8 verificações:**
+  - a pergunta não aparece aos 33;
+  - aos 34, só com queda de OVR;
+  - aos 36, sempre;
+  - a despedida completa é jogada tocando cada passo;
+  - a carreira encerrada fica no legado;
+  - o ídolo tem a camisa aposentada;
+  - a despedida vira notícia;
+  - a camada some no fim.
+- **`stress.gd`:** aceita a despedida em 35% das ofertas, para medir carreiras de duração variada.
+
+## 37. Versão 16.0 (jogabilidade: jogadas com estratégia)
+
+### Diagnóstico: `scripts/tests/policy_sim.gd` (ferramenta nova)
+- **Como mede:** joga N partidas com o mesmo jogador (atributos 74, Normal) usando 4 estilos de decisão:
+  - aleatório;
+  - "seguro" (sempre a maior chance);
+  - "sempre passa";
+  - "esperto" (chance × valor do lance).
+- **Uso:** `godot --headless --path . res://scenes/tests/policy_sim.tscn -- 800 Meia`.
+- **Cuidado:** a partida é sorteada a partir de temporada + dia. Sem variar o dia, todas as partidas saem iguais (a primeira medição deu números falsos por isso).
+- **v15.5, 800 partidas:** "esperto" e "sempre passa" davam o **mesmo** resultado; o atacante tinha 0,17 gol e 1,03 assistência por jogo.
+  - Causa: na 15.2 o chute ficou mais difícil por dificuldade, mas a assistência continuou em 18% fixo.
+  - Resultado: passar era a melhor jogada em quase todo lance (estratégia dominante).
+
+### Mecânicas novas (`MatchEngine`)
+- **Assistência por dificuldade** (`Difficulty.assist`): Fácil 0,18 · Normal 0,09 · Difícil 0,07 · Lenda 0,055.
+- **Ajustes aplicados depois do teto da dificuldade** (antes, numa jogada já no teto, não mudavam nada):
+
+  | Mecânica | Efeito | Regra |
+  |---|---|---|
+  | Ritmo (`rhythm`, −2..3) | +3% por nível | acerto +1; erro esfria (vai a ≤0 e −1) |
+  | Ponto fraco (`weak`) | +8% num tipo de jogada | sorteado por jogo, conforme a posição |
+  | Defesa já leu (`_reps`) | −6% por repetição | mesmo tipo de jogada nas 2 últimas |
+
+  - O ponto fraco aparece na narração ("Olheiros: …") e nas opções (etiqueta PONTO FRACO); a repetição aparece como DEFESA JÁ LEU.
+  - O zagueiro não sorteia "chute" como ponto fraco (os gols dele tinham subido para 0,23 por jogo).
+- **Fôlego dentro da partida** (`fol`, começa na energia):
+  - custo por lance: chute 3, drible 7, passe 2, desarme 6, segurar 1 (×1,3 no calor);
+  - substitui a energia no cálculo da chance.
+- **Jogada especial:**
+  - cada acerto (exceto segurar) enche 34 da barra;
+  - cheia, aparece como 5ª opção nos lances compatíveis com o estilo: chance do lance +18 pontos (até 92%), +12% de virar gol/assistência no drible e no passe;
+  - uma por jogo.
+
+| Estilo | Jogada especial | Tipo |
+|---|---|---|
+| Finalizador | Finalização de craque | chute |
+| Driblador | Elástico e arrancada | drible |
+| Armador | Passe de trivela no espaço | passe |
+| Velocista | Arrancada fulminante | drible |
+| Defensor | Desarme cirúrgico | desarme |
+| Físico | Ganhar no corpo e finalizar | chute |
+
+### Interface da partida
+- Linha de estado acima das opções: RITMO (EM CHAMAS no máximo), barra de FÔLEGO e barra ESPECIAL.
+- Etiquetas nas opções; a jogada especial vem dourada, pulsando e com brilho.
+- Aviso "JOGADA ESPECIAL PRONTA", "EM CHAMAS!" ao chegar no ritmo máximo e estrelas ao usar a especial.
+- Dica nova do Hugo `jogadas`, mostrada uma vez na primeira decisão.
+
+### Resultado (Normal, 800 partidas)
+
+| Posição | Estilo | Nota | Gols | Assist. |
+|---|---|---|---|---|
+| Atacante | aleatório | 6,84 | 0,51 | 0,14 |
+| Atacante | sempre passa | 6,92 | 0,12 | 0,57 |
+| Atacante | **esperto** | **7,30** | 0,81 | 0,23 |
+| Meia | aleatório | 7,23 | 0,33 | 0,27 |
+| Meia | sempre passa | 7,95 | 0,10 | 0,62 |
+| Meia | **esperto** | **8,07** | 0,29 | 0,57 |
+| Zagueiro | aleatório | 7,91 | 0,14 | 0,11 |
+| Zagueiro | **esperto** | **8,13** | 0,26 | 0,27 |
+
+- O esperto agora mistura as jogadas e supera o "sempre passa" em todas as posições.
+- Jogar bem rende de +0,2 a +0,8 de nota sobre jogar ao acaso.
+
+### Testes
+- **`test_runner`, +8 verificações:**
+  - repetição −12%, ritmo +9%;
+  - ponto fraco;
+  - fôlego baixo;
+  - especial do Finalizador (0,20 → 0,38);
+  - especial só em lance compatível;
+  - especial uma vez por jogo;
+  - fôlego gasto por lance;
+  - assistência por dificuldade.
+- **Dois testes antigos frágeis corrigidos:**
+  - "abafa" aceitava só 2 dos 4 textos;
+  - a partida ao vivo esperava a 1ª decisão por um tempo fixo; agora espera até ela aparecer.
+
+## 38. Versão 16.1 (partida com cara de TV)
+
+### Minicampo (`scripts/ui/pitch_view.gd`)
+- **Gramado:** textura `assets/fx/pitch_grass.webp`, gerada por PIL, com o campo inteiro de y 0..2:
+  - 16 faixas de corte alinhadas às listras antigas, manchas de tom, granulação e fios de grama;
+  - desgaste de terra na pequena área, na marca do pênalti e no círculo central;
+  - borda mais escura.
+  - O jogo corrido desenha o campo inteiro e o lance desenha a metade de cima (`draw_texture_rect_region`).
+  - Tom ajustado por clima/noite; as listras desenhadas à mão saíram.
+- **Ambiente:**
+  - nublado: 3 sombras de nuvem passando devagar;
+  - noite: 4 poças de luz quente dos refletores (textura de brilho);
+  - chuva e calor: véu de cor mais leve que antes.
+- **Câmera:**
+  - `zoom` aproxima até 1,1 no lance de decisão do jogo corrido;
+  - `shake` treme no chute (5), no quase-gol (4) e no gol (9).
+  - Tudo é aplicado em `P()`, então linhas, jogadores e bola acompanham.
+- **Jogadores** (`_player`):
+  - corpo visto de cima (braços, ombros e cabeça com rosto) girado para a bola;
+  - braços balançando na corrida;
+  - uma sombra de dia e quatro bem fracas à noite;
+  - herói com anel dourado pulsando e o número numa plaquinha abaixo, para não cobrir o corpo.
+- **Bola** (`_draw_ball`):
+  - sombra no chão;
+  - `ball_h` (altura) nos lançamentos (passe longo até 26 px), chutes e cruzamentos (`_arc`);
+  - gomos girando conforme a distância percorrida (`spin`);
+  - rastro em fita que afina para trás.
+- **Efeitos nos lances:**
+  - drible certo deixa "fantasmas" do herói;
+  - desarme levanta poeira (`_dust`);
+  - defesa do goleiro gera um anel dourado;
+  - gol (do lance ou narrado): `_goal_burst` com anel, estrelas, tremor e 4 flashes de fotógrafos atrás do gol.
+- **`_fx_step`** roda também fora do jogo corrido (replay, treino, lances) e desliga o processamento quando não há efeito ativo (baixo consumo).
+
+### Estádio em volta do campo
+- Mais espaço em volta do campo: `TOP` de 30 para 64 e `MARGIN` de 10 para 22.
+- **Torcida** atrás do gol (`assets/fx/crowd_strip.webp`, faixa repetível gerada por PIL em tons de cinza):
+  - tingida com a cor do seu time;
+  - pula no gol;
+  - à noite, flashes de celular piscando e o clarão dos refletores nos cantos.
+- **Placas de LED** atrás dos gols, com texto correndo ("HUGO GAME STUDIO · RUMO AO ESTRELATO"), e faixas laterais com blocos de cor correndo.
+- No gol, as placas piscam **GOOOL!** em dourado por 2,4 s (`led_goal`).
+- **Bandeirinhas de escanteio** tremulando nos 4 cantos.
+- **Gol com volume:** rede preenchida (mais clara quando estufa), traves com sombra no gramado e brilho.
+- **Comemoração:** no gol do seu time, os companheiros correm para abraçar quem marcou (`celebrate`, 1,8 s).
+- **Chuva:** respingos (anéis que abrem e somem) espalhados pelo gramado.
+- **`pitch_lab` (cena nova):** monta o jogo corrido de dia, à noite, na chuva e no nublado, dispara um gol e fotografa em `user://pitchlab`.
+
+### Cards de decisão (`match_screen._opt_card`)
+- Ícone do tipo de jogada (chute, drible, passe, desarme, pênalti, segurar; estrela dourada na especial).
+- Título e atributo + etiquetas da v16.
+- À direita, a chance em % com barrinha e faixa (ALTA/MÉDIA/BAIXA) na cor correspondente.
+
+### Testes
+- **`test_runner`, +2 verificações:**
+  - a câmera aproxima no lance e o gramado tem textura;
+  - depois do lance não ficam fantasmas presos e a bola volta ao chão.
+
+## 39. Versão 16.2 (acabamento visual da interface)
+
+- **`GlassBox`** (`scripts/ui/glass_box.gd`): StyleBox em GDScript que desenha o `StyleBoxFlat` de
+  sempre e, por cima, um degradê por vértice que desce do topo (respeitando os cantos arredondados)
+  e um fio de luz na borda de cima, tingidos com a cor da borda. Usado em `UI.card`, no painel
+  padrão do tema, nos botões (primário, fantasma, dourado, verde), em `UI.option` e na aba ativa.
+  `GlassBox.make(flat, força)`; o `changed` do flat é repassado (sombra pulsando redesenha).
+  `Motion.glow_pulse` reconhece GlassBox (duplica o flat de dentro).
+- **Fundo temático por tela** (`main.gd`: `BG_OF`, `set_bg`, `_ken_burns`): duas camadas que se
+  cruzam em 0,6 s; zoom lento em loop só com animações completas e luzes do fundo ligadas.
+- **`HeroStage`** (`scripts/ui/hero_stage.gd`): corpo do herói sob holofote (cone aditivo, brilho
+  oval no chão, poeira de luz, respiração). INÍCIO e JOGADOR. OVR/POT/NÍVEL com `FX.count`.
+- **Barras** com `UI.bar_fill` (borda de cima clara misturada = reflexo).
+- **Classificação**: `club_screen._table_row` (zebra, zona G-4/rebaixamento, sua linha dourada).
+- **Card**: inclinação com o dedo (`_tilt`/`_untilt`) e `Motion.foil` em ouro/elite.
+- **Escalação**: placas de nome arredondadas no `pitch_view` (modo lineup).
+
+## 40. Versão 16.3 (treino interativo)
+
+- **`TrainDrill`** (`scripts/ui/train_drill.gd`): minigame de toque em 3 repetições. Tipos por
+  atributo em `TrainingSys.DRILL_KIND`: `precisao` (marcador na barra), `ritmo` (anel fechando
+  sobre o cone) e `reflexo` (tocar no companheiro que acende). `TrainDrill.run(main, k, ints)`
+  devolve a nota 0..3, ou -1 se o jogador tocou em PULAR. A camada (`Layer`, nome `TrainDrill`)
+  manda todo toque para o jogo; só o botão PULAR recebe toque direto.
+- **Regras** (`scripts/training/training.gd`): `SCORE_MULT` = [0,7, 0,95, 1,15, 1,35] sobre
+  `gain_chance`; nota 3 = +5 XP (`PERFECT_XP`) e técnico +1. `drill_zone` = 0,2 × (atributo) ×
+  `ZONE_DIFF` (fácil 1,3 · normal 1 · difícil 0,85 · lenda 0,72) × intensidade (1,15/1/0,85).
+  `record_drill` guarda `s.drill = {n, perf, streak, best, by}` (saves antigos: criado na 1ª vez).
+- `GameManager.do_action("individual", {k, ints, score})`; sem `score` = -1 (vida/rotina
+  automática continuam simuladas).
+- **Configuração** `drill_play` (padrão ligado): Configurações > Jogo > Treino individual.
+- **Conquistas**: `treino_perfeito` (drill_perf ≥ 1), `rato_de_ct` (≥ 10), `sequencia_de_ouro`
+  (drill_best ≥ 5). Medalhas geradas por `tools/badges_v163.py` (reaproveita o aro das originais).
+- Testes: `_drill_tests` no test_runner (lógica dos 3 jogos, nota → chance, XP, conquistas,
+  sessão completa jogada por bot e PULAR). Capturas 35b/35c/35d no screenshots.
+
+## 41. Versão 16.4 (acabamento profissional)
+
+- **Vidro fosco** (`Motion.backdrop`, shader `backdrop` = 9º shader): desfoque de 17 amostras da
+  tela + escurecimento. Usado como fundo dos modais.
+- **Modal** (`main.modal`): faixa de título (`_modal_band`: GlassBox com borda esquerda na cor do
+  assunto), sombra colorida, divisor antes dos botões. Botão com `"style": "row"` vira `UI.nav_row`
+  (`icon`, `c`, `d`). A central de notificações usa linhas com ícone por destino (`UI.go_icon`).
+- **Cabeçalho de tela** (`Screen.header(t, sub, col)`): barra vertical em degradê, título em fonte
+  de destaque, subtítulo e linha em degradê. **VOLTAR**: pílula de vidro com seta (`UI.Chev`).
+- **`UI.nav_row`**: ícone em quadrado tingido + título/descrição + seta. Menu MAIS e avisos do INÍCIO.
+  `nav_row` e `UI.option` crescem com o texto quebrado (altura recalculada no `resized`).
+- **Sliders**: bolinha gerada em `UI.grabber()` (Image 44×44), dourada ao arrastar.
+
+## 42. Versão 16.5 (disputa de pênaltis)
+
+- **`Shootout`** (`scripts/ui/shootout.gd`): disputa ao vivo quando um jogo de `copa` ou
+  `continental` termina empatado e não foi simulado (`match_screen._simulated`). Camada `Shootout`
+  (vidro fosco) com placar de bolinhas, visão do gol (torcida, rede que balança, goleiro que se
+  joga, bola que diminui), escolha da ordem (1º ou 5º), mira por toque e barra de força.
+- Regras puras e testadas: `decided` (5 cobranças + alternadas), `hero_kick` (mira, força 0/1/2,
+  lado do goleiro, sorteio), `auto_chance` (55–88% pela força T×O do `MatchEngine`), `kick_zone`
+  (finalização, confiança, dificuldade; o 5º × 0,85).
+- `GameManager.finish_match(pen)` → `SeasonSys.cup_result(..., pen)` / `ContinentalSys.result(..., pen)`.
+  Sem `pen` = sorteio antigo. `SeasonSys.pen_text` gera o texto "(5 x 4)" e as consequências
+  (decisivo convertido: pop +4, moral +5, conf +4 e notícia; cobrança perdida: moral −4, conf −3).
+  Contadores `s.pens` / `s.pens_won`. Resultado do dia ganha "(pên. 5 x 4)".
+
+## 43. Versão 17.0 (personagens em alta definição)
+
+- **Super-resolução**: Real-ESRGAN anime (RRDBNet 6 blocos, x4), convertido do `.pth` oficial para
+  ONNX por `tools/sr_build.py` (lê o pickle do PyTorch sem precisar do torch) e rodado com
+  onnxruntime em `tools/sr_run.py` (blocos de 160 px com sobreposição; alpha também passa pelo
+  modelo). `tools/sr_batch.py` define o tamanho final por pasta (rostos 384 px, retratos 420,
+  corpos limpos em 1x, fundos 1080, ícones 192, faixas 3x...). Modelo e originais ficam fora do
+  projeto. Para refazer: baixar `RealESRGAN_x4plus_anime_6B.pth` (releases do Real-ESRGAN),
+  `python3 tools/sr_build.py anime6b.pth anime6b.onnx` e `python3 tools/sr_batch.py anime6b.onnx backup/`.
+- Toda textura é desenhada com tamanho fixo (TextureRect com EXPAND_IGNORE_SIZE), então a
+  resolução maior não muda o layout. Exceção tratada: `FX.faixa` usa `FAIXA_SCALE = 3`.
+- **Shaders novos** (11 no total): `portrait` (recorte arredondado + brilho + sombra, em
+  `UI.portrait` via `Motion.portrait_fx`) e `sprite_rim` (luz de recorte + contorno, em `HeroStage`).
+- `HeroStage` também na criação; balanço do peso (rotação ±0,6°). Texto dos modais com
+  `visible_ratio` animado (~90 letras/s).
+
+## 44. Versão 17.5 (goleiros e jogo corrido até a bola chegar)
+
+- **Ritmo**: `match_screen._live_play(to_m, kind)` dura `clamp(Δmin × 0,22, 3,2, 6,5) / velocidade`
+  (antes 0,9–2,3 s). `PitchView`: passe `clamp(dist × 1,35, 0,4, 1,1)` s, posse 0,75–1,5 s.
+- **Bola até o herói**: `PitchView.feed_hero(kind)` / `fed()` / `_feed_pass()`. Ataque: o time
+  recupera, toca para um companheiro mais perto do herói e entrega para ele (holder −1); com a bola
+  no pé, ninguém toca mais até a decisão. Defesa (`"def"`): o adversário recupera e passa para o
+  atacante mais perto do herói. A tela espera até 4,5 s, mostra um anel (dourado/vermelho) e meio
+  segundo depois abre a decisão. `setup()` zera `_feed`.
+- **Goleiro do campo**: `_keeper_draw(p, cor, salto, top, raio)` (luvas, base balançando, salto com
+  corpo esticado, pernas atrás e rastro). Salto por `kd`/`kd2` via `_dive(top, lado)`: chute,
+  pênalti, gol sofrido no lance de defesa, gol e quase-gol narrados.
+- **Goleiro da disputa** (`Shootout._keeper`): esqueleto girado até 80°, ginga, luvas neon, queda.
+- Laboratório: `scenes/tests/keeper_lab.tscn` (fotos em user://keeperlab).
+
+## 45. Versão 17.6 (replay em câmera lenta)
+
+- `PitchView.replay(kind, ok, scored)`: roda `play()` de novo com `_slow = 0.4` (aplicado com
+  `set_speed_scale` no tween do lance e no `_dive` do goleiro) e `replay_on` (desenha
+  `_draw_replay`: selo REPLAY, faixas de cinema, tom de TV, "CÂMERA LENTA").
+- `match_screen._choose`: depois do seu gol/assistência (`sc_for`), meio segundo e o replay;
+  pulado com animações reduzidas ou velocidade ≥ 2 (Turbo).
+
+## 46. Versão 17.7 (jogadores redesenhados)
+
+- `PitchView._player(..., id)`: pernas com passada (`stride`), calção, gola, mangas na cor do
+  detalhe, luz nos ombros, sombra em duas camadas. Pele e cabelo por `id` estável (`SKINS`,
+  `HAIRS`): linha do seu time = índice em `hp`, adversários = 20 + índice em `ap`, protagonistas
+  do lance herdam o id do jogador que absorveram (`_abs_h`/`_abs_a`), herói = 99.
+
+## 47. Versão 17.8 (arbitragem em campo)
+
+- `PitchView`: `ref` (diagonal da bola, lado oposto ao da bola), `ast1` (lateral esquerda,
+  metade de cima) e `ast2` (lateral direita, metade de baixo), atualizados no `_process` do jogo
+  corrido e desenhados por `_referee()` (reusa `_player` com ids 77/78 e cabelo grisalho; o
+  bandeirinha leva a bandeira). Só no modo ao vivo; não contam em `visible_players()`.
+
+## 48. Versão 17.9 (auditoria e acabamento)
+
+- **Auditoria**: stress (10 carreiras, ~20 mil dias, ~3,3 mil partidas): 0 problemas rodando
+  sozinho. Atenção: os testes usam slots fixos (stress = 3, runner/robô = 1); rodar dois ao
+  mesmo tempo mistura os saves e gera falsos "save/load divergente", "casamento terminou" e
+  "Save: verificação falhou". Rode as baterias em sequência.
+- **`UI.plural(t)`**: aplicado em `UI.label`, `UI.rich` e `UI.button`; troca "palavra(s|ns|es)"
+  pelo singular/plural conforme o último número antes da palavra (número com ponto de milhar
+  não conta como 1). Testado no runner.
+- **Avisos** (`main._next_toast`): ícone por tipo (`TOAST_ICON`), borda esquerda grossa, sombra
+  colorida, barra de tempo (scale.x 1→0) e saída subindo.
+- **Bordas que esmaecem**: `main._edge_fades/_place_fades` (camada própria sobre `host`,
+  que continua só com a tela atual).
+- **Seções**: a linha em degradê de `UI.strip` cresce (scale.x 0→1) ao aparecer.
+
+## 49. Versão 18.0 (cena do gol, abertura de TV, Torneio Regional, sons)
+
+- **`GoalScene`** (`scripts/ui/goal_scene.gd`): cinemática de ~3 s (NetShot desenhado → estádio +
+  corpo do herói + close comemorando + GOOOL! + tarja → corte diagonal). `await GoalScene.play(host,
+  hero, minuto, título, sub, cores)`. Em `match_screen._choose`, depois do `pitch.play` quando é
+  gol/assistência sua (pula no Turbo e com animações reduzidas); `_scene_done` deixa o `_goal_fx`
+  seguinte discreto (sem repetir a faixa).
+- **Abertura** (`match_screen._intro`): estádio com zoom, `Motion.stadium_beams`, faixas de
+  cinema, selo AO VIVO, `riser` → `impact` + `horn` no choque dos escudos, herói com `sprite_rim`.
+- **`RegionalSys`** (`scripts/career/regional.gd`): 5 jogos (quartas das semanas 1, 6, 7, 13, 14),
+  `comp: "regional"` com `ri`. Na semana 7 a janela fica na quinta (evento depois de jogo é válido).
+  Ligado em calendário (build/kickoff/opponent/describe), `MatchEngine`, `finish_match`,
+  `skip_match`, telas (nome da competição, adversário, selo no CLUBE). 10+ pontos = título.
+- **Sons** (`tools/sfx_v180.py`): `kick`, `crowd_roar`, `horn`, `impact` (nova versão), `riser`.
+
+## 50. Versão 18.1 (bola realista)
+
+- `tools/ball_v181.py`: renderiza em numpy a bola de 32 gomos (pentágonos nos vértices do
+  icosaedro, hexágonos nos centros das faces, costuras pela diferença entre os dois gomos mais
+  próximos). `assets/fx/ball_sheet.png` = 24 quadros 96×96 rolando no eixo X (só cor);
+  `assets/fx/ball_shade.png` = luz fixa (lambert + especular + borda).
+- `BallArt.draw(ci, centro, raio, roll, dir)` gira o quadro para a direção do movimento e põe a
+  luz por cima sem girar; `BallArt.shadow(...)` faz a sombra que se afasta com a altura.
+- `PitchView`: `roll` (distância na tela / raio) e `roll_dir`; anel do quique (`_land_t`) quando a
+  bola desce; som `kick` nos lances do herói. Também na `GoalScene`, no `Shootout` e no `TrainDrill`.
+
+## 51. Versão 18.2 (cenas de vitória, derrota e título; jogadores)
+
+- `GoalScene.play_end(host, kind, d)`: `"vitoria"` (escudo + raios, placar com impacto,
+  VITÓRIA!, rosto comemorando, confete), `"derrota"` (vestiário com chuva, rosto triste) e
+  `"titulo"` (troféu sobe, fogos com `Motion.burst`, CAMPEÃO!, nome). Reusa `_letterbox`,
+  `_wait` (toque pula) e `_out` (corte diagonal).
+- `match_screen._finish`: em partida jogada (não simulada, sem Turbo/reduzido) a cena de vitória
+  ou derrota substitui a faixa; se `sm.cup` tem "CAMPEÃO", em seguida a cena do título.
+- `PitchView._player`: padrão da camisa por uniforme (`_kit_pattern`: lisa/listras/faixa
+  diagonal/faixa no peito), penteado por id (curto/cacheado/raspado/topete), pulo na comemoração.
+- Temporada: a cerimônia mostra a cena do troféu da liga (uma vez: `hist[-1].scene = true`).
+- Correção: `LegacySys._titles_pts` aceita títulos como texto (saves antigos) ou dicionário.
+- Testes do runner esperam a cena do gol/replay e a cena de fim de jogo antes de checar o resultado.
+
+## 52. Versão 19.0 (sistema de notificações + artes)
+
+- Módulos em `scripts/notify/`: `NotifCenter` (histórico por carreira em `s.ntf`, 11 categorias,
+  9 abas, deduplicação por chave, máx. 150 itens, limpar não toca na carreira), `NotifPrefs`
+  (globais em `settings.notif`), `NotifScheduler` (lembretes 24h/3d/7d com estado real, silêncio,
+  2/dia e 5/semana), `LocalNotif` (ponte para o singleton Android `RAENotify`; no-op sem ele),
+  `PushNotif` (FCM preparado, inativo), `NotifLinks` (deep links "tela:aba"), `NotifAnalytics`.
+- Ganchos: `NewsSys.add` -> `NotifCenter.from_news`; `GameManager.emit_level_up` e `_weekly`
+  (salário); `main._on_life_moment`; novidades do estúdio em `main.sync_studio_notifs`.
+- `main.gd`: sino -> `go("notifs")`; pausa/fechar -> `NotifScheduler.commit`; retomar ->
+  `_notif_return`; `maybe_ask_notifications` (uma vez, depois da 1ª partida jogada).
+- Plugin nativo em `tools/android_notify/` (Java + Gradle) e `addons/rae_notify/` (exportação).
+  Ainda NÃO está no APK: ver `NOTIFICACOES.md`.
+- Artes: `tools/slice_art_v190.py` recorta as folhas em `assets/art/{cat,awards,life,parents}`;
+  troféus artilheiro/revelacao/craque, pai/mãe e ícones v19_* da tela Vida substituídos.
+- 26 testes novos no runner (silêncio, limites, dedup, notícias, limpar, deep links, telas, pedido).
+
+## 53. Versão 19.1 (Banco Mundial de Clubes)
+
+- `tools/clubdb/import_clubs.py`: importa OpenFootball clubs + football.json (CC0) -> `data/world/`
+  (`countries`, `competitions`, `seasons`, `club_competitions`, `stadiums`, `clubs/<PAÍS>.json` com
+  clubes + apelidos + simulados + visual, `index.json` para busca, `meta.json`, `IMPORT_REPORT.md`).
+  IDs permanentes em `id_registry.json` (ref externa -> ID; reimportar só acrescenta).
+  Correções validadas em `overrides.json` via `tools/clubdb/admin.py` (exige fonte; `--replace`).
+- `WorldDB` (`scripts/world/world_db.gd`): índice sob demanda, cache LRU de 6 países, busca
+  paginada, `league_for(id)`, `offer_pool`, `id_for_team(nome)` (só liga/clube/propostas/continental
+  da carreira: nada de associação por nome solto). `CrestArt`: escudo genérico pelo ID.
+- Integração: propostas com `wid`; `TransferSys.accept` grava `s.club_wid` e monta
+  `LeagueSys.make_world` (lg.w = nome -> ID, lg.wname); `ContinentalSys.draw` com rival real do
+  mesmo continente; `Assets.crest`/`Data.team_colors` resolvem clubes reais pelo ID.
+- Tela `world` (Mais > Clubes do Mundo). Saves antigos não mudam (campos novos são opcionais).
+- Export: `data/*/*/*.json` incluído; `id_registry.json` e `overrides.json` ficam fora do APK.
+
+## 54. Versão 19.2 (Inventário e equipamentos)
+
+- Catálogo `data/items/equipment.json` (48 itens, IDs permanentes `EQ-XXX-000`), gerado por
+  `tools/items_v192.py` junto com as imagens `assets/items/<ID>.webp` (arte do jogo, sem marcas reais).
+- `EquipSys` (`scripts/equip/equip_sys.gd`): inventário no save em `s.inv` = `{items:[{uid,id,cond,src,d,seas}],
+  eq:{espaço:uid}, hist, seq, rewards, alfa_until, v}`. Fonte única do bônus: `EquipSys.bonus(s)` (12
+  atributos de equipamento convertidos para os 9 do jogo por `MAP`, limite `CAP_ATTR` = 6). O bônus
+  nunca é gravado em `s.a`.
+- `PlayerLogic.ovr(s)` = OVR com itens; `base_ovr(s)` = sem itens (usado em evolução, valor de mercado,
+  propostas, prêmios, conquistas e histórico de OVR); `attr(s, k)` = atributo efetivo (partida, pênaltis,
+  zona do minigame de treino).
+- Partida: desgaste e `injury_mult` (proteção). Treino: `injury_mult`, `train_bonus`, desgaste.
+  Patrocínio (`FinanceSys._check_sponsors`) -> `EquipSys.on_sponsor` (exclusivo entregue uma vez).
+- Migração: `EquipSys.ensure` em `new_career` e `load_slot`; save sem `inv` ganha a Chuteira de Base
+  (sem bônus). Configuração global `settings.equip_wear` (desgaste, padrão ligado).
+- Telas `inventory` (pai `player`) e `shop` (pai `inventory`), `KitFigure` (sprite do herói recolorido
+  por shader + acessórios), `EquipUI` (cards, ficha, comparação). Deep links `inventory` e `shop`.
+
+## 55. Versão 19.3 (Gráficos, animações e cenas)
+
+- `PitchView`: jogadores em pé (`_player_now` + `_fig`, desenhados com `draw_set_transform` na escala
+  `u`), sombra no gramado, passada, camisa com `_kit_pattern`, cabeça voltada para a bola (frente/costas),
+  número nas costas do herói. Goleiro em pé (`_keeper_now`; salto = corpo girado até ~85°). Árbitros via
+  `_referee_now`. Desenho por profundidade: com `_qon` ligado as chamadas entram em `_q` e `_flush_figs()`
+  ordena por y.
+- `GoalScene`: `NetShot` refeito (estádio, gol com profundidade, ondulação da rede, respingos; a bola só
+  sai depois de 3 quadros desenhados, para não pular durante o carregamento). `play(..., mode)` aceita
+  `"assist"` (prancheta `TeleShot` + título ASSISTÊNCIA!); plano 2 virou `_stage()`. Nova
+  `play_moment(host, "desarme"|"drible", ...)` (`BallFly`), chamada na partida no máximo 2 vezes por
+  jogo (`MatchEngine.moments`), fora do Turbo e das animações reduzidas.
+- Vitória: tarja "CLUBE x ADVERSÁRIO", rosto dentro da área útil. Título: fundo do estádio + pedestal.
+- Troféus `assets/trophies/*.png` reconstruídos por `tools/trophies_v193.py` (recorte por alfa, brilho no
+  quadro inteiro).
+- Cerimônia: o banner PREMIADO!/CAMPEÃO! espera a camada `Evolucao` fechar. Modal do companheiro usa o
+  escudo do clube.
+- Saves não mudam (o único campo novo, `moments`, é da partida em memória).
+
+
+## 56. Versão 19.4 (Pênaltis, goleiro da cena do gol e cartão)
+
+- Novo módulo `FigArt` (`scripts/ui/fig_art.gd`): o jogador em pé que era `PitchView._fig` virou função
+  estática `FigArt.fig(ci, ...)` desenhando em qualquer `CanvasItem` (braços: 0 corrida, 1 comemoração,
+  2 goleiro pronto, 3 goleiro voando, 4 braços abertos no chute; `kick` = perna de chute). `PitchView`
+  só delega.
+- `Shootout`: desenho refeito (estádio noturno, gramado em perspectiva, gol com rede em grade que ondula
+  no ponto do gol, goleiro `FigArt` com luvas que tomba até ~82°, batedor de costas com corrida
+  `kick_t` e chute). `set_taker(cores, número, cabelo, herói)` chamado em `run()` para cada cobrança.
+- `GoalScene.NetShot`: goleiro adversário (`kd`, -1 = voou para a esquerda) que se joga logo após o chute,
+  girando em volta do centro do corpo e sempre dentro do gol.
+- `FX.card`: classe `RefCard` (braço do árbitro, cartão arredondado com sombra, brilho e balanço).
+  Correção: não definir `size` depois de `set_anchors_preset(FULL_RECT)` antes de entrar na árvore
+  (dobrava o tamanho e o cartão saía da tela).
+- Saves não mudam.

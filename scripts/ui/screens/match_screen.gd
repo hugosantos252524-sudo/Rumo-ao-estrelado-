@@ -1,0 +1,1216 @@
+extends Screen
+
+## PARTIDA: pré-jogo -> partida narrativa (narração + escolhas + consequências) -> fim de jogo compacto.
+
+func _init() -> void:
+	cascade_in = false   # tem entrada própria (logo / intro da partida)
+
+var ms: MatchEngine
+var queue: Array = []
+var feed: VBoxContainer
+var action_box: VBoxContainer
+var score_lbl: Label
+var min_lbl: Label
+var time_bar: ProgressBar
+var pitch: PitchView
+var crowd: Control
+var _intro_done := false
+
+## Abertura estilo transmissão: escudos entram pelos lados, VS com flash, competição/estádio/clima,
+## herói surgindo. Toque para pular.
+func _intro() -> void:
+	_intro_done = true
+	var s := S()
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	main.overlay.add_child(layer)
+	_free_with_screen(layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.03, 0.01, 0.02, 0.96)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	# v18.0: abertura de transmissão: estádio ao fundo com zoom lento e refletores varrendo
+	var vp0: Vector2 = main.size
+	var stad := UI.tex(Assets.bg("jogo" if not ms.night else "menu_estadio"), vp0, true)
+	stad.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stad.modulate = Color(0.5, 0.42, 0.46, 0.0)
+	stad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(stad)
+	stad.pivot_offset = vp0 / 2.0
+	var stw := stad.create_tween().set_parallel(true)
+	stw.tween_property(stad, "modulate:a", 1.0, 0.5)
+	stw.tween_property(stad, "scale", Vector2(1.12, 1.12), 3.4).from(Vector2(1.0, 1.0)).set_trans(Tween.TRANS_SINE)
+	Motion.stadium_beams(layer)
+	AudioManager.sfx("riser")
+	var crowd2 := FX.Crowd.new()
+	crowd2.set_anchors_preset(Control.PRESET_FULL_RECT)
+	crowd2.modulate = Color(1, 1, 1, 0.55)
+	layer.add_child(crowd2)
+	var vp: Vector2 = main.size
+	var mine: String = s.club if ms.comp != "selecao" else "Seleção"
+	var lc := UI.tex(Assets.crest(mine), Vector2(240, 240))
+	lc.size = Vector2(240, 240)
+	lc.position = Vector2(-260, vp.y * 0.22)
+	layer.add_child(lc)
+	var rc := UI.tex(Assets.crest(ms.opp), Vector2(240, 240))
+	rc.size = Vector2(240, 240)
+	rc.position = Vector2(vp.x + 20, vp.y * 0.22)
+	layer.add_child(rc)
+	var ln := UI.disp(mine.to_upper(), 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	ln.size = Vector2(300, 50)
+	ln.position = Vector2(40 - 30, vp.y * 0.22 + 250)
+	ln.modulate.a = 0
+	layer.add_child(ln)
+	var rn := UI.disp(String(ms.opp).to_upper(), 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	rn.size = Vector2(300, 50)
+	rn.position = Vector2(vp.x - 300 - 10, vp.y * 0.22 + 250)
+	rn.modulate.a = 0
+	layer.add_child(rn)
+	var vs := UI.disp("VS", 130, UI.RED, HORIZONTAL_ALIGNMENT_CENTER, Color.WHITE)
+	vs.size = Vector2(240, 150)
+	vs.position = Vector2(vp.x / 2 - 120, vp.y * 0.22 + 40)
+	vs.pivot_offset = Vector2(120, 75)
+	vs.scale = Vector2(3, 3)
+	vs.modulate.a = 0
+	layer.add_child(vs)
+	var comp: String = Data.stage(s.stage).n if ms.comp == "liga" else ("Copa Nacional" if ms.comp == "copa" else ("Copa Continental" if ms.comp == "continental" else (RegionalSys.NAME if ms.comp == "regional" else "Seleção")))
+	var wname := {"sol": "Sol", "nublado": "Nublado", "chuva": "Chuva", "calor": "Calor"}
+	var info := UI.label("%s\n%s · %s%s" % [comp.to_upper(), Data.league_team(s.club if ms.home else ms.opp).get("estadio", "Estádio"), wname.get(ms.weather, ""), " · Noite" if ms.night else ""], 26, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
+	info.size = Vector2(vp.x - 40, 90)
+	info.position = Vector2(20, vp.y * 0.22 + 330)
+	info.modulate.a = 0
+	layer.add_child(info)
+	var hero := UI.tex(Assets.hero_body(s.hero), Vector2(260, 540))
+	hero.size = Vector2(260, 540)
+	hero.position = Vector2(vp.x / 2 - 130, vp.y + 20)
+	layer.add_child(hero)
+	Motion.sprite_rim(hero, UI.GOLD, 0.7)
+	# faixas de cinema + selo de transmissão
+	for top_b in [true, false]:
+		var lb := ColorRect.new()
+		lb.color = Color.BLACK
+		lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lb.size = Vector2(vp.x, vp.y * 0.07)
+		lb.position = Vector2(0, -lb.size.y if top_b else vp.y)
+		layer.add_child(lb)
+		lb.create_tween().tween_property(lb, "position:y", 0.0 if top_b else vp.y - lb.size.y, 0.3).set_trans(Tween.TRANS_CUBIC)
+	var tag := PanelContainer.new()
+	tag.add_theme_stylebox_override("panel", UI.sb(UI.RED, Color.TRANSPARENT, 0, 6, 10))
+	tag.add_child(UI.disp("AO VIVO  ·  TRANSMISSÃO OFICIAL", 26, Color.WHITE))
+	tag.position = Vector2(-420, vp.y * 0.07 + 14)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(tag)
+	tag.create_tween().tween_property(tag, "position:x", 20.0, 0.35).set_delay(0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var skip := UI.label("toque para pular", 18, Color(1, 1, 1, 0.5), false, HORIZONTAL_ALIGNMENT_CENTER)
+	skip.size = Vector2(vp.x, 30)
+	skip.position = Vector2(0, vp.y - 60)
+	layer.add_child(skip)
+	var skipped := [false]
+	bg.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed: skipped[0] = true)
+	crowd2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	AudioManager.sfx("whoosh")
+	var tw := layer.create_tween().set_parallel(true)
+	tw.tween_property(lc, "position:x", 40.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rc, "position:x", vp.x - 280.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ln, "modulate:a", 1.0, 0.3).set_delay(0.4)
+	tw.tween_property(rn, "modulate:a", 1.0, 0.3).set_delay(0.4)
+	tw.tween_property(vs, "scale", Vector2.ONE, 0.3).set_delay(0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(vs, "modulate:a", 1.0, 0.15).set_delay(0.5)
+	var vsc := Vector2(vp.x / 2, vp.y * 0.22 + 115)
+	tw.tween_callback(func():
+		FX.flash(layer, Color.WHITE, 0.5, 0.35)
+		Motion.rays(layer, vsc, vp.x * 1.4, UI.RED.lightened(0.25), -1.0, 0.5, 16.0)
+		Motion.flare(layer, vsc, Color.WHITE, 520, 0.6)
+		Motion.ring(layer, vsc, UI.GOLD, 640, 0.6)
+		Motion.speedlines(layer, 1.1, Color.WHITE, 0.28)
+		vs.move_to_front()
+		crowd2.cheer()
+		FX.shake(layer, 8.0, 0.3)
+		AudioManager.sfx("impact")
+		AudioManager.sfx("horn")).set_delay(0.62)
+	Motion.shine_tex(lc, 2.2, 0.6)
+	Motion.shine_tex(rc, 2.2, 0.6)
+	tw.tween_property(info, "modulate:a", 1.0, 0.3).set_delay(0.8)
+	tw.tween_property(hero, "position:y", vp.y * 0.22 + 430.0, 0.55).set_delay(0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 3300 and not skipped[0] and is_inside_tree():
+		await get_tree().process_frame
+	if not is_inside_tree(): return
+	AudioManager.sfx("whistle")
+	var out := layer.create_tween()
+	out.tween_property(layer, "modulate:a", 0.0, 0.25)
+	await out.finished
+	if is_instance_valid(layer):
+		if layer.get_parent(): layer.get_parent().remove_child(layer)
+		layer.queue_free()
+## Camadas que a partida põe por cima de tudo (abertura, replay) somem junto com a tela:
+## trocar de tela no meio da animação nunca deixa uma camada presa na frente do jogo.
+func _free_with_screen(layer: Control) -> void:
+	var wl: WeakRef = weakref(layer)
+	tree_exiting.connect(func():
+		var l: Control = wl.get_ref()
+		if l:
+			if l.get_parent(): l.get_parent().remove_child(l)
+			l.queue_free(), CONNECT_ONE_SHOT)
+
+var running := false
+var show_details := false
+var speed := 0.55
+# relógio/placar mostrados (avançam com a narração, não pulam para o fim do trecho)
+var _shown_min := 0
+var _shown_sc := [0, 0]
+var _clock_tw: Tween
+var _skip_live := false
+var _live_hint: Label
+# barra de PRESSÃO (quem está por cima no jogo agora)
+var _mom := 0.5
+var _mom_base := 0.5
+var _mom_bar: Control
+
+func build() -> void:
+	var s := S()
+	if GameManager.match_session:
+		_live()
+		return
+	var e := GameManager.today()
+	if e.t == CalendarSys.PARTIDA and e.done and s.has("last_match") and int(s.last_match.get("day", s.last_match.get("d", -1))) == int(s.day):
+		_end_view(s.last_match)
+		return
+	_pre(s, e)
+
+# ---------- pré-jogo ----------
+func _pre(s: Dictionary, e: Dictionary) -> void:
+	var md := CalendarSys.next_match_day(s)
+	var today_match: bool = e.t == CalendarSys.PARTIDA and not e.done
+	if md < 0:
+		header("PARTIDA", "Sem jogos restantes nesta temporada.")
+	else:
+		var me: Dictionary = s.cal[md]
+		var v := UI.section(box, "PRÓXIMO JOGO" if not today_match else "HOJE TEM JOGO!", UI.RED)
+		var opp := _opp_name(s, me)
+		var home := true if me.get("comp", "liga") != "liga" else LeagueSys.is_home(s, int(me.round))
+		var row := UI.hbox(10)
+		row.add_child(_team(s.club if me.get("comp", "") != "selecao" else "Seleção", Assets.crest(s.club if me.get("comp", "") != "selecao" else "Seleção")))
+		row.add_child(UI.label("x", UI.FS + 16, UI.RED, true, HORIZONTAL_ALIGNMENT_CENTER))
+		row.add_child(_team(opp, Assets.crest(opp)))
+		v.add_child(row)
+		v.add_child(UI.label(CalendarSys.describe(s, md), UI.FS - 2, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(UI.small("%s · %s · %s" % [CalendarSys.date_str(s, md), "em casa" if home else "fora de casa", Data.league_team(s.club).get("estadio", "") if home else Data.league_team(opp).get("estadio", "estádio adversário")]))
+		if me.get("comp", "liga") == "liga" and s.has("lg"):
+			# raio-x do adversário na tabela: posição, pontos e campanha
+			var tb: Array = LeagueSys.table(s)
+			for pi in tb.size():
+				if tb[pi].n == opp:
+					var r: Dictionary = tb[pi]
+					var my_pos := LeagueSys.position(s)
+					var info := "%s: %dº lugar · %d pts · %dV %dE %dD · %d gols pró, %d contra" % [opp, pi + 1, int(r.p), int(r.w), int(r.e), int(r.l), int(r.gf), int(r.ga)]
+					var tag := "  ·  CONFRONTO DIRETO" if absi(pi + 1 - my_pos) <= 1 and int(r.j) > 0 else ""
+					v.add_child(UI.label(info + tag, UI.FS - 5, UI.MUTED if tag == "" else UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER))
+					break
+		if RivalSys.is_rival_team(s, opp):
+			v.add_child(UI.badge("CLÁSSICO PESSOAL: %s joga lá" % s.rv.n, UI.GOLD))
+		if today_match and GameManager.can_play():
+			v.add_child(UI.label("ESCALAÇÃO · 4-3-3", UI.FS - 4, UI.GOLD, true))
+			var lp := PitchView.new()
+			lp.number = int(s.num)
+			lp.custom_minimum_size.y = 420
+			v.add_child(lp)
+			var my_team: String = s.club if me.get("comp", "") != "selecao" else "Seleção"
+			UI.when_ready(lp, func():
+				lp.set_colors(Data.team_colors(my_team), Data.team_colors(opp))
+				lp.lineup(s.get("squad", []), String(s.nick), String(s.pos)))
+			if float(s.coach) < 35:
+				v.add_child(UI.badge("VOCÊ COMEÇA NO BANCO (técnico %d)" % int(s.coach), UI.GOLD))
+			# conversa pré-jogo com o técnico
+			var ch := UI.hbox(12)
+			ch.add_child(UI.portrait(Assets.npc("coach", "determinado"), 86, UI.GOLD))
+			ch.add_child(UI.label("\"Qual vai ser o seu papel hoje?\"", UI.FS - 1, UI.WHITE, true))
+			v.add_child(ch)
+			var role: String = s.get("match_role", "plano")
+			var roles := [["ataque", "Liberdade p/ atacar", "Chute e drible +3% · defesa −2% · jogo mais aberto"],
+				["plano", "Seguir o plano", "Sem alterações"],
+				["marcacao", "Ajudar na marcação", "Desarme +4% · chute −2% · menos gols sofridos · técnico +1"]]
+			var rh := UI.hbox(8)
+			for rr in roles:
+				var rid: String = rr[0]
+				rh.add_child(UI.chip(rr[1], role == rid, func():
+					s.match_role = rid
+					GameManager.save_now()
+					refresh(), UI.GOLD))
+			v.add_child(rh)
+			for rr in roles:
+				if rr[0] == role: v.add_child(UI.small(rr[2]))
+		if today_match:
+			if GameManager.can_play():
+				var tip := "Titular" if float(s.coach) >= 35 else "Começa no banco (confiança do técnico baixa)"
+				v.add_child(UI.small("%s · Energia %d · Bônus tático +%d%%" % [tip, s.en, int(float(s.get("tb", 0)) * 100)]))
+				var ib := UI.button("INICIAR PARTIDA", _begin, "green", 104)
+				Motion.glow_pulse(ib, UI.GREEN)
+				Motion.shine(ib, 2.8, 0.35, 16.0)
+				v.add_child(ib)
+				v.add_child(UI.button("SIMULAR (decisões automáticas)", _quick_sim, "ghost", 72))
+			else:
+				v.add_child(UI.label("Você não pode jogar hoje (%s)." % ("lesão" if GameManager.injured() else "suspensão"), UI.FS - 2, UI.GOLD))
+				v.add_child(UI.button("ACOMPANHAR O JOGO", func(): main.result(GameManager.skip_match(), refresh)))
+		else:
+			v.add_child(UI.small("Faltam %d dia(s). Treine e chegue inteiro." % (md - int(s.day))))
+	_table_card(s, 4)
+	if s.has("last_match"):
+		var lm: Dictionary = s.last_match
+		var lv := UI.section(box, "ÚLTIMO JOGO")
+		lv.add_child(UI.label("%s %d x %d %s · nota %.1f" % [s.club, lm.sc[0], lm.sc[1], lm.opp, lm.r], UI.FS - 2))
+
+func _opp_name(s: Dictionary, me: Dictionary) -> String:
+	match me.get("comp", "liga"):
+		"liga": return s.lg.t[LeagueSys.opponent_index(s, int(me.round))].n
+		"copa": return String(s.cup.opp) if String(s.cup.opp) != "" else "A definir (sorteio)"
+		"continental": return String(s.cont.opp) if String(s.cont.opp) != "" else "A definir (sorteio)"
+		"regional": return String(RegionalSys.opp(s, int(me.get("ri", 0))).n)
+	return me.get("opp", "?")
+
+func _team(n: String, crest: Texture2D) -> VBoxContainer:
+	var v := UI.vbox(4)
+	v.add_child(UI.tex(crest, Vector2(0, 110)))
+	v.add_child(UI.label(n, UI.FS - 2, UI.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER))
+	return v
+
+func _table_card(s: Dictionary, n: int) -> void:
+	var tv := UI.section(box, "TABELA · " + LeagueSys.title(s))
+	var tb := LeagueSys.table(s)
+	for i in mini(tb.size(), n if n > 0 else 99):
+		var r: Dictionary = tb[i]
+		var me: bool = r.n == s.club
+		tv.add_child(UI.label("%d. %s   %d pts  (%dJ %dV %dE %dD  %d:%d)" % [i + 1, r.n, r.p, r.j, r.w, r.e, r.l, r.gf, r.ga], UI.FS - 4, UI.GOLD if me else UI.WHITE, me))
+
+func _quick_sim() -> void:
+	GameManager.start_match()
+	GameManager.match_session.simulate_rest()
+	_simulated = true
+	_finish()
+
+var _starting := false
+func _begin() -> void:
+	if _starting or GameManager.match_session != null: return
+	_starting = true
+	# stinger de transmissão: as faixas cobrem a tela e a partida abre por baixo delas
+	# referência fraca: se a tela for liberada antes do meio do stinger, o callback não toca nela
+	var me: WeakRef = weakref(self)
+	var mn: Node = main
+	Motion.stinger(main.overlay, func():
+		var scr = me.get_ref()
+		if scr == null: return
+		scr._starting = false
+		# só abre a partida se esta ainda for a tela atual (nada de partida rodando por baixo de outra)
+		if not scr.is_inside_tree() or scr.is_queued_for_deletion() or not is_instance_valid(mn) or mn.current != scr: return
+		GameManager.start_match()
+		AudioManager.sfx("whistle")
+		scr.refresh())
+
+# ---------- partida ao vivo ----------
+func _live() -> void:
+	ms = GameManager.match_session
+	var s := S()
+	_shown_min = int(ms.minute)
+	_shown_sc = [int(ms.sc[0]), int(ms.sc[1])]
+	_mom_base = clampf(0.5 + (float(ms.T) - float(ms.O)) * 0.012, 0.3, 0.7)
+	if _mom_bar == null: _mom = _mom_base
+	var sc := UI.card(UI.RED, Color("#0c0507"))
+	crowd = FX.Crowd.new()
+	sc.add_child(crowd)
+	var sv := UI.vbox(4)
+	var sh := UI.hbox(8)
+	sh.add_child(_side(s.club if ms.comp != "selecao" else "Seleção", Assets.crest(s.club if ms.comp != "selecao" else "Seleção")))
+	var mid := UI.vbox(-6)
+	score_lbl = UI.disp("%d - %d" % [ms.sc[0], ms.sc[1]], 96, UI.WHITE, HORIZONTAL_ALIGNMENT_CENTER, UI.RED)
+	mid.add_child(score_lbl)
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", UI.glow(UI.sb(UI.RED, Color("#ff8a96"), 1, 10, 8), UI.RED, 8))
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	min_lbl = UI.disp("%d'" % ms.minute, 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	pill.add_child(min_lbl)
+	mid.add_child(pill)
+	sh.add_child(mid)
+	sh.add_child(_side(ms.opp, Assets.crest(ms.opp)))
+	sv.add_child(sh)
+	time_bar = UI.bar(ms.minute, 90, UI.RED, 6)
+	sv.add_child(time_bar)
+	_mom_bar = _pressure_bar(s)
+	sv.add_child(_mom_bar)
+	var comp: String = Data.stage(s.stage).n if ms.comp == "liga" else ("Copa Nacional" if ms.comp == "copa" else ("Copa Continental" if ms.comp == "continental" else (RegionalSys.NAME if ms.comp == "regional" else "Seleção")))
+	var wname := {"sol": "SOL", "nublado": "NUBLADO", "chuva": "CHUVA", "calor": "CALOR"}
+	sv.add_child(UI.label(comp.to_upper() + ("  ·  CASA" if ms.home else "  ·  FORA") + "  ·  " + String(wname.get(ms.weather, "")) + ("  ·  NOITE" if ms.night else ""), 16, UI.MUTED, true, HORIZONTAL_ALIGNMENT_CENTER))
+	sc.add_child(sv)
+	box.add_child(sc)
+	var pc := UI.card(Color("#2f7a45"), Color("#0e1a12"))
+	var pwrap := Control.new()
+	pwrap.custom_minimum_size = Vector2(0, 330)
+	pwrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pitch = PitchView.new()
+	pitch.number = int(s.num)
+	pitch.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pwrap.add_child(pitch)
+	pwrap.add_child(_live_badge())
+	_live_hint = UI.label("toque no campo para pular", 15, Color(1, 1, 1, 0.75), true, HORIZONTAL_ALIGNMENT_RIGHT)
+	_live_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_live_hint.position = Vector2(-260, -34)
+	_live_hint.size = Vector2(250, 24)
+	_live_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_live_hint.modulate.a = 0.0
+	pwrap.add_child(_live_hint)
+	pc.add_child(pwrap)
+	pc.gui_input.connect(func(ev: InputEvent):
+		# toque curto no campo pula o jogo corrido (arrastar para rolar não conta)
+		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+			if ev.pressed: pc.set_meta("down", ev.position)
+			elif ev.position.distance_to(pc.get_meta("down", Vector2(-999, -999))) < 20: _skip_live = true)
+	box.add_child(pc)
+	var pv_ref := pitch
+	var us_name: String = s.club if ms.comp != "selecao" else "Seleção"
+	UI.when_ready(pitch, func():
+		pv_ref.set_weather(ms.weather, ms.night)
+		pv_ref.live_start(String(s.pos), Data.team_colors(us_name), Data.team_colors(ms.opp), _mom)
+		if ms.i > 0: pv_ref.kickoff(1 if randf() < 0.5 else 0))
+	var fc := UI.card(Color("#3a1a20"), Color("#0e0709"))
+	fc.custom_minimum_size.y = 150
+	feed = UI.vbox(8)
+	fc.add_child(feed)
+	box.add_child(fc)
+	for it in ms.narr.slice(-6):
+		_add_line(it, false)
+	action_box = UI.vbox(10)
+	box.add_child(action_box)
+	if not ms.line.is_connected(_on_line):
+		ms.line.connect(_on_line)
+	if not running:
+		if ms.i == 0 and not _intro_done:
+			running = true
+			await _intro()
+			running = false
+			if not is_inside_tree(): return
+			FX.faixa(self, "inicio", size.y * 0.3, 0.8)
+			# olheiros: o ponto fraco do adversário neste jogo
+			_add_line({"m": 0, "t": "Olheiros: o ponto fraco do %s hoje é %s." % [ms.opp, WEAK_TXT.get(ms.weak, "o meio-campo")], "fx": ""})
+		# tela remontada com uma decisão/intervalo esperando resposta: mostra de novo (não pula)
+		if not ms.pending.is_empty():
+			if ms.pending.kind == "decision": _decision(ms.pending)
+			elif ms.pending.kind == "halftime": _halftime(ms.pending)
+			return
+		_step()
+
+func _side(n: String, t: Texture2D) -> VBoxContainer:
+	var v := UI.vbox(2)
+	v.custom_minimum_size.x = 150
+	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(UI.tex(t, Vector2(0, 92)))
+	v.add_child(UI.disp(n.to_upper().left(12), 30, UI.WHITE, HORIZONTAL_ALIGNMENT_CENTER))
+	return v
+
+func _update_board() -> void:
+	if score_lbl == null or not is_instance_valid(score_lbl): return
+	var txt := "%d - %d" % [_shown_sc[0], _shown_sc[1]]
+	if score_lbl.text == txt: return
+	if _board_txt != "" and score_lbl.is_inside_tree():
+		# gol: o placar "vira" com a cor de quem marcou
+		var mine := int(txt.get_slice(" - ", 0)) > int(_board_txt.get_slice(" - ", 0))
+		Motion.flip(score_lbl, txt, UI.GREEN if mine else Color("#ff6a78"))
+	else:
+		score_lbl.text = txt
+	_board_txt = txt
+var _board_txt := ""
+
+## Placar mostrado = placar real (depois de um lance seu ou ao montar a tela).
+func _sync_score() -> void:
+	_shown_sc = [int(ms.sc[0]), int(ms.sc[1])]
+	_update_board()
+
+## Relógio correndo até o minuto m (o ponteiro avança, não pula).
+func _tick_to(m: int, dur: float = 0.4) -> void:
+	if min_lbl == null or not is_instance_valid(min_lbl): return
+	m = clampi(m, 0, 90)
+	if m <= _shown_min:
+		_set_min(maxi(m, _shown_min))
+		return
+	if _clock_tw and _clock_tw.is_valid(): _clock_tw.kill()
+	_clock_tw = create_tween()
+	_clock_tw.tween_method(func(v: float): _set_min(int(v)), float(_shown_min), float(m), maxf(0.05, dur))
+
+func _set_min(m: int) -> void:
+	_shown_min = m
+	if min_lbl and is_instance_valid(min_lbl): min_lbl.text = "%d'" % m
+	if time_bar and is_instance_valid(time_bar): time_bar.value = float(m)
+
+## Jogo corrido entre os lances: o relógio corre até o próximo minuto importante enquanto a bola
+## roda no minicampo. Toque no campo para pular.
+func _live_play(to_m: int, kind: String = "") -> void:
+	var delta := to_m - _shown_min
+	if delta <= 0 or not is_instance_valid(pitch) or not pitch.live:
+		_tick_to(to_m, 0.2)
+		return
+	# v17.5: o jogo rola mais (antes 0,9 a 2,3 s) e, se vem uma decisão, termina com a bola no seu pé
+	var dur := clampf(delta * 0.22, 3.2, 6.5) / _spd()
+	_skip_live = false
+	_scroll_to_pitch()
+	if _live_hint and is_instance_valid(_live_hint):
+		_live_hint.create_tween().tween_property(_live_hint, "modulate:a", 1.0, 0.25)
+	_tick_to(to_m, dur)
+	var t0 := Time.get_ticks_msec()
+	while (Time.get_ticks_msec() - t0) / 1000.0 < dur and not _skip_live:
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+		_mom = lerpf(_mom, _mom_base, 0.01)
+		_refresh_pressure()
+	if kind != "" and is_instance_valid(pitch) and not _skip_live:
+		pitch.feed_hero(kind)
+		var t1 := Time.get_ticks_msec()
+		while not pitch.fed() and (Time.get_ticks_msec() - t1) / 1000.0 < 4.5 / _spd() and not _skip_live:
+			await get_tree().process_frame
+			if not is_inside_tree() or not is_instance_valid(pitch): return
+		if pitch.fed():
+			# a bola chegou: destaque no herói (ou no atacante que vem em você) e meio segundo para ler o lance
+			var at: Vector2 = pitch.P(pitch.me) if kind != "def" else pitch.P(pitch.ball)
+			Motion.ring(pitch, at, UI.GOLD if kind != "def" else UI.RED, 120, 0.5)
+			AudioManager.sfx("click")
+			await get_tree().create_timer(0.55 / _spd()).timeout
+			if not is_inside_tree(): return
+	if _clock_tw and _clock_tw.is_valid(): _clock_tw.kill()
+	_set_min(to_m)
+	if _live_hint and is_instance_valid(_live_hint):
+		_live_hint.create_tween().tween_property(_live_hint, "modulate:a", 0.0, 0.2)
+
+func _scroll_to_pitch() -> void:
+	if is_instance_valid(scroll) and is_instance_valid(pitch):
+		var pt := int(pitch.get_parent().get_parent().position.y - 10)
+		create_tween().tween_property(scroll, "scroll_vertical", maxi(0, pt), 0.3).set_trans(Tween.TRANS_CUBIC)
+
+## Selo "AO VIVO" com ponto pulsando no canto do campo.
+func _live_badge() -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UI.sb(Color(0, 0, 0, 0.55), Color.TRANSPARENT, 0, 10, 6))
+	p.position = Vector2(12, 8)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := UI.hbox(6)
+	var dot := ColorRect.new()
+	dot.color = Color("#ff2a3d")
+	dot.custom_minimum_size = Vector2(12, 12)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(dot)
+	h.add_child(UI.disp("AO VIVO", 22, Color.WHITE))
+	p.add_child(h)
+	UI.when_ready(p, func(): p.reset_size())
+	var tw := dot.create_tween().set_loops()
+	tw.tween_property(dot, "modulate:a", 0.25, 0.6)
+	tw.tween_property(dot, "modulate:a", 1.0, 0.6)
+	return p
+
+## Barra de PRESSÃO: quem está por cima agora (cores dos dois times; muda com os lances e gols).
+func _pressure_bar(s: Dictionary) -> Control:
+	var us_name: String = s.club if ms.comp != "selecao" else "Seleção"
+	var hc: Color = Data.team_colors(us_name)[0]
+	var ac: Color = Data.team_colors(ms.opp)[0]
+	if PitchView._cdist(hc, ac) < 0.3: ac = Data.team_colors(ms.opp)[1]
+	if PitchView._cdist(hc, ac) < 0.3: ac = Color("#f2f2f2")
+	var v := UI.vbox(2)
+	var lh := UI.hbox(6)
+	var l1 := UI.label("PRESSÃO", 14, UI.MUTED, true)
+	l1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lh.add_child(l1)
+	var pl := UI.label("", 14, UI.WHITE, true, HORIZONTAL_ALIGNMENT_RIGHT)
+	pl.name = "Lbl"
+	lh.add_child(pl)
+	v.add_child(lh)
+	var bg := ColorRect.new()
+	bg.color = ac.darkened(0.15)
+	bg.custom_minimum_size = Vector2(0, 10)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fill := ColorRect.new()
+	fill.name = "Fill"
+	fill.color = hc
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.add_child(fill)
+	var mid := ColorRect.new()
+	mid.name = "Mid"
+	mid.color = Color(1, 1, 1, 0.8)
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.add_child(mid)
+	v.add_child(bg)
+	v.set_meta("bg", bg)
+	UI.when_ready(bg, func(): _refresh_pressure())
+	bg.resized.connect(func(): _refresh_pressure())
+	return v
+
+func _refresh_pressure() -> void:
+	if _mom_bar == null or not is_instance_valid(_mom_bar): return
+	var bg: Control = _mom_bar.get_meta("bg")
+	var fill: ColorRect = bg.get_node("Fill")
+	var mid: ColorRect = bg.get_node("Mid")
+	fill.position = Vector2.ZERO
+	fill.size = Vector2(bg.size.x * _mom, bg.size.y)
+	mid.position = Vector2(bg.size.x * 0.5 - 1, -2)
+	mid.size = Vector2(2, bg.size.y + 4)
+	var lbl: Label = _mom_bar.find_child("Lbl", true, false)
+	if lbl:
+		lbl.text = "seu time por cima" if _mom > 0.56 else ("adversário por cima" if _mom < 0.44 else "jogo equilibrado")
+	if is_instance_valid(pitch) and pitch.live: pitch.set_share(_mom)
+
+## Muda a pressão (lance certo/errado, gol a favor/contra) com animação suave.
+func _push_mom(d: float) -> void:
+	var target := clampf(_mom + d, 0.18, 0.82)
+	create_tween().tween_method(func(v: float):
+		_mom = v
+		_refresh_pressure(), _mom, target, 0.5).set_trans(Tween.TRANS_CUBIC)
+
+func _on_line(item: Dictionary) -> void:
+	queue.append(item)
+
+func _add_line(it: Dictionary, animate: bool = true) -> void:
+	if feed == null or not is_instance_valid(feed): return
+	var col := UI.WHITE
+	if it.get("goal", -1) == 0: col = UI.GREEN
+	elif it.get("goal", -1) == 1: col = UI.RED
+	var h := UI.hbox(10)
+	var fx: String = it.get("fx", "")
+	if fx != "" and ResourceLoader.exists("res://assets/fx/%s.webp" % fx):
+		h.add_child(UI.tex(Assets.fx(fx), Vector2(48, 48)))
+	h.add_child(UI.label("%d'  %s" % [it.m, it.t], UI.FS - 3, col, it.has("goal")))
+	feed.add_child(h)
+	while feed.get_child_count() > 3:
+		var c := feed.get_child(0)
+		feed.remove_child(c)
+		c.queue_free()
+	if not animate: return
+	h.modulate.a = 0
+	create_tween().tween_property(h, "modulate:a", 1.0, 0.2)
+	_tick_to(int(it.get("m", _shown_min)), speed * 0.8 / _spd())
+	if it.has("chance") and is_instance_valid(pitch):
+		# quase-gol narrado: a jogada aparece no campo (trave/defesa) e mexe na pressão
+		var cs := int(it.chance)
+		pitch.chance_anim(cs)
+		AudioManager.sfx("ooh")   # quase-gol: a torcida inteira faz "uuuh"
+		if cs == 1 and "goleiro" in String(it.t): FX.faixa(self, "grande_defesa", size.y * 0.3, 0.9, 0.9)
+		_push_mom(0.04 if cs == 0 else -0.04)
+		if cs == 0 and is_instance_valid(crowd): crowd.cheer()
+	elif "substituído" in String(it.t) or "entra no segundo tempo" in String(it.t):
+		FX.faixa(self, "substituicao", size.y * 0.3, 0.9, 0.9)
+	var g := int(it.get("goal", -1))
+	if g == 0 or g == 1:
+		_shown_sc[g] += 1
+		_update_board()
+		if is_instance_valid(pitch): pitch.goal_anim(g)
+		_push_mom(0.08 if g == 0 else -0.08)
+	if g == 0:
+		_goal_fx("GOOOL!", String(it.t).get_slice("!", 1).strip_edges().get_slice(".", 0), false, false)
+	elif g == 1:
+		AudioManager.sfx("bad")
+		FX.flash(self, UI.RED, 0.28)
+		FX.shake(score_lbl.get_parent().get_parent(), 10)
+		_lt("GOL · %d'" % int(it.get("m", _shown_min)), String(ms.opp), UI.RED, Assets.crest(ms.opp), 1.5)
+
+## Vitória: flashes dos fotógrafos à beira do campo (clarões + som de câmera).
+func _photo_flashes() -> void:
+	var host: Control = main.overlay
+	for k in 5:
+		var at := Vector2(randf_range(60, host.size.x - 60), randf_range(host.size.y * 0.55, host.size.y * 0.85))
+		host.get_tree().create_timer(0.35 + k * 0.22 + randf() * 0.1).timeout.connect(func():
+			if not is_instance_valid(host): return
+			Motion.flare(host, at, Color.WHITE, 180, 0.35)
+			AudioManager.sfx("shutter"))
+
+## Tarja de lance (estilo transmissão) na altura do campo: não cobre o resultado do lance.
+func _lt(title: String, sub: String, col: Color, icon: Texture2D, hold: float) -> void:
+	Motion.lower_third(self, title, sub, col, icon, hold, size.y * 0.4)
+
+## Comemoração: faixa GOOOL!, confete, tremor do placar e soco no número.
+var _scene_done := false   # a cena do gol já passou: o efeito do resultado fica mais discreto
+
+func _goal_fx(t: String, sub: String = "", mine: bool = false, net_fx: bool = true) -> void:
+	if mine and _scene_done:
+		# depois da cinemática: só confete, anel no placar e a tarja do minuto (sem repetir a faixa)
+		_scene_done = false
+		var tc0: Array = Data.team_colors(S().club if ms == null or ms.comp != "selecao" else "Seleção")
+		FX.confetti(self, Vector2(size.x / 2, size.y * 0.42), 60, [tc0[0], tc0[1], UI.GOLD, Color.WHITE])
+		if score_lbl and score_lbl.is_inside_tree():
+			Motion.ring(self, score_lbl.global_position - global_position + score_lbl.size / 2, UI.GREEN, 360)
+		var mm0: int = _shown_min if _shown_min > 0 else (int(ms.minute) if ms else 0)
+		_lt("GOL · %d'" % mm0, sub, UI.GREEN, Assets.icon("bola"), 1.7)
+		return
+	AudioManager.sfx("goal")
+	if is_instance_valid(crowd): crowd.cheer()
+	if net_fx and is_instance_valid(pitch) and not pitch.live: pitch.net_hit()
+	AudioManager.sfx("net")
+	FX.flash(self, UI.GREEN, 0.22)
+	Motion.speedlines(self, 1.0)
+	FX.banner(self, t, UI.RED, sub, 0.9, Assets.hero_face(S().hero, "comemorando") if mine else null)
+	var tc: Array = Data.team_colors(S().club if ms == null or ms.comp != "selecao" else "Seleção")
+	FX.confetti(self, Vector2(size.x / 2, size.y * 0.42), 90, [tc[0], tc[1], UI.GOLD, Color.WHITE])
+	if score_lbl:
+		FX.shake(score_lbl.get_parent().get_parent(), 12)
+		if score_lbl.is_inside_tree():
+			Motion.ring(self, score_lbl.global_position - global_position + score_lbl.size / 2, UI.GREEN, 360)
+	var mm: int = _shown_min if _shown_min > 0 else (int(ms.minute) if ms else 0)
+	# a tarja entra quando a faixa GOOOL! sai (as duas juntas se sobrepunham no meio da tela)
+	var lt_sub: String = sub if sub != "" else String(S().club)
+	var me: WeakRef = weakref(self)
+	get_tree().create_timer(1.35).timeout.connect(func():
+		var scr = me.get_ref()
+		if scr and scr.is_inside_tree() and GameManager.match_session != null:
+			scr._lt("GOL · %d'" % mm, lt_sub, UI.GREEN, Assets.icon("bola"), 1.7))
+
+func _flash(c: Color) -> void:
+	var r := ColorRect.new()
+	r.color = Color(c, 0.25)
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(r)
+	var tw := create_tween()
+	tw.tween_property(r, "color:a", 0.0, 0.5)
+	tw.tween_callback(r.queue_free)
+
+func _step() -> void:
+	if running: return   # um avanço por vez (toque duplo / botão antigo não pulam lance)
+	if not is_instance_valid(action_box) or not is_inside_tree():
+		# a tela foi reconstruída entre o botão aparecer e o toque: remonta e reexibe o lance pendente
+		if is_inside_tree(): refresh()
+		return
+	running = true
+	UI.clear(action_box)
+	var r := ms.advance()
+	await _drain()
+	if not is_inside_tree(): return
+	var dk := ""
+	if r.kind == "decision" and r.opts.size() > 0:
+		dk = "def" if String(r.opts[0].kind) == "def" else "ataque"
+	await _live_play(int(r.get("m", 90)), dk)
+	if not is_inside_tree(): return
+	_sync_score()
+	running = false
+	if not is_instance_valid(action_box) and r.kind != "end":
+		# a tela foi remontada durante a animação do lance (ex.: aviso "partida em andamento"):
+		# o build() novo já mostra o lance pendente na caixa nova, sem desenhar na caixa antiga
+		refresh()
+		return
+	match r.kind:
+		"decision": _decision(r)
+		"halftime": _halftime(r)
+		"end": _finish()
+
+## Velocidade da partida (Configurações): Normal 1x, Rápida 1,6x, Turbo 2,5x.
+func _spd() -> float:
+	return clampf(float(SaveManager.settings.get("match_speed", 1.0)), 1.0, 3.0)
+
+func _drain() -> void:
+	while not queue.is_empty():
+		_add_line(queue.pop_front())
+		await get_tree().create_timer(speed / _spd()).timeout
+		if not is_inside_tree(): return
+
+const WEAK_TXT := {"shot": "o goleiro (chutes rendem mais)", "dribble": "a zaga lenta (dribles rendem mais)",
+	"pass": "a marcação no meio (passes rendem mais)", "def": "o ataque previsível (desarmes rendem mais)"}
+
+## Ritmo, fôlego e barra da jogada especial (v16): o estado do jogador NESTA partida.
+func _status_row() -> Control:
+	var h := UI.hbox(10)
+	var rv: int = ms.rhythm
+	var rtxt := "RITMO " + ("+%d" % rv if rv > 0 else str(rv))
+	var rc: Color = UI.GREEN if rv > 0 else (UI.RED if rv < 0 else UI.MUTED)
+	var rb := UI.badge(("EM CHAMAS · " if rv >= 3 else "") + rtxt, rc)
+	h.add_child(rb)
+	var fv := UI.vbox(2)
+	fv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fv.add_child(UI.label("FÔLEGO %d" % int(ms.fol), 15, UI.MUTED, true))
+	fv.add_child(UI.bar(ms.fol, 100, UI.GREEN if ms.fol >= 50 else (UI.GOLD if ms.fol >= 30 else UI.RED), 8))
+	h.add_child(fv)
+	var sv := UI.vbox(2)
+	sv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sv.add_child(UI.label("ESPECIAL" + (" PRONTA!" if ms.special >= 100 and not ms.special_used else (" USADA" if ms.special_used else " %d%%" % int(ms.special))), 15, UI.GOLD, true))
+	sv.add_child(UI.bar(100.0 if ms.special_used else ms.special, 100, UI.GOLD, 8))
+	h.add_child(sv)
+	return h
+
+const KIND_ICON := {"shot": "chute", "dribble": "drible", "pass": "assist", "def": "defesa", "pen": "penalti", "hold": "falta"}
+
+## Card de decisão (v16.1): ícone do tipo de jogada, título, atributo + etiquetas e, à direita,
+## a chance em % com uma barrinha na cor da faixa (verde alta, dourada média, vermelha baixa).
+func _opt_card(o: Dictionary, cb: Callable, col: Color) -> Button:
+	var b := UI.button("", cb, "ghost", 104)
+	b.add_theme_stylebox_override("normal", UI.sb(Color("#160b0e") if not o.get("special", false) else Color("#2a1f08"), col.darkened(0.25), 2, 16, 18))
+	var h := UI.hbox(12)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 0)
+	h.offset_left = 14; h.offset_right = -16; h.offset_top = 10; h.offset_bottom = -10
+	var icn := String(KIND_ICON.get(String(o.kind), "falta"))
+	var ic := UI.tex(Assets.tex("res://assets/fx/p/star.webp") if o.get("special", false) else Assets.fx(icn), Vector2(64, 64))
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if o.get("special", false): ic.modulate = UI.GOLD
+	h.add_child(ic)
+	var v := UI.vbox(2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var tl := UI.label(String(o.t), UI.FS, UI.GOLD if o.get("special", false) else Color.WHITE, true)
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(tl)
+	var tags: Array = o.get("tags", [])
+	var sub := UI.label(Data.attr_name(o.attr) + ("  ·  " + "  ·  ".join(tags) if tags.size() > 0 else ""), UI.FS - 6, UI.MUTED)
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(sub)
+	h.add_child(v)
+	var cv := UI.vbox(4)
+	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.custom_minimum_size.x = 92
+	cv.alignment = BoxContainer.ALIGNMENT_CENTER
+	var pl := UI.disp("%d%%" % int(round(float(o.p) * 100)), 34, col, HORIZONTAL_ALIGNMENT_RIGHT)
+	pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(pl)
+	var bar := UI.bar(float(o.p) * 100.0, 100, col, 8)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(bar)
+	var ll := UI.label(String(o.label), 13, col, true, HORIZONTAL_ALIGNMENT_RIGHT)
+	ll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(ll)
+	h.add_child(cv)
+	b.add_child(h)
+	b.custom_minimum_size.y = 110
+	return b
+
+func _decision(r: Dictionary) -> void:
+	if not is_instance_valid(action_box): return
+	var s := S()
+	var c := UI.section(action_box, "%d' · SUA DECISÃO%s" % [r.m, " · ÚLTIMO LANCE!" if r.get("last", false) else ""], UI.GOLD)
+	FX.pop_in(c.get_parent(), 0.0, 0.9)
+	if pitch and r.opts.size() > 0: pitch.setup(r.opts[0].kind)
+	if r.opts.size() > 0 and String(r.opts[0].kind) == "pen":
+		FX.faixa(self, "penalti", size.y * 0.3, 1.0)
+		Motion.tension(self, 2.6)
+	if r.get("last", false):
+		FX.banner(self, "ÚLTIMO LANCE", UI.GOLD, "", 0.5)
+		Motion.tension(self, 2.4, UI.GOLD)
+	var h := UI.hbox(12)
+	h.add_child(UI.portrait(Assets.hero_face(s.hero, "determinado"), 96, UI.GOLD))
+	h.add_child(UI.label(r.t, UI.FS, UI.WHITE, true))
+	c.add_child(h)
+	c.add_child(_status_row())
+	main.hugo_once("jogadas", "match")   # explica ritmo, fôlego, leitura da defesa, ponto fraco e especial
+	for i in r.opts.size():
+		var o: Dictionary = r.opts[i]
+		var n: int = i
+		var col: Color = UI.GREEN if o.label == "ALTA" else (UI.GOLD if o.label == "MÉDIA" else UI.RED)
+		var ob := _opt_card(o, func(): _choose(n), UI.GOLD if o.get("special", false) else col)
+		if o.get("special", false):
+			Motion.glow_pulse(ob, UI.GOLD)
+			Motion.shine(ob, 2.4, 0.4, 18.0)
+		c.add_child(ob)
+		FX.slide_in(ob, 0.07 * i)
+	_focus_actions()
+	action_box.add_child(UI.button("SIMULAR O RESTO DO JOGO", func():
+		ms.simulate_rest()
+		_simulated = true
+		_finish(), "ghost", 64))
+
+func _choose(i: int) -> void:
+	var s := S()
+	var kind: String = "hold"
+	if ms.cur.has("dec"):
+		var spo := ms.special_opt()
+		if i >= (ms.cur.dec[1] as Array).size() and not spo.is_empty():
+			kind = String(spo[1])   # jogada especial do estilo
+		else:
+			var oo: Array = ms.cur.dec[1][clampi(i, 0, (ms.cur.dec[1] as Array).size() - 1)]
+			kind = "pen" if (oo.size() > 4 and String(oo[4]) == "pen") else String(oo[1])
+	var sp_before: float = ms.special
+	var res := ms.choose(i)
+	# v16: retorno do ritmo e da jogada especial
+	if res.get("special", false):
+		Motion.burst(self, Vector2(size.x / 2, size.y * 0.45), UI.GOLD, 24)
+		AudioManager.sfx("sparkle")
+	elif ms.special >= 100.0 and sp_before < 100.0 and not ms.special_used:
+		main.toast("JOGADA ESPECIAL PRONTA! Aparece no próximo lance que combina com o seu estilo.", "ok")
+	if res.ok and int(res.get("rhythm", 0)) >= 3:
+		FX.float_text(self, "EM CHAMAS!", Vector2(size.x / 2, size.y * 0.5), UI.GOLD, 40)
+	UI.clear(action_box)
+	# o lance acontece no minicampo antes do resultado
+	if pitch and is_instance_valid(pitch):
+		var waiting := UI.label("%s..." % res.choice, UI.FS, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
+		action_box.add_child(waiting)
+		if is_instance_valid(scroll):
+			var pt := int(pitch.get_parent().position.y - 10)
+			create_tween().tween_property(scroll, "scroll_vertical", maxi(0, pt), 0.25).set_trans(Tween.TRANS_CUBIC)
+		var sc_for: bool = res.fx == "gol" or res.fx == "assist"
+		var sc_ag: bool = "adversário marca" in res.t
+		await pitch.play(kind, res.ok, sc_for, sc_ag)
+		if not is_inside_tree(): return
+		# seu gol ou assistência: cena do gol (cinemática) e replay em câmera lenta
+		# (não no Turbo nem com animações reduzidas)
+		_scene_done = false
+		if sc_for and not Motion.reduced() and _spd() < 2.0:
+			var tc: Array = Data.team_colors(s.club if ms.comp != "selecao" else "Seleção")
+			var who := ("%s MARCA!" % String(s.nick).to_upper()) if res.fx == "gol" else ("ASSISTÊNCIA DE %s" % String(s.nick).to_upper())
+			if is_instance_valid(crowd): crowd.cheer()
+			await GoalScene.play(main.overlay, String(s.hero), int(res.get("m", ms.minute)), "GOOOL!", who, tc, "assist" if res.fx == "assist" else "gol")
+			_scene_done = true
+			if not is_inside_tree(): return
+		# v19.3: desarme ou drible certo vira cena curta (no máximo 2 por partida, para não cansar)
+		elif res.ok and String(res.fx) in ["defesa", "drible"] and not Motion.reduced() and _spd() < 2.0 and ms.moments < 2:
+			ms.moments += 1
+			var tcm: Array = Data.team_colors(s.club if ms.comp != "selecao" else "Seleção")
+			await GoalScene.play_moment(main.overlay, "desarme" if res.fx == "defesa" else "drible", String(s.hero), int(res.get("m", ms.minute)), String(s.nick), tcm)
+			if not is_inside_tree(): return
+		if sc_for and is_instance_valid(pitch) and not Motion.reduced() and _spd() < 2.0:
+			await get_tree().create_timer(0.5).timeout
+			if not is_inside_tree() or not is_instance_valid(pitch): return
+			await pitch.replay(kind, true, true)
+			if not is_inside_tree(): return
+		if not is_instance_valid(action_box):
+			# tela remontada durante o lance: o resultado já está na narração; segue o jogo na tela nova
+			refresh()
+			return
+		if is_instance_valid(pitch): pitch.resume("gol" if sc_for else ("sofreu" if sc_ag else ""))
+		_push_mom(0.1 if sc_for else (-0.1 if sc_ag else (0.04 if res.ok else -0.04)))
+		UI.clear(action_box)
+	var c := UI.section(action_box, "RESULTADO DO LANCE", UI.GREEN if res.ok else UI.RED)
+	FX.pop_in(c.get_parent(), 0.0, 0.85)
+	var h := UI.hbox(12)
+	var face := UI.portrait(Assets.hero_face(s.hero, res.expr), 110, UI.GREEN if res.ok else UI.RED)
+	h.add_child(face)
+	var tv := UI.vbox(6)
+	tv.add_child(UI.label(res.t, UI.FS, UI.GREEN if res.ok else UI.WHITE, true))
+	tv.add_child(UI.small(res.why))
+	h.add_child(tv)
+	c.add_child(h)
+	if res.fx != "" and ResourceLoader.exists("res://assets/fx/%s.webp" % res.fx):
+		c.add_child(UI.tex(Assets.fx(res.fx), Vector2(0, 90)))
+	face.scale = Vector2(0.8, 0.8)
+	face.pivot_offset = Vector2(55, 63)
+	create_tween().tween_property(face, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var fpos := Vector2(size.x / 2, size.y * 0.55)
+	# faixa do lance (só nos que importam: gol, assistência, desarme, drible, cartões)
+	var fk := ""
+	match res.fx:
+		"gol": fk = "gol"
+		"assist": fk = "assistencia"
+		"amarelo": fk = "cartao_amarelo"
+		"vermelho": fk = "cartao_vermelho"
+		"defesa": fk = "desarme" if res.ok else ""
+		"drible": fk = "drible" if res.ok else ""
+	if fk != "": FX.faixa(self, fk, size.y * 0.16, 1.1, 1.1 if fk in ["gol", "assistencia"] else 0.95)
+	if res.fx == "gol":
+		_goal_fx("GOOOL!", "%s marca!" % String(s.nick).to_upper(), true)
+		FX.float_text(self, "+1 GOL", fpos, UI.GREEN, 42)
+	elif res.fx == "assist":
+		_goal_fx("GOOOL!", "Assistência de %s" % s.nick, true)
+		FX.float_text(self, "+1 ASSISTÊNCIA", fpos, UI.GREEN, 38)
+	elif res.fx == "amarelo" or res.fx == "vermelho":
+		FX.card(self, res.fx == "vermelho")
+		FX.shake(self, 8)
+		AudioManager.sfx("whistle")
+		var red: bool = res.fx == "vermelho"
+		_lt(("CARTÃO VERMELHO · %d'" if red else "CARTÃO AMARELO · %d'") % int(res.m), String(s.nick), UI.RED if red else UI.GOLD, Assets.fx(res.fx), 1.5)
+	elif res.ok:
+		AudioManager.sfx("ok")
+		FX.sparkle(self, fpos, UI.GREEN)
+		Motion.ring(self, fpos, UI.GREEN, 220, 0.45)
+		FX.float_text(self, "BOA!", fpos, UI.GREEN)
+		if res.fx in ["drible", "defesa"]:
+			_lt(("DRIBLE · %d'" if res.fx == "drible" else "DESARME · %d'") % int(res.m), String(s.nick), UI.GREEN, Assets.fx(res.fx), 1.3)
+	else:
+		AudioManager.sfx("bad")
+		FX.float_text(self, "ERROU", fpos, Color("#ff6a78"))
+	_sync_score()
+	_add_line({"m": res.m, "t": res.choice + ": " + res.t, "fx": res.fx})
+	c.add_child(UI.button("CONTINUAR", _step))
+	_focus_actions()
+
+## Rola a tela até a área de ação (decisão/resultado ficam sempre à vista).
+func _focus_actions() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(scroll) and is_instance_valid(action_box):
+		var target := int(action_box.position.y + action_box.size.y - scroll.size.y + 40)
+		create_tween().tween_property(scroll, "scroll_vertical", maxi(0, target), 0.35).set_trans(Tween.TRANS_CUBIC)
+
+## Pausa (saída pela navegação): simula o resto e mostra o fim de jogo.
+func sim_rest_and_finish() -> void:
+	if GameManager.match_session == null: return
+	GameManager.match_session.simulate_rest()
+	_simulated = true
+	_finish()
+
+func _halftime(r: Dictionary) -> void:
+	if not is_instance_valid(action_box): return
+	if is_instance_valid(pitch) and pitch.live: pitch.pause_at_center()
+	FX.faixa(self, "intervalo", size.y * 0.3, 0.9)
+	var c := UI.section(action_box, "INTERVALO", UI.BLUE)
+	var h := UI.hbox(12)
+	h.add_child(UI.portrait(Assets.npc("coach", "determinado"), 96, UI.BLUE))
+	h.add_child(UI.label(r.t, UI.FS - 1))
+	c.add_child(h)
+	for i in r.opts.size():
+		var n: int = i
+		c.add_child(UI.option(r.opts[i][0], "", func():
+			var t := ms.halftime(n)
+			_add_line({"m": 46, "t": t})
+			if is_instance_valid(pitch) and pitch.live:
+				pitch.kickoff(1)
+				pitch.free_play = true
+			FX.faixa(self, "retorno", size.y * 0.3, 0.7)
+			_step(), UI.BLUE))
+	_focus_actions()
+
+var _simulated := false   # "simular o resto": empate no mata-mata vai para o sorteio, sem disputa
+
+func _finish() -> void:
+	var s := S()
+	for lt in get_children():
+		if lt.has_meta("lower_third"): lt.queue_free()   # fim de jogo: tarjas de lance saem de cena
+	FX.faixa(main.overlay, "fim", main.size.y * 0.16, 1.0)
+	var narr: Array = []
+	for it in GameManager.match_session.narr:
+		narr.append("%d' %s" % [it.m, it.t])
+	# mata-mata empatado e jogado até o fim: disputa de pênaltis ao vivo (v16.5)
+	var pen := {}
+	var msx: MatchEngine = GameManager.match_session
+	if msx.comp in ["copa", "continental"] and msx.sc[0] == msx.sc[1] and not _simulated:
+		running = true
+		pen = await Shootout.run(main, s, msx.opp, msx.T, msx.O)
+		running = false
+		if GameManager.match_session == null: return
+	var sm := GameManager.finish_match(pen)
+	sm.day = int(s.day)   # (antes ia em "d", que é o indicador de EMPATE: toda derrota virava "empate")
+	sm.narr = narr.slice(-40)
+	sm.press = false
+	s.last_match = sm
+	GameManager.save_now()
+	AudioManager.set_context("festa" if sm.w else "carreira")
+	AudioManager.sfx("whistle")
+	if sm.lvl_up: main.toast("SUBIU DE NÍVEL! Distribua seus pontos", "level")
+	var rk := _rk(sm)
+	# v18.2: cenas de fim de jogo (só em partida jogada; não no Turbo nem com animações reduzidas)
+	var scene_ok: bool = not _simulated and not Motion.reduced() and _spd() < 2.0
+	var my_team: String = s.club if sm.get("comp", "liga") != "selecao" else "Seleção"
+	var ed := {"club": my_team, "opp": sm.opp, "sc": sm.sc, "hero": String(s.hero), "cols": Data.team_colors(my_team)}
+	if scene_ok and rk in ["w", "l"]:
+		running = true
+		await GoalScene.play_end(main.overlay, "vitoria" if rk == "w" else "derrota", ed)
+		var cup_txt := String(sm.get("cup", ""))
+		if "CAMPEÃO" in cup_txt.to_upper():
+			var comp_s := String(sm.get("comp", "liga"))
+			ed.trophy = {"copa": "res://assets/trophies/copa_nacional.png", "continental": "res://assets/trophies/copa_continental.png"}.get(comp_s, "res://assets/trophies/liga.png")
+			ed.name = {"copa": "Copa Nacional", "continental": "Copa Continental", "regional": RegionalSys.NAME}.get(comp_s, "Título")
+			await GoalScene.play_end(main.overlay, "titulo", ed)
+		running = false
+		if not is_inside_tree(): return
+	refresh()
+	get_tree().create_timer(2.5).timeout.connect(func(): if is_instance_valid(main) and main.current_name == "match": main.maybe_ask_notifications())
+	var res := "VITÓRIA!" if rk == "w" else ("EMPATE" if rk == "d" else "DERROTA")
+	if not (scene_ok and rk in ["w", "l"]):
+		FX.banner(main.overlay, res, UI.GREEN if rk == "w" else (UI.GOLD if rk == "d" else UI.RED), "%s %d x %d %s" % [s.club, sm.sc[0], sm.sc[1], sm.opp], 0.8)
+	if sm.w:
+		FX.confetti(main.overlay, Vector2(main.size.x / 2, main.size.y * 0.4), 90)
+		_photo_flashes()
+		Motion.burst(main.overlay, Vector2(main.size.x / 2, main.size.y * 0.42), UI.GOLD, 24)
+
+# ---------- fim de jogo (compacto) ----------
+func _end_view(sm: Dictionary) -> void:
+	var s := S()
+	var rk := _rk(sm)
+	var res := "VITÓRIA" if rk == "w" else ("EMPATE" if rk == "d" else "DERROTA")
+	var col := UI.GREEN if rk == "w" else (UI.GOLD if rk == "d" else UI.RED)
+	var v := UI.section(box, "", col)
+	v.add_child(UI.label(res, UI.FS + 14, col, true, HORIZONTAL_ALIGNMENT_CENTER))
+	var row := UI.hbox(10)
+	row.add_child(_team(s.club if sm.comp != "selecao" else "Seleção", Assets.crest(s.club if sm.comp != "selecao" else "Seleção")))
+	row.add_child(UI.label("%d x %d" % [sm.sc[0], sm.sc[1]], UI.FS + 20, UI.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER))
+	row.add_child(_team(sm.opp, Assets.crest(sm.opp)))
+	v.add_child(row)
+	var rh := UI.hbox(14)
+	rh.add_child(UI.portrait(Assets.hero_face(s.hero, "comemorando" if float(sm.r) >= 7.5 else ("feliz" if float(sm.r) >= 6.5 else ("pensativo" if float(sm.r) >= 5.5 else "triste"))), 120, col))
+	var rv := UI.vbox(4)
+	var nl := UI.label("NOTA 0.0", UI.FS + 12, UI.GOLD, true)
+	rv.add_child(nl)
+	FX.count(nl, 0.0, float(sm.r), "NOTA %.1f", 0.9)
+	rv.add_child(UI.label(sm.lb, UI.FS - 2, UI.WHITE, true))
+	rv.add_child(UI.small("Gols %d · Assistências %d · Passes-chave %d · Desarmes %d · Erros %d" % [sm.st.g, sm.st.a, sm.st.kp, sm.st.tk, sm.st.er]))
+	rv.add_child(UI.label("+%d XP" % sm.x, UI.FS - 2, UI.BLUE, true))
+	rh.add_child(rv)
+	v.add_child(rh)
+	FX.pop_in(rh, 0.25)
+	if sm.has("cup"): v.add_child(UI.badge(sm.cup, UI.GOLD))
+	if int(sm.inj) > 0: v.add_child(UI.badge("LESÃO: %d dias fora" % sm.inj, UI.RED))
+	if float(s.pop) >= 8 and not sm.get("press", false):
+		box.add_child(UI.button("COLETIVA PÓS-JOGO", func(): _post_press(sm), "gold"))
+	if sm.has("highlights") and not sm.highlights.is_empty():
+		box.add_child(UI.button("MELHORES MOMENTOS (%d)" % sm.highlights.size(), func(): _replay(sm.highlights), "gold", 92))
+	if sm.has("stats"):
+		var stv := UI.section(box, "ESTATÍSTICAS DA PARTIDA")
+		var hdr := UI.hbox(8)
+		hdr.add_child(UI.tex(Assets.crest(s.club if sm.comp != "selecao" else "Seleção"), Vector2(44, 44)))
+		hdr.get_child(0).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		hdr.add_child(UI.label("", 10))
+		var oc := UI.tex(Assets.crest(sm.opp), Vector2(44, 44))
+		oc.size_flags_horizontal = Control.SIZE_SHRINK_END
+		hdr.add_child(oc)
+		stv.add_child(hdr)
+		var si := 0
+		for k in sm.stats:
+			var vals: Array = sm.stats[k]
+			stv.add_child(_stat_row(k, int(vals[0]), int(vals[1]), k == "Posse de bola", si))
+			si += 1
+	if sm.has("team"):
+		var ttv := UI.section(box, "NOTAS DO TIME")
+		var t_best := float(sm.team[0].r)
+		for t in sm.team:
+			var mine: bool = t.get("me", false)
+			var trow := UI.hbox(10)
+			var t_nl := UI.label(("%s%s" % ["★ " if float(t.r) >= t_best else "", t.n]), UI.FS - 4, UI.GOLD if mine else UI.WHITE, mine)
+			t_nl.custom_minimum_size.x = 230
+			t_nl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			trow.add_child(t_nl)
+			var t_pl := UI.label(String(t.pos).left(3).to_upper(), 16, UI.MUTED, true)
+			t_pl.custom_minimum_size.x = 50
+			t_pl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			trow.add_child(t_pl)
+			var t_rv := float(t.r)
+			trow.add_child(UI.bar(t_rv, 10, UI.GREEN if t_rv >= 7 else (UI.GOLD if t_rv >= 6 else UI.RED), 12))
+			var t_rl := UI.disp("%.1f" % t_rv, 30, UI.GOLD if mine else UI.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+			t_rl.size_flags_horizontal = Control.SIZE_SHRINK_END
+			trow.add_child(t_rl)
+			ttv.add_child(trow)
+	var det := UI.button("OCULTAR DETALHES" if show_details else "VER DETALHES DA PARTIDA", func():
+		show_details = not show_details
+		refresh(), "ghost", 72)
+	box.add_child(det)
+	if show_details:
+		var dv := UI.section(box, "LANCE A LANCE")
+		for l in sm.get("narr", []):
+			dv.add_child(UI.label(l, UI.FS - 5, UI.MUTED))
+	box.add_child(UI.button("VOLTAR AO INÍCIO", func(): main.go("home"), "primary"))
+	var head := _match_headline(sm)
+	if not head.is_empty():
+		box.add_child(UI.strip("O JORNAL DE AMANHÃ"))
+		box.add_child(Newspaper.front(head, s))
+	_table_card(s, 0)
+
+## Manchete da partida: a notícia mais recente gerada por ela, ou uma manchete do resultado.
+## Resultado pelo placar ("w" vitória, "d" empate, "l" derrota) — não depende de chaves que
+## possam ter sido sobrescritas (saves antigos guardavam o dia em "d").
+static func _rk(sm: Dictionary) -> String:
+	var sc: Array = sm.get("sc", [0, 0])
+	if int(sc[0]) > int(sc[1]): return "w"
+	if int(sc[0]) == int(sc[1]): return "d"
+	return "l"
+
+func _match_headline(sm: Dictionary) -> Dictionary:
+	var s := S()
+	for n in s.news.slice(0, 6):
+		if int(n.d) == int(s.day) and int(n.seas) == int(s.seas) and not NewsSys.is_routine(n):
+			return n
+	var rk := _rk(sm)
+	var t := ("%s VENCE O %s E %s FAZ A DIFERENÇA" % [s.club, sm.opp, s.nick]) if rk == "w" else (("EMPATE CONTRA O %s" % sm.opp) if rk == "d" else ("%s PERDE PARA O %s" % [s.club, sm.opp]))
+	return {"t": t, "cat": "derrota" if rk == "l" else "partida", "d": int(s.day), "seas": int(s.seas)}
+
+## Linha de estatística estilo TV: valor | barra dupla | valor (anima ao aparecer).
+func _stat_row(name: String, a: int, b: int, pct: bool, idx: int) -> Control:
+	var v := UI.vbox(2)
+	var h := UI.hbox(6)
+	var la := UI.disp(("%d%%" % a) if pct else str(a), 32, Color.WHITE)
+	la.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	la.custom_minimum_size.x = 70
+	h.add_child(la)
+	h.add_child(UI.label(name, UI.FS - 4, UI.MUTED, true, HORIZONTAL_ALIGNMENT_CENTER))
+	var lb := UI.disp(("%d%%" % b) if pct else str(b), 32, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+	lb.size_flags_horizontal = Control.SIZE_SHRINK_END
+	lb.custom_minimum_size.x = 70
+	h.add_child(lb)
+	v.add_child(h)
+	var bars := UI.hbox(4)
+	var tot := maxf(1.0, float(a + b))
+	var ba := UI.bar(0, 100, UI.RED, 10)
+	ba.fill_mode = ProgressBar.FILL_END_TO_BEGIN
+	var bb := UI.bar(0, 100, Color("#c9a9b0"), 10)
+	bars.add_child(ba)
+	bars.add_child(bb)
+	v.add_child(bars)
+	UI.when_ready(ba, func():
+		var tw := ba.create_tween().set_parallel(true)
+		tw.tween_property(ba, "value", 100.0 * a / tot, 0.6).set_delay(0.08 * idx).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_property(bb, "value", 100.0 * b / tot, 0.6).set_delay(0.08 * idx).set_trans(Tween.TRANS_CUBIC))
+	return v
+
+## Replay dos melhores momentos no minicampo, um a um, com legenda.
+func _replay(hl: Array) -> void:
+	var s := S()
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	main.overlay.add_child(layer)
+	_free_with_screen(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.82)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+	var c := UI.card(UI.GOLD, Color("#0c1a10"))
+	c.custom_minimum_size = Vector2(660, 0)
+	var v := UI.vbox(10)
+	c.add_child(v)
+	var title := UI.disp("MELHORES MOMENTOS", 46, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_child(title)
+	var pv := PitchView.new()
+	pv.number = int(s.num)
+	pv.custom_minimum_size.y = 420
+	v.add_child(pv)
+	var cap := UI.label("", UI.FS, Color.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_child(cap)
+	var cnt := UI.label("", 18, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_child(cnt)
+	var stop := [false]
+	var wl: WeakRef = weakref(layer)
+	v.add_child(UI.button("FECHAR", func():
+		stop[0] = true
+		var l: Control = wl.get_ref()
+		if l:
+			if l.get_parent(): l.get_parent().remove_child(l)
+			l.queue_free(), "ghost", 80))
+	center.add_child(c)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(pv): return
+	# campo inteiro com as cores dos clubes (sem jogo corrido: só os lances)
+	var lm: Dictionary = s.get("last_match", {})
+	var us_name: String = s.club if String(lm.get("comp", "liga")) != "selecao" else "Seleção"
+	pv.live_start(String(s.pos), Data.team_colors(us_name), Data.team_colors(String(lm.get("opp", ""))), 0.5)
+	pv.free_play = false
+	for i in hl.size():
+		if stop[0] or not is_instance_valid(pv): break
+		var h: Dictionary = hl[i]
+		cap.text = "%d'  %s" % [int(h.m), h.t]
+		cnt.text = "Lance %d de %d" % [i + 1, hl.size()]
+		var conc: bool = h.get("conceded", false)
+		await pv.play("def" if conc else String(h.kind), false if conc else bool(h.ok), bool(h.scored) and not conc, conc)
+		if not is_inside_tree() or not is_instance_valid(pv): return
+		if h.scored: AudioManager.sfx("goal")
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 600 and not stop[0] and is_inside_tree(): await get_tree().process_frame
+	if is_instance_valid(layer) and not layer.is_queued_for_deletion():
+		if layer.get_parent(): layer.get_parent().remove_child(layer)
+		layer.queue_free()
+
+func _post_press(sm: Dictionary) -> void:
+	var s := S()
+	var rk := _rk(sm)
+	var res := "vitória" if rk == "w" else ("empate" if rk == "d" else "derrota")
+	var ps := EventSys.press_set(s, res)
+	var btns := []
+	var opts: Array = ps.o
+	for i in opts.size():
+		var n: int = i
+		btns.append({"t": opts[i].t, "style": "ghost", "cb": func():
+			sm.press = true
+			var r := EventSys.press_answer(s, n, res)
+			GameManager.save_now()
+			GameManager.changed()
+			main.result(r, refresh)})
+	main.modal("COLETIVA PÓS-JOGO", String(ps.q), btns, Assets.npc("press", "curiosa"), {}, UI.GOLD)

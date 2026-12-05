@@ -1,0 +1,3664 @@
+{
+ "random": [
+  {
+   "id": "coach",
+   "sp": "coach",
+   "nm": "Treinador",
+   "ex": "determinado",
+   "cond": {
+    "coach_lt": 85
+   },
+   "t": "\"{n}, você está treinando bem, mas ainda precisa mostrar que está preparado para ser titular.\"",
+   "o": [
+    {
+     "t": "\"Vou trabalhar ainda mais para conquistar minha vaga.\"",
+     "fx": {
+      "coach": 6,
+      "mor": 2,
+      "conf": 1
+     },
+     "res": "O treinador assente. \"É essa atitude que eu quero ver.\""
+    },
+    {
+     "t": "\"Acredito que já mereço uma oportunidade.\"",
+     "fx": {
+      "conf": 4,
+      "coach": -2
+     },
+     "res": "Ele cruza os braços e te encara em silêncio."
+    },
+    {
+     "t": "\"Vou continuar trabalhando em silêncio.\"",
+     "fx": {
+      "coach": 3,
+      "conf": -1,
+      "mor": 1
+     },
+     "res": "Ele sorri de canto e volta ao treino."
+    }
+   ]
+  },
+  {
+   "id": "meetgirl",
+   "sp": "npc",
+   "nm": "Encontro inesperado",
+   "ex": "feliz",
+   "cond": {
+    "no_rel": 1,
+    "gm_gte": 2
+   },
+   "t": "Numa saída com os amigos você conhece uma garota interessante. Ela sorri e pergunta se você joga futebol de verdade.",
+   "o": [
+    {
+     "t": "Puxar conversa e pedir o número.",
+     "fx": {
+      "mor": 4,
+      "conf": 2
+     },
+     "res": "Ela se chama {gf}. Vocês combinam de se ver de novo.",
+     "life": {
+      "start_rel": 1,
+      "happy": 12
+     }
+    },
+    {
+     "t": "Ser reservado e educado.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "Ela acha você misterioso, mas a conversa não avança muito."
+    },
+    {
+     "t": "Focar só nos amigos.",
+     "fx": {},
+     "res": "Você prefere a noite com o grupo. Nada acontece."
+    }
+   ]
+  },
+  {
+   "id": "gfsupport",
+   "sp": "gf",
+   "nm": "Apoio em casa",
+   "ex": "feliz",
+   "cond": {
+    "rel": 1,
+    "love_gte": 40
+   },
+   "t": "{gf} te espera em casa depois do treino. \"Estou orgulhosa de você\", diz.",
+   "o": [
+    {
+     "t": "Abraçar e agradecer.",
+     "fx": {
+      "mor": 5,
+      "conf": 2
+     },
+     "res": "O carinho renova suas energias.",
+     "life": {
+      "love": 6,
+      "happy": 8
+     }
+    },
+    {
+     "t": "Falar sobre a pressão do jogo.",
+     "fx": {
+      "mor": 3
+     },
+     "res": "Ela escuta com atenção. Você se sente mais leve.",
+     "life": {
+      "love": 4,
+      "stress": -6
+     }
+    },
+    {
+     "t": "Ficar quieto e cansado.",
+     "fx": {},
+     "res": "Ela percebe que você está distante e fica preocupada.",
+     "life": {
+      "love": -3
+     }
+    }
+   ]
+  },
+  {
+   "id": "gfjealous",
+   "sp": "gf",
+   "nm": "Ciúmes",
+   "ex": "irritado",
+   "cond": {
+    "rel": 1,
+    "pop_gte": 20
+   },
+   "t": "{gf} viu fotos suas com fãs e parece magoada. \"Você só tem tempo para o futebol?\"",
+   "o": [
+    {
+     "t": "Explicar com carinho e prometer mais atenção.",
+     "fx": {
+      "mor": -1
+     },
+     "res": "Ela aceita a explicação, mas deixa claro que precisa de você.",
+     "life": {
+      "love": 5,
+      "stress": 4
+     }
+    },
+    {
+     "t": "Ficar na defensiva.",
+     "fx": {
+      "mor": -4
+     },
+     "res": "A discussão escala. O clima fica pesado.",
+     "life": {
+      "love": -12,
+      "stress": 10
+     }
+    },
+    {
+     "t": "Sugerir um tempo.",
+     "fx": {},
+     "res": "Vocês decidem dar um tempo. O relacionamento fica abalado.",
+     "life": {
+      "love": -20
+     }
+    }
+   ]
+  },
+  {
+   "id": "parents",
+   "sp": "family",
+   "nm": "Ligação dos pais",
+   "ex": "pensativo",
+   "cond": {},
+   "t": "Seu pai liga: \"Filho, estamos com saudade. Quando você vem nos visitar?\"",
+   "o": [
+    {
+     "t": "Prometer visitar na próxima folga.",
+     "fx": {
+      "mor": 3
+     },
+     "res": "Eles ficam felizes. Você se sente conectado às raízes.",
+     "life": {
+      "happy": 5,
+      "family": 5
+     }
+    },
+    {
+     "t": "Explicar a rotina e mandar dinheiro.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "Seu pai agradece o apoio, mas sente sua falta.",
+     "life": {
+      "happy": 2,
+      "family": 2
+     },
+     "money": -150
+    },
+    {
+     "t": "Adiar de novo.",
+     "fx": {
+      "mor": -2
+     },
+     "res": "A ligação termina em silêncio constrangedor.",
+     "life": {
+      "stress": 6,
+      "family": -5
+     }
+    }
+   ]
+  },
+  {
+   "id": "scandal",
+   "sp": "press",
+   "nm": "Fofoca na mídia",
+   "ex": "surpreso",
+   "cond": {
+    "pop_gte": 35,
+    "rel": 1
+   },
+   "t": "Uma revista especula sobre sua vida pessoal. \"{n} estaria envolvido em polêmica?\"",
+   "o": [
+    {
+     "t": "Ignorar e seguir trabalhando.",
+     "fx": {
+      "pop": 1,
+      "coach": 1
+     },
+     "res": "A poeira baixa. Seu foco impressiona o clube."
+    },
+    {
+     "t": "Pedir para o empresário responder.",
+     "fx": {
+      "rep": 1
+     },
+     "res": "O empresário controla o dano. A matéria some rápido."
+    },
+    {
+     "t": "Desabafar com a namorada.",
+     "fx": {
+      "mor": 2
+     },
+     "res": "{gf} te apoia. Vocês ficam mais unidos.",
+     "life": {
+      "love": 4,
+      "stress": -3
+     }
+    }
+   ]
+  },
+  {
+   "id": "rivaltaunt",
+   "sp": "rival",
+   "nm": "Provocação",
+   "ex": "irritado",
+   "cond": {
+    "gm_gte": 5
+   },
+   "t": "{rival} te provoca nas redes: \"Na próxima, você não vai tocar na bola.\"",
+   "o": [
+    {
+     "t": "Responder com frieza.",
+     "fx": {
+      "conf": 3,
+      "mor": 1
+     },
+     "res": "Você sorri e segue. Foco total."
+    },
+    {
+     "t": "Devolver a provocação.",
+     "fx": {
+      "conf": 2,
+      "coach": -1,
+      "mor": 2
+     },
+     "res": "O clima esquenta. A imprensa adora.",
+     "life": {
+      "rival_heat": 8
+     }
+    },
+    {
+     "t": "Ignorar completamente.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "Você nem responde. Profissionalismo puro."
+    }
+   ]
+  },
+  {
+   "id": "fansong",
+   "sp": "fans",
+   "nm": "Música da torcida",
+   "ex": "feliz",
+   "cond": {
+    "pop_gte": 15
+   },
+   "t": "A torcida canta seu nome durante o aquecimento. A pele arrepia.",
+   "o": [
+    {
+     "t": "Agradecer com gesto para a arquibancada.",
+     "fx": {
+      "pop": 4,
+      "mor": 5,
+      "conf": 2
+     },
+     "res": "A conexão com a torcida fica ainda mais forte."
+    },
+    {
+     "t": "Manter o foco no aquecimento.",
+     "fx": {
+      "conf": 2,
+      "mor": 2
+     },
+     "res": "Você canaliza a energia para o jogo."
+    },
+    {
+     "t": "Se emocionar abertamente.",
+     "fx": {
+      "pop": 3,
+      "mor": 4
+     },
+     "res": "As câmeras captam o momento. Vira destaque."
+    }
+   ]
+  },
+  {
+   "id": "mentor",
+   "sp": "captain",
+   "nm": "Conversa com o capitão",
+   "ex": "determinado",
+   "cond": {
+    "age_lte": 22,
+    "gm_gte": 3
+   },
+   "t": "O capitão te chama no vestiário: \"Posso te dar um conselho?\"",
+   "o": [
+    {
+     "t": "Ouvir com atenção.",
+     "fx": {
+      "conf": 3,
+      "coach": 2,
+      "mor": 2
+     },
+     "res": "Ele fala sobre leitura de jogo. Você absorve cada palavra. (+1 Decisão)",
+     "life": {
+      "captain": 6
+     },
+     "attr": {
+      "dec": 1
+     }
+    },
+    {
+     "t": "Dizer que prefere aprender na prática.",
+     "fx": {
+      "conf": 1
+     },
+     "res": "Ele ri: \"Também é um caminho.\"",
+     "life": {
+      "captain": -2
+     }
+    },
+    {
+     "t": "Pedir para treinar junto depois.",
+     "fx": {
+      "coach": 3,
+      "mor": 2,
+      "conf": 2
+     },
+     "res": "Ele aceita. Vocês ficam 20 minutos extras no campo.",
+     "life": {
+      "captain": 8,
+      "team": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "teamdinner",
+   "sp": "team",
+   "nm": "Jantar do elenco",
+   "ex": "feliz",
+   "cond": {
+    "gm_gte": 1
+   },
+   "t": "O elenco marcou um jantar para unir o grupo. Todo mundo está te esperando.",
+   "o": [
+    {
+     "t": "Ir e animar a mesa.",
+     "fx": {
+      "mor": 3
+     },
+     "res": "Você se aproxima dos companheiros.",
+     "life": {
+      "team": 6,
+      "stress": -4
+     },
+     "money": -80
+    },
+    {
+     "t": "Ir, mas sair cedo para descansar.",
+     "fx": {
+      "mor": 1,
+      "en": 3
+     },
+     "res": "Você marca presença e preserva o corpo.",
+     "life": {
+      "team": 2
+     }
+    },
+    {
+     "t": "Ficar em casa.",
+     "fx": {
+      "en": 5
+     },
+     "res": "Alguns companheiros estranham a ausência.",
+     "life": {
+      "team": -4
+     }
+    }
+   ]
+  },
+  {
+   "id": "agentcall",
+   "sp": "agent",
+   "nm": "Ligação do empresário",
+   "ex": "confiante",
+   "cond": {
+    "rep_gte": 20
+   },
+   "t": "Seu empresário liga: \"Tem clube de olho em você. Quer que eu sonde o mercado?\"",
+   "o": [
+    {
+     "t": "\"Pode sondar, mas com discrição.\"",
+     "fx": {
+      "rep": 1
+     },
+     "res": "Ele promete trazer novidades em breve.",
+     "life": {
+      "agent": 4,
+      "scout": 1
+     }
+    },
+    {
+     "t": "\"Agora meu foco é o clube.\"",
+     "fx": {
+      "coach": 2
+     },
+     "res": "O clube fica sabendo e valoriza sua postura.",
+     "life": {
+      "agent": -2
+     }
+    },
+    {
+     "t": "\"Vaza pra imprensa que estou disponível.\"",
+     "fx": {
+      "pop": 2,
+      "coach": -4
+     },
+     "res": "A notícia corre. O técnico não gostou.",
+     "life": {
+      "agent": 2,
+      "scout": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "rookie",
+   "sp": "team",
+   "nm": "Concorrência na posição",
+   "ex": "pensativo",
+   "cond": {
+    "gm_gte": 6
+   },
+   "t": "O clube contratou um garoto da sua posição. A imprensa diz que ele chega para brigar pela vaga.",
+   "o": [
+    {
+     "t": "Receber bem e ajudar na adaptação.",
+     "fx": {
+      "coach": 2
+     },
+     "res": "O técnico nota sua liderança. O garoto vira seu fã.",
+     "life": {
+      "team": 4
+     }
+    },
+    {
+     "t": "Dobrar a carga de treino.",
+     "fx": {
+      "en": -10,
+      "conf": 2
+     },
+     "res": "Você chega antes e sai depois de todo mundo.",
+     "attr": {
+      "res": 1
+     }
+    },
+    {
+     "t": "Mandar recado pela imprensa.",
+     "fx": {
+      "pop": 2,
+      "coach": -3
+     },
+     "res": "A frase vira manchete. O vestiário não gostou.",
+     "life": {
+      "team": -4
+     }
+    }
+   ]
+  },
+  {
+   "id": "birthday",
+   "sp": "family",
+   "nm": "Aniversário",
+   "ex": "feliz",
+   "cond": {},
+   "t": "É seu aniversário! O elenco preparou um bolo no vestiário e sua família ligou cedo.",
+   "o": [
+    {
+     "t": "Comemorar com o elenco.",
+     "fx": {
+      "mor": 5
+     },
+     "res": "Parabéns cantado em coro e bolo na cara.",
+     "life": {
+      "team": 5,
+      "happy": 6
+     }
+    },
+    {
+     "t": "Jantar com a família.",
+     "fx": {
+      "mor": 4
+     },
+     "res": "Noite tranquila e cheia de carinho.",
+     "life": {
+      "family": 6,
+      "happy": 6
+     }
+    },
+    {
+     "t": "Postar uma foto agradecendo os fãs.",
+     "fx": {
+      "pop": 3
+     },
+     "res": "Milhares de mensagens de parabéns."
+    }
+   ]
+  },
+  {
+   "id": "charity",
+   "sp": "fans",
+   "nm": "Ação beneficente",
+   "ex": "feliz",
+   "cond": {
+    "pop_gte": 12
+   },
+   "t": "Uma ONG convida você para visitar crianças de um projeto social no fim de semana.",
+   "o": [
+    {
+     "t": "Ir e passar a tarde jogando bola com elas.",
+     "fx": {
+      "pop": 4,
+      "mor": 4,
+      "en": -5
+     },
+     "res": "As fotos emocionam a cidade.",
+     "life": {
+      "happy": 8
+     }
+    },
+    {
+     "t": "Doar chuteiras autografadas.",
+     "fx": {
+      "pop": 2
+     },
+     "res": "O projeto agradece publicamente.",
+     "money": -300
+    },
+    {
+     "t": "Recusar: preciso descansar.",
+     "fx": {
+      "en": 5,
+      "pop": -1
+     },
+     "res": "A imprensa nota a ausência."
+    }
+   ]
+  },
+  {
+   "id": "contractgossip",
+   "sp": "press",
+   "nm": "Boato de saída",
+   "ex": "surpreso",
+   "cond": {
+    "rep_gte": 25
+   },
+   "t": "Um site publica que você está insatisfeito e quer deixar o clube. O presidente pede explicações.",
+   "o": [
+    {
+     "t": "Desmentir e reafirmar compromisso.",
+     "fx": {
+      "coach": 3,
+      "pop": 1
+     },
+     "res": "A torcida aplaude a fidelidade."
+    },
+    {
+     "t": "Dizer que ouve propostas.",
+     "fx": {
+      "rep": 2,
+      "coach": -4
+     },
+     "res": "O mercado se agita. O clube fica desconfiado.",
+     "life": {
+      "scout": 1
+     }
+    },
+    {
+     "t": "Não comentar.",
+     "fx": {},
+     "res": "O boato perde força em poucos dias."
+    }
+   ]
+  },
+  {
+   "id": "teamfight",
+   "sp": "team",
+   "nm": "Briga no treino",
+   "ex": "irritado",
+   "cond": {
+    "gm_gte": 4
+   },
+   "t": "Dois companheiros discutem feio no treino e o clima pesa. Todos olham para você.",
+   "o": [
+    {
+     "t": "Separar e acalmar os dois.",
+     "fx": {
+      "coach": 3
+     },
+     "res": "Você mostra liderança. O técnico agradece.",
+     "life": {
+      "team": 4,
+      "captain": 3
+     }
+    },
+    {
+     "t": "Ficar de fora.",
+     "fx": {},
+     "res": "A briga acaba sozinha, mas o clima fica estranho.",
+     "life": {
+      "team": -2
+     }
+    },
+    {
+     "t": "Tomar partido de um deles.",
+     "fx": {
+      "mor": -2
+     },
+     "res": "Agora você tem um aliado e um desafeto.",
+     "life": {
+      "team": -3
+     }
+    }
+   ]
+  },
+  {
+   "id": "familymoney",
+   "sp": "family",
+   "nm": "Família precisa de ajuda",
+   "ex": "pensativo",
+   "cond": {
+    "money_gte": 2000
+   },
+   "t": "Sua mãe liga preocupada: a reforma da casa da família ficou mais cara do que o previsto.",
+   "o": [
+    {
+     "t": "Pagar a reforma inteira.",
+     "fx": {
+      "mor": 4
+     },
+     "res": "Sua mãe chora de emoção ao telefone.",
+     "life": {
+      "family": 10,
+      "happy": 6
+     },
+     "money": -1500
+    },
+    {
+     "t": "Ajudar com uma parte.",
+     "fx": {
+      "mor": 2
+     },
+     "res": "A família agradece a ajuda.",
+     "life": {
+      "family": 5
+     },
+     "money": -600
+    },
+    {
+     "t": "Dizer que agora não dá.",
+     "fx": {
+      "mor": -3
+     },
+     "res": "A conversa termina fria.",
+     "life": {
+      "family": -6,
+      "stress": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": "sponsorshoot",
+   "sp": "agent",
+   "nm": "Gravação de comercial",
+   "ex": "confiante",
+   "cond": {
+    "pop_gte": 25
+   },
+   "t": "Uma marca quer gravar um comercial com você no seu dia de folga. Pagam bem.",
+   "o": [
+    {
+     "t": "Aceitar e gravar.",
+     "fx": {
+      "pop": 3,
+      "en": -8
+     },
+     "res": "O comercial vai ao ar e bomba.",
+     "money": 1200
+    },
+    {
+     "t": "Pedir para gravar depois da temporada.",
+     "fx": {
+      "coach": 1
+     },
+     "res": "A marca topa esperar."
+    },
+    {
+     "t": "Recusar: foco total no futebol.",
+     "fx": {
+      "coach": 2
+     },
+     "res": "O técnico gosta do que ouve."
+    }
+   ]
+  },
+  {
+   "id": "injuryscare",
+   "sp": "coach",
+   "nm": "Susto físico",
+   "ex": "pensativo",
+   "cond": {
+    "gm_gte": 3
+   },
+   "t": "Você sente um incômodo na coxa depois do treino. O médico sugere exames.",
+   "o": [
+    {
+     "t": "Fazer exames e poupar o treino.",
+     "fx": {
+      "en": 12,
+      "coach": -1
+     },
+     "res": "Nada grave. Melhor prevenir."
+    },
+    {
+     "t": "Jogar no sacrifício.",
+     "fx": {
+      "coach": 2,
+      "en": -8
+     },
+     "res": "O técnico valoriza, mas o corpo reclama.",
+     "life": {
+      "stress": 4
+     }
+    },
+    {
+     "t": "Fisioterapia por conta própria.",
+     "fx": {
+      "en": 8
+     },
+     "res": "Sessão extra e o incômodo some.",
+     "money": -250
+    }
+   ]
+  },
+  {
+   "id": "fanmeet",
+   "sp": "fans",
+   "nm": "Fã-clube",
+   "ex": "feliz",
+   "cond": {
+    "pop_gte": 30
+   },
+   "t": "Um fã-clube com seu nome acaba de ser fundado e eles querem uma foto oficial.",
+   "o": [
+    {
+     "t": "Encontrar o fã-clube.",
+     "fx": {
+      "pop": 5,
+      "mor": 3
+     },
+     "res": "Camisas, faixas e muita emoção."
+    },
+    {
+     "t": "Gravar um vídeo de agradecimento.",
+     "fx": {
+      "pop": 3
+     },
+     "res": "O vídeo viraliza."
+    },
+    {
+     "t": "Deixar para depois.",
+     "fx": {
+      "pop": -2
+     },
+     "res": "Alguns fãs ficam decepcionados."
+    }
+   ]
+  },
+  {
+   "id": "coachtactic",
+   "sp": "coach",
+   "nm": "Mudança tática",
+   "ex": "determinado",
+   "cond": {
+    "coach_gte": 45
+   },
+   "t": "\"Quero testar você numa função diferente no próximo jogo\", diz o técnico.",
+   "o": [
+    {
+     "t": "Topar o desafio.",
+     "fx": {
+      "coach": 4,
+      "conf": -1
+     },
+     "res": "Ele confia em você para resolver.",
+     "attr": {
+      "dec": 1
+     }
+    },
+    {
+     "t": "Pedir para jogar na sua posição.",
+     "fx": {
+      "conf": 2,
+      "coach": -2
+     },
+     "res": "Ele cede, mas anota a resposta."
+    },
+    {
+     "t": "Pedir treinos específicos antes.",
+     "fx": {
+      "coach": 2
+     },
+     "res": "Ele monta uma sessão só para você.",
+     "attr": {
+      "vis": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "nightout",
+   "sp": "team",
+   "nm": "Convite para a balada",
+   "ex": "feliz",
+   "cond": {
+    "age_lte": 24
+   },
+   "t": "Uns companheiros chamam você para uma festa na véspera do treino.",
+   "o": [
+    {
+     "t": "Ir e voltar tarde.",
+     "fx": {
+      "en": -15,
+      "mor": 3,
+      "coach": -2
+     },
+     "res": "A noite foi ótima. A manhã, nem tanto.",
+     "life": {
+      "team": 4
+     }
+    },
+    {
+     "t": "Ir, mas voltar cedo.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "Equilíbrio perfeito.",
+     "life": {
+      "team": 2
+     }
+    },
+    {
+     "t": "Ficar em casa.",
+     "fx": {
+      "en": 5
+     },
+     "res": "Você dorme cedo. Profissional."
+    }
+   ]
+  },
+  {
+   "id": "journalistinterview",
+   "sp": "press",
+   "nm": "Entrevista exclusiva",
+   "ex": "confiante",
+   "cond": {
+    "rep_gte": 15
+   },
+   "t": "Clara Mendes quer uma entrevista exclusiva sobre sua trajetória.",
+   "o": [
+    {
+     "t": "Contar a história da sua família.",
+     "fx": {
+      "pop": 4
+     },
+     "res": "A matéria emociona o país.",
+     "life": {
+      "family": 3
+     }
+    },
+    {
+     "t": "Falar de metas e títulos.",
+     "fx": {
+      "rep": 2,
+      "conf": 2
+     },
+     "res": "Você passa imagem de vencedor."
+    },
+    {
+     "t": "Falar do clube e do elenco.",
+     "fx": {
+      "coach": 2
+     },
+     "res": "O vestiário aprova.",
+     "life": {
+      "team": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "oldfriend",
+   "sp": "family",
+   "nm": "Amigo de infância",
+   "ex": "feliz",
+   "cond": {},
+   "t": "Um amigo da sua rua aparece no CT. Ele está sem emprego e pede uma ajuda.",
+   "o": [
+    {
+     "t": "Indicar para trabalhar no clube.",
+     "fx": {
+      "mor": 3
+     },
+     "res": "Ele consegue uma vaga no CT. Gratidão eterna.",
+     "life": {
+      "happy": 5
+     }
+    },
+    {
+     "t": "Ajudar com dinheiro.",
+     "fx": {
+      "mor": 2
+     },
+     "res": "Ele agradece e promete devolver.",
+     "money": -400
+    },
+    {
+     "t": "Dar conselhos e seguir.",
+     "fx": {},
+     "res": "Vocês relembram a infância e se despedem."
+    }
+   ]
+  },
+  {
+   "id": "derbyweek",
+   "sp": "rival",
+   "nm": "Semana de clássico",
+   "ex": "determinado",
+   "cond": {
+    "gm_gte": 5
+   },
+   "t": "É semana de clássico. {rival} disse que vai \"acabar com você\" em campo.",
+   "o": [
+    {
+     "t": "Responder em campo, sem palavras.",
+     "fx": {
+      "conf": 3,
+      "coach": 2
+     },
+     "res": "Silêncio que assusta."
+    },
+    {
+     "t": "Provocar de volta.",
+     "fx": {
+      "pop": 3,
+      "coach": -2
+     },
+     "res": "A rivalidade explode nas redes.",
+     "life": {
+      "rival_heat": 10
+     }
+    },
+    {
+     "t": "Elogiar o rival.",
+     "fx": {
+      "rep": 1
+     },
+     "res": "Classe. A imprensa elogia."
+    }
+   ]
+  },
+  {
+   "id": "conflito_treino",
+   "sp": "gf",
+   "nm": "Treino ou encontro?",
+   "ex": "pensativo",
+   "cond": {
+    "rel": 1
+   },
+   "t": "{gf} te chama para almoçar hoje com a família dela, mas o técnico marcou um treino extra de bola parada.",
+   "o": [
+    {
+     "t": "Ir ao treino extra.",
+     "fx": {
+      "coach": 3,
+      "mor": -1
+     },
+     "res": "O técnico nota o seu compromisso. {gf} diz que entende, mas fica chateada.",
+     "life": {
+      "love": -3,
+      "gf_mood": -6
+     }
+    },
+    {
+     "t": "Ir ao almoço com ela.",
+     "fx": {
+      "coach": -3,
+      "mor": 3
+     },
+     "res": "Um almoço leve e cheio de risadas. O técnico perguntou por você.",
+     "life": {
+      "love": 5,
+      "gf_mood": 8,
+      "gf_trust": 2
+     }
+    },
+    {
+     "t": "Pedir para remarcar o almoço.",
+     "fx": {
+      "coach": 1
+     },
+     "res": "{gf} aceita remarcar, sem muita empolgação.",
+     "life": {
+      "gf_mood": -2,
+      "gf_trust": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "viagem_folga",
+   "sp": "gf",
+   "nm": "Fim de semana fora",
+   "ex": "feliz",
+   "cond": {
+    "rel": 1,
+    "money_gte": 2000
+   },
+   "t": "{gf} encontrou uma pousada linda na serra e sugere aproveitar a folga para viajar.",
+   "o": [
+    {
+     "t": "Topar a viagem (€ 1.500).",
+     "fx": {
+      "mor": 4,
+      "en": 6
+     },
+     "money": -1500,
+     "res": "Dois dias de descanso e conversa. Vocês voltam mais próximos.",
+     "life": {
+      "love": 7,
+      "gf_mood": 10,
+      "gf_trust": 3,
+      "happy": 6
+     }
+    },
+    {
+     "t": "Preferir descansar em casa.",
+     "fx": {
+      "en": 8
+     },
+     "res": "{gf} queria a viagem, mas curte a tarde no sofá.",
+     "life": {
+      "gf_mood": -3
+     }
+    }
+   ]
+  },
+  {
+   "id": "foto_fa",
+   "sp": "gf",
+   "nm": "Foto com fã",
+   "ex": "irritado",
+   "cond": {
+    "rel": 1,
+    "pop_gte": 30
+   },
+   "t": "Uma foto sua abraçado com uma fã viralizou. {gf} manda só: \"Interessante.\"",
+   "o": [
+    {
+     "t": "Ligar e explicar com calma.",
+     "fx": {
+      "mor": -1
+     },
+     "res": "A conversa resolve. Ela confia em você.",
+     "life": {
+      "gf_trust": 3,
+      "gf_mood": -1
+     }
+    },
+    {
+     "t": "Postar uma foto do casal.",
+     "fx": {
+      "pop": 1
+     },
+     "res": "Os comentários enchem de corações. {gf} adora.",
+     "life": {
+      "gf_mood": 5,
+      "love": 2
+     }
+    },
+    {
+     "t": "Ignorar: é só uma foto.",
+     "fx": {},
+     "res": "{gf} fica em silêncio o resto do dia.",
+     "life": {
+      "gf_mood": -7,
+      "gf_trust": -3
+     }
+    }
+   ]
+  },
+  {
+   "id": "jantar_pais",
+   "sp": "gf",
+   "nm": "Jantar com os sogros",
+   "ex": "feliz",
+   "cond": {
+    "rel": 1,
+    "love_gte": 65
+   },
+   "t": "Os pais de {gf} convidam você para um jantar de domingo. É a primeira vez que vão te conhecer de verdade.",
+   "o": [
+    {
+     "t": "Ir e levar uma sobremesa.",
+     "fx": {
+      "mor": 2
+     },
+     "res": "Sucesso! O pai dela é torcedor do seu time.",
+     "life": {
+      "love": 6,
+      "gf_trust": 4,
+      "gf_mood": 4
+     }
+    },
+    {
+     "t": "Inventar um compromisso.",
+     "fx": {},
+     "res": "{gf} percebe a desculpa.",
+     "life": {
+      "gf_trust": -5,
+      "gf_mood": -5
+     }
+    }
+   ]
+  },
+  {
+   "id": "base_visita",
+   "sp": "team",
+   "nm": "Visita à base",
+   "ex": "feliz",
+   "cond": {
+    "gm_gte": 30
+   },
+   "t": "Os garotos da base pedem para tirar foto com você depois do treino.",
+   "o": [
+    {
+     "t": "Tirar foto e dar conselhos.",
+     "fx": {
+      "pop": 2,
+      "mor": 2
+     },
+     "res": "Um dos meninos chora de emoção. Você lembra de quando era você."
+    },
+    {
+     "t": "Organizar um treino com eles.",
+     "fx": {
+      "coach": 2,
+      "mor": 2,
+      "en": -5
+     },
+     "res": "O diretor da base agradece pessoalmente."
+    },
+    {
+     "t": "Dizer que está com pressa.",
+     "fx": {
+      "pop": -1
+     },
+     "res": "Os garotos saem cabisbaixos."
+    }
+   ]
+  },
+  {
+   "id": "podcast",
+   "sp": "press",
+   "nm": "Convite para podcast",
+   "ex": "surpreso",
+   "cond": {
+    "pop_gte": 30
+   },
+   "t": "Um podcast famoso convida você para uma entrevista de duas horas.",
+   "o": [
+    {
+     "t": "Aceitar e falar da carreira.",
+     "fx": {
+      "pop": 4,
+      "en": -5
+     },
+     "res": "O episódio passa de um milhão de visualizações."
+    },
+    {
+     "t": "Aceitar, mas evitar polêmicas.",
+     "fx": {
+      "pop": 2,
+      "rep": 1
+     },
+     "res": "Entrevista leve e simpática."
+    },
+    {
+     "t": "Recusar para focar nos treinos.",
+     "fx": {
+      "coach": 2
+     },
+     "res": "O técnico gosta da prioridade."
+    }
+   ]
+  },
+  {
+   "id": "lesao_companheiro",
+   "sp": "team",
+   "nm": "Companheiro lesionado",
+   "ex": "pensativo",
+   "cond": {
+    "gm_gte": 10
+   },
+   "t": "Um companheiro sofre lesão grave e vai ficar meses fora.",
+   "o": [
+    {
+     "t": "Visitar ele no hospital.",
+     "fx": {
+      "mor": 1,
+      "coach": 1
+     },
+     "res": "Ele agradece muito. O grupo fica mais unido."
+    },
+    {
+     "t": "Dedicar o próximo gol a ele.",
+     "fx": {
+      "pop": 2,
+      "conf": 1
+     },
+     "res": "A torcida abraça a ideia."
+    },
+    {
+     "t": "Mandar só uma mensagem.",
+     "fx": {},
+     "res": "Ele responde com um emoji."
+    }
+   ]
+  },
+  {
+   "id": "patrocinio_chuteira",
+   "sp": "agent",
+   "nm": "Chuteira exclusiva",
+   "ex": "confiante",
+   "cond": {
+    "rep_gte": 35
+   },
+   "t": "Uma marca esportiva quer lançar uma chuteira com o seu nome.",
+   "o": [
+    {
+     "t": "Aceitar o contrato.",
+     "fx": {
+      "pop": 3
+     },
+     "money": 8000,
+     "res": "Sua chuteira esgota em uma semana."
+    },
+    {
+     "t": "Pedir para a renda ir para um projeto social.",
+     "fx": {
+      "pop": 4,
+      "rep": 2
+     },
+     "res": "A imprensa elogia o gesto."
+    },
+    {
+     "t": "Recusar: quer escolher a própria chuteira.",
+     "fx": {
+      "conf": 1
+     },
+     "res": "Você segue com a chuteira de sempre."
+    }
+   ]
+  },
+  {
+   "id": "treino_extra_madrugada",
+   "sp": "coach",
+   "nm": "Treino extra",
+   "ex": "determinado",
+   "cond": {
+    "coach_lt": 70
+   },
+   "t": "Você chega cedo e encontra o CT vazio. Dá para treinar sozinho.",
+   "o": [
+    {
+     "t": "Treinar finalização por uma hora.",
+     "fx": {
+      "coach": 3,
+      "en": -8,
+      "conf": 2
+     },
+     "res": "O preparador físico vê e conta para o técnico."
+    },
+    {
+     "t": "Fazer trabalho de prevenção.",
+     "fx": {
+      "en": 3,
+      "coach": 1
+     },
+     "res": "Corpo agradece."
+    },
+    {
+     "t": "Voltar para casa e dormir mais.",
+     "fx": {
+      "en": 6
+     },
+     "res": "Descanso também é treino."
+    }
+   ]
+  },
+  {
+   "id": "arbitro_polemica",
+   "sp": "press",
+   "nm": "Polêmica com a arbitragem",
+   "ex": "irritado",
+   "cond": {
+    "gm_gte": 15
+   },
+   "t": "Um lance seu é anulado e a imprensa debate a semana inteira.",
+   "o": [
+    {
+     "t": "Deixar o assunto morrer.",
+     "fx": {
+      "coach": 2
+     },
+     "res": "Em três dias ninguém mais fala disso."
+    },
+    {
+     "t": "Postar o vídeo do lance nas redes.",
+     "fx": {
+      "pop": 3,
+      "rep": -1
+     },
+     "res": "A federação não gosta."
+    },
+    {
+     "t": "Pedir para o clube se posicionar.",
+     "fx": {
+      "rep": 1
+     },
+     "res": "O clube publica uma nota oficial."
+    }
+   ]
+  },
+  {
+   "id": "mae_jogo",
+   "sp": "family",
+   "nm": "Família no estádio",
+   "ex": "feliz",
+   "cond": {
+    "gm_gte": 5
+   },
+   "t": "Sua família vem de longe para assistir ao próximo jogo.",
+   "o": [
+    {
+     "t": "Conseguir os melhores lugares.",
+     "fx": {
+      "mor": 3
+     },
+     "res": "Eles mandam fotos da arquibancada."
+    },
+    {
+     "t": "Levar todos ao vestiário depois.",
+     "fx": {
+      "mor": 4,
+      "en": -3
+     },
+     "res": "Seu pai tira foto com o capitão."
+    },
+    {
+     "t": "Pedir para virem outro dia: precisa de foco.",
+     "fx": {
+      "conf": 1,
+      "mor": -2
+     },
+     "res": "Eles entendem, mas ficam tristes."
+    }
+   ]
+  },
+  {
+   "id": "video_viral",
+   "sp": "fans",
+   "nm": "Vídeo viral",
+   "ex": "surpreso",
+   "cond": {
+    "pop_gte": 20
+   },
+   "t": "Um vídeo seu brincando no aquecimento viraliza.",
+   "o": [
+    {
+     "t": "Entrar na brincadeira e repostar.",
+     "fx": {
+      "pop": 4
+     },
+     "res": "Milhões de visualizações."
+    },
+    {
+     "t": "Pedir desculpas pela distração.",
+     "fx": {
+      "coach": 2,
+      "pop": -1
+     },
+     "res": "O técnico nem tinha se importado."
+    },
+    {
+     "t": "Ignorar.",
+     "fx": {
+      "pop": 1
+     },
+     "res": "O vídeo segue rodando sozinho."
+    }
+   ]
+  },
+  {
+   "id": "capitao_conversa",
+   "sp": "captain",
+   "nm": "Conversa com o capitão",
+   "ex": "pensativo",
+   "cond": {
+    "gm_gte": 20
+   },
+   "t": "O capitão chama você para conversar sobre liderança no vestiário.",
+   "o": [
+    {
+     "t": "Ouvir e pedir conselhos.",
+     "fx": {
+      "mor": 2,
+      "coach": 2
+     },
+     "res": "Ele divide histórias de 15 anos de carreira."
+    },
+    {
+     "t": "Dizer que quer ser capitão um dia.",
+     "fx": {
+      "conf": 3
+     },
+     "res": "Ele sorri: \"Então começa a falar mais.\""
+    },
+    {
+     "t": "Mudar de assunto.",
+     "fx": {},
+     "res": "Ele percebe e encerra a conversa."
+    }
+   ]
+  },
+  {
+   "id": "folga_praia",
+   "sp": "npc",
+   "nm": "Folga na praia",
+   "ex": "feliz",
+   "cond": {
+    "money_gte": 3000
+   },
+   "t": "Amigos convidam para um fim de semana na praia na folga.",
+   "o": [
+    {
+     "t": "Ir e descansar de verdade.",
+     "fx": {
+      "mor": 4,
+      "en": 6
+     },
+     "money": -1500,
+     "res": "Você volta renovado."
+    },
+    {
+     "t": "Ir, mas manter a dieta.",
+     "fx": {
+      "mor": 2,
+      "en": 4
+     },
+     "res": "Equilíbrio perfeito."
+    },
+    {
+     "t": "Ficar e treinar.",
+     "fx": {
+      "coach": 2,
+      "mor": -1
+     },
+     "res": "Os amigos mandam fotos do mar."
+    }
+   ]
+  },
+  {
+   "id": "rival_elogio",
+   "sp": "rival",
+   "nm": "Elogio do rival",
+   "ex": "surpreso",
+   "cond": {
+    "rep_gte": 25
+   },
+   "t": "Seu rival te elogia numa entrevista: \"É o melhor da nova geração.\"",
+   "o": [
+    {
+     "t": "Retribuir o elogio.",
+     "fx": {
+      "rep": 2,
+      "pop": 1
+     },
+     "res": "A imprensa chama de \"rivalidade saudável\"."
+    },
+    {
+     "t": "Agradecer, mas provocar de leve.",
+     "fx": {
+      "pop": 3
+     },
+     "res": "Os torcedores adoram."
+    },
+    {
+     "t": "Não comentar.",
+     "fx": {
+      "conf": 1
+     },
+     "res": "Ninguém entende o silêncio."
+    }
+   ]
+  },
+  {
+   "id": "dieta",
+   "sp": "coach",
+   "nm": "Nutricionista do clube",
+   "ex": "pensativo",
+   "cond": {
+    "gm_gte": 10
+   },
+   "t": "A nutricionista sugere uma dieta nova para ganhar explosão.",
+   "o": [
+    {
+     "t": "Seguir à risca.",
+     "fx": {
+      "en": 4,
+      "coach": 1,
+      "mor": -1
+     },
+     "res": "Em duas semanas você sente a diferença."
+    },
+    {
+     "t": "Seguir só durante a semana.",
+     "fx": {
+      "en": 2
+     },
+     "res": "Metade do efeito, metade do sofrimento."
+    },
+    {
+     "t": "Dispensar: você come bem.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "Ela anota algo na prancheta."
+    }
+   ]
+  },
+  {
+   "id": "convite_festa",
+   "sp": "npc",
+   "nm": "Festa de famoso",
+   "ex": "surpreso",
+   "cond": {
+    "pop_gte": 40
+   },
+   "t": "Um cantor famoso te convida para a festa de aniversário dele, na véspera de jogo.",
+   "o": [
+    {
+     "t": "Ir e voltar cedo.",
+     "fx": {
+      "pop": 2,
+      "en": -6
+     },
+     "res": "Fotos com o cantor viralizam."
+    },
+    {
+     "t": "Mandar um vídeo de parabéns.",
+     "fx": {
+      "pop": 1
+     },
+     "res": "Ele mostra o vídeo no telão da festa."
+    },
+    {
+     "t": "Recusar: é véspera de jogo.",
+     "fx": {
+      "coach": 3
+     },
+     "res": "O técnico fica sabendo e gosta."
+    }
+   ]
+  },
+  {
+   "id": "torcedor_doente",
+   "sp": "fans",
+   "nm": "Pedido especial",
+   "ex": "pensativo",
+   "cond": {
+    "pop_gte": 15
+   },
+   "t": "A mãe de um torcedor que está internado pede um vídeo seu para ele.",
+   "o": [
+    {
+     "t": "Gravar o vídeo e visitar o hospital.",
+     "fx": {
+      "pop": 4,
+      "mor": 3,
+      "en": -3
+     },
+     "res": "A história emociona o país."
+    },
+    {
+     "t": "Gravar o vídeo.",
+     "fx": {
+      "pop": 2,
+      "mor": 2
+     },
+     "res": "O menino assiste vinte vezes."
+    },
+    {
+     "t": "Mandar uma camisa autografada.",
+     "fx": {
+      "pop": 1
+     },
+     "res": "A camisa fica pendurada no quarto dele."
+    }
+   ]
+  },
+  {
+   "id": "clube_infancia",
+   "sp": "family",
+   "nm": "Clube de infância",
+   "ex": "feliz",
+   "cond": {
+    "rep_gte": 30
+   },
+   "t": "O clube do seu bairro, onde você começou, precisa reformar o campo.",
+   "o": [
+    {
+     "t": "Pagar a reforma.",
+     "fx": {
+      "pop": 3,
+      "mor": 3
+     },
+     "money": -5000,
+     "res": "O campo ganha o seu nome."
+    },
+    {
+     "t": "Fazer uma campanha nas redes.",
+     "fx": {
+      "pop": 2,
+      "rep": 1
+     },
+     "res": "A meta é batida em dois dias."
+    },
+    {
+     "t": "Prometer ajudar depois.",
+     "fx": {},
+     "res": "Eles agradecem e esperam."
+    }
+   ]
+  },
+  {
+   "id": "tatica_nova",
+   "sp": "coach",
+   "nm": "Nova função tática",
+   "ex": "pensativo",
+   "cond": {
+    "coach_gte": 40
+   },
+   "t": "O técnico quer testar você numa função diferente no próximo jogo.",
+   "o": [
+    {
+     "t": "Aceitar o desafio.",
+     "fx": {
+      "coach": 4,
+      "conf": -1
+     },
+     "res": "Ele gosta da disposição."
+    },
+    {
+     "t": "Pedir para estudar vídeos antes.",
+     "fx": {
+      "coach": 2,
+      "conf": 1
+     },
+     "res": "Ele manda os vídeos na mesma hora."
+    },
+    {
+     "t": "Dizer que rende mais na sua posição.",
+     "fx": {
+      "conf": 2,
+      "coach": -2
+     },
+     "res": "Ele aceita, mas fica de olho."
+    }
+   ]
+  },
+  {
+   "id": "selecao_rumor",
+   "sp": "press",
+   "nm": "Rumor de seleção",
+   "ex": "surpreso",
+   "cond": {
+    "rep_gte": 40
+   },
+   "t": "Um jornalista diz que o técnico da seleção esteve no seu último jogo.",
+   "o": [
+    {
+     "t": "Manter os pés no chão.",
+     "fx": {
+      "coach": 2,
+      "conf": 1
+     },
+     "res": "Postura de quem sabe esperar."
+    },
+    {
+     "t": "Dizer que é o maior sonho da sua vida.",
+     "fx": {
+      "pop": 3,
+      "conf": 2
+     },
+     "res": "A torcida faz campanha nas redes."
+    },
+    {
+     "t": "Pedir para não criarem expectativa.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "A imprensa respeita."
+    }
+   ]
+  },
+  {
+   "id": "cartola",
+   "sp": "agent",
+   "nm": "Jogo de fantasia",
+   "ex": "feliz",
+   "cond": {
+    "pop_gte": 25
+   },
+   "t": "Você é o jogador mais escalado da rodada no jogo de fantasia do país.",
+   "o": [
+    {
+     "t": "Brincar nas redes: \"Pode escalar!\"",
+     "fx": {
+      "pop": 3,
+      "conf": 1
+     },
+     "res": "Vira meme do bem."
+    },
+    {
+     "t": "Agradecer a confiança.",
+     "fx": {
+      "pop": 1
+     },
+     "res": "Simples e simpático."
+    },
+    {
+     "t": "Ignorar: pressão desnecessária.",
+     "fx": {
+      "conf": 1
+     },
+     "res": "Você foca no jogo."
+    }
+   ]
+  },
+  {
+   "id": "vestiario_musica",
+   "sp": "team",
+   "nm": "DJ do vestiário",
+   "ex": "feliz",
+   "cond": {
+    "gm_gte": 8
+   },
+   "t": "Os companheiros querem que você escolha as músicas do vestiário.",
+   "o": [
+    {
+     "t": "Aceitar e caprichar na playlist.",
+     "fx": {
+      "mor": 3
+     },
+     "res": "O vestiário vira festa antes do jogo."
+    },
+    {
+     "t": "Deixar o capitão escolher.",
+     "fx": {
+      "coach": 1
+     },
+     "res": "Ele coloca só música antiga. Todo mundo ri."
+    },
+    {
+     "t": "Pedir silêncio antes do jogo.",
+     "fx": {
+      "conf": 2,
+      "mor": -1
+     },
+     "res": "Alguns estranham, outros respeitam."
+    }
+   ]
+  },
+  {
+   "id": "cansaco_mental",
+   "sp": "family",
+   "nm": "Cabeça cheia",
+   "ex": "pensativo",
+   "cond": {
+    "gm_gte": 40
+   },
+   "t": "A rotina de jogos, viagens e cobrança começa a pesar na sua cabeça.",
+   "o": [
+    {
+     "t": "Conversar com o psicólogo do clube.",
+     "fx": {
+      "mor": 4,
+      "conf": 2
+     },
+     "res": "Uma conversa muda a sua semana."
+    },
+    {
+     "t": "Passar um dia com a família.",
+     "fx": {
+      "mor": 3,
+      "en": 4
+     },
+     "res": "Desligar faz bem."
+    },
+    {
+     "t": "Guardar para si e seguir.",
+     "fx": {
+      "mor": -2,
+      "conf": -1
+     },
+     "res": "O peso continua lá."
+    }
+   ]
+  },
+  {
+   "id": "lanche_clube",
+   "sp": "team",
+   "nm": "Resenha no vestiário",
+   "ex": "feliz",
+   "cond": {
+    "gm_gte": 3
+   },
+   "t": "Depois do treino, os mais velhos propõem um churrasco no CT. O técnico não gosta de bagunça em semana de jogo.",
+   "o": [
+    {
+     "t": "Topar e ajudar a organizar.",
+     "fx": {
+      "mor": 4,
+      "conf": 2,
+      "coach": -1
+     },
+     "res": "O grupo se aproxima. O técnico faz cara feia, mas deixa passar."
+    },
+    {
+     "t": "Ir só um pouco e sair cedo.",
+     "fx": {
+      "mor": 2,
+      "coach": 1
+     },
+     "res": "Você marca presença sem exagero. Todo mundo respeita."
+    },
+    {
+     "t": "Recusar e descansar.",
+     "fx": {
+      "en": 8,
+      "mor": -1
+     },
+     "res": "Você poupa energia. Alguns acham você distante."
+    }
+   ]
+  },
+  {
+   "id": "chuteira_quebrada",
+   "sp": "agent",
+   "nm": "Empresário",
+   "ex": "pensativo",
+   "cond": {
+    "gm_gte": 4
+   },
+   "t": "Seu empresário diz que a chuteira nova está dando bolhas e que a marca oferece trocar, mas com um contrato mais longo.",
+   "o": [
+    {
+     "t": "Aceitar o contrato mais longo.",
+     "fx": {
+      "mor": 2
+     },
+     "res": "Dinheiro na conta e pé confortável. Só a liberdade fica menor.",
+     "money": 1500
+    },
+    {
+     "t": "Insistir só na troca.",
+     "fx": {
+      "conf": 2
+     },
+     "res": "A marca troca sem alarde. Você segue livre."
+    },
+    {
+     "t": "Voltar para a chuteira antiga.",
+     "fx": {
+      "en": -5,
+      "conf": 1
+     },
+     "res": "Mais um treino para readaptar, mas sem bolhas."
+    }
+   ]
+  },
+  {
+   "id": "fa_mirim",
+   "sp": "fans",
+   "nm": "Torcida",
+   "ex": "feliz",
+   "cond": {
+    "pop_gte": 15
+   },
+   "t": "Uma criança espera na saída do estádio com uma camisa sua e os pais pedem só uma foto. O ônibus do time já está saindo.",
+   "o": [
+    {
+     "t": "Parar, tirar a foto e autografar.",
+     "fx": {
+      "pop": 6,
+      "mor": 3
+     },
+     "res": "O vídeo corre as redes. Todo mundo comenta a sua simpatia."
+    },
+    {
+     "t": "Acenar da janela do ônibus.",
+     "fx": {
+      "pop": 1
+     },
+     "res": "A criança sorri, mas os pais esperavam um pouco mais."
+    },
+    {
+     "t": "Passar direto, cansado.",
+     "fx": {
+      "pop": -4,
+      "mor": -2
+     },
+     "res": "Alguém filmou. Não pegou bem."
+    }
+   ]
+  },
+  {
+   "id": "estudo_video",
+   "sp": "coach",
+   "nm": "Treinador",
+   "ex": "determinado",
+   "cond": {
+    "coach_gte": 40
+   },
+   "t": "O treinador te entrega um pen drive com lances seus dos últimos jogos. \"Assista com atenção e me diga o que você mudaria.\"",
+   "o": [
+    {
+     "t": "Estudar lance por lance.",
+     "fx": {
+      "coach": 4,
+      "conf": 2
+     },
+     "res": "Você enxerga espaços que antes passavam batido.",
+     "attr": {
+      "dec": 1
+     }
+    },
+    {
+     "t": "Ver só os gols.",
+     "fx": {
+      "mor": 3
+     },
+     "res": "Bom para o ego, pouco para o jogo."
+    },
+    {
+     "t": "Dizer que prefere jogar a estudar.",
+     "fx": {
+      "coach": -3
+     },
+     "res": "O treinador respira fundo e guarda o pen drive."
+    }
+   ]
+  },
+  {
+   "id": "lesao_leve_dilema",
+   "sp": "coach",
+   "nm": "Departamento médico",
+   "ex": "pensativo",
+   "cond": {
+    "gm_gte": 5
+   },
+   "t": "Você sente um incômodo na coxa antes do jogo importante. O médico recomenda poupar, mas o time está desfalcado.",
+   "o": [
+    {
+     "t": "Jogar mesmo assim.",
+     "fx": {
+      "mor": 5,
+      "coach": 3,
+      "en": -15
+     },
+     "res": "Você se entrega e o time te adora, mas o corpo cobra."
+    },
+    {
+     "t": "Seguir a orientação do médico.",
+     "fx": {
+      "en": 12,
+      "coach": -1
+     },
+     "res": "Você descansa. O técnico entende, mas torce o nariz."
+    },
+    {
+     "t": "Fazer um teste no aquecimento.",
+     "fx": {
+      "conf": 1,
+      "coach": 1
+     },
+     "res": "Você decide na hora. Sorte e juízo."
+    }
+   ]
+  },
+  {
+   "id": "rival_mensagem",
+   "sp": "rival",
+   "nm": "Rival",
+   "ex": "irritado",
+   "cond": {
+    "gm_gte": 6
+   },
+   "t": "{rival} manda uma mensagem pública: diz que você só aparece nos jogos fáceis. A torcida espera a sua resposta.",
+   "o": [
+    {
+     "t": "Responder com elegância.",
+     "fx": {
+      "pop": 4,
+      "conf": 2
+     },
+     "res": "Você elogia o adversário e reafirma o foco. A maioria aplaude."
+    },
+    {
+     "t": "Responder na bola, sem falar nada.",
+     "fx": {
+      "conf": 4,
+      "mor": 1
+     },
+     "res": "Silêncio e trabalho. O recado é dado no próximo jogo."
+    },
+    {
+     "t": "Rebater com ironia.",
+     "fx": {
+      "pop": 5,
+      "coach": -2,
+      "mor": -1
+     },
+     "res": "A briga rende cliques e dor de cabeça com a diretoria."
+    }
+   ]
+  },
+  {
+   "id": "amigo_dinheiro",
+   "sp": "family",
+   "nm": "Amigo de infância",
+   "ex": "pensativo",
+   "cond": {
+    "money_gte": 3000
+   },
+   "t": "Um amigo de infância aparece pedindo ajuda: quer abrir uma barbearia no bairro e precisa de um empurrão.",
+   "o": [
+    {
+     "t": "Ajudar com uma boa quantia.",
+     "fx": {
+      "mor": 5,
+      "pop": 2
+     },
+     "res": "Ele chora de alegria. Um dia vai te retribuir.",
+     "money": -1500
+    },
+    {
+     "t": "Emprestar um valor menor.",
+     "fx": {
+      "mor": 2
+     },
+     "res": "Ele agradece e promete devolver.",
+     "money": -500
+    },
+    {
+     "t": "Dizer que agora não dá.",
+     "fx": {
+      "mor": -2
+     },
+     "res": "Ele entende, mas a conversa fica estranha."
+    }
+   ]
+  },
+  {
+   "id": "clima_calor",
+   "sp": "coach",
+   "nm": "Preparador físico",
+   "ex": "determinado",
+   "cond": {
+    "gm_gte": 2
+   },
+   "t": "Semana de calor forte. O preparador oferece um treino extra de adaptação ao clima, em horário duro.",
+   "o": [
+    {
+     "t": "Fazer o treino extra.",
+     "fx": {
+      "en": -10,
+      "coach": 3
+     },
+     "res": "Cansa, mas o fôlego vai longe.",
+     "attr": {
+      "res": 1
+     }
+    },
+    {
+     "t": "Fazer só o treino normal.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "Sem sustos, sem ganhos."
+    },
+    {
+     "t": "Pedir para ficar na academia.",
+     "fx": {
+      "en": 3,
+      "conf": 1
+     },
+     "res": "O preparador adapta. Você sai inteiro."
+    }
+   ]
+  },
+  {
+   "id": "camera_vestiario",
+   "sp": "press",
+   "nm": "Documentário",
+   "ex": "surpreso",
+   "cond": {
+    "pop_gte": 20
+   },
+   "t": "Uma equipe de documentário quer acompanhar você por uma semana, inclusive no vestiário. O clube deixa a decisão com você.",
+   "o": [
+    {
+     "t": "Aceitar com tudo liberado.",
+     "fx": {
+      "pop": 8,
+      "rep": 3,
+      "mor": -1
+     },
+     "res": "O material fica incrível. A fama dispara."
+    },
+    {
+     "t": "Aceitar com regras claras.",
+     "fx": {
+      "pop": 4,
+      "rep": 1
+     },
+     "res": "Bom equilíbrio entre exposição e privacidade."
+    },
+    {
+     "t": "Recusar educadamente.",
+     "fx": {
+      "coach": 2,
+      "pop": -1
+     },
+     "res": "Você preserva o grupo. O mercado se queixa."
+    }
+   ]
+  },
+  {
+   "id": "tecnico_reserva",
+   "sp": "coach",
+   "nm": "Treinador",
+   "ex": "pensativo",
+   "cond": {
+    "coach_lt": 60,
+    "gm_gte": 4
+   },
+   "t": "O treinador te chama de lado: \"Você vai começar no banco amanhã. Quero saber como você vai reagir.\"",
+   "o": [
+    {
+     "t": "\"Estou pronto para entrar e decidir.\"",
+     "fx": {
+      "coach": 4,
+      "conf": 2
+     },
+     "res": "Ele anota mentalmente. Você ganha moral."
+    },
+    {
+     "t": "\"Posso saber o motivo?\"",
+     "fx": {
+      "coach": 2,
+      "mor": 1
+     },
+     "res": "Ele explica a tática. Conversa madura."
+    },
+    {
+     "t": "Ficar calado e sair irritado.",
+     "fx": {
+      "coach": -4,
+      "mor": -3
+     },
+     "res": "Você leva a cara fechada para o treino."
+    }
+   ]
+  },
+  {
+   "id": "premio_craque",
+   "sp": "fans",
+   "nm": "Votação dos torcedores",
+   "ex": "feliz",
+   "cond": {
+    "rep_gte": 20,
+    "gm_gte": 8
+   },
+   "t": "Os torcedores te colocam no topo da votação de melhor jogador do mês e convidam você para receber o troféu em um evento.",
+   "o": [
+    {
+     "t": "Ir e agradecer a todos.",
+     "fx": {
+      "pop": 7,
+      "mor": 5,
+      "en": -5
+     },
+     "res": "Noite emocionante. A torcida abraça você."
+    },
+    {
+     "t": "Mandar um vídeo de agradecimento.",
+     "fx": {
+      "pop": 3,
+      "mor": 2
+     },
+     "res": "Chega ao coração do torcedor mesmo de longe."
+    },
+    {
+     "t": "Dedicar o prêmio ao elenco.",
+     "fx": {
+      "pop": 4,
+      "mor": 3,
+      "coach": 2
+     },
+     "res": "O vestiário adora a atitude."
+    }
+   ]
+  },
+  {
+   "id": "noite_mal_dormida",
+   "sp": "family",
+   "nm": "Cansaço",
+   "ex": "pensativo",
+   "cond": {
+    "gm_gte": 3
+   },
+   "t": "Você passou a noite em claro pensando no jogo de amanhã. O corpo pesa e a cabeça não desliga.",
+   "o": [
+    {
+     "t": "Respirar fundo e meditar.",
+     "fx": {
+      "en": 6,
+      "conf": 2
+     },
+     "res": "Aos poucos, o sono vem. Você acorda leve."
+    },
+    {
+     "t": "Ligar para a família.",
+     "fx": {
+      "mor": 4,
+      "en": 3
+     },
+     "res": "A voz da sua mãe acalma tudo."
+    },
+    {
+     "t": "Ficar no celular até de manhã.",
+     "fx": {
+      "en": -8,
+      "mor": -2
+     },
+     "res": "Você chega ao treino com olheiras."
+    }
+   ]
+  },
+  {
+   "id": "garoto_base",
+   "sp": "team",
+   "nm": "Garoto da base",
+   "ex": "feliz",
+   "cond": {
+    "gm_gte": 6
+   },
+   "t": "Um garoto da base pede que você seja o padrinho dele nos treinos: quer aprender com quem já joga no profissional.",
+   "o": [
+    {
+     "t": "Aceitar e dar dicas todo dia.",
+     "fx": {
+      "coach": 3,
+      "mor": 3
+     },
+     "res": "Ele cresce rápido e você aprende ensinando.",
+     "attr": {
+      "vis": 1
+     }
+    },
+    {
+     "t": "Dar uma dica de vez em quando.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "Ele agradece e segue o caminho dele."
+    },
+    {
+     "t": "Dizer que não tem tempo.",
+     "fx": {
+      "mor": -2,
+      "coach": -1
+     },
+     "res": "Ele baixa a cabeça. O vestiário nota."
+    }
+   ]
+  },
+  {
+   "id": "sponsor_cerveja",
+   "sp": "agent",
+   "nm": "Empresário",
+   "ex": "surpreso",
+   "cond": {
+    "pop_gte": 25
+   },
+   "t": "Chega uma proposta gorda de uma marca de cerveja. O empresário vibra, mas o seu pai não gosta nada da ideia.",
+   "o": [
+    {
+     "t": "Recusar, não combina comigo.",
+     "fx": {
+      "pop": 2,
+      "mor": 3
+     },
+     "res": "A imagem fica limpa e a família respira."
+    },
+    {
+     "t": "Aceitar, é muito dinheiro.",
+     "fx": {
+      "pop": -3,
+      "mor": -2
+     },
+     "res": "A conta engorda, e a crítica também.",
+     "money": 4000
+    },
+    {
+     "t": "Pedir para trocar por uma campanha de água.",
+     "fx": {
+      "pop": 3
+     },
+     "res": "A marca aceita meio a contragosto.",
+     "money": 1200
+    }
+   ]
+  }
+ ],
+ "press": {
+  "nm": "Coletiva de imprensa",
+  "sp": "press",
+  "q": [
+   "\"{n}, {res} hoje. Como você avalia a sua atuação?\"",
+   "\"O que muda para o próximo jogo?\""
+  ],
+  "o": [
+   {
+    "t": "Elogiar o grupo e ser humilde.",
+    "fx": {
+     "coach": 3,
+     "pop": 1,
+     "mor": 1
+    },
+    "res": "A resposta é bem recebida pelo vestiário.",
+    "life": {
+     "team": 3
+    }
+   },
+   {
+    "t": "Assumir a responsabilidade.",
+    "fx": {
+     "coach": 2,
+     "pop": 1
+    },
+    "res": "Os jornalistas valorizam sua maturidade."
+   },
+   {
+    "t": "Reclamar da arbitragem.",
+    "fx": {
+     "pop": 3,
+     "coach": -3,
+     "rep": -1
+    },
+    "res": "A declaração rende manchetes, mas incomoda o clube."
+   },
+   {
+    "t": "Falar pouco e sair.",
+    "fx": {
+     "pop": -1
+    },
+    "res": "A imprensa nota o silêncio."
+   }
+  ]
+ },
+ "girlfriends": [
+  "Larissa",
+  "Camila",
+  "Beatriz",
+  "Julia",
+  "Amanda",
+  "Isabela",
+  "Bianca"
+ ],
+ "rival_first": [
+  "Diego",
+  "Caio",
+  "Théo",
+  "Bruno",
+  "Lucas",
+  "Rafa",
+  "Mateus",
+  "Gabriel",
+  "Enzo",
+  "Davi",
+  "Pedro",
+  "Murilo",
+  "Heitor",
+  "Vitor",
+  "Leandro",
+  "Thiago",
+  "Otávio",
+  "Renan",
+  "Igor",
+  "Samuel",
+  "Felipe",
+  "André",
+  "Marcelo",
+  "Jonas",
+  "Kauê",
+  "Ícaro",
+  "Nelson",
+  "Yuri",
+  "Dudu",
+  "Wesley"
+ ],
+ "rival_last": [
+  "Rocha",
+  "Lima",
+  "Ramos",
+  "Vaz",
+  "Duarte",
+  "Nunes",
+  "Costa",
+  "Moura",
+  "Pires",
+  "Cardoso",
+  "Barros",
+  "Teixeira",
+  "Freitas",
+  "Araújo",
+  "Campos",
+  "Matos",
+  "Neves",
+  "Siqueira",
+  "Monteiro",
+  "Farias",
+  "Peixoto",
+  "Borges",
+  "Macedo",
+  "Tavares",
+  "Brandão",
+  "Nogueira",
+  "Rezende",
+  "Falcão",
+  "Sampaio",
+  "Veiga",
+  "Quintela",
+  "Bastos",
+  "Cunha",
+  "Guedes",
+  "Lacerda",
+  "Medeiros",
+  "Paiva",
+  "Soares",
+  "Torres",
+  "Xavier"
+ ],
+ "press_sets": [
+  {
+   "id": "pre_rotina",
+   "ctx": [
+    "pre"
+   ],
+   "q": "\"{n}, como está a preparação para o próximo jogo?\"",
+   "o": [
+    {
+     "t": "\"Treinamos forte a semana inteira.\"",
+     "fx": {
+      "coach": 2,
+      "conf": 1
+     },
+     "res": "O técnico gosta de ouvir isso."
+    },
+    {
+     "t": "\"Cada jogo é uma final para nós.\"",
+     "fx": {
+      "pop": 2,
+      "mor": 1
+     },
+     "res": "A frase vira manchete no site do clube."
+    },
+    {
+     "t": "\"Prefiro falar dentro de campo.\"",
+     "fx": {
+      "conf": 2,
+      "pop": -1
+     },
+     "res": "Os jornalistas anotam a resposta curta."
+    },
+    {
+     "t": "\"Vamos ver como o adversário vem.\"",
+     "fx": {
+      "coach": 1
+     },
+     "res": "Resposta segura, sem polêmica."
+    }
+   ]
+  },
+  {
+   "id": "pre_favorito",
+   "ctx": [
+    "pre"
+   ],
+   "q": "\"Vocês entram como favoritos. Isso pesa?\"",
+   "o": [
+    {
+     "t": "\"Favoritismo não ganha jogo.\"",
+     "fx": {
+      "coach": 3,
+      "rep": 1
+     },
+     "res": "Postura madura, elogiada pelos comentaristas."
+    },
+    {
+     "t": "\"Gosto de pressão, jogo melhor assim.\"",
+     "fx": {
+      "conf": 3,
+      "pop": 1
+     },
+     "res": "A torcida adora a confiança."
+    },
+    {
+     "t": "\"Ninguém é favorito no futebol.\"",
+     "fx": {
+      "coach": 1,
+      "mor": 1
+     },
+     "res": "Resposta de manual, mas correta."
+    },
+    {
+     "t": "\"Vamos golear.\"",
+     "fx": {
+      "pop": 3,
+      "coach": -2,
+      "conf": 1
+     },
+     "res": "A frase chega ao vestiário adversário. Vai ter troco."
+    }
+   ]
+  },
+  {
+   "id": "pre_titular",
+   "ctx": [
+    "pre"
+   ],
+   "q": "\"Você acha que merece mais minutos em campo?\"",
+   "o": [
+    {
+     "t": "\"Quem decide é o treinador. Eu trabalho.\"",
+     "fx": {
+      "coach": 4
+     },
+     "res": "O técnico lê a entrevista e aprova."
+    },
+    {
+     "t": "\"Sim, estou pronto para jogar sempre.\"",
+     "fx": {
+      "conf": 3,
+      "coach": -2
+     },
+     "res": "A resposta divide opiniões no clube."
+    },
+    {
+     "t": "\"Cada minuto em campo é uma chance.\"",
+     "fx": {
+      "coach": 2,
+      "mor": 1
+     },
+     "res": "Equilibrado. Ninguém se incomoda."
+    },
+    {
+     "t": "\"Prefiro não comentar.\"",
+     "fx": {
+      "pop": -1
+     },
+     "res": "O silêncio levanta especulação."
+    }
+   ]
+  },
+  {
+   "id": "pre_torcida",
+   "ctx": [
+    "pre"
+   ],
+   "q": "\"Que recado você manda para a torcida?\"",
+   "o": [
+    {
+     "t": "\"Lotem o estádio, a gente precisa de vocês!\"",
+     "fx": {
+      "pop": 3,
+      "mor": 1
+     },
+     "res": "O clube compartilha o vídeo nas redes."
+    },
+    {
+     "t": "\"Vamos dar a vida em campo.\"",
+     "fx": {
+      "pop": 2,
+      "coach": 1
+     },
+     "res": "Frase simples, que a torcida gosta."
+    },
+    {
+     "t": "\"Confiem no trabalho do grupo.\"",
+     "fx": {
+      "coach": 2
+     },
+     "res": "O técnico gosta da mensagem coletiva."
+    },
+    {
+     "t": "\"Quero ouvir meu nome no estádio.\"",
+     "fx": {
+      "pop": 2,
+      "coach": -1,
+      "conf": 1
+     },
+     "res": "Alguns acham vaidade. Outros, personalidade."
+    }
+   ]
+  },
+  {
+   "id": "pre_rival",
+   "ctx": [
+    "pre",
+    "rival"
+   ],
+   "q": "\"Semana de clássico. O seu rival disse que vai te anular. Responde?\"",
+   "o": [
+    {
+     "t": "\"Respondo em campo.\"",
+     "fx": {
+      "conf": 3,
+      "pop": 2
+     },
+     "res": "A frase viraliza antes do jogo."
+    },
+    {
+     "t": "\"Respeito ele, mas vou jogar o meu jogo.\"",
+     "fx": {
+      "coach": 2,
+      "rep": 1
+     },
+     "res": "Maturidade elogiada pela imprensa."
+    },
+    {
+     "t": "\"Ele fala demais.\"",
+     "fx": {
+      "pop": 4,
+      "coach": -2
+     },
+     "res": "O clima esquenta para o clássico."
+    },
+    {
+     "t": "\"Não vou alimentar polêmica.\"",
+     "fx": {
+      "coach": 1
+     },
+     "res": "A pauta morre ali."
+    }
+   ]
+  },
+  {
+   "id": "pre_boato",
+   "ctx": [
+    "pre",
+    "boato"
+   ],
+   "q": "\"Há propostas por você. Você fica no clube?\"",
+   "o": [
+    {
+     "t": "\"Meu foco é o próximo jogo.\"",
+     "fx": {
+      "coach": 3
+     },
+     "res": "O clube agradece a postura."
+    },
+    {
+     "t": "\"Quem cuida disso é o meu empresário.\"",
+     "fx": {
+      "rep": 1
+     },
+     "res": "Resposta profissional."
+    },
+    {
+     "t": "\"Todo jogador sonha jogar na Europa.\"",
+     "fx": {
+      "pop": 2,
+      "coach": -3
+     },
+     "res": "A torcida fica apreensiva."
+    },
+    {
+     "t": "\"Sou feliz aqui.\"",
+     "fx": {
+      "pop": 3,
+      "mor": 1
+     },
+     "res": "A torcida faz faixa em sua homenagem."
+    }
+   ]
+  },
+  {
+   "id": "pre_lider",
+   "ctx": [
+    "pre",
+    "lider"
+   ],
+   "q": "\"Vocês lideram o campeonato. Já dá para pensar no título?\"",
+   "o": [
+    {
+     "t": "\"Ainda falta muito.\"",
+     "fx": {
+      "coach": 3
+     },
+     "res": "O técnico quer exatamente esse discurso."
+    },
+    {
+     "t": "\"Vamos ser campeões, sim.\"",
+     "fx": {
+      "pop": 3,
+      "conf": 2,
+      "coach": -1
+     },
+     "res": "A frase vira capa do jornal."
+    },
+    {
+     "t": "\"Jogo a jogo, como sempre.\"",
+     "fx": {
+      "coach": 2,
+      "mor": 1
+     },
+     "res": "Clichê, mas o vestiário aprova."
+    },
+    {
+     "t": "\"Liderança é consequência do trabalho.\"",
+     "fx": {
+      "rep": 1,
+      "coach": 1
+     },
+     "res": "Resposta elogiada."
+    }
+   ]
+  },
+  {
+   "id": "pre_ma_fase",
+   "ctx": [
+    "pre",
+    "ma_fase"
+   ],
+   "q": "\"Você vem de atuações abaixo do esperado. O que está acontecendo?\"",
+   "o": [
+    {
+     "t": "\"Fase passa. Estou treinando dobrado.\"",
+     "fx": {
+      "coach": 3,
+      "conf": 1
+     },
+     "res": "Respostas assim recuperam a confiança do clube."
+    },
+    {
+     "t": "\"Não concordo com as críticas.\"",
+     "fx": {
+      "conf": 2,
+      "pop": -2
+     },
+     "res": "A imprensa não gosta do tom."
+    },
+    {
+     "t": "\"Assumo a responsabilidade.\"",
+     "fx": {
+      "rep": 1,
+      "coach": 2,
+      "mor": -1
+     },
+     "res": "Maturidade reconhecida."
+    },
+    {
+     "t": "\"Preciso de mais confiança do técnico.\"",
+     "fx": {
+      "coach": -4,
+      "conf": 1
+     },
+     "res": "O técnico não gosta nada da frase."
+    }
+   ]
+  },
+  {
+   "id": "win_geral",
+   "ctx": [
+    "vitoria"
+   ],
+   "q": "\"{n}, vitória importante. Como você avalia a sua atuação?\"",
+   "o": [
+    {
+     "t": "Elogiar o grupo e ser humilde.",
+     "fx": {
+      "coach": 3,
+      "pop": 1,
+      "mor": 1
+     },
+     "res": "A resposta é bem recebida pelo vestiário."
+    },
+    {
+     "t": "\"Fiz um bom jogo, mas posso mais.\"",
+     "fx": {
+      "coach": 2,
+      "conf": 1
+     },
+     "res": "Ambição na medida certa."
+    },
+    {
+     "t": "\"Hoje eu decidi.\"",
+     "fx": {
+      "pop": 3,
+      "coach": -2,
+      "conf": 2
+     },
+     "res": "Os companheiros torcem o nariz."
+    },
+    {
+     "t": "Dedicar a vitória à família.",
+     "fx": {
+      "mor": 2,
+      "pop": 1
+     },
+     "res": "Momento emocionante na coletiva."
+    }
+   ]
+  },
+  {
+   "id": "win_gol",
+   "ctx": [
+    "vitoria",
+    "gol"
+   ],
+   "q": "\"Você marcou hoje. Conta como foi o gol.\"",
+   "o": [
+    {
+     "t": "\"Foi treinado a semana inteira.\"",
+     "fx": {
+      "coach": 3,
+      "rep": 1
+     },
+     "res": "O técnico sorri no fundo da sala."
+    },
+    {
+     "t": "\"Senti que ia entrar quando a bola saiu do pé.\"",
+     "fx": {
+      "conf": 2,
+      "pop": 2
+     },
+     "res": "Os jornalistas adoram o detalhe."
+    },
+    {
+     "t": "\"O passe do companheiro foi perfeito.\"",
+     "fx": {
+      "coach": 2,
+      "mor": 2
+     },
+     "res": "O vestiário inteiro aprova."
+    },
+    {
+     "t": "\"Gol é o que eu sei fazer.\"",
+     "fx": {
+      "pop": 3,
+      "conf": 2,
+      "coach": -1
+     },
+     "res": "Frase de artilheiro. Divide opiniões."
+    }
+   ]
+  },
+  {
+   "id": "win_virada",
+   "ctx": [
+    "vitoria"
+   ],
+   "q": "\"O time sofreu, mas venceu. O que fez a diferença?\"",
+   "o": [
+    {
+     "t": "\"O espírito do grupo.\"",
+     "fx": {
+      "mor": 2,
+      "coach": 2
+     },
+     "res": "Discurso de vestiário unido."
+    },
+    {
+     "t": "\"A torcida empurrou a gente.\"",
+     "fx": {
+      "pop": 3
+     },
+     "res": "A torcida se sente parte da vitória."
+    },
+    {
+     "t": "\"As mudanças do técnico.\"",
+     "fx": {
+      "coach": 4
+     },
+     "res": "O técnico agradece publicamente."
+    },
+    {
+     "t": "\"Precisamos melhorar muito ainda.\"",
+     "fx": {
+      "rep": 1,
+      "mor": -1
+     },
+     "res": "Exigente, mas honesto."
+    }
+   ]
+  },
+  {
+   "id": "win_rival",
+   "ctx": [
+    "vitoria",
+    "rival"
+   ],
+   "q": "\"Vitória no clássico! Recado para o seu rival?\"",
+   "o": [
+    {
+     "t": "\"O placar falou por mim.\"",
+     "fx": {
+      "pop": 4,
+      "conf": 2
+     },
+     "res": "A frase ecoa nas redes a noite inteira."
+    },
+    {
+     "t": "\"Respeito, ele é um grande jogador.\"",
+     "fx": {
+      "rep": 2,
+      "coach": 1
+     },
+     "res": "Classe reconhecida até pela torcida rival."
+    },
+    {
+     "t": "\"Ele vai ter que me engolir.\"",
+     "fx": {
+      "pop": 5,
+      "coach": -3,
+      "rep": -1
+     },
+     "res": "Polêmica garantida até o próximo encontro."
+    },
+    {
+     "t": "\"O que importa são os três pontos.\"",
+     "fx": {
+      "coach": 2
+     },
+     "res": "Resposta segura."
+    }
+   ]
+  },
+  {
+   "id": "win_lider",
+   "ctx": [
+    "vitoria",
+    "lider"
+   ],
+   "q": "\"Mais uma vitória e a liderança segue. Já é favorito ao título?\"",
+   "o": [
+    {
+     "t": "\"Ninguém ganhou nada ainda.\"",
+     "fx": {
+      "coach": 3
+     },
+     "res": "Pés no chão."
+    },
+    {
+     "t": "\"Ninguém segura esse time.\"",
+     "fx": {
+      "pop": 3,
+      "conf": 2,
+      "coach": -1
+     },
+     "res": "A torcida canta a frase no próximo jogo."
+    },
+    {
+     "t": "\"O título se decide no fim.\"",
+     "fx": {
+      "coach": 2,
+      "rep": 1
+     },
+     "res": "Discurso de quem já ganhou títulos."
+    },
+    {
+     "t": "\"Quero ser artilheiro também.\"",
+     "fx": {
+      "conf": 2,
+      "coach": -2
+     },
+     "res": "Ambição individual em pauta."
+    }
+   ]
+  },
+  {
+   "id": "win_boato",
+   "ctx": [
+    "vitoria",
+    "boato"
+   ],
+   "q": "\"Grande jogo, com olheiros na tribuna. Foi uma vitrine?\"",
+   "o": [
+    {
+     "t": "\"Jogo pelo meu clube, não pela vitrine.\"",
+     "fx": {
+      "coach": 3,
+      "pop": 2
+     },
+     "res": "A torcida aplaude a resposta."
+    },
+    {
+     "t": "\"Fico feliz se o meu trabalho chama atenção.\"",
+     "fx": {
+      "rep": 2
+     },
+     "res": "Profissional e sincero."
+    },
+    {
+     "t": "\"Quero jogar uma Copa do Mundo.\"",
+     "fx": {
+      "conf": 2,
+      "pop": 1
+     },
+     "res": "Sonho declarado."
+    },
+    {
+     "t": "\"Não sabia dos olheiros.\"",
+     "fx": {
+      "pop": 1
+     },
+     "res": "Ninguém acredita, mas tudo bem."
+    }
+   ]
+  },
+  {
+   "id": "draw_geral",
+   "ctx": [
+    "empate"
+   ],
+   "q": "\"Empate com gosto de quê?\"",
+   "o": [
+    {
+     "t": "\"Faltou caprichar no último passe.\"",
+     "fx": {
+      "coach": 2,
+      "rep": 1
+     },
+     "res": "Análise precisa."
+    },
+    {
+     "t": "\"Ponto fora de casa é sempre bom.\"",
+     "fx": {
+      "coach": 1,
+      "mor": 1
+     },
+     "res": "Discurso tranquilo."
+    },
+    {
+     "t": "\"Fomos melhores e merecíamos vencer.\"",
+     "fx": {
+      "conf": 2,
+      "pop": 1
+     },
+     "res": "A torcida concorda."
+    },
+    {
+     "t": "Reclamar da arbitragem.",
+     "fx": {
+      "pop": 3,
+      "coach": -3,
+      "rep": -1
+     },
+     "res": "Rende manchete, mas incomoda o clube."
+    }
+   ]
+  },
+  {
+   "id": "draw_cansaco",
+   "ctx": [
+    "empate"
+   ],
+   "q": "\"O time pareceu cansado. A sequência de jogos pesa?\"",
+   "o": [
+    {
+     "t": "\"Não é desculpa. Temos que render.\"",
+     "fx": {
+      "coach": 3
+     },
+     "res": "O técnico gosta do comprometimento."
+    },
+    {
+     "t": "\"Pesa, sim. Precisamos de descanso.\"",
+     "fx": {
+      "en": 5,
+      "coach": -1
+     },
+     "res": "O departamento médico concorda."
+    },
+    {
+     "t": "\"Cansaço se vence com cabeça.\"",
+     "fx": {
+      "conf": 2,
+      "mor": 1
+     },
+     "res": "Frase de líder."
+    },
+    {
+     "t": "\"Prefiro não comentar.\"",
+     "fx": {
+      "pop": -1
+     },
+     "res": "A imprensa nota o silêncio."
+    }
+   ]
+  },
+  {
+   "id": "draw_rival",
+   "ctx": [
+    "empate",
+    "rival"
+   ],
+   "q": "\"Empate no clássico. Você e seu rival se anularam?\"",
+   "o": [
+    {
+     "t": "\"Ninguém me anula.\"",
+     "fx": {
+      "pop": 3,
+      "conf": 2,
+      "coach": -1
+     },
+     "res": "Bravata repercute."
+    },
+    {
+     "t": "\"Foi um duelo bonito.\"",
+     "fx": {
+      "rep": 2
+     },
+     "res": "Elegante."
+    },
+    {
+     "t": "\"O próximo é nosso.\"",
+     "fx": {
+      "pop": 2,
+      "mor": 1
+     },
+     "res": "A torcida já marca a data."
+    },
+    {
+     "t": "\"Faltou um pouco de mim hoje.\"",
+     "fx": {
+      "coach": 2,
+      "conf": -1
+     },
+     "res": "Autocrítica rara."
+    }
+   ]
+  },
+  {
+   "id": "loss_geral",
+   "ctx": [
+    "derrota"
+   ],
+   "q": "\"{n}, derrota dura. O que faltou?\"",
+   "o": [
+    {
+     "t": "Assumir a responsabilidade.",
+     "fx": {
+      "coach": 2,
+      "pop": 1
+     },
+     "res": "Os jornalistas valorizam sua maturidade."
+    },
+    {
+     "t": "\"Faltou intensidade a todos, inclusive eu.\"",
+     "fx": {
+      "coach": 3,
+      "mor": -1
+     },
+     "res": "O vestiário respeita a franqueza."
+    },
+    {
+     "t": "Reclamar da arbitragem.",
+     "fx": {
+      "pop": 3,
+      "coach": -3,
+      "rep": -1
+     },
+     "res": "A declaração rende manchetes, mas incomoda o clube."
+    },
+    {
+     "t": "Falar pouco e sair.",
+     "fx": {
+      "pop": -1
+     },
+     "res": "A imprensa nota o silêncio."
+    }
+   ]
+  },
+  {
+   "id": "loss_cobranca",
+   "ctx": [
+    "derrota"
+   ],
+   "q": "\"A torcida vaiou no fim. Vocês merecem a cobrança?\"",
+   "o": [
+    {
+     "t": "\"Merecemos. Vamos dar a resposta.\"",
+     "fx": {
+      "pop": 2,
+      "coach": 2
+     },
+     "res": "A torcida aceita a autocrítica."
+    },
+    {
+     "t": "\"Vaia não ajuda ninguém.\"",
+     "fx": {
+      "pop": -3,
+      "conf": 1
+     },
+     "res": "A frase pega muito mal."
+    },
+    {
+     "t": "\"Entendo, eles pagam ingresso.\"",
+     "fx": {
+      "pop": 2,
+      "rep": 1
+     },
+     "res": "Respeito ao torcedor."
+    },
+    {
+     "t": "\"O grupo está unido.\"",
+     "fx": {
+      "mor": 1,
+      "coach": 1
+     },
+     "res": "Discurso de vestiário."
+    }
+   ]
+  },
+  {
+   "id": "loss_ma_fase",
+   "ctx": [
+    "derrota",
+    "ma_fase"
+   ],
+   "q": "\"Mais uma atuação apagada. O seu lugar no time está ameaçado?\"",
+   "o": [
+    {
+     "t": "\"Vou recuperar o meu espaço treinando.\"",
+     "fx": {
+      "coach": 4,
+      "conf": 1
+     },
+     "res": "A resposta convence o técnico."
+    },
+    {
+     "t": "\"Fase ruim acontece com todo mundo.\"",
+     "fx": {
+      "conf": 2,
+      "pop": -1
+     },
+     "res": "Parte da imprensa acha pouco."
+    },
+    {
+     "t": "\"Estou jogando fora de posição.\"",
+     "fx": {
+      "coach": -4,
+      "conf": 2
+     },
+     "res": "O técnico vê como recado. Vai cobrar."
+    },
+    {
+     "t": "Pedir desculpas à torcida.",
+     "fx": {
+      "pop": 3,
+      "mor": -1
+     },
+     "res": "A torcida abraça o pedido."
+    }
+   ]
+  },
+  {
+   "id": "loss_rival",
+   "ctx": [
+    "derrota",
+    "rival"
+   ],
+   "q": "\"Derrota no clássico, e o seu rival brilhou. Como engolir?\"",
+   "o": [
+    {
+     "t": "\"Mérito dele. Vou dar a resposta.\"",
+     "fx": {
+      "rep": 2,
+      "conf": 1
+     },
+     "res": "Atitude de campeão."
+    },
+    {
+     "t": "\"Ele teve sorte.\"",
+     "fx": {
+      "pop": 1,
+      "rep": -2
+     },
+     "res": "Soa como dor de cotovelo."
+    },
+    {
+     "t": "\"Não vou falar dele.\"",
+     "fx": {
+      "coach": 1
+     },
+     "res": "Sem combustível para a polêmica."
+    },
+    {
+     "t": "\"O returno é meu.\"",
+     "fx": {
+      "conf": 3,
+      "pop": 2
+     },
+     "res": "A frase é guardada pela imprensa para depois."
+    }
+   ]
+  },
+  {
+   "id": "loss_lider",
+   "ctx": [
+    "derrota",
+    "lider"
+   ],
+   "q": "\"Derrota na liderança. O título balança?\"",
+   "o": [
+    {
+     "t": "\"Seguimos na frente. Calma.\"",
+     "fx": {
+      "coach": 3,
+      "mor": 1
+     },
+     "res": "Tranquilidade transmite confiança."
+    },
+    {
+     "t": "\"Acendeu o sinal amarelo.\"",
+     "fx": {
+      "coach": 2,
+      "rep": 1
+     },
+     "res": "Honestidade elogiada."
+    },
+    {
+     "t": "\"Um tropeço não muda nada.\"",
+     "fx": {
+      "conf": 2
+     },
+     "res": "Confiança em alta."
+    },
+    {
+     "t": "\"Faltou vontade de alguns.\"",
+     "fx": {
+      "coach": -3,
+      "mor": -2,
+      "pop": 2
+     },
+     "res": "Racha no vestiário vira manchete."
+    }
+   ]
+  },
+  {
+   "id": "win_tecnico",
+   "ctx": [
+    "vitoria"
+   ],
+   "q": "\"O técnico mexeu no time e deu certo. O que ele pediu para você?\"",
+   "o": [
+    {
+     "t": "\"Mais movimentação sem a bola.\"",
+     "fx": {
+      "coach": 3
+     },
+     "res": "O técnico confirma: \"Ele entendeu tudo.\""
+    },
+    {
+     "t": "\"Pediu para eu arriscar mais.\"",
+     "fx": {
+      "conf": 2,
+      "pop": 1
+     },
+     "res": "Os jornalistas anotam o detalhe tático."
+    },
+    {
+     "t": "\"Isso fica no vestiário.\"",
+     "fx": {
+      "coach": 2,
+      "pop": -1
+     },
+     "res": "Discrição apreciada pelo clube."
+    },
+    {
+     "t": "\"Que eu jogasse como sei.\"",
+     "fx": {
+      "conf": 2
+     },
+     "res": "Resposta confiante."
+    }
+   ]
+  },
+  {
+   "id": "win_sequencia",
+   "ctx": [
+    "vitoria"
+   ],
+   "q": "\"O time engatou uma boa sequência. Qual é o segredo?\"",
+   "o": [
+    {
+     "t": "\"Trabalho diário e humildade.\"",
+     "fx": {
+      "coach": 3,
+      "mor": 1
+     },
+     "res": "Discurso de grupo vencedor."
+    },
+    {
+     "t": "\"O ambiente no vestiário está ótimo.\"",
+     "fx": {
+      "mor": 2
+     },
+     "res": "Os companheiros curtem o post da entrevista."
+    },
+    {
+     "t": "\"Ainda não fizemos nada.\"",
+     "fx": {
+      "coach": 2,
+      "rep": 1
+     },
+     "res": "Exigência elogiada."
+    },
+    {
+     "t": "\"A gente está voando!\"",
+     "fx": {
+      "pop": 3,
+      "conf": 1
+     },
+     "res": "A torcida adora a empolgação."
+    }
+   ]
+  },
+  {
+   "id": "draw_virada",
+   "ctx": [
+    "empate"
+   ],
+   "q": "\"Vocês buscaram o empate no fim. Valeu a reação?\"",
+   "o": [
+    {
+     "t": "\"Mostrou o caráter do grupo.\"",
+     "fx": {
+      "mor": 2,
+      "coach": 2
+     },
+     "res": "O vestiário sai fortalecido."
+    },
+    {
+     "t": "\"Não podemos começar tão mal.\"",
+     "fx": {
+      "coach": 3,
+      "rep": 1
+     },
+     "res": "Autocrítica precisa."
+    },
+    {
+     "t": "\"Merecíamos a virada.\"",
+     "fx": {
+      "conf": 2,
+      "pop": 1
+     },
+     "res": "A torcida concorda."
+    },
+    {
+     "t": "\"Um ponto é um ponto.\"",
+     "fx": {
+      "coach": 1
+     },
+     "res": "Resposta pragmática."
+    }
+   ]
+  },
+  {
+   "id": "draw_chances",
+   "ctx": [
+    "empate"
+   ],
+   "q": "\"O time criou muito e não converteu. Faltou pontaria?\"",
+   "o": [
+    {
+     "t": "\"Vamos treinar finalização a semana toda.\"",
+     "fx": {
+      "coach": 3
+     },
+     "res": "O técnico já tinha marcado esse treino."
+    },
+    {
+     "t": "\"O goleiro deles fez milagres.\"",
+     "fx": {
+      "rep": 1
+     },
+     "res": "Reconhecer o adversário pega bem."
+    },
+    {
+     "t": "\"Eu poderia ter feito o meu.\"",
+     "fx": {
+      "coach": 2,
+      "conf": -1
+     },
+     "res": "Autocrítica rara e elogiada."
+    },
+    {
+     "t": "\"Futebol é assim.\"",
+     "fx": {
+      "pop": -1
+     },
+     "res": "A imprensa acha a resposta preguiçosa."
+    }
+   ]
+  },
+  {
+   "id": "loss_fora",
+   "ctx": [
+    "derrota"
+   ],
+   "q": "\"Jogar fora de casa pesou? O ambiente intimidou?\"",
+   "o": [
+    {
+     "t": "\"Não é desculpa. Jogamos mal.\"",
+     "fx": {
+      "coach": 3,
+      "rep": 1
+     },
+     "res": "Maturidade reconhecida."
+    },
+    {
+     "t": "\"A torcida deles fez a diferença.\"",
+     "fx": {
+      "pop": -1
+     },
+     "res": "Parece desculpa para alguns."
+    },
+    {
+     "t": "\"Na volta, em casa, a história muda.\"",
+     "fx": {
+      "pop": 2,
+      "conf": 1
+     },
+     "res": "A torcida já espera o troco."
+    },
+    {
+     "t": "\"Precisamos de mais personalidade.\"",
+     "fx": {
+      "coach": 2,
+      "mor": -1
+     },
+     "res": "Recado para o grupo."
+    }
+   ]
+  },
+  {
+   "id": "loss_reacao",
+   "ctx": [
+    "derrota"
+   ],
+   "q": "\"O que você vai dizer no vestiário depois dessa?\"",
+   "o": [
+    {
+     "t": "\"Cabeça erguida. Semana que vem tem mais.\"",
+     "fx": {
+      "mor": 2,
+      "coach": 1
+     },
+     "res": "Liderança em formação."
+    },
+    {
+     "t": "\"Nada. Hora de ouvir o técnico.\"",
+     "fx": {
+      "coach": 3
+     },
+     "res": "Respeito à hierarquia."
+    },
+    {
+     "t": "\"Cada um precisa se olhar no espelho.\"",
+     "fx": {
+      "coach": 1,
+      "mor": -1,
+      "rep": 1
+     },
+     "res": "Frase forte, que vira manchete."
+    },
+    {
+     "t": "\"Vou pedir desculpas aos companheiros.\"",
+     "fx": {
+      "mor": 2,
+      "conf": -1
+     },
+     "res": "Gesto de humildade."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+// Biblioteca Android do plugin RAENotify (Godot 4.3, plugin v2).
+// Compilar (em um computador com acesso ao repositório Maven do Google):
+//   gradle -p tools/android_notify/lib assembleRelease
+// e copiar build/outputs/aar/lib-release.aar para addons/rae_notify/bin/rae_notify-release.aar
+plugins { id 'com.android.library' version '8.2.2' }
+repositories { google(); mavenCentral() }
+android {
+    namespace 'com.hugogamestudio.rae.notify'
+    compileSdk 34
+    defaultConfig { minSdk 21 }
+    sourceSets { main { java.srcDirs = ['../src']; manifest.srcFile 'AndroidManifest.xml' } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+dependencies { compileOnly 'org.godotengine:godot:4.3.0.stable' }

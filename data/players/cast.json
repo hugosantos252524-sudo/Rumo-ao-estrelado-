@@ -1,0 +1,72 @@
+{
+ "M06": {
+  "n": "Caio Brandt",
+  "g": "m",
+  "kind": "rival",
+  "d": "Cabelo platinado, uniforme branco",
+  "p": "Provocador e talentoso."
+ },
+ "F01": {
+  "n": "Larissa",
+  "g": "f",
+  "kind": "torcedora",
+  "d": "Cabelo longo liso castanho-escuro, top azul do clube",
+  "p": "Doce, apaixonada pelo clube.",
+  "fav": "Passeio pelo estádio vazio"
+ },
+ "F02": {
+  "n": "Isabela",
+  "g": "f",
+  "kind": "namorada",
+  "d": "Cabelo loiro dourado com rabo alto, look esportivo branco",
+  "p": "Extrovertida, adora festa e gente.",
+  "fav": "Festa com amigos"
+ },
+ "F03": {
+  "n": "Camila",
+  "g": "f",
+  "kind": "torcedora",
+  "d": "Cabelo preto ondulado, top listrado rubro-negro",
+  "p": "Intensa, vive o clube de arquibancada.",
+  "fav": "Jogo na arquibancada"
+ },
+ "F04": {
+  "n": "Beatriz",
+  "g": "f",
+  "kind": "amiga",
+  "d": "Cabelo cacheado longo, camiseta preta e calça cargo",
+  "p": "Amiga de infância, sincera e protetora.",
+  "fav": "Sorvete e papo antigo"
+ },
+ "F05": {
+  "n": "Amanda",
+  "g": "f",
+  "kind": "namorada",
+  "d": "Cabelo ruivo longo, top roxo e short preto",
+  "p": "Determinada, ambiciosa e direta.",
+  "fav": "Jantar para falar de planos"
+ },
+ "F06": {
+  "n": "Julia",
+  "g": "f",
+  "kind": "namorada",
+  "d": "Cabelo castanho ondulado longo, camiseta preta e calça cargo",
+  "p": "Reservada, estilosa e observadora.",
+  "fav": "Sebo, café e conversa tranquila"
+ },
+ "F07": {
+  "n": "Bianca",
+  "g": "f",
+  "kind": "namorada",
+  "d": "Cabelo dourado ondulado solto, top rosa e saia preta",
+  "p": "Vaidosa, divertida e espontânea.",
+  "fav": "Passeio no shopping"
+ },
+ "N_CAP": {
+  "n": "Capitão",
+  "g": "m",
+  "kind": "capitao",
+  "d": "Braçadeira no braço, cabelo cacheado",
+  "p": "Líder do vestiário, cobra todo mundo."
+ }
+}

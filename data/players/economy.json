@@ -1,0 +1,74 @@
+{
+ "assets": [
+  {
+   "id": "apt",
+   "n": "Apartamento",
+   "price": 12000,
+   "desc": "+5 energia por semana",
+   "weekly": {
+    "en": 5
+   }
+  },
+  {
+   "id": "house",
+   "n": "Casa com academia",
+   "price": 60000,
+   "desc": "+10 energia e +1 moral por semana",
+   "weekly": {
+    "en": 10,
+    "mor": 1
+   }
+  },
+  {
+   "id": "car",
+   "n": "Carro esportivo",
+   "price": 40000,
+   "desc": "+1 popularidade por semana",
+   "weekly": {
+    "pop": 1
+   }
+  },
+  {
+   "id": "cloth",
+   "n": "Roupas de grife",
+   "price": 5000,
+   "desc": "+0,5 popularidade por semana",
+   "weekly": {
+    "pop": 0.5
+   }
+  },
+  {
+   "id": "phy",
+   "n": "Fisioterapeuta pessoal",
+   "price": 25000,
+   "desc": "lesões curam 1 semana mais rápido",
+   "weekly": {}
+  },
+  {
+   "id": "nut",
+   "n": "Nutricionista",
+   "price": 18000,
+   "desc": "+7% de chance de evoluir no treino",
+   "weekly": {}
+  }
+ ],
+ "sponsors": [
+  {
+   "n": "Chuteiras Alfa",
+   "pop": 15,
+   "weekly": 150
+  },
+  {
+   "n": "Energético Volt",
+   "pop": 30,
+   "weekly": 250
+  },
+  {
+   "n": "Banco Delta",
+   "pop": 50,
+   "weekly": 400
+  }
+ ],
+ "base_expense": 120,
+ "agent_cut": 0.1
+}

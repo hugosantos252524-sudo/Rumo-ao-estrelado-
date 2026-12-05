@@ -1,0 +1,42 @@
+AUDITORIA DE TOQUE — Rumo ao Estrelato v12.4
+Eventos reais de touchscreen (InputEventScreenTouch/Drag), viewport 720x1280
+
+  OK   home: arrastar sobre botão/card rola a tela  (rolou 1065 de 1655 px disponíveis)
+  OK   home: arrastar não aciona botão sem querer
+  OK   player: arrastar sobre botão/card rola a tela  (rolou 1067 de 1946 px disponíveis)
+  OK   player: arrastar não aciona botão sem querer
+  OK   training: arrastar sobre botão/card rola a tela  (rolou 1066 de 1232 px disponíveis)
+  OK   training: arrastar não aciona botão sem querer
+  OK   club: arrastar sobre botão/card rola a tela  (rolou 1067 de 2473 px disponíveis)
+  OK   club: arrastar não aciona botão sem querer
+  OK   more: arrastar sobre botão/card rola a tela  (rolou 504 de 504 px disponíveis)
+  OK   more: arrastar não aciona botão sem querer
+  OK   calendar: arrastar sobre botão/card rola a tela  (rolou 767 de 767 px disponíveis)
+  OK   calendar: arrastar não aciona botão sem querer
+  OK   news: arrastar sobre botão/card rola a tela  (rolou 1067 de 1248 px disponíveis)
+  OK   news: arrastar não aciona botão sem querer
+  OK   achievements: arrastar sobre botão/card rola a tela  (rolou 1066 de 2062 px disponíveis)
+  OK   achievements: arrastar não aciona botão sem querer
+  OK   life: arrastar sobre botão/card rola a tela  (rolou 1065 de 1129 px disponíveis)
+  OK   life: arrastar não aciona botão sem querer
+  OK   relationships: arrastar sobre botão/card rola a tela  (rolou 639 de 639 px disponíveis)
+  OK   relationships: arrastar não aciona botão sem querer
+  OK   finances: arrastar sobre botão/card rola a tela  (rolou 248 de 248 px disponíveis)
+  OK   finances: arrastar não aciona botão sem querer
+  OK   settings: arrastar sobre botão/card rola a tela  (rolou 493 de 493 px disponíveis)
+  OK   settings: arrastar não aciona botão sem querer
+  OK   hugo: arrastar sobre botão/card rola a tela  (rolou 1067 de 2216 px disponíveis)
+  OK   hugo: arrastar não aciona botão sem querer
+  OK   hof: arrastar sobre botão/card rola a tela  (rolou 70 de 70 px disponíveis)
+  OK   hof: arrastar não aciona botão sem querer
+  OK   social: arrastar sobre botão/card rola a tela  (rolou 725 de 725 px disponíveis)
+  OK   social: arrastar não aciona botão sem querer
+  Botões menores que 72px (por tela): {  }
+  OK   áreas de toque com tamanho mínimo  (0 grupo(s) pequenos)
+  OK   toque curto na navegação abre a aba  (player)
+  OK   toque curto numa opção dentro da rolagem funciona
+  OK   toque duplo rápido em AVANÇAR avança só 1 dia  (30 -> 31)
+  OK   janela de notificações cabe na tela
+  ms por tela: { "home": 45, "player": 52, "training": 47, "match": 32, "club": 48, "more": 31, "calendar": 46, "news": 32, "achievements": 40, "life": 37, "relationships": 35, "transfers": 27, "finances": 35, "settings": 27, "hugo": 37, "hof": 27, "social": 34, "medical": 29 }
+  OK   todas as telas abrem rápido  (pior: 52 ms)
+TOQUE: 0 falha(s)

@@ -1,0 +1,353 @@
+{
+ "news": [
+  {
+   "id": "update_194",
+   "version": "19.4",
+   "type": "update",
+   "title": "Atualização 19.4: Pênaltis, goleiro e cartões",
+   "date": "2026-12-05",
+   "featured": true,
+   "body": "Mais acabamento nas cenas da partida:\n\n• DISPUTA DE PÊNALTIS REFEITA: estádio à noite com torcida, flashes e placa de LED; gramado em perspectiva; gol com profundidade e rede que afunda e ondula onde a bola entra.\n• Batedor de verdade: o jogador corre até a bola, abre os braços e chuta com a perna. Você aparece com o seu número nas costas; companheiros com a camisa do time e adversários com as cores deles.\n• Goleiro do pênalti em pé, com luvas, que se joga com o corpo inteiro para o lado escolhido.\n• CENA DO GOL: agora tem goleiro, que voa para o lado errado enquanto a bola entra.\n• CARTÃO REDESENHADO: o braço do árbitro sobe segurando o cartão amarelo ou vermelho, com cantos arredondados e um brilho que atravessa.\n• Os jogadores do campo, dos pênaltis e das cenas agora usam o mesmo desenho, então ficam iguais em todo lugar.\n\nNenhum progresso foi alterado: seus saves continuam iguais."
+  },
+  {
+   "id": "update_193",
+   "version": "19.3",
+   "type": "update",
+   "title": "Atualização 19.3: Gráficos e cenas novas",
+   "date": "2026-12-05",
+   "featured": false,
+   "body": "A partida ficou mais bonita e cheia de momentos:\n\n• JOGADORES NOVOS NO CAMPO: no lugar das bolinhas vistas de cima, agora são jogadores em pé, com pernas correndo, braços balançando, camisa com o padrão do clube, cabeça virada para a bola e cabelo próprio. Quem está mais perto da câmera aparece na frente. Você tem anel dourado, uma seta e o número nas costas.\n• Goleiros em pé, com as luvas à frente, e salto de verdade: o corpo tomba para o lado da bola com os braços esticados.\n• CENA DO GOL REFEITA: estádio à noite com a torcida nas cores do seu time, flashes, refletores e placa de LED; gol com profundidade; a bola vem da câmera e a rede afunda e ondula.\n• CENA DA ASSISTÊNCIA: uma prancheta mostra em giz o seu passe até o companheiro e o gol.\n• CENAS DE DESARME E DRIBLE: lances seus que dão certo ganham uma cena curta (até 2 por partida). No Turbo ou com animações reduzidas, elas são puladas.\n• Troféus redesenhados, sem as caixas cinzas.\n• Cena de título com o troféu sozinho num pedestal; cena de vitória com os dois times numa tarja e o rosto inteiro na tela.\n• Correções: o PREMIADO! não cai mais por cima da tela de EVOLUÇÃO; o companheiro de time mostra o escudo do clube no lugar da foto do vestiário.\n\nNenhum progresso foi apagado."
+  },
+  {
+   "id": "update_192",
+   "version": "19.2",
+   "type": "update",
+   "title": "Atualização 19.2: Inventário e Loja",
+   "date": "2026-12-05",
+   "featured": false,
+   "body": "Seu jogador agora tem material de verdade:\n\n• INVENTÁRIO: em Jogador > INVENTÁRIO (ou Mais > Inventário e Loja). Veja o seu jogador vestido com o que está equipado: a chuteira, as meias e a camisa mudam de cor, e os acessórios aparecem no corpo.\n• 8 espaços: chuteira principal, caneleira, meias, acessório 1 e 2, luvas de goleiro, equipamento de treino e visual. Nunca dois itens no mesmo espaço.\n• 48 itens em 7 categorias e 5 raridades (Comum, Incomum, Raro, Épico e Lendário). Item raro aparece menos na loja e tem pontos fortes, mas também tem ponto fraco: nenhum é melhor em tudo.\n• LOJA: busca, filtros por categoria e raridade, comparação com o que você usa (mostra o OVR antes e depois), compra com confirmação e histórico. A compra usa o dinheiro da sua carreira: sem saldo, não compra.\n• O bônus entra de verdade nas partidas (chance das jogadas), no treino (chance de evoluir e risco de lesão) e no OVR, com limite de +6 por atributo. Os seus atributos base não mudam: tire o item e o bônus sai.\n• Luvas de goleiro são só para goleiros.\n• DESGASTE moderado e opcional (Configurações > Jogo): o item rende um pouco menos quando gasto, mas nunca some. Dá para revisar ou vender.\n• PATROCÍNIO: fechar com a Chuteiras Alfa, o Energético Volt ou o Banco Delta dá um item exclusivo. O contrato da Alfa tem cláusula: só chuteira Alfa no pé na temporada da assinatura e na seguinte.\n• Saves antigos continuam: você ganha a Chuteira de Base, sem bônus, e o seu OVR não muda."
+  },
+  {
+   "id": "update_191",
+   "version": "19.1",
+   "type": "update",
+   "title": "Atualização 19.1: Clubes do Mundo",
+   "date": "2026-12-05",
+   "featured": false,
+   "body": "O futebol do mundo inteiro chegou ao Rumo ao Estrelato:\n\n• CLUBES DO MUNDO: 3268 clubes reais de 101 países, de todas as divisões, em Mais > Clubes do Mundo. Busque pelo nome ou pela cidade, filtre por país e divisão e veja a ficha de cada clube: cidade, fundação, estádio, liga atual, outros nomes, fonte e data da verificação.\n• Campo sem informação confirmada aparece como \"não informado\": nada foi inventado.\n• PROPOSTAS DE CLUBES REAIS: quando você se destacar, clubes de verdade de vários países podem te procurar.\n• Assinou com um clube de outro país? Você joga a liga real dele, contra os clubes reais da mesma competição.\n• Torneio continental com adversários reais do seu continente.\n• Cada clube tem escudo e quatro uniformes GENÉRICOS, criados pelo jogo, e atributos de jogo (força, torcida, finanças...) simulados pelo balanceamento, sempre identificados como simulados.\n\nSua carreira continua do mesmo jeito: o Lobos FC e a sua liga não mudaram, e nenhum save foi alterado.\n\nDados: OpenFootball (domínio público, CC0)."
+  },
+  {
+   "id": "update_190",
+   "version": "19.0",
+   "type": "update",
+   "title": "Atualização 19.0: Central de Notificações",
+   "date": "2026-12-05",
+   "featured": false,
+   "body": "Agora você fica por dentro de tudo o que acontece na sua carreira:\n\n• CENTRAL DE NOTIFICAÇÕES: toque no sino do topo. Cada aviso tem ícone, título, data do jogo e hora, e leva direto à tela certa (propostas, partida, vida pessoal, conquistas, novidades).\n• Abas: Todas, Carreira, Partidas, Treinos, Vida pessoal, Família, Finanças, Comunidade e Atualizações, com contador de não lidas.\n• Marcar como lida, marcar todas e limpar o histórico. Limpar o histórico não mexe em nada da sua carreira.\n• Só acontecimentos reais: notícias das partidas, propostas, prêmios, lesões, nível novo, salário, casamento, nascimento e as novidades da HUGO GAME STUDIO.\n• CONFIGURAÇÕES > NOTIFICAÇÕES: interruptor geral, categorias, horário silencioso (22h às 8h, ou outro), frequência dos lembretes, privacidade na tela bloqueada e uma prévia.\n• Artes novas: ícones das categorias, troféus de Artilheiro, Melhor Jovem e Bola de Ouro, retratos do pai e da mãe e ícones da Vida.\n\nOs avisos no próprio celular, com o jogo fechado, ficaram prontos no código e chegam numa próxima versão. Nenhum progresso foi apagado.\n\nEntre na comunidade: https://chat.whatsapp.com/DqrHovGa6cz9z5U8KMB6uw?s=cl&p=a&iam=2"
+  },
+  {
+   "id": "update_182",
+   "version": "18.2",
+   "type": "update",
+   "title": "Atualização 18.2: cenas de vitória, derrota e título",
+   "date": "2026-12-05",
+   "featured": false,
+   "body": "Mais cenas e jogadores mais caprichados:\n\n• CENA DE VITÓRIA: o escudo do seu time cresce entre raios de luz, o placar carimba com impacto e tremor, \"VITÓRIA!\", o seu rosto comemorando, flashes e confete nas cores do clube.\n• CENA DE DERROTA: curta e sóbria, no vestiário com chuva e luz fraca, o seu rosto triste, o placar e uma frase para levantar a cabeça.\n• CENA DE TÍTULO: quando a partida vale taça (Copa Nacional, Copa Continental ou Torneio Regional), o troféu sobe girando em luz dourada, com fogos de artifício, \"CAMPEÃO!\" e o nome da competição.\n• Campeão da liga? No fim da temporada, a cena do troféu da liga aparece uma vez, na cerimônia.\n• Jogadores em campo com camisas diferentes por clube (lisa, listrada, com faixa diagonal ou faixa no peito) e quatro cortes de cabelo: curto, cacheado, raspado e topete.\n• Na comemoração do gol os jogadores pulam: crescem e a sombra se afasta.\n• E a bola de verdade da 18.1: 32 gomos em 3D, luz realista, rolagem e quique.\n\nAs cenas aparecem nas partidas que você joga. Ficam de fora na simulação rápida, na velocidade Turbo e com animações reduzidas, e um toque pula qualquer uma delas.\n\nCorreção: saves antigos com títulos no formato antigo não quebram mais o cálculo do legado."
+  },
+  {
+   "id": "update_181",
+   "version": "18.1",
+   "type": "update",
+   "title": "Atualização 18.1: bola de verdade",
+   "date": "2026-12-05",
+   "featured": false,
+   "body": "A bola foi refeita do zero:\n\n• Bola clássica de 32 gomos (12 pentágonos pretos e 20 hexágonos brancos, com costuras), renderizada em 3D: os gomos se deformam na borda como numa esfera de verdade.\n• Luz realista: sombreado de esfera, brilho no alto e borda escura. O brilho fica sempre no mesmo lugar enquanto a bola gira.\n• Ela rola de verdade: os gomos giram na direção do movimento e na velocidade certa (passe curto gira devagar, chutão gira rápido).\n• A sombra se afasta e encolhe quando a bola sobe num lançamento ou cruzamento, e um anel aparece no gramado quando ela quica.\n• Som do chute quando você chuta, passa, bate o pênalti ou dribla.\n• A mesma bola aparece no campo, na cena do gol, na disputa de pênaltis e no treino de precisão."
+  },
+  {
+   "id": "update_180",
+   "version": "18.0",
+   "type": "update",
+   "title": "Atualização 18.0: cena do gol, abertura de TV e Torneio Regional",
+   "date": "2026-12-05",
+   "featured": false,
+   "body": "A maior atualização das partidas:\n\n• CENA DO GOL: quando você marca ou dá a assistência, passa uma pequena cinemática de 3 segundos. Primeiro, o close na rede: a bola entra com rastro, a rede estufa, a tela pisca e treme. Depois, o estádio: o seu jogador entra correndo com linhas de velocidade e luz de recorte, o close do rosto comemorando aparece girando, flashes dos fotógrafos, \"GOOOL!\" gigante, confete nas cores do time e a tarja com o minuto. No fim, um corte vermelho em diagonal. Toque para pular.\n• ABERTURA DE TV: a partida começa como uma transmissão, com o estádio ao fundo em zoom lento, refletores varrendo, faixas de cinema, o selo AO VIVO · TRANSMISSÃO OFICIAL, a subida de tensão, o impacto no choque dos escudos e a corneta do estádio.\n• MAIS PARTIDAS: o novo Torneio Regional tem 5 jogos de quarta-feira em todas as categorias. São 19 jogos por temporada no Sub-17 e no Sub-20 (eram 14). Ele tem tabela própria: quem fizer 10 pontos é campeão e leva título, reputação e popularidade. Acompanhe em CLUBE.\n• SONS NOVOS: chute na bola, torcida explodindo no gol, corneta de estádio, impacto de cinema e a subida da abertura.\n• Plural certo em todo o jogo, avisos redesenhados e bordas das telas esmaecendo (da 17.9).\n\nA cena do gol não aparece na velocidade Turbo nem com as animações reduzidas."
+  },
+  {
+   "id": "update_179",
+   "version": "17.9",
+   "type": "update",
+   "title": "Atualização 17.9: auditoria completa e acabamento",
+   "date": "2026-12-05",
+   "featured": false,
+   "body": "Fizemos uma auditoria completa do jogo: 10 carreiras inteiras simuladas (mais de 20 mil dias e 3 mil partidas), três robôs com 5 mil toques cada, a simulação das estratégias de jogo e a revisão de todas as telas.\n\nCorreções e acabamento:\n• Plural certo em todo o jogo: chega de \"1 temporada(s)\", \"5 item(ns)\" ou \"2 proposta(s)\". Agora aparece \"1 temporada\", \"5 itens\", \"2 propostas\".\n• Avisos redesenhados: ícone do tipo num quadrado colorido, barra de destaque e uma barrinha de tempo que esvazia enquanto o aviso está na tela. Eles entram com mola e saem subindo.\n• O conteúdo das telas agora some suavemente sob a barra superior e a navegação quando você rola, sem corte seco.\n• A linha colorida dos títulos de seção se desenha da esquerda para a direita quando a tela abre.\n\nA auditoria confirmou que o jogo não trava em nenhuma das carreiras e que jogar bem faz diferença: quem escolhe com estratégia vence 60% das partidas, contra 50% de quem escolhe ao acaso."
+  },
+  {
+   "id": "update_178",
+   "version": "17.8",
+   "type": "update",
+   "title": "Atualização 17.8: arbitragem em campo",
+   "date": "2026-12-05",
+   "featured": false,
+   "body": "O minicampo ganhou a arbitragem:\n\n• O árbitro, de uniforme preto com detalhes amarelos, acompanha a jogada pela diagonal, como na vida real, sem ficar no caminho da bola.\n• Dois bandeirinhas correm pelas laterais, cada um cobrindo a sua metade do campo e acompanhando a linha da bola, com a bandeira vermelha e amarela na mão."
+  },
+  {
+   "id": "update_177",
+   "version": "17.7",
+   "type": "update",
+   "title": "Atualização 17.7: jogadores redesenhados no campo",
+   "date": "2026-12-04",
+   "featured": false,
+   "body": "Os 22 jogadores do minicampo foram redesenhados:\n\n• Pernas correndo, com passada alternada, meião e chuteira.\n• Calção, camisa com gola e mangas na cor do detalhe do uniforme, e luz nos ombros.\n• Cada jogador tem o seu tom de pele e a sua cor de cabelo, sempre os mesmos durante a partida. O time não é mais feito de clones.\n• Braços balançando ao contrário das pernas e sombra suave em duas camadas."
+  },
+  {
+   "id": "update_176",
+   "version": "17.6",
+   "type": "update",
+   "title": "Atualização 17.6: replay em câmera lenta",
+   "date": "2026-12-04",
+   "featured": false,
+   "body": "Fez gol ou deu a assistência? Agora o lance passa de novo, como na TV:\n\n• Replay em câmera lenta (40% da velocidade) logo depois do seu gol ou da sua assistência.\n• Selo REPLAY vermelho com a luz piscando, faixas de cinema em cima e embaixo, tom de transmissão e o aviso CÂMERA LENTA.\n• O goleiro salta de novo no replay, também em câmera lenta.\n\nO replay não aparece na velocidade Turbo nem com as animações reduzidas."
+  },
+  {
+   "id": "update_175",
+   "version": "17.5",
+   "type": "update",
+   "title": "Atualização 17.5: goleiros novos e jogo corrido de verdade",
+   "date": "2026-12-04",
+   "featured": false,
+   "body": "A partida ficou mais parecida com futebol de verdade:\n\n• O jogo rola mais. Entre um lance e outro a bola roda de 3 a 6,5 segundos (antes eram 1 a 2), com passes mais calmos e cada jogador segurando a bola um pouco mais.\n• A bola chega até você. Antes de cada decisão, o seu time trabalha a jogada: recupera a bola, toca para um companheiro perto e entrega no seu pé. Um anel dourado mostra que a bola é sua e só então aparecem as escolhas. Nos lances de defesa, o adversário recupera e o atacante vem para cima de você (anel vermelho).\n• Goleiros novos no campo: luvas, passinhos laterais na espera e salto de verdade, com o corpo esticado para a bola, braços estendidos, rastro e sombra que acompanha. Eles saltam nos seus chutes, nos pênaltis, nos gols e nas defesas difíceis.\n• Goleiro novo na disputa de pênaltis: agachado e balançando de um lado para o outro (a ginga), braços abertos com luvas grandes, voo com o corpo girando até quase deitar e a queda no gramado depois da defesa.\n• Gols e chances narrados ficaram mais lentos, para dar tempo de ver a jogada.\n\nAchou devagar? Em Configurações > Velocidade da partida dá para escolher Rápida ou Turbo."
+  },
+  {
+   "id": "update_174",
+   "version": "17.4",
+   "type": "update",
+   "title": "Atualização 17.4: o jogo agora vibra",
+   "date": "2026-12-02",
+   "featured": false,
+   "body": "O jogo ganhou retorno tátil nos momentos importantes, cada um com um toque diferente:\n\n• Gol: dois pulsos fortes (também nos pênaltis e na despedida).\n• Subir de nível e desbloquear conquista: três toques crescentes.\n• Fanfarra de título e de fim de carreira: toque longo.\n• Apito, defesa do goleiro, dinheiro entrando e flash dos fotógrafos: toques curtos.\n• O clique comum não vibra, para não cansar nem gastar bateria.\n\nQuem preferir pode desligar em Configurações > Jogo > Vibração."
+  },
+  {
+   "id": "update_173",
+   "version": "17.3",
+   "type": "update",
+   "title": "Atualização 17.3: 6 conquistas novas",
+   "date": "2026-12-02",
+   "featured": false,
+   "body": "Seis conquistas novas, com medalhas próprias:\n\n• Frio na hora H: vença uma disputa de pênaltis (bronze).\n• Especialista em disputas: 3 vitórias nos pênaltis (prata).\n• Rei dos pênaltis: 8 vitórias nas disputas (ouro).\n• Dedicação total: 30 treinos feitos no minigame (prata).\n• Veterano: chegue à 5ª temporada (prata).\n• Lenda de longa data: chegue à 10ª temporada (ouro).\n\nAs conquistas aparecem em MAIS > Conquistas, com a barra de progresso de cada uma."
+  },
+  {
+   "id": "update_172",
+   "version": "17.2",
+   "type": "update",
+   "title": "Atualização 17.2: 14 histórias novas",
+   "date": "2026-12-02",
+   "featured": false,
+   "body": "A carreira ganhou 14 eventos novos, cada um com três caminhos e consequências diferentes:\n\n• Dilemas de vestiário: o churrasco no CT em semana de jogo, o garoto da base que pede um padrinho, a lesão leve antes do jogo importante e a noite sem dormir.\n• Fama e dinheiro: a criança esperando na saída do estádio, o documentário no vestiário, a proposta de patrocínio da cerveja e o amigo de infância que pede ajuda para abrir uma barbearia.\n• Treinador e rivais: o pen drive com os seus lances, o aviso de que você começa no banco e a provocação pública de um rival.\n• Algumas escolhas dão ponto de atributo (Visão, Decisão, Resistência) ou mexem no dinheiro, além de moral, popularidade e confiança do técnico.\n\nAgora são 63 eventos aleatórios e eles não se repetem em sequência."
+  },
+  {
+   "id": "update_170",
+   "version": "17.0",
+   "type": "update",
+   "title": "Atualização 17.0: personagens em alta definição",
+   "date": "2026-12-02",
+   "featured": false,
+   "body": "A maior atualização visual do jogo:\n\n• Todos os personagens redesenhados em alta definição: os 5 heróis (corpo e as 10 expressões de cada), técnico, capitão, presidente, empresário, imprensa, árbitro, narrador, rival, as namoradas, os rivais, o elenco e o Hugo. Rostos com até 4 vezes mais detalhe, traço limpo e sem borrão.\n• Fundos, manchetes do jornal, faixas de efeito da partida, ícones, itens, troféus e medalhas também ampliados e limpos.\n• Retratos novos: a arte acompanha os cantos arredondados da moldura, com brilho no alto, sombra embaixo e um leve brilho da cor da moldura.\n• Seu jogador ganhou luz de recorte (o holofote batendo nos ombros e no cabelo) e um contorno fino na cor do tema. Ele respira e balança o peso de uma perna para a outra. O mesmo palco aparece na criação do jogador.\n• As falas das janelas aparecem em sequência, como diálogo de jogo."
+  },
+  {
+   "id": "update_165",
+   "version": "16.5",
+   "type": "update",
+   "title": "Atualização 16.5: disputa de pênaltis",
+   "date": "2026-12-02",
+   "featured": false,
+   "body": "Empate no mata-mata da Copa Nacional ou da Copa Continental agora vai para uma disputa de pênaltis de verdade, jogada por você:\n\n• Escolha a sua ordem: o 1º (mais tranquilo) ou o 5º, o decisivo (zona de força menor e marcador mais rápido).\n• Na sua vez, toque no gol para mirar (esquerda, meio ou direita) e pare o marcador de FORÇA na zona verde. No dourado a bola vai no ângulo e quase nenhum goleiro pega.\n• O goleiro se joga para um lado; no meio, só perde se ele ficar parado (mas a perna dele pega a bola fraca).\n• Companheiros e adversários batem em sequência, com placar de bolinhas verdes e vermelhas. Depois das 5, alternadas até alguém errar.\n• Marcar o pênalti decisivo e classificar o time rende popularidade, moral, confiança e manchete. Perder a cobrança pesa na moral.\n\nA sua finalização e a sua confiança aumentam a zona verde. Se você simular o resto do jogo, a disputa também é simulada."
+  },
+  {
+   "id": "update_164",
+   "version": "16.4",
+   "type": "update",
+   "title": "Atualização 16.4: acabamento profissional",
+   "date": "2026-12-02",
+   "featured": false,
+   "body": "Uma rodada de acabamento em todo o jogo:\n\n• Janelas com fundo de vidro fosco: a tela por trás fica desfocada e escura, e a janela ganha uma faixa de título na cor do assunto, com sombra colorida.\n• Cabeçalho padrão em todas as telas: título grande com barra de destaque vertical, subtítulo e linha em degradê.\n• Botão VOLTAR compacto, em pílula de vidro com seta.\n• Linhas de navegação com ícone num quadrado colorido e seta à direita: menu MAIS, avisos do INÍCIO e central de notificações (cada aviso com o seu ícone).\n• Controles deslizantes do som com bolinha branca de aro vermelho (dourado ao arrastar).\n• Textos longos não estouram mais as linhas: a linha cresce junto com o texto."
+  },
+  {
+   "id": "update_163",
+   "version": "16.3",
+   "type": "update",
+   "title": "Atualização 16.3: treino interativo",
+   "date": "2026-12-02",
+   "featured": false,
+   "body": "O treino individual agora se joga com o dedo. Escolha o atributo e a intensidade e faça 3 repetições do minigame:\n\n• PRECISÃO (finalização, passe e força): o marcador vai e volta na barra. Pare na zona verde; no miolo dourado é perfeito. A bola acompanha a mira no gol.\n• RITMO (drible, velocidade e resistência): o anel fecha sobre o cone. Toque quando ele encostar no círculo dourado.\n• REFLEXO (visão de jogo, leitura tática e marcação): espere o passe. Um companheiro acende e você toca nele o mais rápido possível. Se antecipar, erra.\n\nA nota muda a chance de evoluir: 3 de 3 aumenta a chance em 35% e dá +5 XP e +1 de confiança do técnico; 0 de 3 diminui a chance. A zona de acerto fica menor nas dificuldades altas e no treino intenso, e um pouco maior quando o atributo já é alto.\n\nTrês conquistas novas: Treino perfeito, Rato de CT (10 perfeitos) e Sequência de ouro (5 perfeitos seguidos).\n\nNão quer jogar? Toque em PULAR para simular com a chance normal, ou deixe o treino sempre simulado em Configurações > Jogo."
+  },
+  {
+   "id": "update_162",
+   "version": "16.2",
+   "type": "update",
+   "title": "Atualização 16.2: interface com acabamento de vidro",
+   "date": "2026-12-02",
+   "featured": false,
+   "body": "A interface inteira ganhou um acabamento novo:\n\n• Cards e botões de vidro: um reflexo desce do topo de cada painel e um fio de luz corre na borda, puxando a cor do tema do card.\n• Fundo de cada aba com a sua própria arte: estádio no INÍCIO, CT no TREINO, sede no CLUBE, casa da família na VIDA, sala de troféus nas CONQUISTAS. As artes se cruzam devagar ao trocar de aba e a câmera faz um zoom lento.\n• Seu jogador sob um holofote no INÍCIO e na ficha do JOGADOR: cone de luz, brilho no chão e poeira de luz flutuando.\n• OVR, POT e NÍVEL sobem contando quando a tela abre.\n• Barras com volume (reflexo em cima, sombra embaixo).\n• Navegação com uma pílula de vidro na aba ativa e um halo vermelho que acompanha o indicador.\n• Classificação com faixas: verde no G-4, vermelha na zona de baixo e o seu time em dourado com brilho.\n• Card colecionável: inclina quando você arrasta o dedo (o reflexo segue o toque) e os cards de ouro e elite ficam holográficos.\n• Escalação antes do jogo com placas de nome arredondadas; a sua em dourado."
+  },
+  {
+   "id": "update_161",
+   "version": "16.1",
+   "type": "update",
+   "title": "Atualização 16.1: partida com cara de TV",
+   "date": "2026-12-02",
+   "featured": false,
+   "body": "O minicampo da partida foi refeito:\n\n• Gramado de verdade: faixas de corte, granulação e o desgaste da grama na pequena área e no meio-campo. Sombras de nuvens passando em dia nublado e refletores à noite.\n• Jogadores vistos de cima com ombros, cabeça e braços, sempre olhando para a bola e balançando os braços na corrida. À noite, quatro sombras (uma por refletor).\n• Bola com gomos girando, que sobe nos lançamentos e chutes com a sombra ficando no chão, e rastro em fita.\n• Câmera que aproxima no seu lance e treme no chute.\n• Efeitos no campo: explosão na rede e flashes dos fotógrafos atrás do gol, poeira no desarme, rastro do drible e o goleiro se esticando na defesa.\n• Estádio em volta do campo: torcida com as cores do seu time (que pula no gol), placas de LED com texto correndo que piscam GOOOL!, bandeirinhas de escanteio tremulando, gol com rede de verdade e o time inteiro correndo para abraçar quem marcou. Na chuva, respingos no gramado; à noite, flashes de celular na arquibancada.\n• Cards de decisão novos: ícone da jogada, chance em porcentagem com barrinha colorida e etiquetas (ponto fraco, defesa já leu, jogada especial)."
+  },
+  {
+   "id": "update_160",
+   "version": "16.0",
+   "type": "update",
+   "title": "Atualização 16.0: jogadas com estratégia",
+   "date": "2026-12-02",
+   "body": "A maior mudança de jogabilidade desde a partida narrativa. Medimos 800 partidas por posição e descobrimos que passar a bola era sempre a melhor escolha. Agora cada decisão conversa com as outras:\n\n• RITMO: acertos seguidos te deixam EM CHAMAS (até +9%). Um erro esfria.\n• A DEFESA LÊ O SEU JOGO: repetir o mesmo tipo de jogada perde força (-6% por repetição). Misturar compensa.\n• FÔLEGO: driblar e marcar cansam mais que tocar. Com o fôlego baixo, tudo fica mais difícil.\n• PONTO FRACO: os olheiros avisam no começo de cada jogo o que rende mais contra aquele adversário.\n• JOGADA ESPECIAL: três acertos enchem a barra dourada e liberam o lance de craque do seu estilo: finalização de craque, elástico, passe de trivela, arrancada, desarme cirúrgico ou ganhar no corpo. Uma por jogo.\n• Assistências ficaram tão difíceis quanto os gols nos níveis mais altos.\n\nO Hugo explica tudo na sua próxima partida.",
+   "featured": false
+  },
+  {
+   "id": "update_155",
+   "version": "15.5",
+   "type": "update",
+   "title": "Atualização 15.5: hora de parar e jogo de despedida",
+   "date": "2026-12-02",
+   "body": "O fim da carreira agora tem a emoção que merece:\n\n• HORA DE PARAR? No fim de cada temporada a partir dos 34 anos, se o corpo começou a cair (ou a partir dos 36), você decide: jogar mais uma temporada ou se despedir no auge.\n• JOGO DE DESPEDIDA: estádio lotado, sua família entrando em campo, homenagem do técnico, mensagem do seu rival, o último pênalti da carreira (ou deixar o garoto da base bater), o estádio cantando o seu nome e o OBRIGADO final.\n• Quem vira Ídolo Eterno ou Lenda Mundial tem a camisa aposentada pelo clube.\n• A despedida também acontece para quem joga até os 38, e fica registrada no seu legado.",
+   "featured": false
+  },
+  {
+   "id": "update_154",
+   "version": "15.4",
+   "type": "update",
+   "title": "Atualização 15.4: coletivas, eventos e conversas novas",
+   "date": "2026-12-02",
+   "body": "Mais história fora das quatro linhas:\n\n• Coletiva de imprensa nova: eram sempre as mesmas perguntas e respostas. Agora são 28 coletivas que mudam com o momento (antes do jogo, vitória, empate, derrota) e com a sua situação: gol marcado, clássico contra o rival, propostas de outros clubes, má fase e liderança do campeonato.\n• 20 eventos novos na carreira: podcast, chuteira com o seu nome, garotos da base, clube do seu bairro, torcedor no hospital, rumor de seleção, cabeça cheia, DJ do vestiário e mais.\n• 12 conversas novas com quem você está conhecendo, namorando ou é casado: foto do casal, viagem dos sonhos, aniversário de casamento, apoio depois da derrota.",
+   "featured": false
+  },
+  {
+   "id": "update_153",
+   "version": "15.3",
+   "type": "update",
+   "title": "Atualização 15.3: partidas muito mais variadas",
+   "date": "2026-12-02",
+   "body": "Numa carreira inteira são quase 400 partidas, e os lances começavam a se repetir. Agora:\n\n• 40 situações de decisão por posição (eram 21): escanteio, falta frontal, cabeceio, rebote, tabela, lançamento nas costas, pressão na saída de bola, um contra um, contra-ataque três contra dois e muito mais.\n• Narração com 40 frases de clima de jogo (eram 16): VAR, sinalizador, ola, olheiros europeus, sua família na tribuna...\n• 12 quase-gols de cada lado (eram 4), mais ambiente de casa e de fora.\n• O último lance do jogo agora varia (eram sempre o mesmo).\n• Mais pênaltis, abafas, jogos na chuva e duelos com o rival.\n• Mais comentários da torcida nas redes depois do jogo.",
+   "featured": false
+  },
+  {
+   "id": "update_152",
+   "version": "15.2",
+   "type": "update",
+   "title": "Atualização 15.2: escolha a sua dificuldade",
+   "date": "2026-12-02",
+   "body": "Ficar lenda tinha virado fácil demais: mesmo escolhendo as jogadas ao acaso, toda carreira terminava com mais de um gol por jogo. Agora você escolhe o desafio:\n\n• FÁCIL: o jogo como era até a 15.1. Carreiras já começadas continuam nele, sem nenhuma mudança.\n• NORMAL (recomendado): gol custa mais, adversários um pouco mais fortes, o corpo cobra a partir dos 31 anos.\n• DIFÍCIL: adversários mais fortes e treino rende menos. Legado vale 10% a mais.\n• LENDA: cada gol é conquistado. Legado vale 20% a mais.\n\nA dificuldade é escolhida ao criar o jogador e pode ser trocada em Configurações; a troca fica registrada no seu legado.",
+   "featured": false
+  },
+  {
+   "id": "update_151",
+   "version": "15.1",
+   "type": "update",
+   "title": "Atualização 15.1: som de estádio",
+   "date": "2026-12-02",
+   "body": "O jogo ganhou trilha sonora e efeitos novos, compostos para o Rumo ao Estrelato:\n\n• Cinco músicas novas em estéreo, com mais de um minuto cada e emenda sem corte: hino épico no menu, pop animado na carreira, tensão na partida, lo-fi romântico nas conversas e samba na comemoração.\n• Torcida ambiente com ondas de barulho, palmas ritmadas e cantos.\n• 21 efeitos sonoros: transição de TV, placar virando, rede balançando, \"uuuh\" da torcida no quase-gol, fanfarra de conquista, coração batendo no pênalti, flashes dos fotógrafos na vitória, caixa registradora ao receber dinheiro e o toque de mensagem dela.\n• Cliques e páginas com pequena variação de tom, para não cansar.",
+   "featured": false
+  },
+  {
+   "id": "update_150",
+   "version": "15.0",
+   "type": "update",
+   "title": "Atualização 15.0: o jogo em movimento",
+   "date": "2026-12-01",
+   "body": "Uma atualização inteira de motion design, no estilo das transmissões esportivas:\n\n• Abertura da partida com transição de TV (faixas vermelha, branca e dourada com o logo), raios de luz atrás do VS, clarão e onda de impacto.\n• Tarjas de lance na tela: GOL, CARTÃO, DRIBLE e DESARME com minuto e jogador.\n• Placar que vira número a número na cor de quem marcou; gol com linhas de velocidade e confete nas cores do clube.\n• Pênalti e último lance com a borda da tela pulsando.\n• Fundo com refletores de estádio varrendo devagar e pontos de luz desfocados.\n• Nível, conquista, card e evolução com raios de luz, estrelas e reflexo holográfico no card.\n• Telas entram em cascata e deslizam na direção da aba escolhida; barras enchem ao abrir; botões dourados com reflexo; botão principal \"respirando\"; dinheiro ganho ou gasto sobe ao lado do saldo.\n• Nova opção em Configurações: ANIMAÇÕES completas ou reduzidas (sem tremor de tela, lampejos suaves, transições simples).",
+   "featured": false
+  },
+  {
+   "id": "update_141",
+   "version": "14.1",
+   "type": "update",
+   "title": "Atualização 14.1: a vida no centro da carreira",
+   "date": "2026-12-01",
+   "body": "A vida fora de campo agora aparece onde você joga:\n\n• Novo cartão SUA VIDA no INÍCIO: quem está ao seu lado, o estado do casal, mensagens para responder, encontro marcado, aniversário, família e patrimônio.\n• Planejamento de aposentadoria em Finanças (a partir dos 27 anos): custo de vida, renda passiva e quantos anos o patrimônio sustenta a família.\n• Tela de legado com LEGADO FORA DE CAMPO e DEPOIS DOS GRAMADOS: escolha ser treinador, comentarista, empresário, embaixador do clube ou viver em família.\n• Retratos novos do pai e da mãe na árvore genealógica.\n• Dicas do Hugo para cada aba da VIDA e para a Central Oficial.\n• Correção: casamento não termina mais por crise ou mudança de clube, e a decisão da mudança respeita as opções da tela.\n• Correção: com o texto em 130%, o selo da Copa Nacional empurrava a tela do CLUBE para fora da borda, e títulos longos de notícias aqui na Central cortavam a lateral da tela.",
+   "featured": false
+  },
+  {
+   "id": "update_140",
+   "version": "14.0",
+   "type": "update",
+   "title": "Atualização 14.0: a VIDA chegou",
+   "date": "2026-12-01",
+   "body": "A maior atualização da vida fora de campo:\n\n• Namoro com 12 personagens, cada uma com personalidade, expressões, conversas com escolhas, encontros, presentes, ciúmes e estados do casal (harmonia, atenção, tensão, crise e reconciliação).\n• Pedido de namoro, noivado e casamento planejado (simples ou grande festa), com data no calendário.\n• Família: filhos que nascem, crescem a cada temporada, vão à escola e têm relação própria com você. Árvore genealógica.\n• Imóveis com compra à vista ou financiada, parcelas semanais, valorização (que pode cair) e venda.\n• Garagem com carros e motos, manutenção, seguro, desvalorização e vagas.\n• Investimentos: poupança, fundos, ações, fundos imobiliários, negócios e reserva de emergência. Pode ganhar ou perder.\n• Finanças: patrimônio líquido, fluxo da semana e estilo de vida.\n• Faixas animadas nas partidas (GOL!, DESARME!, INTERVALO!...) e a nova tela de EVOLUÇÃO.",
+   "featured": false
+  },
+  {
+   "id": "content_140_girls",
+   "version": "14.0",
+   "type": "content",
+   "title": "Novo conteúdo: 12 personagens",
+   "date": "2026-12-01",
+   "body": "Vitória, Clara, Júlia, Bianca, Larissa, Mariana, Isabela, Alice, Fernanda, Renata, Carol e Sophia. Cada uma gosta de um tipo de programa e de presente diferente — o caro nem sempre é o melhor. O romance abre quando o seu jogador faz 18 anos.",
+   "featured": false
+  },
+  {
+   "id": "fix_131",
+   "version": "13.1",
+   "type": "fix",
+   "title": "Correção: derrota aparecia como empate",
+   "date": "2026-11-30",
+   "body": "No fim de jogo, toda derrota era mostrada como \"EMPATE\" (faixa, manchete e coletiva). Os resultados da tabela sempre estiveram certos; agora a tela também está.",
+   "featured": false
+  },
+  {
+   "id": "update_131",
+   "version": "13.1",
+   "type": "update",
+   "title": "Partidas mais variadas",
+   "date": "2026-11-30",
+   "body": "21 lances por posição sem repetição entre partidas, pênaltis com cena própria, abafa no fim do jogo, gramado encharcado, duelo com o rival e quase-gols no campo ao vivo.",
+   "featured": false
+  },
+  {
+   "id": "update_130",
+   "version": "13.0",
+   "type": "update",
+   "title": "Cards novos e texto acessível",
+   "date": "2026-11-29",
+   "body": "Cards do jogador redesenhados (bronze, prata, ouro e elite), opção de tamanho do texto sem cortar a tela e velocidade da partida (Normal, Rápida e Turbo).",
+   "featured": false
+  },
+  {
+   "id": "fix_130",
+   "version": "13.0",
+   "type": "fix",
+   "title": "Correções encontradas pelo robô de testes",
+   "date": "2026-11-29",
+   "body": "Não dá mais para sair no meio da partida (abre uma pausa), camadas da abertura e do replay não ficam presas, conquistas entram em fila e o save ficou à prova de números inválidos.",
+   "featured": false
+  },
+  {
+   "id": "update_129",
+   "version": "12.9",
+   "type": "update",
+   "title": "Partida ao vivo com 22 jogadores",
+   "date": "2026-11-28",
+   "body": "Campo inteiro com câmera que segue a bola, uniformes dos clubes, relógio correndo e barra de pressão.",
+   "featured": false
+  },
+  {
+   "id": "news_comunidade",
+   "type": "announcement",
+   "title": "Comunidade oficial no WhatsApp",
+   "date": "2026-12-01",
+   "body": "Entre na comunidade oficial da HUGO GAME STUDIO: novidades, conversa com outros jogadores e os bastidores do desenvolvimento do Rumo ao Estrelato Mobile. O botão fica aqui na Central Oficial.",
+   "featured": false
+  },
+  {
+   "id": "event_craque",
+   "type": "event",
+   "title": "Semana do Craque",
+   "date": "2026-12-01",
+   "body": "Desafio da comunidade: chegue ao card OURO (OVR 75) com o seu herói e mostre o seu card no grupo oficial!",
+   "featured": false
+  }
+ ]
+}
