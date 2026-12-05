@@ -215,6 +215,7 @@ func _pre(s: Dictionary, e: Dictionary) -> void:
 			var lp := PitchView.new()
 			lp.number = int(s.num)
 			lp.custom_minimum_size.y = 420
+			lp.clip_contents = true   # v19.7: placas e torcida não passam da borda do cartão
 			v.add_child(lp)
 			var my_team: String = s.club if me.get("comp", "") != "selecao" else "Seleção"
 			UI.when_ready(lp, func():
@@ -626,7 +627,7 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 		if is_instance_valid(pitch): pitch.goal_anim(g)
 		_push_mom(0.08 if g == 0 else -0.08)
 	if g == 0:
-		_goal_fx("GOOOL!", String(it.t).get_slice("!", 1).strip_edges().get_slice(".", 0), false, false)
+		_goal_fx("GOOOL!", String(it.t).get_slice("!", 1).strip_edges().get_slice(".", 0), false, false, int(it.get("m", -1)))
 	elif g == 1:
 		AudioManager.sfx("bad")
 		FX.flash(self, UI.RED, 0.28)
@@ -650,7 +651,7 @@ func _lt(title: String, sub: String, col: Color, icon: Texture2D, hold: float) -
 ## Comemoração: faixa GOOOL!, confete, tremor do placar e soco no número.
 var _scene_done := false   # a cena do gol já passou: o efeito do resultado fica mais discreto
 
-func _goal_fx(t: String, sub: String = "", mine: bool = false, net_fx: bool = true) -> void:
+func _goal_fx(t: String, sub: String = "", mine: bool = false, net_fx: bool = true, minute: int = -1) -> void:
 	if mine and _scene_done:
 		# depois da cinemática: só confete, anel no placar e a tarja do minuto (sem repetir a faixa)
 		_scene_done = false
@@ -658,7 +659,7 @@ func _goal_fx(t: String, sub: String = "", mine: bool = false, net_fx: bool = tr
 		FX.confetti(self, Vector2(size.x / 2, size.y * 0.42), 60, [tc0[0], tc0[1], UI.GOLD, Color.WHITE])
 		if score_lbl and score_lbl.is_inside_tree():
 			Motion.ring(self, score_lbl.global_position - global_position + score_lbl.size / 2, UI.GREEN, 360)
-		var mm0: int = _shown_min if _shown_min > 0 else (int(ms.minute) if ms else 0)
+		var mm0: int = minute if minute >= 0 else (_shown_min if _shown_min > 0 else (int(ms.minute) if ms else 0))
 		_lt("GOL · %d'" % mm0, sub, UI.GREEN, Assets.icon("bola"), 1.7)
 		return
 	AudioManager.sfx("goal")
@@ -674,7 +675,8 @@ func _goal_fx(t: String, sub: String = "", mine: bool = false, net_fx: bool = tr
 		FX.shake(score_lbl.get_parent().get_parent(), 12)
 		if score_lbl.is_inside_tree():
 			Motion.ring(self, score_lbl.global_position - global_position + score_lbl.size / 2, UI.GREEN, 360)
-	var mm: int = _shown_min if _shown_min > 0 else (int(ms.minute) if ms else 0)
+	# v19.7: o minuto do próprio lance (antes era o do relógio, que podia estar atrasado: "GOL · 1'" num gol aos 3')
+	var mm: int = minute if minute >= 0 else (_shown_min if _shown_min > 0 else (int(ms.minute) if ms else 0))
 	# a tarja entra quando a faixa GOOOL! sai (as duas juntas se sobrepunham no meio da tela)
 	var lt_sub: String = sub if sub != "" else String(S().club)
 	var me: WeakRef = weakref(self)
@@ -1193,6 +1195,7 @@ func _replay(hl: Array) -> void:
 	var pv := PitchView.new()
 	pv.number = int(s.num)
 	pv.custom_minimum_size.y = 420
+	pv.clip_contents = true   # v19.7: a torcida não cobre o título MELHORES MOMENTOS
 	v.add_child(pv)
 	var cap := UI.label("", UI.FS, Color.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER)
 	v.add_child(cap)

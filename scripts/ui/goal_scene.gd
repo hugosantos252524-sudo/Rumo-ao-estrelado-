@@ -24,11 +24,28 @@ class NetShot extends Control:
 	var _tt := 0.0
 	var _crowd: Texture2D
 	var _glow: Texture2D
+	var _keeper: HeroAnim
+	const DIVE_FRAME := 1
+	var _top: Control
+	var _g: Dictionary = {}
 	func _ready() -> void:
 		_crowd = Assets.tex("res://assets/fx/crowd_strip.webp")
 		_glow = Assets.tex("res://assets/fx/p/flare.webp")
+		if HeroAnim.available():
+			_keeper = HeroAnim.make("M03", [Color("#ffcc33"), Color("#151515")], "frente", 1.0)
+			_keeper.set_anchors_preset(Control.PRESET_FULL_RECT)
+			_keeper.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_keeper.shadow = false
+			_keeper.set_number(false)
+			add_child(_keeper)
+			_top = Control.new()
+			_top.set_anchors_preset(Control.PRESET_FULL_RECT)
+			_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_top.draw.connect(func(): _front(_top))
+			add_child(_top)
 	func _process(d: float) -> void:
 		_tt += d
+		if _top: _top.queue_redraw()
 		if bulge > 0.01 and _since < 0.0: _since = 0.0
 		elif _since >= 0.0: _since += d
 		queue_redraw()
@@ -109,7 +126,8 @@ class NetShot extends Control:
 			draw_line(Vector2(lerpf(F0.x, B0.x, f), lerpf(F0.y, B0.y, f)), Vector2(lerpf(F1.x, B1.x, f), lerpf(F0.y, B0.y, f)), nside, 1.2, true)
 		# fundo de apoio (ferros de trás)
 		draw_polyline(PackedVector2Array([Vector2(B0.x, B1.y), B0, Vector2(B1.x, B0.y), B1]), Color(0.75, 0.75, 0.78, 0.7), 4.0, true)
-		# goleiro adversário (v19.4): espera no meio e voa para o lado errado
+		# goleiro adversário (v19.4): espera no meio e voa para o lado errado.
+		# v19.6: é o mesmo boneco pixel art dos jogadores (uniforme amarelo e preto); antes era vetorial
 		var gu := (F1.y - F0.y) * 0.19
 		var al := absf(kd)
 		var gx := lerpf((F0.x + F1.x) * 0.5, (B0.x + B1.x) * 0.5, 0.4) + kd * (F1.x - F0.x) * 0.24
@@ -117,9 +135,40 @@ class NetShot extends Control:
 		var grot := kd * deg_to_rad(78.0)
 		var gc := Vector2(gx, gy - gu * 1.4 - gu * 0.5 * al)     # centro do corpo (gira em volta dele)
 		FigArt.ellipse(self, Vector2(gx, gy), gu * (0.8 + 1.1 * al), gu * 0.22, 0.0, Color(0, 0, 0, 0.3))
+		if _keeper != null:
+			var kp := gu * 3.0 / 112.0
+			_keeper.px = kp
+			_keeper.rot = grot
+			var dive := al > 0.15
+			# no mergulho: o quadro de braços esticados acima da cabeça (da comemoração), parado
+			if dive and _keeper.anim != "comemorar":
+				_keeper.play("comemorar")
+				_keeper.speed = 0.0
+				_keeper.t = (float(DIVE_FRAME) + 0.5) / 8.0
+			elif not dive and _keeper.anim != "frente":
+				_keeper.play("frente")
+				_keeper.speed = 1.0
+			var half := 112.0 * kp * float(HeroAnim.meta().anims[_keeper.anim].get("k", 1.0)) * 0.5
+			_keeper.foot = gc + Vector2(0, half).rotated(grot) + Vector2(0, sin(_tt * 5.0) * gu * 0.04 * (1.0 - al))
+			_g = {"F0": F0, "F1": F1, "B0": B0, "B1": B1, "hit": hit, "off": off, "w": w, "h": h}
+			return
 		draw_set_transform(gc + Vector2(0, gu * 1.4).rotated(grot), grot, Vector2(gu, gu))
 		FigArt.fig(self, Color("#ffcc33"), Color("#ffe58a"), Color("#151515"), Color("#c99a20"), Color("#b97a50"), Color("#1d140e"), 2, 0.0, false, _tt * 5.0, 0.2 * (1.0 - al), 3, 3 if al > 0.15 else 2, true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_g = {"F0": F0, "F1": F1, "B0": B0, "B1": B1, "hit": hit, "off": off, "w": w, "h": h}
+		_front(self)
+	## Bola, traves da frente, respingos e flash: por cima do goleiro (v19.6: numa camada própria
+	## quando o goleiro é o boneco animado, que é um nó filho).
+	func _front(ci: CanvasItem) -> void:
+		if _g.is_empty(): return
+		var w: float = _g.w
+		var h: float = _g.h
+		var F0: Vector2 = _g.F0
+		var F1: Vector2 = _g.F1
+		var B0: Vector2 = _g.B0
+		var B1: Vector2 = _g.B1
+		var hit: Vector2 = _g.hit
+		var off: Vector2 = _g.off
 		# bola (vem da câmera, encolhe até a rede) e rastro
 		var from := Vector2(w * 0.3, h * 1.08) + off
 		var bt := clampf(ball_t, 0.0, 1.0)
@@ -128,19 +177,19 @@ class NetShot extends Control:
 		var br := lerpf(92.0, 24.0, pow(bt, 0.7))
 		for k in 7:
 			var tk := clampf(bt - k * 0.045, 0.0, 1.0)
-			draw_circle(from.lerp(hit, tk), lerpf(92.0, 24.0, pow(tk, 0.7)) * (1.0 - k * 0.1), Color(1, 1, 1, 0.11 - k * 0.014))
+			ci.draw_circle(from.lerp(hit, tk), lerpf(92.0, 24.0, pow(tk, 0.7)) * (1.0 - k * 0.1), Color(1, 1, 1, 0.11 - k * 0.014))
 		var front := bt < 0.55
-		if not front: BallArt.draw(self, bp, br, bt * 11.0, (hit - from).angle())
+		if not front: BallArt.draw(ci, bp, br, bt * 11.0, (hit - from).angle())
 		# traves da frente (com sombra e luz) por cima da bola que entrou
 		var post := 17.0
 		var pl := PackedVector2Array([Vector2(F0.x, F1.y), F0, Vector2(F1.x, F0.y), Vector2(F1.x, F1.y)])
-		draw_polyline(pl, Color(0, 0, 0, 0.35), post + 6.0, true)
-		draw_polyline(pl, Color("#f2f2f2"), post, true)
-		draw_line(F0 + Vector2(post * 0.25, post * 0.5), Vector2(F0.x + post * 0.25, F1.y), Color(0.7, 0.7, 0.74), post * 0.3)
-		draw_line(Vector2(F1.x + post * 0.25, F0.y + post * 0.5), Vector2(F1.x + post * 0.25, F1.y), Color(0.7, 0.7, 0.74), post * 0.3)
-		draw_line(F0 + Vector2(0, post * 0.3), Vector2(F1.x, F0.y + post * 0.3), Color(0.72, 0.72, 0.76), post * 0.3)
-		draw_line(F0 - Vector2(0, post * 0.25), Vector2(F1.x, F0.y - post * 0.25), Color(1, 1, 1), post * 0.2)
-		if front: BallArt.draw(self, bp, br, bt * 11.0, (hit - from).angle())
+		ci.draw_polyline(pl, Color(0, 0, 0, 0.35), post + 6.0, true)
+		ci.draw_polyline(pl, Color("#f2f2f2"), post, true)
+		ci.draw_line(F0 + Vector2(post * 0.25, post * 0.5), Vector2(F0.x + post * 0.25, F1.y), Color(0.7, 0.7, 0.74), post * 0.3)
+		ci.draw_line(Vector2(F1.x + post * 0.25, F0.y + post * 0.5), Vector2(F1.x + post * 0.25, F1.y), Color(0.7, 0.7, 0.74), post * 0.3)
+		ci.draw_line(F0 + Vector2(0, post * 0.3), Vector2(F1.x, F0.y + post * 0.3), Color(0.72, 0.72, 0.76), post * 0.3)
+		ci.draw_line(F0 - Vector2(0, post * 0.25), Vector2(F1.x, F0.y - post * 0.25), Color(1, 1, 1), post * 0.2)
+		if front: BallArt.draw(ci, bp, br, bt * 11.0, (hit - from).angle())
 		# respingos no impacto
 		if _since >= 0.0 and _since < 0.7:
 			var k2 := _since / 0.7
@@ -148,8 +197,8 @@ class NetShot extends Control:
 				var a := TAU * fposmod(sin(i * 91.7) * 437.5, 1.0)
 				var sp := 120.0 + 240.0 * fposmod(sin(i * 17.3) * 917.1, 1.0)
 				var q := hit + Vector2(cos(a), sin(a) * 0.8) * sp * k2 + Vector2(0, 260.0 * k2 * k2)
-				draw_circle(q, 3.5 * (1.0 - k2) + 1.0, Color(1, 1, 1, 0.9 * (1.0 - k2)) if i % 3 else Color(0.5, 0.9, 0.5, 0.9 * (1.0 - k2)))
-		if flash > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, flash * 0.55))
+				ci.draw_circle(q, 3.5 * (1.0 - k2) + 1.0, Color(1, 1, 1, 0.9 * (1.0 - k2)) if i % 3 else Color(0.5, 0.9, 0.5, 0.9 * (1.0 - k2)))
+		if flash > 0.0: ci.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, flash * 0.55))
 	## Ponto da rede do fundo: afunda em volta do impacto (vai para trás = encolhe para o centro)
 	## e, depois do gol, ondula em anéis que se apagam.
 	func _np(B0: Vector2, B1: Vector2, hit: Vector2, u: float, v: float) -> Vector2:
@@ -332,6 +381,7 @@ func _moment_anim(kind: String, hero: String, stage: Control, vp: Vector2, c0: C
 	opp.flip = true
 	stage.add_child(opp)
 	var me := HeroAnim.make(hero, [c0, c1], "correr", px)
+	me.set_number(HeroAnim.hero_wears_ten())
 	me.set_anchors_preset(Control.PRESET_FULL_RECT)
 	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	stage.add_child(me)
@@ -407,16 +457,51 @@ func _dust(stage: Control, at: Vector2, dir: Vector2) -> void:
 	stage.add_child(dust)
 	dust.emitting = true
 ## Bola que voa (cena do desarme): parada em `a` até t > 0, depois sai em arco até `b`.
+## v19.6: fogo de artifício animado (folha CC0 de jellyfizh, OpenGameArt: 6x5 quadros),
+## convertido para branco para tingir com as cores do clube. Some sozinho no fim.
+class Firework extends Control:
+	const SHEET := "res://assets/fx/firework_sheet.webp"
+	var tex: Texture2D
+	var at := Vector2.ZERO
+	var d := 280.0
+	var t := 0.0
+	var fps := 24.0
+	func _ready() -> void:
+		tex = Assets.tex(SHEET)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(dt: float) -> void:
+		t += dt
+		if t * fps >= 30.0: queue_free()
+		queue_redraw()
+	func _draw() -> void:
+		if tex == null: return
+		var i := mini(int(t * fps), 29)
+		var fw := tex.get_width() / 6.0
+		var fh := tex.get_height() / 5.0
+		draw_texture_rect_region(tex, Rect2(at - Vector2(d, d) * 0.5, Vector2(d, d)), Rect2((i % 6) * fw, (i / 6) * fh, fw, fh))
+	static func spawn(host: Control, pos: Vector2, col: Color, size_px: float) -> void:
+		if not ResourceLoader.exists(SHEET): return
+		var f := Firework.new()
+		f.set_anchors_preset(Control.PRESET_FULL_RECT)
+		f.at = pos
+		f.d = size_px
+		f.modulate = col.lightened(0.15)
+		f.fps = randf_range(22.0, 28.0)
+		host.add_child(f)
+
 class BallFly extends Control:
 	var t := 0.0
 	var a := Vector2.ZERO
 	var b := Vector2.ZERO
 	var r := 26.0
+	var arc := 160.0          # v19.6: altura da curva (0 = passe rasteiro)
+	var shadow := true
+	var shrink := 0.35
 	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
-		var p := a.lerp(b, t) - Vector2(0, sin(t * PI) * 160.0)
-		draw_circle(a.lerp(b, t) + Vector2(6, r * 0.9), r * (1.0 - t * 0.5), Color(0, 0, 0, 0.3 * (1.0 - t)))
-		BallArt.draw(self, p, r * (1.0 - 0.35 * t), t * 16.0, (b - a).angle())
+		var p := a.lerp(b, t) - Vector2(0, sin(t * PI) * arc)
+		if shadow: draw_circle(a.lerp(b, t) + Vector2(6, r * 0.9), r * (1.0 - t * 0.5), Color(0, 0, 0, 0.3 * (1.0 - t)))
+		BallArt.draw(self, p, r * (1.0 - shrink * t), t * 16.0, (b - a).angle())
 
 ## Roda a cena sobre `host` (normalmente o overlay da tela principal). Devolve quando termina.
 ## mode: "gol" (close na rede) ou "assist" (prancheta do passe e título ASSISTÊNCIA!).
@@ -432,6 +517,7 @@ static func play(host: Control, hero: String, minute: int, title: String = "GOOO
 
 var _skip := false
 var _mode := "gol"
+var _shot_kind := ""        # v19.6: "" = sorteia (chute 70%, cabeceio 30%); testes fixam um
 
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed:
@@ -459,6 +545,9 @@ func _run(hero: String, minute: int, title: String, sub: String, team_cols: Arra
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.08)
 	# ---------------- plano 1 (assistência): a prancheta do passe
 	if _mode == "assist":
+		# v19.6: antes da prancheta, o passe do herói (animado)
+		if HeroAnim.available() and not Motion.reduced():
+			if not await _shot(hero, vp, c0, c1, "passe"): return _out()
 		var tele := TeleShot.new()
 		tele.team = c0
 		tele.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -482,7 +571,8 @@ func _run(hero: String, minute: int, title: String, sub: String, team_cols: Arra
 	# ---------------- plano 0 (v19.5): o chute, de lado, com o herói animado (folha de sprites)
 	var shot_done := false
 	if HeroAnim.available() and not Motion.reduced():
-		if not await _shot(hero, vp, c0, c1): return _out()
+		var kind := "cabeceio" if (_shot_kind == "cabeceio" or (_shot_kind == "" and randf() < 0.3)) else "chute"
+		if not await _shot(hero, vp, c0, c1, kind): return _out()
 		shot_done = true
 	# ---------------- plano 1: a rede
 	var net := NetShot.new()
@@ -515,7 +605,7 @@ func _run(hero: String, minute: int, title: String, sub: String, team_cols: Arra
 
 ## Plano 0 (v19.5): o herói corre e chuta, visto de lado; a bola sai do pé no quadro do contato.
 ## Devolve false se a cena foi pulada (toque) ou saiu da árvore.
-func _shot(hero: String, vp: Vector2, c0: Color, c1: Color) -> bool:
+func _shot(hero: String, vp: Vector2, c0: Color, c1: Color, kind: String = "chute") -> bool:
 	var stage := Control.new()
 	stage.set_anchors_preset(Control.PRESET_FULL_RECT)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -534,6 +624,7 @@ func _shot(hero: String, vp: Vector2, c0: Color, c1: Color) -> bool:
 	var px := vp.y * 0.42 / 115.0
 	var gy := vp.y * 0.86
 	var me := HeroAnim.make(hero, [c0, c1], "correr", px)
+	me.set_number(HeroAnim.hero_wears_ten())
 	me.set_anchors_preset(Control.PRESET_FULL_RECT)
 	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	me.foot = Vector2(-vp.x * 0.18, gy)
@@ -544,30 +635,97 @@ func _shot(hero: String, vp: Vector2, c0: Color, c1: Color) -> bool:
 		if not is_inside_tree(): return false
 	var tw := me.create_tween()
 	tw.tween_property(me, "foot:x", vp.x * 0.3, 0.32)
+	# v19.6: três lances diferentes. Cabeceio: cruzamento do alto e a cabeçada no quadro em que a
+	# folha desenha a bola na testa. Passe (assistência): rasteiro para a direita.
+	if kind == "cabeceio":
+		var head := Vector2(18.1, -85.1) * px      # bola na testa, no quadro 6_7 da folha (medida no atlas)
+		var cross := BallFly.new()
+		cross.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cross.a = Vector2(vp.x * 1.1, vp.y * 0.2)
+		cross.b = Vector2(vp.x * 0.33, gy) + head
+		cross.r = 8.5 * px
+		cross.arc = -vp.y * 0.04
+		cross.shadow = false
+		cross.shrink = 0.0
+		stage.add_child(cross)
+		AudioManager.sfx("whoosh")
+		# o cruzamento anda junto com o relógio do lance: chega na testa no quadro da cabeçada
+		var total := 0.32 + 2.0 / 11.0
+		var el := 0.0
+		var started := false
+		var g0 := 0
+		while true:
+			await get_tree().process_frame
+			g0 += 1
+			if _skip or not is_inside_tree() or g0 > 400: return false
+			el += get_process_delta_time()
+			if not started and el >= 0.32:
+				started = true
+				me.play("cabeceio")
+				me.create_tween().tween_property(me, "foot:x", vp.x * 0.33, 0.18)
+			# troca de bola um quadro antes: o herói ainda vai avançar o relógio neste quadro
+			if started and me.t + get_process_delta_time() * 1.5 >= 2.0 / 11.0: break
+			cross.b = Vector2(me.foot.x if started else vp.x * 0.33, gy) + head
+			cross.t = clampf(el / total, 0.0, 1.0)
+		cross.queue_free()          # daqui em diante a bola é a da folha (na testa)
+		var hp: Vector2 = me.foot + head
+		while me.frame_index() < 3:
+			await get_tree().process_frame
+			g0 += 1
+			if _skip or not is_inside_tree() or g0 > 400: return false
+		AudioManager.sfx("kick")
+		var hb := BallFly.new()
+		hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.a = hp
+		hb.b = Vector2(vp.x * 1.25, vp.y * 0.42)
+		hb.r = 8.5 * px
+		hb.arc = vp.y * 0.03
+		hb.shadow = false
+		stage.add_child(hb)
+		hb.create_tween().tween_property(hb, "t", 1.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		Motion.flare(stage, hp, Color.WHITE, 320, 0.3)
+		Motion.ring(stage, hp, UI.GOLD, 260, 0.35)
+		FX.shake(stage, 8.0, 0.22)
+		# o quadro 4 da folha redesenha a bola sobre a cabeça: pula direto para a aterrissagem
+		var t1 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t1 < 450:
+			if me.t >= 3.55 / 11.0 and me.t < 5.0 / 11.0: me.t = 5.0 / 11.0
+			await get_tree().process_frame
+			if _skip or not is_inside_tree():
+				if is_instance_valid(stage): stage.queue_free()
+				return false
+		if is_instance_valid(stage): stage.queue_free()
+		return true
 	if not await _wait(0.32): return false
-	me.play("chutar")
+	var is_pass := kind == "passe"
+	me.play("passe" if is_pass else "chutar")
 	me.t = 2.0 / 14.0
 	me.create_tween().tween_property(me, "foot:x", vp.x * 0.36, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	var guard := 0
-	while me.frame_index() < 8:
+	while me.frame_index() < (6 if is_pass else 8):
 		await get_tree().process_frame
 		guard += 1
 		if _skip or not is_inside_tree() or guard > 240: return false
 	AudioManager.sfx("kick")
-	var bo: Array = HeroAnim.meta().get("balls", {}).get("3_7", [41.0, -20.0])
+	var bo: Array = HeroAnim.meta().get("balls", {}).get("4_5" if is_pass else "3_7", [41.0, -20.0])
 	var bp: Vector2 = me.foot + Vector2(float(bo[0]), float(bo[1])) * px
 	var ball := BallFly.new()
 	ball.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ball.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ball.a = bp
-	ball.b = Vector2(vp.x * 1.25, vp.y * 0.34)
+	ball.b = Vector2(vp.x * 1.25, gy - 4.0 * px if is_pass else vp.y * 0.34)
 	ball.r = 6.0 * px
+	if is_pass:
+		ball.arc = vp.y * 0.035
+		ball.shrink = 0.1
 	stage.add_child(ball)
-	ball.create_tween().tween_property(ball, "t", 1.0, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	Motion.flare(stage, bp, Color.WHITE, 320, 0.3)
+	ball.create_tween().tween_property(ball, "t", 1.0, 0.42 if is_pass else 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT if is_pass else Tween.EASE_IN)
+	Motion.flare(stage, bp, Color.WHITE, 220 if is_pass else 320, 0.3)
 	Motion.ring(stage, bp, UI.GOLD, 260, 0.35)
-	FX.shake(stage, 8.0, 0.22)
-	var ok := await _wait(0.4)
+	if not is_pass: FX.shake(stage, 8.0, 0.22)
+	var ok := await _wait(0.45 if is_pass else 0.4)
 	if is_instance_valid(stage): stage.queue_free()
 	return ok
 
@@ -759,12 +917,16 @@ func _victory(d: Dictionary) -> void:
 		AudioManager.sfx("impact")
 		if is_instance_valid(stage): FX.shake(stage, 9.0, 0.3)).set_delay(0.75)
 	_big_text(stage, "VITÓRIA!", vp.y * 0.49, UI.GOLD, Color(cols[0]).darkened(0.3), 120, 0.85)
-	var face := UI.portrait(Assets.hero_face(String(d.get("hero", "M01")), "comemorando"), 200, UI.GOLD)
-	face.position = Vector2(vp.x / 2 - 100, vp.y * 0.645)
-	face.pivot_offset = Vector2(100, 115)
-	face.scale = Vector2(0.2, 0.2)
-	stage.add_child(face)
-	face.create_tween().tween_property(face, "scale", Vector2.ONE, 0.35).set_delay(1.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if HeroAnim.available() and not Motion.reduced():
+		# v19.6: o herói entra correndo e comemora (antes era só o retrato)
+		_celebrate(stage, String(d.get("hero", "M01")), cols, vp.y * 0.89, vp.y * 0.25 / 115.0, 0.9, ["comemorar"])
+	else:
+		var face := UI.portrait(Assets.hero_face(String(d.get("hero", "M01")), "comemorando"), 200, UI.GOLD)
+		face.position = Vector2(vp.x / 2 - 100, vp.y * 0.645)
+		face.pivot_offset = Vector2(100, 115)
+		face.scale = Vector2(0.2, 0.2)
+		stage.add_child(face)
+		face.create_tween().tween_property(face, "scale", Vector2.ONE, 0.35).set_delay(1.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	# v19.3: os dois times numa tarja própria (antes ficava espremido entre o escudo e o confete)
 	var opp := PanelContainer.new()
 	var ost := UI.sb(Color(0, 0, 0, 0.72), UI.GOLD, 2, 22, 10)
@@ -789,6 +951,35 @@ func _victory(d: Dictionary) -> void:
 		if is_instance_valid(stage): FX.confetti(stage, Vector2(vp.x / 2, vp.y * 0.35), 120, [cols[0], cols[1], UI.GOLD, Color.WHITE]))
 	if not await _wait(2.8): return _out()
 	await _out()
+
+## v19.6: o herói animado entra correndo pela esquerda até o centro e faz a comemoração
+## (anims em sequência; a última fica parada no quadro final). gy = linha dos pés.
+func _celebrate(stage: Control, hero: String, cols: Array, gy: float, px: float, delay: float, seq: Array) -> void:
+	var vp := get_viewport_rect().size
+	var me := HeroAnim.make(hero, [Color(cols[0]), Color(cols[1])] if cols.size() >= 2 else [], "correr", px)
+	me.set_anchors_preset(Control.PRESET_FULL_RECT)
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	me.set_number(HeroAnim.hero_wears_ten())
+	me.foot = Vector2(-vp.x * 0.25, gy)
+	me.visible = false
+	stage.add_child(me)
+	if not await _wait(delay): return
+	if not is_instance_valid(me): return
+	me.visible = true
+	var tw := me.create_tween()
+	tw.tween_property(me, "foot:x", vp.x * 0.5, 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	await tw.finished
+	for a in seq:
+		if not is_instance_valid(me) or not HeroAnim.has_anim(String(a)): return
+		me.play(String(a))
+		AudioManager.sfx("whoosh")
+		var dur := HeroAnim.length_of(String(a))
+		if String(a) == "joelhada":
+			me.create_tween().tween_property(me, "foot:x", vp.x * 0.62, dur).set_ease(Tween.EASE_OUT)
+			if is_instance_valid(stage): _dust(stage, me.foot, Vector2(-1, 0))
+		if not await _wait(dur): return
+	if is_instance_valid(me) and is_instance_valid(stage):
+		Motion.flare(stage, me.foot - Vector2(0, vp.y * 0.12), Color(1, 0.95, 0.7), 260, 0.4)
 
 ## Derrota: curta e sóbria: chuva, luzes fracas, rosto triste e o placar.
 func _defeat(d: Dictionary) -> void:
@@ -865,19 +1056,26 @@ func _trophy(d: Dictionary) -> void:
 	var bob := tro.create_tween().set_loops()
 	bob.tween_property(tro, "rotation_degrees", 2.5, 0.9).set_delay(0.8).set_trans(Tween.TRANS_SINE)
 	bob.tween_property(tro, "rotation_degrees", -2.5, 0.9).set_trans(Tween.TRANS_SINE)
-	_big_text(stage, "CAMPEÃO!", vp.y * 0.62, UI.GOLD, Color("#5a3a00"), 130, 0.85)
+	# v19.6: com o herói animado embaixo, o texto sobe um pouco para abrir espaço
+	var with_hero: bool = HeroAnim.available() and not Motion.reduced() and d.has("hero")
+	_big_text(stage, "CAMPEÃO!", vp.y * (0.55 if with_hero else 0.62), UI.GOLD, Color("#5a3a00"), 130, 0.85)
 	var nm := UI.disp(String(d.get("name", "")).to_upper(), 44, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.size = Vector2(vp.x, 56)
-	nm.position = Vector2(0, vp.y * 0.76)
+	nm.position = Vector2(0, vp.y * (0.668 if with_hero else 0.76))
 	nm.modulate.a = 0.0
 	stage.add_child(nm)
 	nm.create_tween().tween_property(nm, "modulate:a", 1.0, 0.4).set_delay(1.1)
+	# v19.6: o herói entra correndo e escorrega de joelhos na frente da taça
+	if with_hero:
+		_celebrate(stage, String(d.get("hero", "M01")), cols, vp.y * 0.89, vp.y * 0.2 / 115.0, 1.2, ["joelhada"])
 	# fogos: estouros de cor em pontos aleatórios
 	for i in 8:
 		get_tree().create_timer(0.9 + i * 0.25).timeout.connect(func():
 			if is_instance_valid(stage):
 				var at := Vector2(randf_range(0.12, 0.88) * vp.x, randf_range(0.1, 0.45) * vp.y)
-				Motion.burst(stage, at, [UI.GOLD, cols[0], Color.WHITE, cols[1]][i % 4], 22)
+				var fc: Color = [UI.GOLD, cols[0], Color.WHITE, cols[1]][i % 4]
+				Firework.spawn(stage, at, fc if fc.get_luminance() > 0.15 else UI.GOLD, randf_range(240.0, 360.0))
+				Motion.burst(stage, at, fc, 10)
 				AudioManager.sfx("sparkle"))
 	get_tree().create_timer(1.0).timeout.connect(func():
 		if is_instance_valid(stage): FX.confetti(stage, Vector2(vp.x / 2, vp.y * 0.3), 140, [UI.GOLD, Color.WHITE, cols[0]]))
@@ -1068,6 +1266,7 @@ func _entrance(hero: String, cols: Array, title: String, sub: String) -> void:
 		a.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		a.foot = Vector2(tx, gy if me_i else gy - vp.y * 0.012)
 		a.modulate = Color.WHITE if me_i else Color(0.52, 0.53, 0.6)
+		a.set_number(me_i and HeroAnim.hero_wears_ten())
 		a.visible = false
 		a.t = randf() * 0.5
 		stage.add_child(a)
@@ -1123,6 +1322,7 @@ func _injury(hero: String, days: int, cols: Array) -> void:
 	var px := vp.y * 0.34 / 115.0
 	var gy := vp.y * 0.86
 	var me := HeroAnim.make(hero, [c0, c1], "correr", px)
+	me.set_number(HeroAnim.hero_wears_ten())
 	me.set_anchors_preset(Control.PRESET_FULL_RECT)
 	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	me.foot = Vector2(-vp.x * 0.2, gy)

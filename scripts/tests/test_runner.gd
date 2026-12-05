@@ -775,6 +775,55 @@ func _v193_tests(main: Node) -> void:
 	await GoalScene.play(main.overlay, "M03", 52, "GOOOL!", "ASSISTÊNCIA", tc, "assist")
 	ok(_gone(main.overlay, "GoalScene"), "cena da assistência termina e some")
 
+## v19.6: número da camisa escondível, goleiro pixel art, cabeceio, comemorações e inventário.
+func _v196_tests(main: Node) -> void:
+	var mimg: Image = (load(HeroAnim.MASK) as Texture2D).get_image()
+	if mimg.is_compressed(): mimg.decompress()
+	var nnum := 0
+	for y in range(0, mimg.get_height(), 2):
+		for x in range(0, mimg.get_width(), 2):
+			var r := mimg.get_pixel(x, y).r
+			if r > 0.05 and r <= 0.12: nnum += 1
+	ok(nnum > 300, "máscara marca o número da camisa", str(nnum))
+	var gs: Dictionary = GameManager.s
+	var old_num = gs.get("num", 10)
+	gs["num"] = 9
+	var w9 := HeroAnim.hero_wears_ten()
+	gs["num"] = 10
+	ok(not w9 and HeroAnim.hero_wears_ten(), "o 10 da folha só aparece para quem veste a 10")
+	gs["num"] = old_num
+	var ha := HeroAnim.make("M02", [Color.BLUE, Color.WHITE], "frente", 2.0)
+	ha.set_number(false)
+	ok(float((ha.material as ShaderMaterial).get_shader_parameter("show_num")) == 0.0, "companheiro sem número")
+	ha.free()
+	var net := GoalScene.NetShot.new()
+	net.size = Vector2(720, 1280)
+	main.overlay.add_child(net)
+	await get_tree().process_frame
+	ok(net._keeper != null and net._keeper is HeroAnim, "goleiro da cena do gol é o boneco pixel art")
+	net.kd = -1.0
+	for _i in 3: await get_tree().process_frame
+	ok(net._keeper.anim == "comemorar" and absf(net._keeper.rot) > 1.0, "goleiro mergulha girado", "%s %.2f" % [net._keeper.anim, net._keeper.rot])
+	net.queue_free()
+	var tc := [Color("#c41e3a"), Color.BLACK]
+	var sc := GoalScene.new()
+	sc.name = "GoalScene"
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	main.overlay.add_child(sc)
+	sc._shot_kind = "cabeceio"
+	await sc._run("M01", 60, "GOOOL!", "CABECEIO", tc)
+	sc.queue_free()
+	ok(_gone(main.overlay, "GoalScene"), "cena do gol de cabeça termina e some")
+	await GoalScene.play_end(main.overlay, "vitoria", {"club": "Lobos FC", "opp": "Tigres", "sc": [2, 0], "hero": "M01", "cols": tc})
+	ok(_gone(main.overlay, "EndScene"), "vitória com o herói animado termina")
+	var kf := KitFigure.new(gs)
+	kf.size = Vector2(250, 548)
+	main.overlay.add_child(kf)
+	await get_tree().process_frame
+	kf._eq["training"] = EquipSys.item("EQ-TRE-001")
+	ok(kf.slot_at(Vector2(240, 20)) == "training" and kf.slot_at(Vector2(125, 20)) == "acc1", "selo do equipamento de treino abre o espaço de treino")
+	kf.queue_free()
+
 func _equip_tests(main: Node) -> void:
 	var keep: Dictionary = GameManager.s
 	var cat := EquipSys.catalog()
@@ -1199,7 +1248,7 @@ func _motion_tests(main: Node) -> void:
 
 func _ready() -> void:
 	# trava de segurança: se algo travar, encerra com erro em vez de ficar parado
-	get_tree().create_timer(150).timeout.connect(func():
+	get_tree().create_timer(200).timeout.connect(func():
 		_p("TEMPO ESGOTADO: teste travou")
 		get_tree().quit(2))
 	await get_tree().process_frame
@@ -1784,6 +1833,7 @@ func _ready() -> void:
 	_p("== Inventário e equipamentos (v19.2)")
 	await _equip_tests(main)
 	await _v193_tests(main)
+	await _v196_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])

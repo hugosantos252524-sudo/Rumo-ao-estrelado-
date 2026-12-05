@@ -29,6 +29,7 @@ uniform float use_kit = 1.0;
 uniform float use_skin = 0.0;
 uniform float use_hair = 0.0;
 uniform float flash = 0.0;
+uniform float show_num = 0.0;
 varying vec4 vcol;
 
 void vertex() { vcol = COLOR; }
@@ -47,7 +48,15 @@ void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	float m = texture(mask_tex, UV).r;
 	vec3 c = t.rgb;
-	if (m > 0.12 && m < 0.37) { if (use_kit > 0.5) c = tone(c, ref1.rgb, kit1.rgb); }
+	if (m > 0.05 && m <= 0.12) {
+		// v19.6: número dourado da camisa. A folha veio com o "10" desenhado; quem não veste
+		// a 10 (companheiros, adversários, herói com outro número) fica com a camisa lisa.
+		if (show_num < 0.5) {
+			vec3 base = use_kit > 0.5 ? kit1.rgb : ref1.rgb;
+			c = base * (0.82 + 0.22 * clamp(luma(t.rgb) / 0.6, 0.0, 1.0));
+		}
+	}
+	else if (m > 0.12 && m < 0.37) { if (use_kit > 0.5) c = tone(c, ref1.rgb, kit1.rgb); }
 	else if (m >= 0.37 && m < 0.62) { if (use_kit > 0.5) c = tone(c, ref2.rgb, kit2.rgb); }
 	else if (m >= 0.62 && m < 0.87) { if (use_skin > 0.5) c = tone(c, refs.rgb, skin.rgb); }
 	else if (m >= 0.87) { if (use_hair > 0.5) c = tone(c, refh.rgb, hair.rgb); }
@@ -69,6 +78,7 @@ var flip := false
 var px := 3.0                  # pixels de tela por pixel da folha
 var foot := Vector2(-1, -1)     # ponto dos pés (local); padrão = base-centro do controle
 var shadow := true
+var rot := 0.0                 # v19.6: giro em volta dos pés (mergulho do goleiro)
 var _ended := false
 
 static func meta() -> Dictionary:
@@ -138,6 +148,16 @@ func set_kit(cols: Array, mat: ShaderMaterial = null) -> void:
 	else:
 		m.set_shader_parameter("use_kit", 0.0)
 
+## v19.6: mostra o "10" dourado da folha (só faz sentido para quem veste a camisa 10).
+func set_number(show: bool) -> void:
+	if material is ShaderMaterial: (material as ShaderMaterial).set_shader_parameter("show_num", 1.0 if show else 0.0)
+
+## O herói da carreira veste a 10? (sem carreira carregada, mostra: é a arte original)
+static func hero_wears_ten() -> bool:
+	var gm = Engine.get_main_loop().root.get_node_or_null("GameManager") if Engine.get_main_loop() is SceneTree else null
+	if gm == null or (gm.s as Dictionary).is_empty(): return true
+	return int(gm.s.get("num", 10)) == 10
+
 func set_flash(v: float) -> void:
 	if material is ShaderMaterial: (material as ShaderMaterial).set_shader_parameter("flash", v)
 
@@ -191,6 +211,6 @@ func _draw() -> void:
 		draw_set_transform(p, 0.0, Vector2(1.0, 0.22))
 		draw_circle(Vector2.ZERO, sw, Color(0, 0, 0, 0.28))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_set_transform(p, 0.0, Vector2(-s if flip else s, s))
+	draw_set_transform(p, rot, Vector2(-s if flip else s, s))
 	draw_texture_rect_region(_tex, Rect2(-anc, Vector2(w, h)), Rect2(float(f[0]), float(f[1]), w, h))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

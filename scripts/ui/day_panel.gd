@@ -273,6 +273,7 @@ static func drill(main: Node, k: String, gained: bool) -> void:
 	var pv := PitchView.new()
 	pv.number = int(GameManager.s.num)
 	pv.custom_minimum_size.y = 380
+	pv.clip_contents = true   # v19.7: a torcida desenhada acima do campo cobria o título "TREINO DE ..."
 	# treino no CT: companheiros com a camisa do clube, marcadores de colete laranja
 	pv.set_colors(Data.team_colors(String(GameManager.s.club)), [Color("#ff9a1f"), Color("#3a2200")])
 	v.add_child(pv)

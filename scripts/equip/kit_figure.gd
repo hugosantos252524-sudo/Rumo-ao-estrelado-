@@ -23,16 +23,6 @@ float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 bool is_skin(vec3 c) { return c.r > 0.42 && c.g > c.r * 0.42 && c.g < c.r * 0.86 && c.b < c.g * 0.92; }
 bool is_red(vec3 c) { return c.r > 0.22 && c.r > c.g * 1.8 && c.r > c.b * 1.6; }
 
-// contorno: pixel escuro colado na transparência (a borda preta do sprite fica preta)
-bool is_outline(sampler2D tex, vec2 uv, vec2 px, vec3 c) {
-	if (max(c.r, max(c.g, c.b)) > 0.1) return false;
-	for (int i = -2; i <= 2; i += 2) {
-		for (int j = -2; j <= 2; j += 2) {
-			if (texture(tex, uv + vec2(float(i), float(j)) * px).a < 0.5) return true;
-		}
-	}
-	return false;
-}
 // base = cor principal (partes escuras do uniforme), acc = detalhes (partes vermelhas)
 vec3 kit(vec3 c, vec3 base, vec3 acc) {
 	float mx = max(c.r, max(c.g, c.b));
@@ -55,7 +45,16 @@ vec3 boot(vec3 c, vec3 main, vec3 acc) {
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	vec3 c = t.rgb;
-	bool keep = t.a < 0.05 || is_outline(TEXTURE, UV, TEXTURE_PIXEL_SIZE, c);
+	// contorno: pixel escuro colado na transparência (a borda preta do sprite fica preta).
+	// v19.6: lido aqui dentro; passar TEXTURE como argumento de função dava erro no Godot 4.3.
+	bool keep = t.a < 0.05;
+	if (!keep && max(c.r, max(c.g, c.b)) <= 0.1) {
+		for (int i = -2; i <= 2; i += 2) {
+			for (int j = -2; j <= 2; j += 2) {
+				if (texture(TEXTURE, UV + vec2(float(i), float(j)) * TEXTURE_PIXEL_SIZE).a < 0.5) keep = true;
+			}
+		}
+	}
 	float y = keep ? -1.0 : UV.y;
 	float x = UV.x;
 	if (y > 0.885) c = boot(c, boot1.rgb, boot2.rgb);
@@ -166,14 +165,22 @@ func _box(r: Rect2, fill: Color, edge: Color = Color(0.03, 0.02, 0.03), w: float
 
 func _draw_gear() -> void:
 	var ink := Color(0.03, 0.02, 0.03)
-	# caneleira: placa por cima da meia (frente da canela), com o brilho do material
+	# caneleira: v19.6 usa a própria arte do item (uma placa em pé) por cima da meia, com uma
+	# sombra leve; itens sem arte continuam com a placa desenhada
 	if _eq.has("shin"):
 		var a := _pal(_eq.shin, 0, Color.WHITE)
 		var b := _pal(_eq.shin, 1, Color.BLACK)
-		for r in [_R(0.205, 0.775, 0.355, 0.865), _R(0.645, 0.775, 0.795, 0.865)]:
-			_box(r, Color(a, 0.92), ink, 3)
-			overlay.draw_rect(Rect2(r.position + Vector2(r.size.x * 0.2, r.size.y * 0.42), Vector2(r.size.x * 0.6, r.size.y * 0.16)), b)
-			overlay.draw_line(r.position + Vector2(r.size.x * 0.22, 5), r.position + Vector2(r.size.x * 0.22, r.size.y - 6), Color(1, 1, 1, 0.45), 2.0, true)
+		var tex := EquipSys.icon(String(_eq.shin.id))
+		var src := Rect2(26, 2, 140, 188)   # recorte útil dos ícones 192x192 das caneleiras
+		for r in [_R(0.2, 0.765, 0.36, 0.872), _R(0.64, 0.765, 0.8, 0.872)]:
+			if tex != null and tex.get_width() == 192 and String(_eq.shin.get("img", "")) != "":
+				var rr: Rect2 = r
+				overlay.draw_texture_rect_region(tex, Rect2(rr.position + Vector2(2, 3), rr.size), src, Color(0, 0, 0, 0.35))
+				overlay.draw_texture_rect_region(tex, rr, src)
+			else:
+				_box(r, Color(a, 0.92), ink, 3)
+				overlay.draw_rect(Rect2(r.position + Vector2(r.size.x * 0.2, r.size.y * 0.42), Vector2(r.size.x * 0.6, r.size.y * 0.16)), b)
+				overlay.draw_line(r.position + Vector2(r.size.x * 0.22, 5), r.position + Vector2(r.size.x * 0.22, r.size.y - 6), Color(1, 1, 1, 0.45), 2.0, true)
 	# faixa de cabelo
 	var hb := has_part("headband")
 	if not hb.is_empty():
@@ -223,15 +230,20 @@ func _draw_gear() -> void:
 		_box(r, _pal(gb, 0, Color.YELLOW), ink, 3)
 		overlay.draw_rect(Rect2(r.position + Vector2(3, r.size.y * 0.35), Vector2(r.size.x - 6, r.size.y * 0.25)), _pal(gb, 1, Color.BLACK))
 		_box(Rect2(r.position + Vector2(r.size.x * 0.25, -10), Vector2(r.size.x * 0.5, 12)), Color(0.15, 0.15, 0.15), ink, 2)
-	# equipamento de treino: aparece ao lado dos pés
+	# equipamento de treino: v19.6 num selo no canto de cima (antes ficava solto em cima do pé)
 	if _eq.has("training"):
 		var t := EquipSys.icon(String(_eq.training.id))
-		if t: overlay.draw_texture_rect(t, Rect2(_P(0.0, 0.80), Vector2(size.x * 0.3, size.x * 0.3)), false)
+		if t:
+			var d := size.x * 0.24
+			var r := Rect2(Vector2(size.x - d - 6, 6), Vector2(d, d))
+			_box(r, Color(0.06, 0.07, 0.1, 0.82), Color(1, 0.82, 0.3, 0.9), 2)
+			overlay.draw_texture_rect(t, r.grow(-4), false)
 
 ## Toque numa parte do corpo -> espaço correspondente.
 func slot_at(p: Vector2) -> String:
 	var fx := p.x / maxf(1.0, size.x)
 	var fy := p.y / maxf(1.0, size.y)
+	if _eq.has("training") and p.x > size.x * 0.74 and p.y < size.x * 0.26 + 8: return "training"
 	if fy > 0.88: return "boots"
 	if fy > 0.72: return "socks" if absf(fx - 0.5) > 0.12 else "shin"
 	if fy < 0.23: return "acc1"

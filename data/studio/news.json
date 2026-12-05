@@ -1,12 +1,30 @@
 {
  "news": [
   {
+   "id": "update_197",
+   "version": "19.7",
+   "type": "update",
+   "title": "Atualização 19.7: Partidas mais fluidas e sprites corrigidos",
+   "date": "2026-12-05",
+   "featured": true,
+   "body": "Esta versão junta o polimento da 19.6 com novidades na partida:\n\n• PASSADAS DE VERDADE: na partida ao vivo cada jogador corre no ritmo da própria velocidade. Quem está parado respira, quem dispara abre a passada.\n• POSE DE CHUTE: quem toca a bola faz o movimento do chute e levanta grama (na chuva, respingos).\n• NÚMERO DA CAMISA: o \"10\" dourado só aparece para quem veste a 10. Os outros jogam com a camisa lisa.\n• GOLEIRO PIXEL ART: na cena do gol, o goleiro é um boneco animado que mergulha de braços esticados.\n• GOL DE CABEÇA e ASSISTÊNCIA COM PASSE: novas cenas animadas do seu jogador.\n• VITÓRIA E TÍTULO: o herói entra correndo e comemora, com fogos animados na conquista.\n• INVENTÁRIO: caneleiras desenhadas com a arte do item e selo do equipamento de treino.\n• TELAS: a torcida não cobre mais o título do treino, e o aviso de gol mostra o minuto certo.\n\nSeu progresso foi mantido."
+  },
+  {
+   "id": "update_196",
+   "version": "19.6",
+   "type": "update",
+   "title": "Atualização 19.6: Sprites corrigidos, goleiro animado e novas comemorações",
+   "date": "2026-12-05",
+   "featured": false,
+   "body": "Polimento visual e animações novas:\n\n• NÚMERO DA CAMISA: o \"10\" dourado da folha de sprites só aparece para quem veste a 10. Companheiros, adversários e o seu jogador com outro número agora jogam com a camisa lisa.\n• GOLEIRO PIXEL ART: na cena do gol, o goleiro adversário é o mesmo boneco animado dos jogadores, de uniforme amarelo e preto, e mergulha com os braços esticados.\n• GOL DE CABEÇA: algumas cenas de gol agora mostram um cruzamento e a cabeçada, sincronizada com o quadro em que a bola toca a testa.\n• ASSISTÊNCIA COM PASSE: antes da prancheta do lance, o seu jogador faz o passe animado.\n• VITÓRIA E TÍTULO: o herói entra correndo e comemora (braços para cima na vitória, joelhada na frente da taça no título), com fogos de artifício animados nas cores do clube.\n• INVENTÁRIO: as caneleiras aparecem no boneco com a arte real do item, e o equipamento de treino ganhou um selo no canto (antes ficava solto em cima do pé). Tocar no selo abre o espaço de treino.\n• CORREÇÃO: o shader do boneco do inventário gerava um erro no Godot a cada abertura da tela; corrigido.\n\nSeu progresso e seus saves continuam intactos."
+  },
+  {
    "id": "update_195",
    "version": "19.5",
    "type": "update",
    "title": "Atualização 19.5: Herói animado, entrada em campo e equipamentos novos",
    "date": "2026-12-05",
-   "featured": true,
+   "featured": false,
    "body": "O herói ganhou animações de verdade e o estádio ficou mais vivo:\n\n• HERÓI ANIMADO QUADRO A QUADRO: andar, correr, conduzir a bola, chutar, carrinho, cabeceio, comemorar e lesão, feitos a partir da folha de sprites enviada. O uniforme muda para as cores do seu clube e a pele e o cabelo seguem o herói que você escolheu.\n• CENA DO GOL COM CHUTE: antes da bola entrar, o seu jogador corre e finaliza. O desarme e o drible também viraram cenas com o herói animado.\n• ENTRADA EM CAMPO nos jogos grandes (estreia, finais, Copa Continental e Seleção): túnel, fila de jogadores, bandeiras tremulando nas cores do clube, faixa da torcida, refletores, flashes e aplausos.\n• CENA DE LESÃO: quando você se machuca, o jogo mostra a queda e quantos dias você fica fora.\n• EQUIPAMENTOS NOVOS: chuteiras e caneleiras redesenhadas e 15 itens novos na loja (12 caneleiras e 3 pares de luvas de goleiro).\n• SONS NOVOS: defesa do goleiro, queda no carrinho e aplausos.\n\nEm todas as cenas, um toque pula. Elas não aparecem no modo Turbo nem com as animações reduzidas.\n\nNenhum progresso foi alterado: seus saves continuam iguais e os itens que você já tinha continuam com você."
   },
   {

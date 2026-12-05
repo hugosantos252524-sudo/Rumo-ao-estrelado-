@@ -101,6 +101,9 @@ var ast2 := Vector2(1.025, 1.4)  # bandeirinha da direita (metade de baixo)
 var kd := 0.0                # salto do goleiro de cima (-1 esquerda .. +1 direita; 0 = em pé)
 var kd2 := 0.0               # salto do goleiro de baixo (o seu)
 var _feed := ""              # jogo corrido levando a bola até o herói ("def" = atacante vem nele)
+var _mv: Dictionary = {}     # v19.7: id -> [pos na tela, hora, velocidade suavizada, fase da passada, origem do campo]
+var _kick_id := -999         # v19.7: quem está batendo na bola agora (pose de chute)
+var _kick_until := 0.0
 
 func _ready() -> void:
 	if custom_minimum_size.y < 1.0: custom_minimum_size = Vector2(0, 250)   # respeita a altura pedida (escalação/replay)
@@ -457,6 +460,11 @@ func _start_pass(team: int, idx: int) -> void:
 	_pass_k = 0.0
 	_pass_dur = clampf(ball.distance_to(_pos(team, idx)) * 1.35, 0.4, 1.1)   # v17.5: passes mais calmos
 	passes += 1
+	# v19.7: quem passa faz o gesto de chute e levanta um tufo de grama
+	if holder != -2:
+		_kick_id = 99 if (poss == 0 and holder == -1) else (holder + (20 if poss == 1 else 0))
+		_kick_until = _t() + 0.22
+	if is_inside_tree() and size.x > 0.0: _puff(P(ball))
 
 ## Lance de decisão no ao vivo: os jogadores mais próximos de cada papel viram os protagonistas
 ## (sem duplicar ninguém: eles saem do "fundo"). anim: corre até as posições do lance.
@@ -1074,7 +1082,26 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 	var back := to.y < -6.0 * zoom
 	var ph := t * 10.0 + p.x * 0.05 + p.y * 0.031 + float(maxi(id, 0)) * 0.7
 	var run := 1.0 if live else 0.55
+	# v19.7: passada pela velocidade de verdade (no campo, descontando a câmera): parado quase não
+	# mexe as pernas, quem dispara corre com passada larga e rápida. A fase anda com a distância.
+	if live and id >= 0:
+		var o := P(Vector2.ZERO)
+		var st: Array = _mv.get(id, [])
+		if st.is_empty(): st = [p, t, 0.0, float(id) * 1.3, o]
+		var dtp: float = t - float(st[1])
+		if dtp > 0.0:
+			if dtp < 0.3:
+				var v: float = ((p - (st[0] as Vector2)) - (o - (st[4] as Vector2))).length() / dtp / maxf(u, 1.0)
+				st[2] = lerpf(float(st[2]), minf(v, 12.0), clampf(dtp * 7.0, 0.0, 1.0))
+			st[3] = float(st[3]) + dtp * 10.0 * clampf(float(st[2]) / 3.5, 0.22, 1.45)
+		st[0] = p
+		st[1] = t
+		st[4] = o
+		_mv[id] = st
+		ph = float(st[3])
+		run = clampf(float(st[2]) / 2.6, 0.14, 1.15)
 	if jump > 0.0: run = 0.25
+	var kicking := id == _kick_id and t < _kick_until
 	var hid := absi(id) if id >= 0 else int(absf(body.h * 97.0 + edge.v * 31.0))
 	var skin: Color = SKINS[(hid * 7 + 3) % SKINS.size()]
 	var hair: Color = HAIRS[(hid * 5 + 1) % HAIRS.size()]
@@ -1093,7 +1120,7 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 		_ellipse(p, u * 1.15, u * 0.46, 0.0, Color(1, 0.85, 0.3, 0.16 + 0.1 * pul))
 		_ring(p, u * 1.15, u * 0.46, Color(1, 0.85, 0.3, 0.95), 2.0)
 	draw_set_transform(p - Vector2(0, lift * u), 0.0, Vector2(u, u))
-	_fig(body, edge, shorts, sock, skin, hair, hid, fx, back, ph, run, _kit_pattern(body, edge), 1 if jump > 0.0 else 0)
+	_fig(body, edge, shorts, sock, skin, hair, hid, fx, back, ph, run, _kit_pattern(body, edge), 1 if jump > 0.0 else 0, false, kicking)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if hero:
 		var f := UI.display()
@@ -1131,8 +1158,8 @@ func _ring(c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
 	draw_polyline(pts, col, w)
 
 ## Corpo do jogador: desenhado por FigArt (v19.4, compartilhado com pênaltis e cena do gol).
-func _fig(body: Color, edge: Color, shorts: Color, sock: Color, skin: Color, hair: Color, hid: int, fx: float, back: bool, ph: float, run: float, pat: int, arms: int, gloves: bool = false) -> void:
-	FigArt.fig(self, body, edge, shorts, sock, skin, hair, hid, fx, back, ph, run, pat, arms, gloves)
+func _fig(body: Color, edge: Color, shorts: Color, sock: Color, skin: Color, hair: Color, hid: int, fx: float, back: bool, ph: float, run: float, pat: int, arms: int, gloves: bool = false, kick: bool = false) -> void:
+	FigArt.fig(self, body, edge, shorts, sock, skin, hair, hid, fx, back, ph, run, pat, arms, gloves, kick)
 
 ## Árbitro e bandeirinhas (v17.8; em pé na v19.3): uniforme preto com detalhe amarelo, cabelo
 ## grisalho; o bandeirinha segura a bandeira (vermelha e amarela) do lado de fora da linha.
@@ -1267,6 +1294,31 @@ func _dust(at: Vector2) -> void:
 	p.color = Color(0.62, 0.5, 0.33, 0.55)
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 0.9))
+	g.set_color(1, Color(1, 1, 1, 0))
+	p.color_ramp = g
+	add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+## v19.7: tufo de grama no toque na bola (passe, domínio): pequeno e rápido.
+func _puff(at: Vector2) -> void:
+	var p := CPUParticles2D.new()
+	p.texture = Assets.tex("res://assets/fx/p/glow.webp")
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = 6
+	p.lifetime = 0.4
+	p.position = at
+	p.direction = Vector2(0, -1)
+	p.spread = 70
+	p.gravity = Vector2(0, 160)
+	p.initial_velocity_min = 25
+	p.initial_velocity_max = 60
+	p.scale_amount_min = 0.05
+	p.scale_amount_max = 0.11
+	p.color = Color(0.55, 0.78, 0.4, 0.7) if weather != "chuva" else Color(0.75, 0.85, 1.0, 0.7)
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
 	g.set_color(1, Color(1, 1, 1, 0))
 	p.color_ramp = g
 	add_child(p)

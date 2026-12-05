@@ -91,6 +91,8 @@ def hsv(rgb):
 
 # classes da máscara (canal R, filtro "nearest" no jogo)
 KEEP, KIT1, KIT2, SKIN, HAIR = 0, 64, 128, 192, 255
+# v19.6: número/escudo dourado da camisa (o jogo esconde quando o jogador não é o camisa 10)
+NUM = 24
 
 def classify(px):
     """px: HxWx4 uint8 -> máscara HxW uint8"""
@@ -141,6 +143,28 @@ def classify(px):
     other = (m == KIT1) | (m == SKIN) | (m == HAIR)
     inner = (m == KIT2) & (v < 0.07) & ndimage.binary_dilation(other, iterations=1)
     m[inner] = KEEP
+    # número e escudo dourados da camisa: amarelo encostado no uniforme (+ o contorno escuro deles)
+    kit = (m == KIT1) | (m == KIT2)
+    near_kit = ndimage.binary_dilation(kit, iterations=8)
+    # núcleo dourado bem saturado (número e escudo); cresce 1 px para a borda laranja do desenho.
+    # O brilho alaranjado do uniforme vermelho não tem núcleo dourado e fica de fora.
+    core = A & (h >= 33) & (h < 62) & (s > 0.8) & (v > 0.6) & near_kit
+    rim = A & (h >= 20) & (h < 62) & (s > 0.75) & (v > 0.4)
+    gold = core | (ndimage.binary_dilation(core, iterations=1) & rim)
+    gl, gn = ndimage.label(ndimage.binary_dilation(gold, iterations=1))
+    if gn > 0:
+        # cada mancha precisa estar cercada de uniforme (não é bola, luva nem reflexo da pele)
+        ring_ok = np.zeros(gn + 1, bool)
+        for i in range(1, gn + 1):
+            blob = gl == i
+            ring = ndimage.binary_dilation(blob, iterations=3) & ~blob & A
+            body = ((m == SKIN) | (m == HAIR)) & ~rim
+            if ring.sum() > 0 and kit[ring].mean() > 0.25 and body[ring].mean() < 0.3: ring_ok[i] = True
+        gold = gold & ring_ok[gl]
+        # + o contorno escuro e a borda alaranjada do desenho (até 2 px), senão sobra um "10" fantasma
+        halo = ndimage.binary_dilation(gold, iterations=2) & A & (m != SKIN) & (m != HAIR)
+        num = gold | (halo & ((v < 0.45) | ((h >= 12) & (h < 62) & (s > 0.55))))
+        m[num] = NUM
     m[~A] = KEEP
     # sombras que não entraram em classe nenhuma (vermelho-escuro/marrom) herdam a classe vizinha
     gap = A & (m == KEEP) & ~outline & ~yellow & (v < 0.5) & (s > 0.25) & ((h < 45) | (h > 330))

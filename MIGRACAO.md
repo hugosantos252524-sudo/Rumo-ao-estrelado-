@@ -1580,3 +1580,41 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - `CREDITOS.md`: origem, autor, link e licença de cada recurso externo + lista do que foi avaliado e
   recusado (e por quê).
 - Saves não mudam (nenhum campo novo; itens antigos continuam válidos).
+
+## 58. Versão 19.6 (Sprites corrigidos, goleiro pixel art, cabeceio, passe e comemorações)
+
+- **Número da camisa** como classe nova da máscara do herói: R = 24 (0,094). `tools/hero_anim_v195.py`
+  detecta o núcleo dourado (matiz 33–62°, saturação > 0,8, perto do uniforme), cresce para a borda
+  alaranjada e o contorno escuro (até 2 px) e só aceita manchas cercadas de uniforme (não pega bola,
+  pele nem reflexo). O atlas não mudou; só a máscara e `ref` no JSON.
+- `HeroAnim`: shader trata `0,05 < m <= 0,12` como número; `show_num` (padrão 0) pinta o número com o
+  tom do uniforme principal. `set_number(bool)`; `hero_wears_ten()` lê `GameManager.s.num` (sem carreira:
+  mostra). Novo `rot` (giro em volta dos pés). Herói usa o número só se veste a 10; companheiros,
+  adversários e o goleiro nunca.
+- `GoalScene.NetShot`: o goleiro é um `HeroAnim` filho ("frente" em pé; mergulho = quadro 1 de
+  "comemorar", parado e girado `kd * 78°`). Bola, traves, respingos e flash foram para `_front(ci)`,
+  desenhados numa camada filha por cima do goleiro. Sem a folha, volta o desenho vetorial antigo.
+- `_shot(..., kind)`: "chute" (como antes), "cabeceio" (cruzamento sincronizado com o relógio do lance;
+  a bola da folha no quadro 6_7 assume no quadro da cabeçada, a bola sai no quadro 3 e o quadro 4, que
+  redesenha a bola, é pulado) e "passe" (assistência, rasteiro, antes da prancheta). `_shot_kind`
+  fixa o lance (testes); vazio sorteia 30 % de cabeceio. `BallFly` ganhou `arc`, `shadow`, `shrink`.
+- `_celebrate()`: o herói entra correndo e comemora na vitória (comemorar) e no título (joelhada, com
+  "CAMPEÃO!" e o nome um pouco mais altos). Classe `Firework`: fogos animados (folha CC0 de jellyfizh,
+  `assets/fx/firework_sheet.webp`, 6x5 quadros, branco para tingir) na cena de título.
+- `KitFigure`: caneleira desenhada com a arte do próprio item (recorte 26,2–166,190 do ícone 192);
+  equipamento de treino num selo no canto de cima, que abre o espaço "training" ao toque. Shader:
+  contorno lido dentro do `fragment()` (passar `TEXTURE` para função dava erro no Godot 4.3).
+- Testes: `_v196_tests` (máscara, número, goleiro, cabeceio, vitória, selo). Tempo-limite do runner 200 s.
+- Saves não mudam.
+
+## 59. Versão 19.7 (Partida mais fluida, chute com pose e acabamento de telas)
+
+- `PitchView`: cada jogador (`_mv[id]`) guarda posição na tela, velocidade suavizada e fase da passada.
+  A passada avança com a velocidade real (compensando a câmera) e a amplitude da corrida acompanha:
+  parado mal mexe, em disparada abre o passo. Antes todos corriam no mesmo ritmo, parados ou não.
+- Quem toca a bola (`_kick_id`, herói = 99, visitante = índice + 20) faz a pose de chute por 0,22 s
+  (`FigArt.fig(..., kick)`), e o toque levanta um tufo de grama (`_puff`, gotas azuladas na chuva).
+- `DayPanel` e as miniaturas do campo na escalação e nos lances: `clip_contents`, a torcida do estádio
+  não cobre mais o título do treino nem vaza para fora do quadro.
+- `_goal_fx(..., minute)`: o aviso de gol de companheiro mostra o minuto do evento, não o relógio da tela.
+- Saves não mudam.
