@@ -293,6 +293,15 @@ var _starting := false
 func _begin() -> void:
 	if _starting or GameManager.match_session != null: return
 	_starting = true
+	# v19.5: nos jogos grandes (estreia, finais, Copa Continental, Seleção) o time entra em campo antes
+	var big := _big_match()
+	if not big.is_empty() and HeroAnim.available() and not Motion.reduced() and _spd() < 2.0:
+		var s0 := S()
+		var mine: String = s0.club if String(big.comp) != "selecao" else "Seleção"
+		await GoalScene.play_entrance(main.overlay, String(s0.hero), Data.team_colors(mine), String(big.title), "%s x %s" % [mine, big.opp])
+		if not is_inside_tree() or is_queued_for_deletion() or main.current != self:
+			_starting = false
+			return
 	# stinger de transmissão: as faixas cobrem a tela e a partida abre por baixo delas
 	# referência fraca: se a tela for liberada antes do meio do stinger, o callback não toca nela
 	var me: WeakRef = weakref(self)
@@ -306,6 +315,23 @@ func _begin() -> void:
 		GameManager.start_match()
 		AudioManager.sfx("whistle")
 		scr.refresh())
+
+## v19.5: o jogo de hoje merece entrada em campo? Devolve {title, opp, comp} ou {} se for um jogo comum.
+func _big_match() -> Dictionary:
+	var s := S()
+	var md := CalendarSys.next_match_day(s)
+	if md < 0 or md != int(s.day): return {}
+	var me: Dictionary = s.cal[md]
+	var comp := String(me.get("comp", "liga"))
+	var desc := CalendarSys.describe(s, md)
+	var opp := _opp_name(s, me)
+	var title := ""
+	if desc.ends_with("· Final"): title = "FINAL!"
+	elif int(s.get("gm", 1)) == 0: title = "ESTREIA!"
+	elif comp == "selecao": title = "SELEÇÃO!"
+	elif comp == "continental": title = "NOITE CONTINENTAL"
+	if title == "": return {}
+	return {"title": title, "opp": opp, "comp": comp}
 
 # ---------- partida ao vivo ----------
 func _live() -> void:
@@ -999,6 +1025,12 @@ func _finish() -> void:
 			ed.trophy = {"copa": "res://assets/trophies/copa_nacional.png", "continental": "res://assets/trophies/copa_continental.png"}.get(comp_s, "res://assets/trophies/liga.png")
 			ed.name = {"copa": "Copa Nacional", "continental": "Copa Continental", "regional": RegionalSys.NAME}.get(comp_s, "Título")
 			await GoalScene.play_end(main.overlay, "titulo", ed)
+		running = false
+		if not is_inside_tree(): return
+	# v19.5: lesão no jogo vira cena (o herói cai segurando a perna) antes do resumo
+	if scene_ok and int(sm.get("inj", 0)) > 0 and HeroAnim.available():
+		running = true
+		await GoalScene.play_injury(main.overlay, String(s.hero), int(sm.inj), Data.team_colors(my_team))
 		running = false
 		if not is_inside_tree(): return
 	refresh()

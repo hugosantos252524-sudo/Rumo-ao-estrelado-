@@ -13,8 +13,8 @@
    "req": {},
    "brand": "Lobos",
    "pal": [
-    "#2b2b2b",
-    "#c41e3a"
+    "#1a1a1a",
+    "#d0202e"
    ],
    "train": 0.0,
    "excl": "",
@@ -58,8 +58,8 @@
    "req": {},
    "brand": "Atlas",
    "pal": [
-    "#3a2416",
-    "#e8c547"
+    "#e8eaee",
+    "#1f3fa8"
    ],
    "train": 0.0,
    "excl": "",
@@ -106,8 +106,8 @@
    "req": {},
    "brand": "Vértice",
    "pal": [
-    "#1f7a3d",
-    "#ffffff"
+    "#1a1a1a",
+    "#5fe31c"
    ],
    "train": 0.0,
    "excl": "",
@@ -129,8 +129,8 @@
    "req": {},
    "brand": "Trovão",
    "pal": [
-    "#5c2d91",
-    "#e8c547"
+    "#3a1a5c",
+    "#a34dff"
    ],
    "train": 0.0,
    "excl": "",
@@ -156,8 +156,8 @@
    },
    "brand": "Fúria",
    "pal": [
-    "#ff2d55",
-    "#ffd23f"
+    "#e0338f",
+    "#ffffff"
    ],
    "train": 0.0,
    "excl": "",
@@ -181,8 +181,8 @@
    },
    "brand": "Vértice",
    "pal": [
-    "#0b2a5b",
-    "#6cb4ee"
+    "#14307a",
+    "#3fd0f0"
    ],
    "train": 0.0,
    "excl": "",
@@ -208,8 +208,8 @@
    },
    "brand": "Atlas",
    "pal": [
-    "#37474f",
-    "#ffca28"
+    "#f5b81c",
+    "#111111"
    ],
    "train": 0.0,
    "excl": "",
@@ -235,8 +235,8 @@
    },
    "brand": "Trovão",
    "pal": [
-    "#7a1020",
-    "#e8c547"
+    "#f0ece0",
+    "#d4af37"
    ],
    "train": 0.0,
    "excl": "",
@@ -264,7 +264,7 @@
    "brand": "Fúria",
    "pal": [
     "#111111",
-    "#00e5ff"
+    "#19d3b0"
    ],
    "train": 0.0,
    "excl": "",
@@ -347,8 +347,8 @@
    "req": {},
    "brand": "Alfa",
    "pal": [
-    "#ffffff",
-    "#c41e3a"
+    "#d81f2a",
+    "#ffffff"
    ],
    "train": 0.0,
    "excl": "Chuteiras Alfa",
@@ -369,8 +369,8 @@
    "req": {},
    "brand": "Brisa",
    "pal": [
-    "#e0e0e0",
-    "#1565c0"
+    "#eef0f4",
+    "#1f4fd0"
    ],
    "train": 0.0,
    "excl": "",
@@ -391,8 +391,8 @@
    "req": {},
    "brand": "Atlas",
    "pal": [
-    "#263238",
-    "#c41e3a"
+    "#2a2a2e",
+    "#c8c8cc"
    ],
    "train": 0.0,
    "excl": "",
@@ -414,7 +414,7 @@
    "req": {},
    "brand": "Vértice",
    "pal": [
-    "#1f4fb5",
+    "#1f4fd0",
     "#ffffff"
    ],
    "train": 0.0,
@@ -440,8 +440,8 @@
    },
    "brand": "Atlas",
    "pal": [
-    "#4e342e",
-    "#ffcc80"
+    "#3b1a5c",
+    "#b05cff"
    ],
    "train": 0.0,
    "excl": "",
@@ -467,7 +467,7 @@
    "brand": "Trovão",
    "pal": [
     "#111111",
-    "#e8c547"
+    "#7cff2e"
    ],
    "train": 0.0,
    "excl": "",
@@ -493,13 +493,319 @@
    },
    "brand": "Lobos",
    "pal": [
-    "#7a1020",
-    "#d4af37"
+    "#d4af37",
+    "#111111"
    ],
    "train": 0.0,
    "excl": "",
    "art": "shin",
    "img": "res://assets/items/EQ-CAN-006.webp"
+  },
+  {
+   "id": "EQ-CAN-007",
+   "n": "Lobos Base",
+   "d": "A caneleira de entrada da linha Lobos. Leve e honesta.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "comum",
+   "price": 130,
+   "st": {
+    "pro": 2
+   },
+   "req": {},
+   "brand": "Lobos",
+   "pal": [
+    "#151515",
+    "#f0f0f0"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-007.webp"
+  },
+  {
+   "id": "EQ-CAN-008",
+   "n": "Lobos Garra",
+   "d": "Marcas de garra no casco: para quem não tira o pé da dividida.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "incomum",
+   "price": 420,
+   "st": {
+    "pro": 2,
+    "for": 1
+   },
+   "req": {},
+   "brand": "Lobos",
+   "pal": [
+    "#f2f2f2",
+    "#d01c2a"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-008.webp"
+  },
+  {
+   "id": "EQ-CAN-009",
+   "n": "Lobos Camuflada",
+   "d": "Casco fino e ventilado. Protege sem tirar a mobilidade.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "incomum",
+   "price": 450,
+   "st": {
+    "pro": 2,
+    "agi": 1
+   },
+   "req": {},
+   "brand": "Lobos",
+   "pal": [
+    "#7cd321",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-009.webp"
+  },
+  {
+   "id": "EQ-CAN-010",
+   "n": "Lobos Brasa",
+   "d": "Fibra de carbono com veios em brasa. Leve na arrancada.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "raro",
+   "price": 1150,
+   "st": {
+    "pro": 3,
+    "ace": 1,
+    "def": 1
+   },
+   "req": {
+    "lvl": 6
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#1a1a1a",
+    "#ff6a1a"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-010.webp"
+  },
+  {
+   "id": "EQ-CAN-011",
+   "n": "Lobos Rubro",
+   "d": "Casco reforçado para o jogo de corpo.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "raro",
+   "price": 1200,
+   "st": {
+    "pro": 3,
+    "for": 2,
+    "vel": -1
+   },
+   "req": {
+    "lvl": 6
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#c41e3a",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-011.webp"
+  },
+  {
+   "id": "EQ-CAN-012",
+   "n": "Lobos Cromo",
+   "d": "Placa metalizada que espalha o impacto das entradas.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "raro",
+   "price": 1250,
+   "st": {
+    "pro": 3,
+    "def": 2
+   },
+   "req": {
+    "lvl": 7
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#c8ccd4",
+    "#1f5fbf"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-012.webp"
+  },
+  {
+   "id": "EQ-CAN-013",
+   "n": "Lobos Noturna",
+   "d": "Molde anatômico e fecho duplo. Não sai do lugar.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "raro",
+   "price": 1300,
+   "st": {
+    "pro": 3,
+    "agi": 2
+   },
+   "req": {
+    "lvl": 8
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#151515",
+    "#ff8a1f"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-013.webp"
+  },
+  {
+   "id": "EQ-CAN-014",
+   "n": "Lobos Ametista",
+   "d": "Edição especial em carbono roxo. Proteção de seleção.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "epico",
+   "price": 3100,
+   "st": {
+    "pro": 4,
+    "agi": 2,
+    "def": 1
+   },
+   "req": {
+    "lvl": 12
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#5c2d91",
+    "#c08cff"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-014.webp"
+  },
+  {
+   "id": "EQ-CAN-015",
+   "n": "Fera Vermelha",
+   "d": "A preferida dos zagueiros que mandam na área.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "epico",
+   "price": 3300,
+   "st": {
+    "pro": 4,
+    "def": 2,
+    "for": 2,
+    "ace": -1
+   },
+   "req": {
+    "lvl": 13,
+    "rep": 25
+   },
+   "brand": "Lobos",
+   "pal": [
+    "#111111",
+    "#e0283c"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-015.webp"
+  },
+  {
+   "id": "EQ-CAN-016",
+   "n": "Atlas Coroa de Mármore",
+   "d": "Acabamento em mármore e ouro. Elegante e resistente.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "epico",
+   "price": 3500,
+   "st": {
+    "pro": 5,
+    "def": 1
+   },
+   "req": {
+    "lvl": 14,
+    "rep": 30
+   },
+   "brand": "Atlas",
+   "pal": [
+    "#f2f0ea",
+    "#d4af37"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-016.webp"
+  },
+  {
+   "id": "EQ-CAN-017",
+   "n": "Taça Dourada",
+   "d": "Lendária. Feita para quem joga as finais.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "lendario",
+   "price": 10500,
+   "st": {
+    "pro": 5,
+    "def": 2,
+    "for": 2,
+    "vel": -1
+   },
+   "req": {
+    "lvl": 21,
+    "rep": 55
+   },
+   "brand": "Vértice",
+   "pal": [
+    "#d4af37",
+    "#111111"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-017.webp"
+  },
+  {
+   "id": "EQ-CAN-018",
+   "n": "Rei do Campo",
+   "d": "Lendária. Banhada a ouro, com a coroa gravada no casco.",
+   "cat": "caneleiras",
+   "slot": "shin",
+   "rar": "lendario",
+   "price": 11500,
+   "st": {
+    "pro": 6,
+    "def": 2,
+    "agi": 1,
+    "vel": -1
+   },
+   "req": {
+    "lvl": 22,
+    "rep": 60
+   },
+   "brand": "Trovão",
+   "pal": [
+    "#d4af37",
+    "#8a6a1a"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "shin",
+   "img": "res://assets/items/EQ-CAN-018.webp"
   },
   {
    "id": "EQ-MEI-001",
@@ -638,7 +944,7 @@
    },
    "brand": "Brisa",
    "pal": [
-    "#ff5f1f",
+    "#c8c8c8",
     "#111111"
    ],
    "train": 0.0,
@@ -666,7 +972,7 @@
    },
    "brand": "Atlas",
    "pal": [
-    "#c6ff00",
+    "#2e7d32",
     "#111111"
    ],
    "train": 0.0,
@@ -696,13 +1002,98 @@
    },
    "brand": "Lobos",
    "pal": [
-    "#d4af37",
-    "#111111"
+    "#151515",
+    "#f5d020"
    ],
    "train": 0.0,
    "excl": "",
    "art": "glove",
    "img": "res://assets/items/EQ-LUV-003.webp"
+  },
+  {
+   "id": "EQ-LUV-004",
+   "n": "Brisa Grade Azul",
+   "d": "Palma com grade de látex para goleiros. Jogador de linha não recebe bônus.",
+   "cat": "luvas",
+   "slot": "gloves",
+   "rar": "incomum",
+   "price": 380,
+   "st": {
+    "ref": 3,
+    "con": 1
+   },
+   "req": {
+    "pos": [
+     "Goleiro"
+    ]
+   },
+   "brand": "Brisa",
+   "pal": [
+    "#f0f0f0",
+    "#2a5bd7"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "glove",
+   "img": "res://assets/items/EQ-LUV-004.webp"
+  },
+  {
+   "id": "EQ-LUV-005",
+   "n": "Vértice Faixa",
+   "d": "Punho firme e dedos reforçados para goleiros.",
+   "cat": "luvas",
+   "slot": "gloves",
+   "rar": "raro",
+   "price": 1100,
+   "st": {
+    "ref": 4,
+    "con": 1,
+    "agi": 1
+   },
+   "req": {
+    "pos": [
+     "Goleiro"
+    ],
+    "lvl": 7
+   },
+   "brand": "Vértice",
+   "pal": [
+    "#151515",
+    "#e0283c"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "glove",
+   "img": "res://assets/items/EQ-LUV-005.webp"
+  },
+  {
+   "id": "EQ-LUV-006",
+   "n": "Trovão Pegada",
+   "d": "Látex de jogo para goleiros de seleção: a bola gruda.",
+   "cat": "luvas",
+   "slot": "gloves",
+   "rar": "epico",
+   "price": 3200,
+   "st": {
+    "ref": 5,
+    "con": 2,
+    "agi": 1
+   },
+   "req": {
+    "pos": [
+     "Goleiro"
+    ],
+    "lvl": 12
+   },
+   "brand": "Trovão",
+   "pal": [
+    "#b3262e",
+    "#2a4bb5"
+   ],
+   "train": 0.0,
+   "excl": "",
+   "art": "glove",
+   "img": "res://assets/items/EQ-LUV-006.webp"
   },
   {
    "id": "EQ-TRE-001",

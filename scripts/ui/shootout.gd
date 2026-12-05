@@ -341,6 +341,7 @@ func animate(target: int, dive: int, scored: bool, wide: bool) -> void:
 		flash_col = UI.GREEN
 	elif not wide:
 		# defendeu: a bola espirra de volta
+		AudioManager.sfx("save")
 		var t2 := create_tween()
 		t2.tween_property(self, "ball", Vector2(ball.x + (0.12 if ball.x < 0.5 else -0.12), 0.8), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		flash = 1.0

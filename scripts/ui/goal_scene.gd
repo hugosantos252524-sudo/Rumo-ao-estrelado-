@@ -229,6 +229,183 @@ class TeleShot extends Control:
 			draw_arc(G, 30 + 160 * rk, 0, TAU, 40, Color(1, 0.84, 0.3, 1.0 - rk), 6.0)
 			draw_rect(Rect2(w * 0.41, top - 26, w * 0.18, 26), Color(1, 0.84, 0.3, 0.6 * (1.0 - rk)))
 
+
+## Versão antiga (corpo parado inclinado), usada se o atlas de animação faltar.
+func _moment_static(kind: String, hero: String, stage: Control, vp: Vector2, c0: Color, c1: Color) -> void:
+	var bsz := Vector2(vp.x * 0.5, vp.y * 0.56)
+	var body := UI.tex(Assets.hero_body(hero), bsz)
+	body.size = bsz
+	body.pivot_offset = bsz * Vector2(0.5, 1.0)
+	Motion.sprite_rim(body, UI.GOLD, 0.8)
+	if kind == "desarme":
+		AudioManager.sfx("whoosh")
+		# o herói entra de carrinho (inclinado, rente ao chão) e tira a bola
+		body.rotation_degrees = -24.0
+		body.position = Vector2(vp.x * 1.05, vp.y * 0.24)
+		stage.add_child(body)
+		var ball := BallFly.new()
+		ball.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ball.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ball.a = Vector2(vp.x * 0.5, vp.y * 0.78)
+		ball.b = Vector2(-vp.x * 0.15, vp.y * 0.42)
+		ball.r = 30.0
+		stage.add_child(ball)
+		var dust := CPUParticles2D.new()
+		dust.amount = 60
+		dust.lifetime = 0.7
+		dust.emitting = false
+		dust.one_shot = true
+		dust.explosiveness = 0.8
+		dust.position = ball.a + Vector2(30, 20)
+		dust.direction = Vector2(-1, -0.6)
+		dust.spread = 50
+		dust.gravity = Vector2(0, 700)
+		dust.initial_velocity_min = 220
+		dust.initial_velocity_max = 520
+		dust.scale_amount_min = 3.0
+		dust.scale_amount_max = 7.0
+		dust.color = Color(0.45, 0.7, 0.3, 0.9)
+		stage.add_child(dust)
+		var tw := body.create_tween()
+		tw.tween_property(body, "position:x", vp.x * 0.32, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(func():
+			AudioManager.sfx("impact")
+			if is_instance_valid(stage):
+				dust.emitting = true
+				Motion.flare(stage, ball.a, Color.WHITE, 360, 0.35)
+				Motion.ring(stage, ball.a, UI.GOLD, 300, 0.4)
+				FX.shake(stage, 12.0, 0.3))
+		tw.tween_property(body, "position:x", vp.x * 0.27, 1.1).set_trans(Tween.TRANS_SINE)
+		var btw := ball.create_tween()
+		btw.tween_interval(0.26)
+		btw.tween_property(ball, "t", 1.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	else:
+		AudioManager.sfx("whoosh")
+		# o marcador (silhueta) fica para trás, desequilibrado; o herói passa deixando rastro
+		var opp := UI.tex(Assets.hero_body("M02" if hero != "M02" else "M04"), bsz * 0.92)
+		opp.size = bsz * 0.92
+		opp.flip_h = true
+		opp.pivot_offset = opp.size * Vector2(0.5, 1.0)
+		opp.position = Vector2(vp.x * 0.42, vp.y * 0.27)
+		opp.modulate = Color(0.06, 0.06, 0.1, 0.92)
+		stage.add_child(opp)
+		var otw := opp.create_tween().set_parallel(true)
+		otw.tween_property(opp, "rotation_degrees", 22.0, 0.5).set_delay(0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		otw.tween_property(opp, "position:x", vp.x * 0.6, 0.5).set_delay(0.18)
+		otw.tween_property(opp, "modulate:a", 0.45, 0.5).set_delay(0.3)
+		var ghosts := []
+		for i in 3:
+			var g := UI.tex(Assets.hero_body(hero), bsz)
+			g.size = bsz
+			g.pivot_offset = body.pivot_offset
+			g.modulate = Color(c0.lightened(0.4), 0.28 - 0.07 * i)
+			g.position = Vector2(-vp.x * 0.6, vp.y * 0.25)
+			g.rotation_degrees = 8.0
+			stage.add_child(g)
+			ghosts.append(g)
+		body.rotation_degrees = 8.0
+		body.position = Vector2(-vp.x * 0.6, vp.y * 0.25)
+		stage.add_child(body)
+		for i in 3:
+			var g: TextureRect = ghosts[i]
+			var gt := g.create_tween()
+			gt.tween_interval(0.05 * (i + 1))
+			gt.tween_property(g, "position:x", vp.x * (0.06 - 0.09 * i), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			gt.tween_property(g, "modulate:a", 0.0, 0.4)
+		var tw2 := body.create_tween()
+		tw2.tween_property(body, "position:x", vp.x * 0.1, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw2.parallel().tween_property(body, "rotation_degrees", -3.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw2.tween_callback(func():
+			if is_instance_valid(stage): Motion.burst(stage, Vector2(vp.x * 0.5, vp.y * 0.5), UI.GOLD, 18))
+		tw2.tween_property(body, "position:x", vp.x * 0.16, 0.9).set_trans(Tween.TRANS_SINE)
+
+## v19.5: o lance com o herói ANIMADO (folha de sprites). Desarme: o rival vem conduzindo, o herói
+## entra correndo e dá o carrinho; a bola espirra. Drible: o rival tenta o carrinho e o herói passa
+## conduzindo. O rival é uma silhueta escura (outro modelo, uniforme escuro).
+func _moment_anim(kind: String, hero: String, stage: Control, vp: Vector2, c0: Color, c1: Color) -> void:
+	var px := vp.y * 0.4 / 115.0
+	var gy := vp.y * 0.64
+	var opp := HeroAnim.make("M04" if hero != "M04" else "M02", [Color("#2a2f3a"), Color("#101218")], "conduzir", px * 0.95)
+	opp.set_anchors_preset(Control.PRESET_FULL_RECT)
+	opp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	opp.modulate = Color(0.42, 0.44, 0.52)
+	opp.flip = true
+	stage.add_child(opp)
+	var me := HeroAnim.make(hero, [c0, c1], "correr", px)
+	me.set_anchors_preset(Control.PRESET_FULL_RECT)
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stage.add_child(me)
+	if kind == "desarme":
+		AudioManager.sfx("whoosh")
+		opp.foot = Vector2(vp.x * 0.98, gy)
+		me.foot = Vector2(-vp.x * 0.2, gy)
+		var contact := Vector2(vp.x * 0.56, gy - 14.0)
+		var ot := opp.create_tween()
+		ot.tween_property(opp, "foot:x", vp.x * 0.66, 0.5).set_trans(Tween.TRANS_SINE)
+		var mt := me.create_tween()
+		mt.tween_property(me, "foot:x", vp.x * 0.2, 0.3)
+		mt.tween_callback(func(): me.play("carrinho2"); me.t = 1.0 / 11.0)
+		mt.tween_property(me, "foot:x", vp.x * 0.47, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		mt.tween_callback(func():
+			if not is_instance_valid(stage): return
+			AudioManager.sfx("impact")
+			AudioManager.sfx("fall")
+			opp.play("correr")
+			opp.speed = 0.0
+			opp.pivot_offset = opp.foot
+			opp.create_tween().tween_property(opp, "rotation_degrees", 24.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			opp.create_tween().tween_property(opp, "modulate:a", 0.5, 0.6)
+			var ball := BallFly.new()
+			ball.set_anchors_preset(Control.PRESET_FULL_RECT)
+			ball.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ball.a = contact
+			ball.b = Vector2(vp.x * 1.15, vp.y * 0.3)
+			ball.r = 26.0
+			stage.add_child(ball)
+			ball.create_tween().tween_property(ball, "t", 1.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_dust(stage, contact, Vector2(1, -0.6))
+			Motion.flare(stage, contact, Color.WHITE, 360, 0.35)
+			Motion.ring(stage, contact, UI.GOLD, 300, 0.4)
+			FX.shake(stage, 12.0, 0.3))
+		mt.tween_property(me, "foot:x", vp.x * 0.52, 0.5).set_trans(Tween.TRANS_SINE)
+	else:
+		AudioManager.sfx("whoosh")
+		opp.play("frente")
+		opp.flip = false
+		opp.foot = Vector2(vp.x * 0.7, gy)
+		me.play("conduzir")
+		me.foot = Vector2(-vp.x * 0.22, gy)
+		var ot := opp.create_tween()
+		ot.tween_interval(0.12)
+		ot.tween_callback(func(): opp.flip = true; opp.play("carrinho2"))
+		ot.tween_property(opp, "foot:x", vp.x * 0.38, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		ot.tween_callback(func(): if is_instance_valid(stage): _dust(stage, Vector2(vp.x * 0.4, gy), Vector2(-1, -0.4)))
+		ot.parallel().tween_property(opp, "modulate:a", 0.55, 0.5).set_delay(0.2)
+		var mt := me.create_tween()
+		mt.tween_property(me, "foot:x", vp.x * 0.5, 0.5).set_trans(Tween.TRANS_SINE)
+		mt.tween_callback(func():
+			if is_instance_valid(stage): Motion.burst(stage, Vector2(vp.x * 0.5, vp.y * 0.48), UI.GOLD, 18))
+		mt.tween_property(me, "foot:x", vp.x * 0.74, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		mt.parallel().tween_property(me, "speed", 0.55, 0.9)
+
+## Terra/grama levantada num lance.
+func _dust(stage: Control, at: Vector2, dir: Vector2) -> void:
+	var dust := CPUParticles2D.new()
+	dust.amount = 50
+	dust.lifetime = 0.7
+	dust.one_shot = true
+	dust.explosiveness = 0.85
+	dust.position = at
+	dust.direction = dir
+	dust.spread = 45
+	dust.gravity = Vector2(0, 700)
+	dust.initial_velocity_min = 200
+	dust.initial_velocity_max = 480
+	dust.scale_amount_min = 3.0
+	dust.scale_amount_max = 7.0
+	dust.color = Color(0.45, 0.7, 0.3, 0.9)
+	stage.add_child(dust)
+	dust.emitting = true
 ## Bola que voa (cena do desarme): parada em `a` até t > 0, depois sai em arco até `b`.
 class BallFly extends Control:
 	var t := 0.0
@@ -302,6 +479,11 @@ func _run(hero: String, minute: int, title: String, sub: String, team_cols: Arra
 		tele.queue_free()
 		await _stage(hero, minute, "ASSISTÊNCIA!", sub, c0, c1, vp, tb, "feliz")
 		return
+	# ---------------- plano 0 (v19.5): o chute, de lado, com o herói animado (folha de sprites)
+	var shot_done := false
+	if HeroAnim.available() and not Motion.reduced():
+		if not await _shot(hero, vp, c0, c1): return _out()
+		shot_done = true
 	# ---------------- plano 1: a rede
 	var net := NetShot.new()
 	net.team = c0
@@ -314,7 +496,7 @@ func _run(hero: String, minute: int, title: String, sub: String, team_cols: Arra
 	for i in 3:
 		await get_tree().process_frame
 		if not is_inside_tree(): return
-	AudioManager.sfx("kick")
+	AudioManager.sfx("whoosh" if shot_done else "kick")
 	net.create_tween().tween_property(net, "kd", -1.0, 0.3).set_delay(0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var tw := net.create_tween()
 	tw.tween_property(net, "ball_t", 1.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -330,6 +512,64 @@ func _run(hero: String, minute: int, title: String, sub: String, team_cols: Arra
 	if not await _wait(1.15): return _out()
 	net.queue_free()
 	await _stage(hero, minute, title, sub, c0, c1, vp, bars, "comemorando")
+
+## Plano 0 (v19.5): o herói corre e chuta, visto de lado; a bola sai do pé no quadro do contato.
+## Devolve false se a cena foi pulada (toque) ou saiu da árvore.
+func _shot(hero: String, vp: Vector2, c0: Color, c1: Color) -> bool:
+	var stage := Control.new()
+	stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(stage)
+	var st_img := UI.tex(Assets.bg("jogo"), vp, true)
+	st_img.set_anchors_preset(Control.PRESET_FULL_RECT)
+	st_img.modulate = Color(0.62, 0.55, 0.6)
+	stage.add_child(st_img)
+	st_img.pivot_offset = Vector2(vp.x * 0.7, vp.y * 0.6)
+	st_img.create_tween().tween_property(st_img, "scale", Vector2(1.18, 1.18), 1.4).from(Vector2(1.04, 1.04))
+	var tint := ColorRect.new()
+	tint.color = Color(c0.darkened(0.7), 0.42)
+	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(tint)
+	var px := vp.y * 0.42 / 115.0
+	var gy := vp.y * 0.86
+	var me := HeroAnim.make(hero, [c0, c1], "correr", px)
+	me.set_anchors_preset(Control.PRESET_FULL_RECT)
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	me.foot = Vector2(-vp.x * 0.18, gy)
+	stage.add_child(me)
+	Motion.speedlines(stage, 1.2, Color.WHITE, 0.22)
+	for i in 3:
+		await get_tree().process_frame
+		if not is_inside_tree(): return false
+	var tw := me.create_tween()
+	tw.tween_property(me, "foot:x", vp.x * 0.3, 0.32)
+	if not await _wait(0.32): return false
+	me.play("chutar")
+	me.t = 2.0 / 14.0
+	me.create_tween().tween_property(me, "foot:x", vp.x * 0.36, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var guard := 0
+	while me.frame_index() < 8:
+		await get_tree().process_frame
+		guard += 1
+		if _skip or not is_inside_tree() or guard > 240: return false
+	AudioManager.sfx("kick")
+	var bo: Array = HeroAnim.meta().get("balls", {}).get("3_7", [41.0, -20.0])
+	var bp: Vector2 = me.foot + Vector2(float(bo[0]), float(bo[1])) * px
+	var ball := BallFly.new()
+	ball.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ball.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ball.a = bp
+	ball.b = Vector2(vp.x * 1.25, vp.y * 0.34)
+	ball.r = 6.0 * px
+	stage.add_child(ball)
+	ball.create_tween().tween_property(ball, "t", 1.0, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	Motion.flare(stage, bp, Color.WHITE, 320, 0.3)
+	Motion.ring(stage, bp, UI.GOLD, 260, 0.35)
+	FX.shake(stage, 8.0, 0.22)
+	var ok := await _wait(0.4)
+	if is_instance_valid(stage): stage.queue_free()
+	return ok
 
 ## Plano 2: o estádio e o herói (comum ao gol e à assistência).
 func _stage(hero: String, minute: int, title: String, sub: String, c0: Color, c1: Color, vp: Vector2, bars: Control, expr: String) -> void:
@@ -596,6 +836,7 @@ func _trophy(d: Dictionary) -> void:
 	# com a taça de verdade) + pedestal iluminado onde o troféu pousa.
 	var stage := _base("jogo", Color(0.1, 0.06, 0.0, 0.68))
 	AudioManager.sfx("fanfare")
+	AudioManager.sfx("applause")
 	Motion.rays(stage, Vector2(vp.x / 2, vp.y * 0.36), vp.x * 1.8, UI.GOLD, 3.2, 0.6, 18.0)
 	var ped := Panel.new()
 	var pst := UI.sb(Color("#1a1206"), UI.GOLD.darkened(0.2), 3, 14, 0)
@@ -680,92 +921,10 @@ func _moment(kind: String, hero: String, minute: int, nick: String, team_cols: A
 	for i in 2:
 		await get_tree().process_frame
 		if not is_inside_tree(): return
-	var bsz := Vector2(vp.x * 0.5, vp.y * 0.56)
-	var body := UI.tex(Assets.hero_body(hero), bsz)
-	body.size = bsz
-	body.pivot_offset = bsz * Vector2(0.5, 1.0)
-	Motion.sprite_rim(body, UI.GOLD, 0.8)
-	if kind == "desarme":
-		AudioManager.sfx("whoosh")
-		# o herói entra de carrinho (inclinado, rente ao chão) e tira a bola
-		body.rotation_degrees = -24.0
-		body.position = Vector2(vp.x * 1.05, vp.y * 0.24)
-		stage.add_child(body)
-		var ball := BallFly.new()
-		ball.set_anchors_preset(Control.PRESET_FULL_RECT)
-		ball.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ball.a = Vector2(vp.x * 0.5, vp.y * 0.78)
-		ball.b = Vector2(-vp.x * 0.15, vp.y * 0.42)
-		ball.r = 30.0
-		stage.add_child(ball)
-		var dust := CPUParticles2D.new()
-		dust.amount = 60
-		dust.lifetime = 0.7
-		dust.emitting = false
-		dust.one_shot = true
-		dust.explosiveness = 0.8
-		dust.position = ball.a + Vector2(30, 20)
-		dust.direction = Vector2(-1, -0.6)
-		dust.spread = 50
-		dust.gravity = Vector2(0, 700)
-		dust.initial_velocity_min = 220
-		dust.initial_velocity_max = 520
-		dust.scale_amount_min = 3.0
-		dust.scale_amount_max = 7.0
-		dust.color = Color(0.45, 0.7, 0.3, 0.9)
-		stage.add_child(dust)
-		var tw := body.create_tween()
-		tw.tween_property(body, "position:x", vp.x * 0.32, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_callback(func():
-			AudioManager.sfx("impact")
-			if is_instance_valid(stage):
-				dust.emitting = true
-				Motion.flare(stage, ball.a, Color.WHITE, 360, 0.35)
-				Motion.ring(stage, ball.a, UI.GOLD, 300, 0.4)
-				FX.shake(stage, 12.0, 0.3))
-		tw.tween_property(body, "position:x", vp.x * 0.27, 1.1).set_trans(Tween.TRANS_SINE)
-		var btw := ball.create_tween()
-		btw.tween_interval(0.26)
-		btw.tween_property(ball, "t", 1.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if HeroAnim.available():
+		_moment_anim(kind, hero, stage, vp, c0, c1)
 	else:
-		AudioManager.sfx("whoosh")
-		# o marcador (silhueta) fica para trás, desequilibrado; o herói passa deixando rastro
-		var opp := UI.tex(Assets.hero_body("M02" if hero != "M02" else "M04"), bsz * 0.92)
-		opp.size = bsz * 0.92
-		opp.flip_h = true
-		opp.pivot_offset = opp.size * Vector2(0.5, 1.0)
-		opp.position = Vector2(vp.x * 0.42, vp.y * 0.27)
-		opp.modulate = Color(0.06, 0.06, 0.1, 0.92)
-		stage.add_child(opp)
-		var otw := opp.create_tween().set_parallel(true)
-		otw.tween_property(opp, "rotation_degrees", 22.0, 0.5).set_delay(0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		otw.tween_property(opp, "position:x", vp.x * 0.6, 0.5).set_delay(0.18)
-		otw.tween_property(opp, "modulate:a", 0.45, 0.5).set_delay(0.3)
-		var ghosts := []
-		for i in 3:
-			var g := UI.tex(Assets.hero_body(hero), bsz)
-			g.size = bsz
-			g.pivot_offset = body.pivot_offset
-			g.modulate = Color(c0.lightened(0.4), 0.28 - 0.07 * i)
-			g.position = Vector2(-vp.x * 0.6, vp.y * 0.25)
-			g.rotation_degrees = 8.0
-			stage.add_child(g)
-			ghosts.append(g)
-		body.rotation_degrees = 8.0
-		body.position = Vector2(-vp.x * 0.6, vp.y * 0.25)
-		stage.add_child(body)
-		for i in 3:
-			var g: TextureRect = ghosts[i]
-			var gt := g.create_tween()
-			gt.tween_interval(0.05 * (i + 1))
-			gt.tween_property(g, "position:x", vp.x * (0.06 - 0.09 * i), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			gt.tween_property(g, "modulate:a", 0.0, 0.4)
-		var tw2 := body.create_tween()
-		tw2.tween_property(body, "position:x", vp.x * 0.1, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw2.parallel().tween_property(body, "rotation_degrees", -3.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw2.tween_callback(func():
-			if is_instance_valid(stage): Motion.burst(stage, Vector2(vp.x * 0.5, vp.y * 0.5), UI.GOLD, 18))
-		tw2.tween_property(body, "position:x", vp.x * 0.16, 0.9).set_trans(Tween.TRANS_SINE)
+		_moment_static(kind, hero, stage, vp, c0, c1)
 	var title := "DESARME!" if kind == "desarme" else "DRIBLE!"
 	_big_text(stage, title, vp.y * 0.69, Color.WHITE, c0.darkened(0.35), 120, 0.28)
 	var lt := PanelContainer.new()
@@ -779,4 +938,240 @@ func _moment(kind: String, hero: String, minute: int, nick: String, team_cols: A
 	lt.create_tween().tween_property(lt, "position:x", 24.0, 0.3).set_delay(0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if is_instance_valid(stage): AudioManager.sfx("crowd_roar")
 	if not await _wait(1.8): return _out()
+	await _out()
+
+# ======================================================================
+# v19.5: ENTRADA EM CAMPO e LESÃO (herói animado pela folha de sprites)
+# ======================================================================
+## Estádio visto de lado para a entrada dos times: túnel à esquerda, arquibancada com bandeiras
+## tremulando nas cores do clube, faixa da torcida, refletores e flashes, gramado com a linha.
+class WalkOut extends Control:
+	var c0 := Color.RED
+	var c1 := Color.BLACK
+	var t := 0.0
+	var _bulbs: Array = []
+	func _ready() -> void:
+		for i in 26:
+			_bulbs.append([randf(), randf_range(0.2, 0.5), randf() * TAU, randf_range(3.0, 7.0)])
+	func _process(d: float) -> void:
+		t += d
+		queue_redraw()
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		# refletores: dois cones de luz descendo dos cantos
+		for side in [0.0, 1.0]:
+			var top := Vector2(w * (0.06 + side * 0.88), h * 0.05)
+			var pts := PackedVector2Array([top, Vector2(w * (0.25 + side * 0.25), h * 0.86), Vector2(w * (0.55 + side * 0.25), h * 0.86)])
+			if side > 0.5: pts = PackedVector2Array([top, Vector2(w * 0.2, h * 0.86), Vector2(w * 0.5, h * 0.86)])
+			var a := 0.13 + 0.03 * sin(t * 2.0 + side * 2.0)
+			draw_polygon(pts, PackedColorArray([Color(1, 1, 0.9, a), Color(1, 1, 0.9, 0.0), Color(1, 1, 0.9, 0.0)]))
+			draw_circle(top, 26.0, Color(1, 1, 0.95, 0.9))
+			draw_circle(top, 60.0, Color(1, 1, 0.9, 0.18))
+		# flashes de celular/câmera na arquibancada
+		for b in _bulbs:
+			var on := sin(t * float(b[3]) + float(b[2])) > 0.86
+			if on: draw_circle(Vector2(float(b[0]) * w, (0.2 + float(b[1]) * 0.42) * h), 3.5, Color(1, 1, 1, 0.95))
+		# bandeiras tremulando (listradas nas cores do clube)
+		for i in 7:
+			var bx := w * (0.12 + i * 0.135)
+			var by := h * (0.36 + 0.03 * float(i % 2))
+			draw_line(Vector2(bx, by), Vector2(bx, by + h * 0.12), Color(0.85, 0.85, 0.85, 0.9), 3.0)
+			var fw := w * 0.1
+			var fh := h * 0.045
+			var segs := 8
+			for k in 3:
+				var poly := PackedVector2Array()
+				for j in segs + 1:
+					var x := float(j) / segs * fw
+					var y0 := fh * float(k) / 3.0 + sin(t * 6.0 + x * 0.06 + i) * 6.0 * (x / fw)
+					poly.append(Vector2(bx + x, by + y0))
+				for j in range(segs, -1, -1):
+					var x := float(j) / segs * fw
+					var y1 := fh * float(k + 1) / 3.0 + sin(t * 6.0 + x * 0.06 + i) * 6.0 * (x / fw)
+					poly.append(Vector2(bx + x, by + y1))
+				draw_colored_polygon(poly, c0 if k != 1 else (c1 if c1.v > 0.15 or c0.v < 0.3 else Color.WHITE))
+		# faixa da torcida (ondulando) — o texto fica num Label por cima
+		var fy := h * 0.555
+		var fx0 := w * 0.3
+		var fx1 := w * 0.98
+		var n := 14
+		for j in n:
+			var xa := lerpf(fx0, fx1, float(j) / n)
+			var xb := lerpf(fx0, fx1, float(j + 1) / n)
+			var oa := sin(t * 3.0 + j * 0.6) * 4.0
+			var ob := sin(t * 3.0 + (j + 1) * 0.6) * 4.0
+			var col := c0.darkened(0.08 * float(j % 2))
+			draw_colored_polygon(PackedVector2Array([Vector2(xa, fy + oa), Vector2(xb, fy + ob), Vector2(xb, fy + h * 0.06 + ob), Vector2(xa, fy + h * 0.06 + oa)]), col)
+		# gramado e linha lateral
+		draw_rect(Rect2(0, h * 0.66, w, h * 0.34), Color("#1f6a34"))
+		for k in 6:
+			draw_rect(Rect2(0, h * (0.66 + k * 0.057), w, h * 0.028), Color("#24793b"))
+		draw_rect(Rect2(0, h * 0.66, w, 5), Color(1, 1, 1, 0.8))
+		draw_rect(Rect2(0, h * 0.655, w, h * 0.008), Color(0, 0, 0, 0.35))
+		# túnel (arco escuro com luz no fundo)
+		var tx := w * 0.0
+		var tw := w * 0.26
+		var ty := h * 0.44
+		draw_rect(Rect2(tx, ty, tw, h * 0.225), Color("#2b2f36"))
+		draw_rect(Rect2(tx + tw * 0.12, ty + h * 0.025, tw * 0.76, h * 0.2), Color("#08090c"))
+		draw_circle(Vector2(tx + tw * 0.5, ty + h * 0.12), tw * 0.28, Color(1, 0.95, 0.8, 0.12))
+		draw_rect(Rect2(tx, ty - h * 0.02, tw, h * 0.02), c0)
+		for k in 4:
+			draw_circle(Vector2(tx + tw * (0.2 + k * 0.2), ty + h * 0.012), 4.0, Color(1, 1, 0.85, 0.9))
+
+## Entrada em campo antes de um jogo grande. title: "ESTREIA!", "FINAL!"... sub: "Clube x Rival".
+static func play_entrance(host: Control, hero: String, cols: Array, title: String, sub: String) -> void:
+	var sc := GoalScene.new()
+	sc.name = "EntranceScene"
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.mouse_filter = Control.MOUSE_FILTER_STOP
+	host.add_child(sc)
+	await sc._entrance(hero, cols, title, sub)
+	if is_instance_valid(sc): sc.queue_free()
+
+func _entrance(hero: String, cols: Array, title: String, sub: String) -> void:
+	var vp := get_viewport_rect().size
+	var c0: Color = cols[0] if cols.size() > 0 else UI.RED
+	var c1: Color = cols[1] if cols.size() > 1 else Color.BLACK
+	var stage := _base("jogo", Color(0.02, 0.03, 0.08, 0.55))
+	var wo := WalkOut.new()
+	wo.c0 = c0
+	wo.c1 = c1
+	wo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(wo)
+	# texto da faixa: claro em faixa escura, escuro em faixa clara (amarelo, branco)
+	var ftc := Color.WHITE if c0.get_luminance() < 0.55 else Color("#14161c")
+	var fl := UI.disp("VAMOS, CAMPEÃO!" if title != "ESTREIA!" else "BEM-VINDO, CRAQUE!", 34, ftc, HORIZONTAL_ALIGNMENT_CENTER)
+	fl.size = Vector2(vp.x * 0.68, vp.y * 0.06)
+	fl.position = Vector2(vp.x * 0.3, vp.y * 0.555)
+	fl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	stage.add_child(fl)
+	for i in 3:
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+	AudioManager.sfx("applause")
+	AudioManager.sfx("crowd_roar")
+	var px := vp.y * 0.25 / 115.0
+	var gy := vp.y * 0.86
+	var mates: Array = ["M02", "M03", "M04", "M05", "M01"].filter(func(x): return x != hero)
+	var walkers: Array = []
+	# fila: um companheiro na frente, o herói, e mais três atrás. Saem do túnel em fila e chegam juntos.
+	var order: Array = [mates[0], hero, mates[1], mates[2], mates[3]]
+	var tx := vp.x * 0.13
+	var walk_v := vp.x * 0.4
+	for i in order.size():
+		var me_i: bool = order[i] == hero
+		var a := HeroAnim.make(String(order[i]), [c0, c1], "andar", px if me_i else px * 0.92)
+		a.set_anchors_preset(Control.PRESET_FULL_RECT)
+		a.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		a.foot = Vector2(tx, gy if me_i else gy - vp.y * 0.012)
+		a.modulate = Color.WHITE if me_i else Color(0.52, 0.53, 0.6)
+		a.visible = false
+		a.t = randf() * 0.5
+		stage.add_child(a)
+		walkers.append(a)
+	# o herói por cima dos outros
+	stage.move_child(walkers[1], stage.get_child_count() - 1)
+	for i in walkers.size():
+		var a: HeroAnim = walkers[i]
+		var tw := a.create_tween()
+		var stop_x: float = vp.x * (0.88 - i * 0.16)
+		tw.tween_interval(0.15 + i * (vp.x * 0.16) / walk_v)
+		tw.tween_callback(func(): a.visible = true)
+		tw.tween_property(a, "foot:x", stop_x, (stop_x - tx) / walk_v)
+		if i == 1:
+			tw.tween_callback(func():
+				a.play("bracos")
+				if is_instance_valid(stage):
+					Motion.flare(stage, a.foot - Vector2(0, vp.y * 0.13), UI.GOLD, 380, 0.6)
+					AudioManager.sfx("crowd_roar"))
+		else:
+			tw.tween_callback(func(): a.play("frente"))
+	_big_text(stage, title, vp.y * 0.1, Color.WHITE, c0.darkened(0.35), 110 if title.length() <= 10 else 76, 0.25)
+	var lt := PanelContainer.new()
+	var lst := UI.sb(Color(0, 0, 0, 0.8), UI.GOLD, 0, 10, 16)
+	lst.border_width_left = 8
+	lt.add_theme_stylebox_override("panel", lst)
+	lt.add_child(UI.disp(sub.to_upper(), 34, UI.GOLD))
+	lt.position = Vector2(-vp.x, vp.y * 0.2)
+	lt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(lt)
+	lt.create_tween().tween_property(lt, "position:x", 24.0, 0.3).set_delay(0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if not await _wait(3.9): return _out()
+	await _out()
+
+## Lesão no fim do jogo: o herói cai segurando a perna; tela avermelhada e o tempo fora.
+static func play_injury(host: Control, hero: String, days: int, cols: Array) -> void:
+	var sc := GoalScene.new()
+	sc.name = "InjuryScene"
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.mouse_filter = Control.MOUSE_FILTER_STOP
+	host.add_child(sc)
+	await sc._injury(hero, days, cols)
+	if is_instance_valid(sc): sc.queue_free()
+
+func _injury(hero: String, days: int, cols: Array) -> void:
+	var vp := get_viewport_rect().size
+	var c0: Color = cols[0] if cols.size() > 0 else UI.RED
+	var c1: Color = cols[1] if cols.size() > 1 else Color.BLACK
+	var stage := _base("jogo", Color(0.35, 0.02, 0.04, 0.55))
+	for i in 3:
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+	var px := vp.y * 0.34 / 115.0
+	var gy := vp.y * 0.86
+	var me := HeroAnim.make(hero, [c0, c1], "correr", px)
+	me.set_anchors_preset(Control.PRESET_FULL_RECT)
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	me.foot = Vector2(-vp.x * 0.2, gy)
+	stage.add_child(me)
+	var tw := me.create_tween()
+	tw.tween_property(me, "foot:x", vp.x * 0.5, 0.45)
+	tw.tween_callback(func():
+		me.play("lesao")
+		AudioManager.sfx("fall")
+		AudioManager.sfx("ooh")
+		if is_instance_valid(stage):
+			FX.shake(stage, 10.0, 0.3)
+			FX.flash(stage, UI.RED, 0.35, 0.5)
+			_dust(stage, me.foot, Vector2(1, 0)))
+	# caído, o corpo fica à esquerda da cabeça: desliza até o centro da tela
+	tw.tween_property(me, "foot:x", vp.x * 0.68, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# cruz médica pulsando (placa branca com a cruz vermelha)
+	var cs := vp.x * 0.2
+	var cross := Panel.new()
+	cross.add_theme_stylebox_override("panel", UI.sb(Color.WHITE, UI.RED, 6, int(cs * 0.22), 0))
+	cross.size = Vector2(cs, cs)
+	cross.position = Vector2(vp.x * 0.5 - cs * 0.5, vp.y * 0.13)
+	cross.pivot_offset = Vector2(cs, cs) * 0.5
+	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for r in [Rect2(cs * 0.39, cs * 0.16, cs * 0.22, cs * 0.68), Rect2(cs * 0.16, cs * 0.39, cs * 0.68, cs * 0.22)]:
+		var bar := ColorRect.new()
+		bar.color = UI.RED
+		bar.position = r.position
+		bar.size = r.size
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cross.add_child(bar)
+	cross.modulate.a = 0.0
+	cross.scale = Vector2(0.4, 0.4)
+	stage.add_child(cross)
+	var ct := cross.create_tween()
+	ct.tween_interval(0.5)
+	ct.tween_property(cross, "modulate:a", 1.0, 0.15)
+	ct.parallel().tween_property(cross, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	ct.tween_property(cross, "scale", Vector2(1.1, 1.1), 0.35).set_trans(Tween.TRANS_SINE)
+	ct.tween_property(cross, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_SINE)
+	_big_text(stage, "LESÃO", vp.y * 0.3, Color.WHITE, UI.RED.darkened(0.3), 130, 0.55)
+	var lt := PanelContainer.new()
+	var lst := UI.sb(Color(0, 0, 0, 0.8), UI.RED, 0, 10, 16)
+	lst.border_width_left = 8
+	lt.add_theme_stylebox_override("panel", lst)
+	lt.add_child(UI.disp("%d DIAS FORA" % days, 40, Color("#ff8a96")))
+	lt.position = Vector2(-vp.x, vp.y * 0.45)
+	lt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(lt)
+	lt.create_tween().tween_property(lt, "position:x", 24.0, 0.3).set_delay(0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if not await _wait(2.6): return _out()
 	await _out()

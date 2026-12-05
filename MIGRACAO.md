@@ -1548,3 +1548,35 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
   Correção: não definir `size` depois de `set_anchors_preset(FULL_RECT)` antes de entrar na árvore
   (dobrava o tamanho e o cartão saía da tela).
 - Saves não mudam.
+
+
+## 57. Versão 19.5 (Herói animado, entrada em campo, lesão, equipamentos e créditos)
+
+- **Folha de sprites do herói** (enviada pelo dono do jogo) recortada por `tools/hero_anim_v195.py` em
+  `assets/players/anim/heroi_anim.png` (atlas 1024x816, 75 quadros) + `heroi_anim_mask.png` (máscara de
+  materiais, sem perda: R = 0 manter, 64 uniforme 1, 128 uniforme 2, 192 pele, 255 cabelo) e
+  `data/players/hero_anim.json` (quadros `[x, y, w, h, âncora_x, âncora_y]`, animações com fps/loop,
+  posição da bola por quadro em `balls`, cores de pele/cabelo de cada herói em `heroes`, tons de
+  referência em `ref`). Âncora: x no centro da cabeça, y na linha de base da fileira (sem tremer).
+  As poses de frente/costas foram desenhadas maiores: `k` na animação iguala a escala.
+- **`HeroAnim`** (`scripts/ui/hero_anim.gd`): `HeroAnim.make(hero_id, cores, anim, escala)`, `play()`,
+  `finished(anim)`, `frame_index()`, `set_kit()`, `set_flash()`. Shader de troca de paleta que mantém o
+  sombreado original (`alvo * (luma/luma_ref)^0.8`). Animações: frente, costas, andar, correr, conduzir,
+  chutar, passe, comemorar, joelhada, bracos, carrinho, carrinho2, cabeceio, lesao.
+- `GoalScene`: plano 0 novo `_shot()` (o herói corre e chuta; a bola sai no quadro 8 do chute);
+  `play_moment` usa `_moment_anim` (desarme com carrinho, drible conduzindo) quando a folha existe, senão
+  o desenho antigo (`_moment_static`). Novas `play_entrance(host, herói, cores, título, sub)` (classe
+  `WalkOut`: refletores, flashes, bandeiras e faixa nas cores do clube, gramado, túnel; fila de 5
+  jogadores que chegam juntos, o herói cruza os braços) e `play_injury(host, herói, dias, cores)`.
+- `match_screen`: `_big_match()` decide a entrada em campo (final, estreia `s.gm == 0`, Seleção, Copa
+  Continental) antes do stinger de `_begin()`; lesão (`sm.inj > 0`) vira cena no fim do jogo. As duas
+  só com `scene_ok` (fora do Turbo, das animações reduzidas e da simulação) e um toque pula.
+- Sons novos (CC0): `save.wav` (defesa nos pênaltis), `fall.wav` (carrinho e lesão), `applause.wav`
+  (entrada em campo e título). Hápticos de `save` e `fall`.
+- **Equipamentos**: `tools/equip_art_v195.py` recorta as chuteiras e caneleiras enviadas e as luvas do
+  Basic Soccer Pack (CC0) em ícones 192x192. Artes com marca registrada real ficam de fora (tabelas
+  `*_SKIPPED`). EQ-CHU-013 mantém a arte anterior. Paletas (`pal`) acompanham as artes novas. Itens novos
+  (IDs novos, nenhum ID antigo mudou): EQ-CAN-007..018 e EQ-LUV-004..006 (63 itens no catálogo).
+- `CREDITOS.md`: origem, autor, link e licença de cada recurso externo + lista do que foi avaliado e
+  recusado (e por quê).
+- Saves não mudam (nenhum campo novo; itens antigos continuam válidos).

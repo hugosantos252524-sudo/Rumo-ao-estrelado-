@@ -4,9 +4,10 @@ extends Node
 
 const BUSES := ["Music", "SFX", "Voice", "Ambient"]
 const SFX := ["click", "ok", "bad", "level", "coin", "notify", "whistle", "goal", "page", "whoosh",
-	"stinger", "flip", "cash", "ooh", "net", "fanfare", "heartbeat", "shutter", "message", "impact", "sparkle", "kick", "crowd_roar", "horn", "riser"]
+	"stinger", "flip", "cash", "ooh", "net", "fanfare", "heartbeat", "shutter", "message", "impact", "sparkle", "kick", "crowd_roar", "horn", "riser",
+	"save", "fall", "applause"]   # v19.5: defesa, queda, aplausos (CC0, ver CREDITOS.md)
 ## Sons que se repetem muito: pequena variação de tom para não soar "metralhadora".
-const VARY := ["click", "page", "flip", "shutter", "net", "coin"]
+const VARY := ["click", "page", "flip", "shutter", "net", "coin", "save", "fall"]
 
 var _music_a: AudioStreamPlayer
 var _music_b: AudioStreamPlayer
@@ -69,7 +70,7 @@ func sfx(n: String) -> void:
 ## Vibração por tipo de som (v17.4). Padrão = [liga, pausa, liga, ...] em ms. Cada momento
 ## importante tem um "toque" próprio; o clique comum não vibra (bateria e conforto).
 const HAPTIC := {"impact": [90], "kick": [18], "goal": [140, 70, 90], "level": [40, 60, 40, 60, 80], "fanfare": [60, 50, 60, 50, 160],
-	"whistle": [45], "ooh": [70, 50, 40], "cash": [25, 40, 25], "shutter": [20]}
+	"whistle": [45], "ooh": [70, 50, 40], "cash": [25, 40, 25], "shutter": [20], "save": [35], "fall": [60, 40]}
 var _haptic_last := {}
 
 ## Vibra com o padrão do som `n` (se existir, a opção estiver ligada e não vibrou há pouco).

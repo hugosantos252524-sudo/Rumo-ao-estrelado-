@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_195",
+   "version": "19.5",
+   "type": "update",
+   "title": "Atualização 19.5: Herói animado, entrada em campo e equipamentos novos",
+   "date": "2026-12-05",
+   "featured": true,
+   "body": "O herói ganhou animações de verdade e o estádio ficou mais vivo:\n\n• HERÓI ANIMADO QUADRO A QUADRO: andar, correr, conduzir a bola, chutar, carrinho, cabeceio, comemorar e lesão, feitos a partir da folha de sprites enviada. O uniforme muda para as cores do seu clube e a pele e o cabelo seguem o herói que você escolheu.\n• CENA DO GOL COM CHUTE: antes da bola entrar, o seu jogador corre e finaliza. O desarme e o drible também viraram cenas com o herói animado.\n• ENTRADA EM CAMPO nos jogos grandes (estreia, finais, Copa Continental e Seleção): túnel, fila de jogadores, bandeiras tremulando nas cores do clube, faixa da torcida, refletores, flashes e aplausos.\n• CENA DE LESÃO: quando você se machuca, o jogo mostra a queda e quantos dias você fica fora.\n• EQUIPAMENTOS NOVOS: chuteiras e caneleiras redesenhadas e 15 itens novos na loja (12 caneleiras e 3 pares de luvas de goleiro).\n• SONS NOVOS: defesa do goleiro, queda no carrinho e aplausos.\n\nEm todas as cenas, um toque pula. Elas não aparecem no modo Turbo nem com as animações reduzidas.\n\nNenhum progresso foi alterado: seus saves continuam iguais e os itens que você já tinha continuam com você."
+  },
+  {
    "id": "update_194",
    "version": "19.4",
    "type": "update",
    "title": "Atualização 19.4: Pênaltis, goleiro e cartões",
    "date": "2026-12-05",
-   "featured": true,
+   "featured": false,
    "body": "Mais acabamento nas cenas da partida:\n\n• DISPUTA DE PÊNALTIS REFEITA: estádio à noite com torcida, flashes e placa de LED; gramado em perspectiva; gol com profundidade e rede que afunda e ondula onde a bola entra.\n• Batedor de verdade: o jogador corre até a bola, abre os braços e chuta com a perna. Você aparece com o seu número nas costas; companheiros com a camisa do time e adversários com as cores deles.\n• Goleiro do pênalti em pé, com luvas, que se joga com o corpo inteiro para o lado escolhido.\n• CENA DO GOL: agora tem goleiro, que voa para o lado errado enquanto a bola entra.\n• CARTÃO REDESENHADO: o braço do árbitro sobe segurando o cartão amarelo ou vermelho, com cantos arredondados e um brilho que atravessa.\n• Os jogadores do campo, dos pênaltis e das cenas agora usam o mesmo desenho, então ficam iguais em todo lugar.\n\nNenhum progresso foi alterado: seus saves continuam iguais."
   },
   {

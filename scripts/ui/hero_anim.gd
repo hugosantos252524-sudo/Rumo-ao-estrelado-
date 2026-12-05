@@ -1,0 +1,196 @@
+class_name HeroAnim
+extends Control
+## v19.5: o herói ANIMADO, quadro a quadro, a partir da folha de sprites enviada pelo usuário
+## (camisa 10: andar, correr, conduzir, chutar, passe, comemorar, carrinho, cabeceio, lesão).
+## A folha foi recortada por tools/hero_anim_v195.py em um atlas + uma máscara de materiais
+## (uniforme principal, uniforme secundário, pele, cabelo). O shader troca as cores mantendo o
+## sombreado original: o uniforme vira o do clube e pele/cabelo viram os do herói escolhido.
+## Os quadros olham para a direita; flip = true espelha. O ponto dos pés é a base-centro do
+## controle (ou `foot`, se definido).
+
+signal finished(anim: String)
+
+const META := "res://data/players/hero_anim.json"
+const TEX := "res://assets/players/anim/heroi_anim.png"
+const MASK := "res://assets/players/anim/heroi_anim_mask.png"
+
+const SHADER := """
+shader_type canvas_item;
+uniform sampler2D mask_tex : filter_nearest;
+uniform vec4 kit1 : source_color = vec4(0.8, 0.1, 0.1, 1.0);
+uniform vec4 kit2 : source_color = vec4(0.1, 0.1, 0.1, 1.0);
+uniform vec4 skin : source_color = vec4(0.85, 0.5, 0.26, 1.0);
+uniform vec4 hair : source_color = vec4(0.28, 0.16, 0.12, 1.0);
+uniform vec4 ref1 : source_color = vec4(0.53, 0.04, 0.02, 1.0);
+uniform vec4 ref2 : source_color = vec4(0.14, 0.09, 0.08, 1.0);
+uniform vec4 refs : source_color = vec4(0.85, 0.5, 0.26, 1.0);
+uniform vec4 refh : source_color = vec4(0.28, 0.16, 0.12, 1.0);
+uniform float use_kit = 1.0;
+uniform float use_skin = 0.0;
+uniform float use_hair = 0.0;
+uniform float flash = 0.0;
+varying vec4 vcol;
+
+void vertex() { vcol = COLOR; }
+
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+// mantém o claro/escuro do pixel original em volta do tom médio da classe
+vec3 tone(vec3 src, vec3 ref, vec3 target) {
+	float k = pow(clamp(luma(src) / max(luma(ref), 0.02), 0.0, 4.0), 0.8);
+	vec3 c = target * clamp(k, 0.22, 2.1);
+	// alvo muito escuro: os realces viram cinza em vez de sumir
+	c += vec3(max(k - 1.0, 0.0) * 0.12 * (1.0 - luma(target)));
+	return clamp(c, 0.0, 1.0);
+}
+
+void fragment() {
+	vec4 t = texture(TEXTURE, UV);
+	float m = texture(mask_tex, UV).r;
+	vec3 c = t.rgb;
+	if (m > 0.12 && m < 0.37) { if (use_kit > 0.5) c = tone(c, ref1.rgb, kit1.rgb); }
+	else if (m >= 0.37 && m < 0.62) { if (use_kit > 0.5) c = tone(c, ref2.rgb, kit2.rgb); }
+	else if (m >= 0.62 && m < 0.87) { if (use_skin > 0.5) c = tone(c, refs.rgb, skin.rgb); }
+	else if (m >= 0.87) { if (use_hair > 0.5) c = tone(c, refh.rgb, hair.rgb); }
+	c = mix(c, vec3(1.0), flash);
+	COLOR = vec4(c, t.a) * vcol;
+}
+"""
+
+static var _meta: Dictionary = {}
+static var _tex: Texture2D
+static var _mask: Texture2D
+static var _shader: Shader
+
+var anim := "frente"
+var t := 0.0
+var speed := 1.0
+var playing := true
+var flip := false
+var px := 3.0                  # pixels de tela por pixel da folha
+var foot := Vector2(-1, -1)     # ponto dos pés (local); padrão = base-centro do controle
+var shadow := true
+var _ended := false
+
+static func meta() -> Dictionary:
+	if _meta.is_empty() and FileAccess.file_exists(META):
+		var j = JSON.parse_string(FileAccess.get_file_as_string(META))
+		if j is Dictionary: _meta = j
+	return _meta
+
+static func available() -> bool:
+	return not meta().is_empty() and ResourceLoader.exists(TEX) and ResourceLoader.exists(MASK)
+
+static func has_anim(n: String) -> bool:
+	return meta().get("anims", {}).has(n)
+
+## Duração (s) de uma animação sem loop, na velocidade 1.
+static func length_of(n: String) -> float:
+	var a: Dictionary = meta().get("anims", {}).get(n, {})
+	if a.is_empty(): return 0.0
+	return float((a.frames as Array).size()) / float(a.fps)
+
+## Cria o herói animado já com as cores do herói e do uniforme (cols = [principal, secundária]).
+static func make(hero_id: String, cols: Array = [], anim_name: String = "frente", scale_px: float = 3.0) -> HeroAnim:
+	var h := HeroAnim.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.px = scale_px
+	h.setup(hero_id, cols)
+	h.play(anim_name)
+	return h
+
+func setup(hero_id: String, cols: Array = []) -> void:
+	if not available(): return
+	if _tex == null:
+		_tex = load(TEX)
+		_mask = load(MASK)
+		_shader = Shader.new()
+		_shader.code = SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = _shader
+	mat.set_shader_parameter("mask_tex", _mask)
+	var ref: Dictionary = _meta.get("ref", {})
+	mat.set_shader_parameter("ref1", Color(String(ref.get("kit1", "#880b06"))))
+	mat.set_shader_parameter("ref2", Color(String(ref.get("kit2", "#231715"))))
+	mat.set_shader_parameter("refs", Color(String(ref.get("skin", "#d88142"))))
+	mat.set_shader_parameter("refh", Color(String(ref.get("hair", "#472820"))))
+	set_kit(cols, mat)
+	var hc: Dictionary = _meta.get("heroes", {}).get(hero_id, {})
+	var sk := String(hc.get("skin", ""))
+	var hr := String(hc.get("hair", ""))
+	mat.set_shader_parameter("use_skin", 1.0 if sk != "" else 0.0)
+	mat.set_shader_parameter("use_hair", 1.0 if hr != "" else 0.0)
+	if sk != "": mat.set_shader_parameter("skin", Color(sk))
+	if hr != "": mat.set_shader_parameter("hair", Color(hr))
+	material = mat
+
+## Troca o uniforme (cores do clube). Sem cores, fica o vermelho e preto original da folha.
+func set_kit(cols: Array, mat: ShaderMaterial = null) -> void:
+	var m: ShaderMaterial = mat if mat != null else material as ShaderMaterial
+	if m == null: return
+	if cols.size() >= 2:
+		var c0: Color = cols[0]
+		var c1: Color = cols[1]
+		# uniforme de uma cor só (ou quase): o secundário escurece para os calções não sumirem
+		if absf(c0.get_luminance() - c1.get_luminance()) < 0.06 and absf(c0.h - c1.h) < 0.05: c1 = c0.darkened(0.55)
+		m.set_shader_parameter("kit1", c0)
+		m.set_shader_parameter("kit2", c1)
+		m.set_shader_parameter("use_kit", 1.0)
+	else:
+		m.set_shader_parameter("use_kit", 0.0)
+
+func set_flash(v: float) -> void:
+	if material is ShaderMaterial: (material as ShaderMaterial).set_shader_parameter("flash", v)
+
+func play(n: String, restart: bool = true) -> void:
+	if not has_anim(n): return
+	if restart or n != anim:
+		t = 0.0
+	anim = n
+	_ended = false
+	playing = true
+	queue_redraw()
+
+func frame_key() -> String:
+	var a: Dictionary = meta().get("anims", {}).get(anim, {})
+	if a.is_empty(): return ""
+	var fr: Array = a.frames
+	var i := int(floor(t * float(a.fps)))
+	if bool(a.loop): i = posmod(i, fr.size())
+	else: i = clampi(i, 0, fr.size() - 1)
+	return String(fr[i])
+
+## Índice do quadro atual (para sincronizar efeitos, ex.: a bola sai no quadro do chute).
+func frame_index() -> int:
+	var a: Dictionary = meta().get("anims", {}).get(anim, {})
+	if a.is_empty(): return 0
+	var i := int(floor(t * float(a.fps)))
+	return posmod(i, (a.frames as Array).size()) if bool(a.loop) else mini(i, (a.frames as Array).size() - 1)
+
+func _process(d: float) -> void:
+	if not playing: return
+	t += d * speed
+	var a: Dictionary = meta().get("anims", {}).get(anim, {})
+	if not a.is_empty() and not bool(a.loop) and not _ended and t * float(a.fps) >= float((a.frames as Array).size()):
+		_ended = true
+		finished.emit(anim)
+	queue_redraw()
+
+func _draw() -> void:
+	if _tex == null: return
+	var fk := frame_key()
+	var f: Array = meta().get("frames", {}).get(fk, [])
+	if f.size() < 6: return
+	var p := foot if foot.x >= 0.0 else Vector2(size.x * 0.5, size.y)
+	# "k": a linha de frente/costas foi desenhada maior na folha; iguala ao tamanho das outras poses
+	var s := px * float(meta().get("anims", {}).get(anim, {}).get("k", 1.0))
+	var w := float(f[2])
+	var h := float(f[3])
+	var anc := Vector2(float(f[4]), float(f[5]))
+	if shadow:
+		var sw := w * s * 0.42
+		draw_set_transform(p, 0.0, Vector2(1.0, 0.22))
+		draw_circle(Vector2.ZERO, sw, Color(0, 0, 0, 0.28))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform(p, 0.0, Vector2(-s if flip else s, s))
+	draw_texture_rect_region(_tex, Rect2(-anc, Vector2(w, h)), Rect2(float(f[0]), float(f[1]), w, h))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
