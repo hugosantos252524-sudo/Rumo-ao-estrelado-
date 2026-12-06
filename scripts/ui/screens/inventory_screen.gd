@@ -115,10 +115,7 @@ func _slot_card(s: Dictionary, sl: String) -> Button:
 		pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(pb)
 	b.add_child(v)
-	var fit := func():
-		if is_instance_valid(v) and is_instance_valid(b):
-			b.custom_minimum_size.y = maxf(150.0, v.get_combined_minimum_size().y + 16.0)
-	v.resized.connect(func(): fit.call_deferred())
+	UI.fit_height(b, v, 150.0, 16.0)
 	return b
 
 # ---------- mochila ----------

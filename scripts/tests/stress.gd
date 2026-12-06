@@ -216,11 +216,11 @@ func _ready() -> void:
 				if GameManager.rng.randf() < 0.01:
 					# salvar e reabrir no meio da carreira
 					GameManager.save_now()
-					var snap := JSON.stringify(SaveManager.fix_types(GameManager.s))
+					var before: Dictionary = SaveManager.fix_types(GameManager.s)
 					GameManager.load_slot(slot)
 					s = GameManager.s
-					if JSON.stringify(GameManager.s) != snap:
-						bad("save/load divergente", ctx + " campo " + _diff(JSON.parse_string(snap), JSON.parse_string(JSON.stringify(GameManager.s)), "s"))
+					var dd := _diff(before, GameManager.s, "s")
+					if dd != "": bad("save/load divergente", ctx + " campo " + dd)
 			if guard >= 3200: bad("carreira travada (não avança)", "%s T%d d%d %s" % [h.apelido, s.seas, s.day, GameManager.today()])
 			var mt := {}
 			for it in s.missions.ended:
@@ -261,6 +261,9 @@ func _diff(a: Variant, b: Variant, path: String) -> String:
 			var d2 := _diff(a[i], b[i], "%s[%d]" % [path, i])
 			if d2 != "": return d2
 		return ""
+	# Godot 4.7: o save grava o número exato, mas a leitura de JSON pode errar na 16ª/17ª casa
+	# (o 4.3 já perdia isso gravando só 15 dígitos). Diferença relativa até 1e-12 conta como igual.
+	if a is float and b is float: return "" if absf(a - b) <= 1e-12 * maxf(1.0, absf(a)) else "%s (%s vs %s)" % [path, var_to_str(a), var_to_str(b)]
 	return "" if str(a) == str(b) else "%s (%s vs %s)" % [path, str(a).left(40), str(b).left(40)]
 
 ## v20.2: o robô aceita parte das missões, às vezes desiste, e confere a integridade.

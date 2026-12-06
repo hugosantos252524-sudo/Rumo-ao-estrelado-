@@ -2,6 +2,16 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 20.4 (06/12/2026): Godot 4.7.2
+
+Branch `migration/godot-4.7.2`. A branch principal continua na 20.3 com o Godot 4.3.
+
+- Motor: Godot 4.3 → **4.7.2 stable**. Nenhum sistema removido; o formato do save não muda (versão 3).
+- Android: mínimo 7.0 (era 5.0), alvo API 36 (era 34), bibliotecas com páginas de 16 KB. Mesma chave de assinatura: instala por cima, sem perder o save.
+- Correções para o motor novo: lambdas adiados com nó liberado (`UI.fit_height`, `FX.slide_in`) e dois testes ajustados.
+- Saves dos formatos 1, 2 e 3 carregados nos dois motores e comparados campo a campo: iguais.
+- Detalhes: `MIGRACAO_GODOT_4_7_2.md`, `COMPATIBILIDADE_GODOT_4_7_2.md`, `TESTES_POS_MIGRACAO.md`, `CHANGELOG_GODOT_4_7_2.md`.
+
 ## 20.3 (06/12/2026): conversas com memória
 
 **Jogo**

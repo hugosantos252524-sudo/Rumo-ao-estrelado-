@@ -731,7 +731,9 @@ func _world_tests(main: Node) -> void:
 	ok(main.go("world"), "tela Clubes do Mundo abre")
 	await get_tree().create_timer(0.8).timeout
 	var cur: Node = main.current
-	ok(cur.find_children("*", "LineEdit", true, false).size() == 1 and cur.find_children("*", "OptionButton", true, false).size() == 1, "busca e filtro de país na tela")
+	# só os campos da tela: no Godot 4.7 o menu do OptionButton tem um campo de busca interno (oculto)
+	var own_edits: Array = cur.find_children("*", "LineEdit", true, false).filter(func(e): return not cur.find_children("*", "PopupMenu", true, false).any(func(pm): return pm.is_ancestor_of(e)))
+	ok(own_edits.size() == 1 and cur.find_children("*", "OptionButton", true, false).size() == 1, "busca e filtro de país na tela")
 	cur.q = "liverpool"; cur.refresh()
 	await get_tree().create_timer(0.5).timeout
 	var titles: Array = cur.find_children("*", "Label", true, false).map(func(l): return String(l.text))

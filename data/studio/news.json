@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_204",
+   "version": "20.4",
+   "type": "update",
+   "title": "Atualização 20.4: motor novo",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "O jogo agora roda no Godot 4.7.2, a versão mais nova do motor:\n\n• MESMO JOGO: carreira, clube, missões, conversas, inventário e saves continuam iguais. Nada foi apagado.\n• ANDROID ATUALIZADO: pronto para os celulares novos (Android 15 e 16) e para as regras atuais da loja.\n• ATENÇÃO: a partir desta versão o jogo precisa de Android 7.0 ou mais novo."
+  },
+  {
    "id": "update_203",
    "version": "20.3",
    "type": "update",
    "title": "Atualização 20.3: Conversas com memória",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "As pessoas da sua carreira agora lembram do que você diz:\n\n• PROMESSAS: técnico, empresário, imprensa, família e elenco puxam conversa nas folgas. Cada conversa tem 4 respostas, e algumas são promessas que abrem uma missão de verdade.\n• CUMPRIU OU QUEBROU: cumprir a missão melhora a relação com quem ouviu a promessa. Falhar ou desistir piora, e eles voltam para cobrar.\n• HUMOR E CONFIANÇA: quem já foi enganado desconfia, e promessas novas rendem menos. O rosto do técnico mostra o humor dele.\n• ANTES DE ESCOLHER: cada resposta mostra o que ela promete e o que pode custar.\n• NA TELA DE MISSÕES: a aba ROTINA mostra as promessas abertas e quantas você cumpriu com cada pessoa.\n\nSeu progresso foi mantido."
   },
   {

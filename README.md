@@ -1,10 +1,10 @@
 # Rumo ao Estrelato Mobile
 
-Jogo de carreira de futebol (RPG narrativo) da HUGO GAME STUDIO, feito em **Godot 4.3** para Android.
-Versão atual: **20.3**.
+Jogo de carreira de futebol (RPG narrativo) da HUGO GAME STUDIO, feito em **Godot 4.7.2** para Android.
+Versão atual: **20.4** (branch `migration/godot-4.7.2`; a branch principal continua na 20.3 com o Godot 4.3).
 
 ## Abrir e rodar
-1. Instale o Godot 4.3 (versão padrão, não a .NET).
+1. Instale o Godot 4.7.2 stable (versão padrão, não a .NET). Não abra este projeto no 4.3: os arquivos `.uid` e `.import` novos não são lidos por ele.
 2. Abra a pasta do projeto (`project.godot`) e rode a cena principal.
 
 ## Testes

@@ -1734,3 +1734,13 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - **Saves:** `SAVE_VERSION` = 3. Campo novo `s.dlg` = `{"v", "seq", "prom", "mem"}`, criado vazio em `migrate()` para saves antigos. Nada do que existia muda. No máximo 30 promessas guardadas (as encerradas mais antigas saem primeiro).
 - **Limite de missões:** uma promessa nunca abre uma oferta acima do limite de missões ativas (`MissionSys.MAX_ACTIVE`). Com o limite cheio, a resposta não promete e o painel explica por quê (`DialogueSys.limit_full`). Achado pela simulação longa (`stress`).
 - Testes: `_v203_tests`. O robô do `stress` responde às conversas ao acaso e confere todo dia que cada promessa aberta tem uma missão ativa.
+
+## 66. Versão 20.4 (migração para o Godot 4.7.2)
+
+- Branch `migration/godot-4.7.2`, criada da v20.3 (tag `backup/v20.3-godot4.3`). A branch principal não muda.
+- `config/features` "4.7". 94 arquivos `.uid` novos (um por script) e 796 `.import` regravados com os mesmos parâmetros.
+- `UI.fit_height()` (novo) e `FX.slide_in` usam `weakref`: no 4.6+, um lambda adiado que captura um nó liberado gera erro no log.
+- Testes: Clubes do Mundo ignora o campo de busca interno do `PopupMenu` (4.7); o `stress` compara números do save com tolerância de 1e-12, porque a leitura de JSON do motor erra na última casa (o 4.3 também, com mais frequência).
+- Android: minSdk 24, targetSdk 36, páginas de 16 KB. Mesmo certificado de assinatura.
+- CI e `tools/preparar_ambiente.sh` com o 4.7.2.
+- Registro completo: `MIGRACAO_GODOT_4_7_2.md`, `COMPATIBILIDADE_GODOT_4_7_2.md`, `TESTES_POS_MIGRACAO.md`, `CHANGELOG_GODOT_4_7_2.md`.

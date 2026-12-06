@@ -1,7 +1,7 @@
 #!/bin/bash
 # Prepara um contêiner Linux (Ubuntu 24.04) para desenvolver o RUMO AO ESTRELATO MOBILE:
-#   - Godot 4.3 oficial (headless), em /opt/godot, com o atalho `godot`;
-#   - modelos de export Android do Godot 4.3;
+#   - Godot 4.7.2 oficial (headless), em /opt/godot, com o atalho `godot`;
+#   - modelos de export Android do Godot 4.7.2;
 #   - Java 21, apksigner, aapt, zipalign e xvfb (pacotes do Ubuntu);
 #   - pasta do SDK Android mínima que o export do Godot exige;
 #   - chave de DEPURAÇÃO e configurações do editor (caminhos do SDK e do Java).
@@ -10,7 +10,8 @@
 # Variáveis opcionais (para testar em outra pasta): GODOT_DIR, BIN_DIR, GODOT_DATA, GODOT_CONFIG, SDK_DIR.
 set -euo pipefail
 
-GV="4.3"
+GV="4.7.2"
+GM="${GV%.*}"   # versão curta (4.7) usada no nome das configurações do editor
 GODOT_DIR="${GODOT_DIR:-/opt/godot}"
 BIN_DIR="${BIN_DIR:-/usr/local/bin}"
 GODOT_DATA="${GODOT_DATA:-/root/.local/share/godot}"
@@ -69,7 +70,7 @@ fi
 
 echo "[6/6] Configurações do editor (caminhos do SDK e do Java)"
 mkdir -p "$GODOT_CONFIG"
-ES="$GODOT_CONFIG/editor_settings-${GV}.tres"
+ES="$GODOT_CONFIG/editor_settings-${GM}.tres"
 if [ ! -f "$ES" ] || ! grep -q "export/android/android_sdk_path" "$ES"; then
 	[ -f "$ES" ] || printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > "$ES"
 	cat >> "$ES" <<EOF

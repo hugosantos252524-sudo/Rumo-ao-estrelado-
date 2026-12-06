@@ -1,6 +1,6 @@
 # Relatório de testes
 
-Atualizado em 06/12/2026 (v20.3, Godot 4.3). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
+Atualizado em 06/12/2026 (v20.4, Godot 4.7.2, branch `migration/godot-4.7.2`). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
 
 ## Como a bateria roda
 
@@ -17,6 +17,20 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 | `screenshots` | 99 capturas de tela, revisadas a olho nas telas novas |
 
 **Regra:** os testes do Godot rodam um de cada vez. Dois ao mesmo tempo disputam a pasta `user://` e geram erros falsos de leitura de JSON.
+
+## Resultado da v20.4 (Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 586 OK, 0 falhas |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` | rc=0 |
+| `stress` | 1ª rodada: save/load divergente na 16ª casa decimal (leitura de JSON do motor). Comparação com tolerância e nova rodada: **rc=0, 0 problemas** |
+| Capturas | 99 telas, 0 erros, conferidas lado a lado com o 4.3 |
+| Saves do 4.3 abertos no 4.7.2 | iguais campo a campo |
+| Erros de lambda e de script | 0 |
+
+Comparação completa antes e depois: `TESTES_POS_MIGRACAO.md`.
 
 ## Resultado da v20.3
 

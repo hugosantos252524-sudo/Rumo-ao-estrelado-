@@ -31,16 +31,21 @@ static func pop_in(n: Control, delay: float = 0.0, from: float = 0.6) -> void:
 ## animar `position` dentro de Containers briga com o layout (os itens saíam do card).
 static func slide_in(n: Control, delay: float = 0.0, _dist: float = 40.0) -> void:
 	n.modulate.a = 0.0
+	var wr: WeakRef = weakref(n)   # roda adiado: a tela pode ter sido trocada (Godot 4.6+ avisa de captura liberada)
 	var go := func():
-		if not is_instance_valid(n) or not n.is_inside_tree(): return
-		n.pivot_offset = Vector2(n.size.x / 2, n.size.y)
-		n.scale = Vector2(0.97, 0.85)
-		var tw := n.create_tween().set_parallel(true)
-		tw.tween_property(n, "modulate:a", 1.0, 0.22).set_delay(delay)
-		tw.tween_property(n, "scale", Vector2.ONE, 0.3).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var n2: Control = wr.get_ref()
+		if n2 == null or not n2.is_inside_tree(): return
+		_slide_go(n2, delay)
 	if n.is_inside_tree(): go.call_deferred()
 	else: n.ready.connect(func(): go.call_deferred(), CONNECT_ONE_SHOT)
 	_failsafe(n, delay + 0.8)
+
+static func _slide_go(n: Control, delay: float) -> void:
+	n.pivot_offset = Vector2(n.size.x / 2, n.size.y)
+	n.scale = Vector2(0.97, 0.85)
+	var tw := n.create_tween().set_parallel(true)
+	tw.tween_property(n, "modulate:a", 1.0, 0.22).set_delay(delay)
+	tw.tween_property(n, "scale", Vector2.ONE, 0.3).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 ## Garantia: se algo impedir a animação, o elemento nunca fica invisível nem encolhido.
 static func _failsafe(n: Control, t: float) -> void:

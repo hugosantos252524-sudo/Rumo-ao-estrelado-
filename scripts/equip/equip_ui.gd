@@ -77,10 +77,7 @@ static func item_card(it: Dictionary, sub: String, cb: Callable, tag: String = "
 		tg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(tg)
 	b.add_child(h)
-	var fit := func():
-		if is_instance_valid(h) and is_instance_valid(b):
-			b.custom_minimum_size.y = maxf(120.0, h.get_combined_minimum_size().y + 20.0)
-	h.resized.connect(func(): fit.call_deferred())
+	UI.fit_height(b, h, 120.0, 20.0)
 	return b
 
 static func _hex(c: Color) -> String: return c.to_html(false)

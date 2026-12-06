@@ -323,10 +323,7 @@ static func option(t: String, d: String, cb: Callable, accent: Color = RED) -> B
 	b.add_child(v)
 	var base := 104.0 if d != "" else 84.0
 	b.custom_minimum_size.y = base
-	var fit := func():
-		if is_instance_valid(v) and is_instance_valid(b):
-			b.custom_minimum_size.y = maxf(base, v.get_combined_minimum_size().y + 20.0)
-	v.resized.connect(func(): fit.call_deferred())
+	fit_height(b, v, base, 20.0)
 	return b
 
 static func chip(t: String, selected: bool, cb: Callable, col: Color = RED) -> Button:
@@ -478,6 +475,19 @@ static func fx_row(fx: Dictionary) -> HFlowContainer:
 
 ## Executa `cb` quando o nó estiver na árvore e já com tamanho calculado.
 ## (Conectar `ready` depois de add_child nunca dispara: o nó já estava pronto.)
+## A altura do botão acompanha o conteúdo (texto que quebra linha). Guarda referências fracas:
+## o ajuste roda adiado, e a tela pode ter sido trocada nesse meio-tempo (Godot 4.6+ avisa
+## quando um lambda captura um nó já liberado).
+static func fit_height(b: Control, inner: Control, base: float, pad: float) -> void:
+	var wb: WeakRef = weakref(b)
+	var wi: WeakRef = weakref(inner)
+	var fit := func():
+		var bb: Control = wb.get_ref()
+		var ii: Control = wi.get_ref()
+		if bb and ii:
+			bb.custom_minimum_size.y = maxf(base, ii.get_combined_minimum_size().y + pad)
+	inner.resized.connect(func(): fit.call_deferred())
+
 static func when_ready(n: Node, cb: Callable) -> void:
 	# referência fraca: se a tela for trocada antes do próximo quadro, o nó some sem erro
 	var wr: WeakRef = weakref(n)
@@ -552,10 +562,7 @@ static func nav_row(t: String, d: String, cb: Callable, accent: Color = GOLD, ic
 	var base := 96.0 if d != "" else 84.0
 	b.custom_minimum_size.y = base
 	# texto que quebra linha: a linha cresce junto (a altura depende da largura real)
-	var fit := func():
-		if is_instance_valid(h) and is_instance_valid(b):
-			b.custom_minimum_size.y = maxf(base, h.get_combined_minimum_size().y + 16.0)
-	h.resized.connect(func(): fit.call_deferred())
+	fit_height(b, h, base, 16.0)
 	return b
 
 ## Bolinha do controle deslizante (gerada uma vez): branca com aro vermelho e sombra.

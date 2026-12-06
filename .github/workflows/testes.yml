@@ -15,11 +15,11 @@ permissions:
   contents: read
 
 env:
-  GODOT_VERSION: "4.3"
+  GODOT_VERSION: "4.7.2"
 
 jobs:
   bateria:
-    name: Bateria headless (Godot 4.3)
+    name: Bateria headless (Godot 4.7.2)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
