@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_212",
+   "version": "21.2",
+   "type": "update",
+   "title": "Atualização 21.2: escalações dos dois times e cerimônia antes do apito",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "A partida agora começa como uma transmissão de verdade:\n\n• ABERTURA DO CONFRONTO: o mandante à esquerda e o visitante à direita, com competição, rodada, estádio, horário e clima.\n• ESCALAÇÕES DOS DOIS TIMES: campo tático com os 11 titulares (número, posição e overall), capitão com a braçadeira, goleiro em destaque, você em dourado e o banco de reservas. Toque nas abas para alternar entre os clubes. Também dá para ver antes do jogo, no botão VER ESCALAÇÕES.\n• ELENCOS DOS ADVERSÁRIOS: cada clube tem um elenco fictício fixo e uma formação própria (4-4-2, 4-3-3, 4-2-3-1, 3-5-2 ou 4-1-4-1), guardados na sua carreira. O adversário joga no campo com essa formação.\n• CERIMÔNIA: os times se alinham no meio-campo com a arbitragem, os capitães vão até o árbitro, todos correm para as posições e o juiz apita.\n• Tudo pula com um toque. Na velocidade Turbo, só a abertura aparece; com animações reduzidas, as escalações aparecem sem animação e sem cerimônia.\n\nSeu progresso e seus saves continuam iguais."
+  },
+  {
    "id": "update_211",
    "version": "21.1",
    "type": "update",
    "title": "Atualização 21.1: gols com artilheiro, intervalo no vestiário e novas conversas",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "Novidades na partida e na carreira:\n\n• GOLS COM ARTILHEIRO: nos gols narrados, um jogador de verdade conduz a bola, prepara o chute e finaliza. Depois corre para a bandeirinha de escanteio e o time inteiro vai abraçar. No gol sofrido, quem comemora é o adversário.\n• CONDUÇÃO: no jogo corrido, quem está com a bola dá toques para a frente e alcança a bola, como na vida real.\n• CHUTE EM TRÊS TEMPOS: preparação com o pé atrás, contato embaixo da bola e acompanhamento, nos passes, nos chutes e nos pênaltis do herói.\n• INTERVALO NO VESTIÁRIO: cena nova com o técnico desenhando a jogada na prancheta. A fala e a jogada mudam se você está na frente, empatado ou atrás.\n• NOVAS CONVERSAS COM MEMÓRIA: o rival, a diretoria, a torcida e o patrocinador lembram das suas promessas. Cumprir rende moral, confiança da diretoria e até bônus do patrocinador. Quebrar tem cobrança."
   },
   {

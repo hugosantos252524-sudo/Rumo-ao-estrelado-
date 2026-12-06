@@ -1865,7 +1865,7 @@ func _motion_tests(main: Node) -> void:
 
 func _ready() -> void:
 	# trava de segurança: se algo travar, encerra com erro em vez de ficar parado
-	get_tree().create_timer(320).timeout.connect(func():
+	get_tree().create_timer(420).timeout.connect(func():
 		_p("TEMPO ESGOTADO: teste travou")
 		get_tree().quit(2))
 	await get_tree().process_frame
@@ -2265,18 +2265,54 @@ func _ready() -> void:
 	main.go("match")
 	await get_tree().create_timer(0.3).timeout
 	ok(main.current.find_children("*", "", true, false).any(func(c): return c is PitchView and c.lineup_mode), "escalação 4-3-3 no pré-jogo")
+	var keep_anim0: String = String(SaveManager.settings.get("anim", "full"))
+	var keep_spd0: float = float(SaveManager.settings.get("match_speed", 1.0))
+	SaveManager.settings.anim = "full"
+	SaveManager.settings.match_speed = 1.0
 	main.current._begin()
 	await get_tree().create_timer(1.0).timeout
 	ok(main.overlay.get_child_count() > 0, "abertura estilo TV antes da partida")
+	# v21.2: abertura > escalações dos dois times > (entrada) > cerimônia > apito, sem o relógio andar
+	var msc: Control = main.current
+	var tst := Time.get_ticks_msec()
+	while msc.flow.stage == "" and Time.get_ticks_msec() - tst < 3000: await get_tree().process_frame
+	var ms0: MatchEngine = GameManager.match_session
+	ok(ms0 != null and msc.flow.stage == "PRE_MATCH_INTRO", "v21.2: a partida começa pela abertura do confronto", msc.flow.stage)
+	var ls: Node = null
+	var tls := Time.get_ticks_msec()
+	while ls == null and Time.get_ticks_msec() - tls < 6000:
+		await get_tree().process_frame
+		ls = main.overlay.get_node_or_null("LineupScene")
+	ok(ls != null and msc.flow.stage == "LINEUP_PRESENTATION" and ms0.i == 0 and int(ms0.minute) <= 1, "v21.2: depois da abertura, as escalações (o relógio não andou)", "%s i=%d min=%d" % [msc.flow.stage, ms0.i, int(ms0.minute)])
+	if ls:
+		var h_ok: bool = String(ls.data.home.name) == (String(GameManager.s.club) if ms0.home else String(ms0.opp))
+		ok(h_ok and ls.side == "home" and (ls.data.home.lineup.xi as Array).size() == 11 and (ls.data.away.lineup.xi as Array).size() == 11, "v21.2: o mandante aparece primeiro, os dois com 11 titulares")
+		await get_tree().create_timer(3.5).timeout
+		ok(is_instance_valid(ls) and ls.side == "away", "v21.2: sozinha, a apresentação passa para o visitante")
+		if is_instance_valid(ls): ls._close()
+	var tce := Time.get_ticks_msec()
+	while not (msc.pitch != null and msc.pitch.cer_on) and Time.get_ticks_msec() - tce < 15000: await get_tree().process_frame
+	ok(msc.pitch != null and msc.pitch.cer_on and msc.flow.stage == "TEAM_ALIGNMENT" and ms0.i == 0, "v21.2: cerimônia no meio-campo antes do apito (relógio parado)", msc.flow.stage)
+	if msc.pitch != null and msc.pitch.cer_on:
+		await get_tree().create_timer(2.2).timeout
+		var pvc: PitchView = msc.pitch
+		var capd := 9.0
+		if int(pvc._cer_caps[0]) != -99: capd = pvc._pos(0, int(pvc._cer_caps[0])).distance_to(pvc.ref)
+		ok(pvc._cer_phase == 2 and capd < 0.12 and pvc.ball.distance_to(pvc.ref) < 0.05, "v21.2: capitães com o árbitro e a bola no centro", "fase %d dist %.2f" % [pvc._cer_phase, capd])
+		var tcw := Time.get_ticks_msec()
+		while pvc.cer_on and Time.get_ticks_msec() - tcw < 4000: await get_tree().process_frame
+		ok(not pvc.cer_on and pvc.free_play, "v21.2: fim da cerimônia: saída de bola e jogo corrido")
+	ok(msc.flow.follows(["PRE_MATCH_INTRO", "LINEUP_PRESENTATION", "TEAM_ALIGNMENT", "KICKOFF"]), "v21.2: etapas na ordem da transmissão", str(msc.flow.history))
 	# espera a primeira decisão aparecer (o minuto dela varia de jogo para jogo)
 	var opts: Array = []
 	var tw0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - tw0 < 14000:
+	while Time.get_ticks_msec() - tw0 < 32000:   # v21.2: abertura + escalações + cerimônia antes do apito
 		await get_tree().create_timer(0.25).timeout
 		opts = main.current.action_box.find_children("*", "Button", true, false).filter(func(b): return not String(b.text).begins_with("SIMULAR"))
 		if opts.size() >= 3: break
 	opts = main.current.action_box.find_children("*", "Button", true, false)
 	ok(opts.size() >= 3, "partida ao vivo mostra decisões na interface", str(opts.size()))
+	ok(main.current.flow.follows(["KICKOFF", "LIVE_GAMEPLAY"]), "v21.2: depois do apito, jogo ao vivo", str(main.current.flow.history))
 	ok(main.current.pitch != null and main.current.pitch.is_inside_tree(), "minicampo animado na partida")
 	var lp: PitchView = main.current.pitch
 	ok(lp.live and lp.passes > 0, "jogo corrido: a bola roda entre os jogadores antes do lance", "%d passes" % lp.passes)
@@ -2324,6 +2360,8 @@ func _ready() -> void:
 	main.current._finish()
 	await get_tree().create_timer(0.5).timeout
 	ok(GameManager.today().done and main.current.box.get_child_count() > 2, "fim de jogo na interface", GameManager.today().get("res", ""))
+	SaveManager.settings.anim = keep_anim0
+	SaveManager.settings.match_speed = keep_spd0
 	var lmt: Dictionary = GameManager.s.last_match
 	var exp_res: String = {"w": "VITÓRIA", "d": "EMPATE", "l": "DERROTA"}[main.current._rk(lmt)]
 	# v18.2: em partida jogada a cena de vitória/derrota (~3,5 s) vem antes da tela de resultado
@@ -2480,6 +2518,8 @@ func _ready() -> void:
 	_v211_dialog_tests()
 	_p("== Polimento da partida: artilheiro, condução, chute e intervalo (v21.1)")
 	await _v211_match_tests(main)
+	_p("== Confronto, escalações dos dois times e cerimônia (v21.2)")
+	await _v212_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -3405,3 +3445,158 @@ func _v211_match_tests(main: Node) -> void:
 	ok(p2._run_team == -1 and p2._cel_team == 0 and p2.celebrate == 0.0, "lance de decisão no meio da comemoração: ninguém fica preso nela")
 	p2.queue_free()
 	await get_tree().process_frame
+
+## v21.2: escalações dos dois times (elenco fictício fixo do adversário), cena de escalações,
+## cerimônia antes do apito e o controlador de etapas.
+func _v212_tests(main: Node) -> void:
+	# carreira de verdade só para estes testes (o estado global volta como estava no fim)
+	var keep: Dictionary = GameManager.s
+	var keep_slot := GameManager.slot
+	SaveManager.delete_slot(3)
+	GameManager.new_career({"hero": "M01", "slot": 3, "seed": 2120})
+	var real: Dictionary = GameManager.s.duplicate(true)
+	GameManager.s = keep
+	GameManager.slot = keep_slot
+	SaveManager.delete_slot(3)
+	var ts: Dictionary = real.duplicate(true)
+	ts.erase("opp_sq")
+	ts.day = 10
+	var rs: int = GameManager.rng.state
+	var a := Lineups.opp_squad(ts, "Clube Teste", 70.0)
+	var b := Lineups._make(ts, "Clube Teste", 70.0)
+	var na := (a.xi as Array).map(func(p): return String(p.n))
+	var nb := (b.xi as Array).map(func(p): return String(p.n))
+	ok(na == nb and GameManager.rng.state == rs, "elenco do adversário: sempre o mesmo para o clube e não mexe no sorteio do jogo")
+	var nums := {}
+	var caps := 0
+	var hero_name := false
+	for p in a.xi + a.bench:
+		nums[int(p.num)] = true
+		if p.get("cap", false): caps += 1
+		if String(p.n) == String(ts.get("n", "")): hero_name = true
+	ok((a.xi as Array).size() == 11 and (a.bench as Array).size() == 7 and String(a.xi[0].pos) == "Goleiro" and nums.size() == 18 and caps == 1 and not hero_name,
+		"elenco do adversário: 11 titulares com goleiro, 7 reservas, números únicos, um capitão", "%d números, %d capitães" % [nums.size(), caps])
+	ok(Lineups.opp_squad(ts, "Clube Teste", 70.0) == a and ts.opp_sq.size() == 1, "elenco do adversário fica guardado na carreira")
+	var o70 := int(a.xi[3].ovr)
+	Lineups.opp_squad(ts, "Clube Teste", 80.0)
+	ok(int(a.xi[3].ovr) == mini(o70 + 10, 94) and (a.xi as Array).map(func(p): return String(p.n)) == na, "clube mais forte: os mesmos jogadores, overall maior")
+	ok(Lineups.opp_squad(ts, "Outro Clube", 70.0).xi[1].n != a.xi[1].n or Lineups.form_for("Outro Clube") != "", "cada clube tem o seu elenco")
+	for k in 30:
+		ts.day = 20 + k
+		Lineups.opp_squad(ts, "Clube %d" % k, 60.0)
+	ok(ts.opp_sq.size() <= Lineups.CACHE_MAX and ts.opp_sq.has("Clube 29") and not ts.opp_sq.has("Clube 0"), "guarda só os elencos mais recentes (o save não cresce)", str(ts.opp_sq.size()))
+	# save: grava e lê com os elencos; save antigo sem elencos continua abrindo
+	ok(SaveManager.save_slot(3, ts), "save com elencos de adversários grava")
+	var back := SaveManager.load_slot(3)
+	var c := Lineups.opp_squad(back, "Clube 29", 60.0)
+	ok(back.has("opp_sq") and (c.xi as Array).map(func(p): return String(p.n)) == (ts.opp_sq["Clube 29"].xi as Array).map(func(p): return String(p.n)), "save lido de volta: o mesmo elenco")
+	var old := real.duplicate(true)
+	old.erase("opp_sq")
+	SaveManager.save_slot(3, old)
+	var old2 := SaveManager.load_slot(3)
+	ok(not old2.is_empty() and String(old2.club) == String(old.club) and (Lineups.opp_squad(old2, "Clube Teste", 70.0).xi as Array).size() == 11, "save antigo (sem elencos) abre e ganha o elenco na hora")
+	SaveManager.delete_slot(3)
+	# formações
+	var forms_ok := true
+	for f in Lineups.FORMS:
+		var sl := Lineups.live_slots(f, true)
+		var sh := Lineups.live_slots(f, false)
+		if sl.size() != 10 or sh.size() != 10: forms_ok = false
+		for v in sl: if v.x < 0.0 or v.x > 1.0 or v.y < 0.2 or v.y > 1.0: forms_ok = false
+		for v in sh: if v.y < 1.0 or v.y > 1.8: forms_ok = false
+	ok(forms_ok and Lineups.form_for("Clube Teste") == Lineups.form_for("Clube Teste") and Lineups.form_for("Clube Teste") in Lineups.OPP_FORMS, "formações: 10 jogadores de linha nos dois campos; cada clube tem uma fixa")
+	ok(Lineups.live_slots("4-4-2", true)[8].is_equal_approx(Vector2(0.4, 0.92)) and Lineups.live_slots("4-3-3", false)[8].is_equal_approx(Vector2(0.5, 1.02)), "4-4-2 e 4-3-3 iguais às posições que o campo já usava")
+	# seu time
+	ts.pos = "Atacante"
+	var l := Lineups.mine(ts)
+	var hi := -1
+	var seen := {}
+	var dup := false
+	for i in (l.xi as Array).size():
+		if l.xi[i].get("hero", false): hi = i
+		if seen.has(String(l.xi[i].n)): dup = true
+		seen[String(l.xi[i].n)] = true
+	ok((l.xi as Array).size() == 11 and String(l.xi[0].pos) == "Goleiro" and hi >= 0 and int(l.xi[hi].sl) == 9 and not dup and not Lineups.captain(l).is_empty() and (l.bench as Array).size() <= 7,
+		"seu time: 11 titulares, goleiro, você na vaga de atacante, capitão e banco", "herói na vaga %d" % (int(l.xi[hi].sl) if hi >= 0 else -1))
+	var lb := Lineups.mine(ts, [], true)
+	ok((lb.xi as Array).size() == 11 and not (lb.xi as Array).any(func(p): return p.get("hero", false)) and (lb.bench as Array).any(func(p): return p.get("hero", false)), "técnico sem confiança: você aparece no banco")
+	ok(Lineups.short({"n": "Wesley Cunha"}, {"Wesley": 2}) == "Wesley C." and Lineups.short({"n": "Wesley Cunha"}) == "Wesley" and Lineups.short({"n": "Rafa", "hero": true}, {"Rafa": 3}) == "Rafa", "nomes repetidos no time ganham a inicial do sobrenome")
+	# cena das escalações: abre, alterna, fecha sem deixar nada; consulta não fecha sozinha
+	var keep_anim: String = String(SaveManager.settings.get("anim", "full"))
+	SaveManager.settings.anim = "full"
+	var d := {"home": {"name": "Casa FC", "crest": null, "cols": [Color.RED, Color.BLACK], "lineup": l, "tag": "MANDANTE"},
+		"away": {"name": "Clube Teste", "crest": null, "cols": [Color.WHITE, Color.BLUE], "lineup": a, "tag": "VISITANTE"}, "auto": false}
+	var base: int = _live_kids(main.overlay)
+	var done := [false]
+	get_tree().create_timer(0.01).timeout.connect(func():
+		await LineupScene.run(main.overlay, d)
+		done[0] = true)
+	await get_tree().create_timer(0.4).timeout
+	var sc: Node = main.overlay.get_node_or_null("LineupScene")
+	ok(sc != null and sc.side == "home" and sc.board.team.name == "Casa FC" and sc.bench_box.get_child_count() >= 2, "escalações: campo tático do mandante com banco de reservas")
+	if sc:
+		sc._tab("away")
+		await get_tree().process_frame
+		ok(sc.side == "away" and sc.board.team.name == "Clube Teste" and sc.touched, "escalações: alterna para o visitante")
+		await get_tree().create_timer(4.0).timeout
+		ok(not done[0], "consulta pelo botão não fecha sozinha")
+		sc._close()
+	var tw := Time.get_ticks_msec()
+	while not done[0] and Time.get_ticks_msec() - tw < 1000: await get_tree().process_frame
+	await get_tree().process_frame
+	ok(done[0] and main.overlay.get_node_or_null("LineupScene") == null and _live_kids(main.overlay) <= base, "FECHAR: a cena sai sem deixar nada na tela", "%d → %d" % [base, _live_kids(main.overlay)])
+	ok(not (a.xi[0] as Dictionary).has("_i") and not (a.xi[0] as Dictionary).has("sl"), "a cena não escreve nada no elenco salvo")
+	# modo automático com animações reduzidas: sem revelação animada e segue sozinho
+	SaveManager.settings.anim = "reduced"
+	d.auto = true
+	done[0] = false
+	var t1 := Time.get_ticks_msec()
+	get_tree().create_timer(0.01).timeout.connect(func():
+		await LineupScene.run(main.overlay, d)
+		done[0] = true)
+	await get_tree().create_timer(0.3).timeout
+	var sc2: Node = main.overlay.get_node_or_null("LineupScene")
+	ok(sc2 != null and sc2.board.instant, "animações reduzidas: escalações aparecem sem animação")
+	while not done[0] and Time.get_ticks_msec() - t1 < 9000: await get_tree().process_frame
+	ok(done[0] and main.overlay.get_node_or_null("LineupScene") == null and _live_kids(main.overlay) <= base, "modo automático: mandante, visitante e segue sozinho para o jogo", "%.1fs" % ((Time.get_ticks_msec() - t1) / 1000.0))
+	SaveManager.settings.anim = keep_anim
+	# cerimônia: pular com toque encerra na hora, com a bola no centro
+	var p2 := PitchView.new()
+	p2.size = Vector2(680, 1000)
+	main.overlay.add_child(p2)
+	await get_tree().process_frame
+	p2.live_start("Meia", [Color("#c4182c"), Color("#0b0709")], [Color("#f2f2f2"), Color("#2f6fd6")], 0.5, "3-5-2")
+	ok(p2.away_form_now == "3-5-2" and p2.away_base.size() == 10 and p2.ap.size() == 10 and p2.visible_players() == 22, "campo ao vivo com a formação do adversário (3-5-2), 22 em campo")
+	ok(p2.live_idx(0, 0) == -2 and p2.live_idx(0, 6) == -1 and p2.live_idx(0, 7) == 5 and p2.live_idx(1, 3) == 2, "vaga da escalação vira o jogador certo no campo")
+	var skip := [false]
+	var cdone := [false]
+	get_tree().create_timer(0.01).timeout.connect(func():
+		await p2.ceremony([6, 3], func() -> bool: return skip[0])
+		cdone[0] = true)
+	await get_tree().create_timer(1.0).timeout
+	var row_ok := absf(p2.me.y - 1.1) < 0.08 and absf((p2.ap[0] as Vector2).y - 0.9) < 0.08 and p2.ref.distance_to(Vector2(0.5, 1.0)) < 0.08
+	ok(p2.cer_on and row_ok and not p2.free_play, "cerimônia: os dois times em fila no meio-campo com a arbitragem", "me %s ref %s" % [p2.me, p2.ref])
+	skip[0] = true
+	var tc := Time.get_ticks_msec()
+	while not cdone[0] and Time.get_ticks_msec() - tc < 500: await get_tree().process_frame
+	ok(cdone[0] and not p2.cer_on and p2.free_play and p2.ball.distance_to(Vector2(0.5, 1.0)) < 0.06, "tocar no campo pula a cerimônia: saída de bola no centro")
+	p2.queue_free()
+	await get_tree().process_frame
+	# controlador de etapas: uma cena por vez, ordem registrada, trava não fica presa
+	var fl := MatchFlow.new()
+	ok(fl.begin("PRE_MATCH_INTRO") and not fl.begin("LINEUP_PRESENTATION") and fl.stage == "PRE_MATCH_INTRO", "duas cenas de cinema nunca rodam juntas")
+	fl.end("LINEUP_PRESENTATION")
+	ok(fl.busy(), "só a cena dona da trava libera")
+	fl.end("PRE_MATCH_INTRO")
+	ok(not fl.busy() and fl.begin("LINEUP_PRESENTATION"), "fim da cena libera a próxima")
+	fl.end("LINEUP_PRESENTATION")
+	for st in ["TEAM_ALIGNMENT", "KICKOFF", "LIVE_GAMEPLAY", "LIVE_GAMEPLAY", "GOAL_CELEBRATION", "REPLAY", "MATCH_RESUME", "HALF_TIME", "SECOND_HALF", "FULL_TIME", "MATCH_RESULT"]: fl.mark(st)
+	ok(fl.follows(["PRE_MATCH_INTRO", "LINEUP_PRESENTATION", "KICKOFF", "LIVE_GAMEPLAY", "GOAL_CELEBRATION", "REPLAY", "HALF_TIME", "SECOND_HALF", "FULL_TIME", "MATCH_RESULT"]) and fl.history.count("LIVE_GAMEPLAY") == 1, "etapas registradas na ordem, sem repetir a mesma seguida")
+	fl.begin("REPLAY")
+	fl._cine_at -= MatchFlow.CINE_TIMEOUT_MS + 10
+	ok(not fl.busy(), "uma cena que não avisou o fim não segura a partida")
+	ok(MatchFlow.STAGES.size() == 13, "as 13 etapas do prompt existem")
+
+## Filhos que continuam na tela (ignora o que já está saindo).
+func _live_kids(n: Node) -> int:
+	return n.get_children().filter(func(c): return not c.is_queued_for_deletion()).size()

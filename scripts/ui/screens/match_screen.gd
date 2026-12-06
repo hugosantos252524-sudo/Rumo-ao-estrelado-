@@ -15,6 +15,48 @@ var time_bar: ProgressBar
 var pitch: PitchView
 var crowd: Control
 var _intro_done := false
+var flow := MatchFlow.new()   # v21.2: etapa atual da partida (uma cena de cinema por vez)
+
+## v21.2: força "de tabela" do adversário (sem o sorteio do dia e sem a dificuldade): o elenco
+## fictício fixo do clube fica estável de um jogo para o outro.
+func _opp_base(s: Dictionary, entry: Dictionary, opp: String) -> float:
+	match String(entry.get("comp", "liga")):
+		"liga":
+			for t in s.get("lg", {}).get("t", []):
+				if String(t.n) == opp: return float(t.s)
+		"copa": return float(s.get("cup", {}).get("s", 60))
+		"continental": return float(s.get("cont", {}).get("s", 60))
+		"regional": return float(RegionalSys.opp(s, int(entry.get("ri", 0))).get("s", 60))
+		"selecao": return float(entry.get("s", 75))
+	return 60.0
+
+## v21.2: escalações dos dois times: {home, away, mine, opp}. Seu time vem do elenco do save (na
+## seleção, de um elenco fixo da seleção); o adversário, do elenco fictício fixo do clube.
+func _lineups(s: Dictionary, entry: Dictionary, opp: String, home: bool) -> Dictionary:
+	var comp := String(entry.get("comp", "liga"))
+	var us: String = s.club if comp != "selecao" else "Seleção"
+	var sq: Array = s.get("squad", [])
+	if comp == "selecao":
+		var ns := Lineups.opp_squad(s, "Seleção:" + String(s.get("nat", "Brasil")), 74.0)
+		sq = (ns.xi as Array) + (ns.bench as Array)
+	var my := Lineups.mine(s, sq, float(s.get("coach", 50)) < 35)
+	var op := Lineups.opp_squad(s, opp, _opp_base(s, entry, opp))
+	var mt := {"name": us, "crest": Assets.crest(us), "cols": Data.team_colors(us), "lineup": my, "mine": true, "tag": "MANDANTE" if home else "VISITANTE"}
+	var ot := {"name": opp, "crest": Assets.crest(opp), "cols": Data.team_colors(opp), "lineup": op, "mine": false, "tag": "VISITANTE" if home else "MANDANTE"}
+	return {"home": mt if home else ot, "away": ot if home else mt, "mine": mt, "opp": ot}
+
+## Jogo de hoje no calendário ({} se não houver).
+func _today_entry(s: Dictionary) -> Dictionary:
+	var md := CalendarSys.next_match_day(s)
+	if md < 0 or md != int(s.day): return {}
+	return s.cal[md]
+
+## Índice da vaga do capitão numa escalação (para a cerimônia no campo).
+static func _cap_slot(l: Dictionary) -> int:
+	var xi: Array = l.get("xi", [])
+	for i in xi.size():
+		if xi[i].get("cap", false): return int(xi[i].get("sl", i))
+	return -99
 
 ## Abertura estilo transmissão: escudos entram pelos lados, VS com flash, competição/estádio/clima,
 ## herói surgindo. Toque para pular.
@@ -48,24 +90,32 @@ func _intro() -> void:
 	layer.add_child(crowd2)
 	var vp: Vector2 = main.size
 	var mine: String = s.club if ms.comp != "selecao" else "Seleção"
-	var lc := UI.tex(Assets.crest(mine), Vector2(240, 240))
+	# v21.2: o mandante fica à esquerda (como numa transmissão), com MANDANTE e VISITANTE escritos
+	var home_n: String = mine if ms.home else String(ms.opp)
+	var away_n: String = String(ms.opp) if ms.home else mine
+	var lc := UI.tex(Assets.crest(home_n), Vector2(240, 240))
 	lc.size = Vector2(240, 240)
 	lc.position = Vector2(-260, vp.y * 0.22)
 	layer.add_child(lc)
-	var rc := UI.tex(Assets.crest(ms.opp), Vector2(240, 240))
+	var rc := UI.tex(Assets.crest(away_n), Vector2(240, 240))
 	rc.size = Vector2(240, 240)
 	rc.position = Vector2(vp.x + 20, vp.y * 0.22)
 	layer.add_child(rc)
-	var ln := UI.disp(mine.to_upper(), 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var ln := UI.disp(home_n.to_upper(), 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	ln.size = Vector2(300, 50)
 	ln.position = Vector2(40 - 30, vp.y * 0.22 + 250)
 	ln.modulate.a = 0
 	layer.add_child(ln)
-	var rn := UI.disp(String(ms.opp).to_upper(), 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var rn := UI.disp(away_n.to_upper(), 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	rn.size = Vector2(300, 50)
 	rn.position = Vector2(vp.x - 300 - 10, vp.y * 0.22 + 250)
 	rn.modulate.a = 0
 	layer.add_child(rn)
+	for side_tag in [[ln, "MANDANTE"], [rn, "VISITANTE"]]:
+		var tl := UI.label(String(side_tag[1]), 18, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
+		tl.size = Vector2(300, 24)
+		tl.position = Vector2(0, 46)
+		(side_tag[0] as Control).add_child(tl)
 	var vs := UI.disp("VS", 130, UI.RED, HORIZONTAL_ALIGNMENT_CENTER, Color.WHITE)
 	vs.size = Vector2(240, 150)
 	vs.position = Vector2(vp.x / 2 - 120, vp.y * 0.22 + 40)
@@ -75,9 +125,10 @@ func _intro() -> void:
 	layer.add_child(vs)
 	var comp: String = Data.stage(s.stage).n if ms.comp == "liga" else ("Copa Nacional" if ms.comp == "copa" else ("Copa Continental" if ms.comp == "continental" else (RegionalSys.NAME if ms.comp == "regional" else "Seleção")))
 	var wname := {"sol": "Sol", "nublado": "Nublado", "chuva": "Chuva", "calor": "Calor"}
-	var info := UI.label("%s\n%s · %s%s" % [comp.to_upper(), Data.league_team(s.club if ms.home else ms.opp).get("estadio", "Estádio"), wname.get(ms.weather, ""), " · Noite" if ms.night else ""], 26, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var rod := (" · RODADA %d" % (ms.round_idx + 1)) if ms.comp == "liga" and ms.round_idx >= 0 else ""
+	var info := UI.label("%s%s\n%s · %s · %s%s" % [comp.to_upper(), rod, Data.league_team(s.club if ms.home else ms.opp).get("estadio", "Estádio"), ms.kick, wname.get(ms.weather, ""), " · Noite" if ms.night else ""], 26, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
 	info.size = Vector2(vp.x - 40, 90)
-	info.position = Vector2(20, vp.y * 0.22 + 330)
+	info.position = Vector2(20, vp.y * 0.22 + 345)
 	info.modulate.a = 0
 	layer.add_child(info)
 	var hero := UI.tex(Assets.hero_body(s.hero), Vector2(260, 540))
@@ -144,6 +195,46 @@ func _intro() -> void:
 	if is_instance_valid(layer):
 		if layer.get_parent(): layer.get_parent().remove_child(layer)
 		layer.queue_free()
+## v21.2: tudo antes do apito, uma cena por vez: abertura do confronto > escalações dos dois times >
+## entrada em campo (jogos grandes) > cerimônia no meio-campo > saída de bola. Nenhuma cena mexe
+## no relógio ou no placar (o motor só anda no primeiro _step, depois disto).
+## Turbo: só a abertura (que já pula com um toque). Animações reduzidas: escalações sem animação,
+## sem entrada nem cerimônia.
+func _pre_kickoff() -> void:
+	var s := S()
+	if flow.begin("PRE_MATCH_INTRO"):
+		await _intro()
+		flow.end("PRE_MATCH_INTRO")
+	if not is_inside_tree(): return
+	var turbo := _spd() >= 2.0
+	var entry := _today_entry(s)
+	if not turbo and not entry.is_empty() and flow.begin("LINEUP_PRESENTATION"):
+		var d := _lineups(s, entry, String(ms.opp), ms.home)
+		d.auto = true
+		_lineup_data = d
+		await LineupScene.run(main.overlay, d)
+		flow.end("LINEUP_PRESENTATION")
+		if not is_inside_tree(): return
+	var big := _big_match()
+	if not big.is_empty() and HeroAnim.available() and not Motion.reduced() and not turbo and flow.begin("PLAYER_ENTRANCE"):
+		var mine: String = s.club if String(big.comp) != "selecao" else "Seleção"
+		await GoalScene.play_entrance(main.overlay, String(s.hero), Data.team_colors(mine), String(big.title), "%s x %s" % [mine, big.opp])
+		flow.end("PLAYER_ENTRANCE")
+		if not is_inside_tree(): return
+	if is_instance_valid(pitch) and pitch.live and not Motion.reduced() and not turbo and flow.begin("TEAM_ALIGNMENT"):
+		_scroll_to_pitch()
+		_skip_live = false
+		var caps := [-99, -99]
+		if not _lineup_data.is_empty():
+			caps = [_cap_slot(_lineup_data.mine.lineup), _cap_slot(_lineup_data.opp.lineup)]
+		await pitch.ceremony(caps, func() -> bool: return _skip_live, _spd())
+		_skip_live = false
+		flow.end("TEAM_ALIGNMENT")
+		if not is_inside_tree(): return
+	flow.mark("KICKOFF")
+
+var _lineup_data: Dictionary = {}
+
 ## Camadas que a partida põe por cima de tudo (abertura, replay) somem junto com a tela:
 ## trocar de tela no meio da animação nunca deixa uma camada presa na frente do jogo.
 func _free_with_screen(layer: Control) -> void:
@@ -223,6 +314,13 @@ func _pre(s: Dictionary, e: Dictionary) -> void:
 				lp.lineup(s.get("squad", []), String(s.nick), String(s.pos)))
 			if float(s.coach) < 35:
 				v.add_child(UI.badge("VOCÊ COMEÇA NO BANCO (técnico %d)" % int(s.coach), UI.GOLD))
+			if not opp.begins_with("A definir"):
+				var me_e: Dictionary = me
+				var opp_e := opp
+				v.add_child(UI.button("VER ESCALAÇÕES DOS DOIS TIMES", func():
+					var d := _lineups(S(), me_e, opp_e, home)
+					d.auto = false
+					LineupScene.run(main.overlay, d), "ghost", 72))
 			# conversa pré-jogo com o técnico
 			var ch := UI.hbox(12)
 			ch.add_child(UI.portrait(Assets.npc("coach", "determinado"), 86, UI.GOLD))
@@ -294,15 +392,9 @@ var _starting := false
 func _begin() -> void:
 	if _starting or GameManager.match_session != null: return
 	_starting = true
-	# v19.5: nos jogos grandes (estreia, finais, Copa Continental, Seleção) o time entra em campo antes
-	var big := _big_match()
-	if not big.is_empty() and HeroAnim.available() and not Motion.reduced() and _spd() < 2.0:
-		var s0 := S()
-		var mine: String = s0.club if String(big.comp) != "selecao" else "Seleção"
-		await GoalScene.play_entrance(main.overlay, String(s0.hero), Data.team_colors(mine), String(big.title), "%s x %s" % [mine, big.opp])
-		if not is_inside_tree() or is_queued_for_deletion() or main.current != self:
-			_starting = false
-			return
+	flow.reset()
+	# v21.2: a entrada em campo dos jogos grandes agora vem depois da abertura e das escalações
+	# (ordem da transmissão: confronto > escalações > entrada > cerimônia > apito), em _pre_kickoff
 	# stinger de transmissão: as faixas cobrem a tela e a partida abre por baixo delas
 	# referência fraca: se a tela for liberada antes do meio do stinger, o callback não toca nela
 	var me: WeakRef = weakref(self)
@@ -398,7 +490,7 @@ func _live() -> void:
 	var us_name: String = s.club if ms.comp != "selecao" else "Seleção"
 	UI.when_ready(pitch, func():
 		pv_ref.set_weather(ms.weather, ms.night)
-		pv_ref.live_start(String(s.pos), Data.team_colors(us_name), Data.team_colors(ms.opp), _mom)
+		pv_ref.live_start(String(s.pos), Data.team_colors(us_name), Data.team_colors(ms.opp), _mom, Lineups.form_for(String(ms.opp)))
 		if ms.i > 0: pv_ref.kickoff(1 if randf() < 0.5 else 0))
 	var fc := UI.card(Color("#3a1a20"), Color("#0e0709"))
 	fc.custom_minimum_size.y = 150
@@ -414,7 +506,7 @@ func _live() -> void:
 	if not running:
 		if ms.i == 0 and not _intro_done:
 			running = true
-			await _intro()
+			await _pre_kickoff()
 			running = false
 			if not is_inside_tree(): return
 			FX.faixa(self, "inicio", size.y * 0.3, 0.8)
@@ -735,6 +827,7 @@ func _step() -> void:
 		return
 	running = true
 	UI.clear(action_box)
+	if flow.stage in ["", "KICKOFF", "MATCH_RESUME"]: flow.mark("LIVE_GAMEPLAY")
 	var r := ms.advance()
 	await _drain()
 	if not is_inside_tree(): return
@@ -932,7 +1025,9 @@ func _choose(i: int) -> void:
 			var tc: Array = Data.team_colors(s.club if ms.comp != "selecao" else "Seleção")
 			var who := ("%s MARCA!" % String(s.nick).to_upper()) if res.fx == "gol" else ("ASSISTÊNCIA DE %s" % String(s.nick).to_upper())
 			if is_instance_valid(crowd): crowd.cheer()
+			flow.begin("GOAL_CELEBRATION")
 			await GoalScene.play(main.overlay, String(s.hero), int(res.get("m", ms.minute)), "GOOOL!", who, tc, "assist" if res.fx == "assist" else "gol")
+			flow.end("GOAL_CELEBRATION")
 			_scene_done = true
 			if not is_inside_tree(): return
 		# v19.3: desarme ou drible certo vira cena curta (no máximo 2 por partida, para não cansar)
@@ -944,8 +1039,11 @@ func _choose(i: int) -> void:
 		if sc_for and is_instance_valid(pitch) and not Motion.reduced() and _spd() < 2.0:
 			await get_tree().create_timer(0.5).timeout
 			if not is_inside_tree() or not is_instance_valid(pitch): return
+			flow.begin("REPLAY")
 			await pitch.replay(kind, true, true)
+			flow.end("REPLAY")
 			if not is_inside_tree(): return
+		if sc_for: flow.mark("MATCH_RESUME")
 		if not is_instance_valid(action_box):
 			# tela remontada durante o lance: o resultado já está na narração; segue o jogo na tela nova
 			refresh()
@@ -1030,9 +1128,12 @@ func _halftime(r: Dictionary) -> void:
 	# v21.1: cena do vestiário com a prancheta tática (pula com um toque; não roda com
 	# animações reduzidas). A escolha do intervalo continua igual logo depois.
 	var msh: MatchEngine = GameManager.match_session
+	flow.mark("HALF_TIME")
 	if msh != null and not _ht_scene_done:
 		_ht_scene_done = true
+		flow.begin("HALF_TIME")
 		await HalftimeScene.run(main.overlay, {"sc": [int(msh.sc[0]), int(msh.sc[1])], "club": String(S().club), "opp": String(msh.opp)})
+		flow.end("HALF_TIME")
 		if not is_instance_valid(action_box) or not is_inside_tree(): return
 	FX.faixa(self, "intervalo", size.y * 0.3, 0.9)
 	var c := UI.section(action_box, "INTERVALO", UI.BLUE)
@@ -1044,6 +1145,7 @@ func _halftime(r: Dictionary) -> void:
 		var n: int = i
 		c.add_child(UI.option(r.opts[i][0], "", func():
 			var t := ms.halftime(n)
+			flow.mark("SECOND_HALF")
 			_add_line({"m": 46, "t": t})
 			if is_instance_valid(pitch) and pitch.live:
 				pitch.kickoff(1)
@@ -1059,6 +1161,7 @@ func _finish() -> void:
 	for lt in get_children():
 		if lt.has_meta("lower_third"): lt.queue_free()   # fim de jogo: tarjas de lance saem de cena
 	FX.faixa(main.overlay, "fim", main.size.y * 0.16, 1.0)
+	flow.mark("FULL_TIME")
 	var narr: Array = []
 	for it in GameManager.match_session.narr:
 		narr.append("%s' %s" % [MatchEngine.mlabel(it), it.t])
@@ -1102,6 +1205,7 @@ func _finish() -> void:
 		await GoalScene.play_injury(main.overlay, String(s.hero), int(sm.inj), Data.team_colors(my_team))
 		running = false
 		if not is_inside_tree(): return
+	flow.mark("MATCH_RESULT")
 	refresh()
 	get_tree().create_timer(2.5).timeout.connect(func(): if is_instance_valid(main) and main.current_name == "match": main.maybe_ask_notifications())
 	var res := "VITÓRIA!" if rk == "w" else ("EMPATE" if rk == "d" else "DERROTA")

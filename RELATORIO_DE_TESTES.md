@@ -1,6 +1,6 @@
 # Relatório de testes
 
-Atualizado em 06/12/2026 (v21.1, Godot 4.7.2, branch `migration/godot-4.7.2`). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
+Atualizado em 06/12/2026 (v21.2, Godot 4.7.2, branch `migration/godot-4.7.2`). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
 
 ## Como a bateria roda
 
@@ -8,7 +8,7 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 
 | Teste | O que faz |
 |---|---|
-| `test_runner` | Verificações de regras, saves, migração, interface e cenas (720 na v21.1) |
+| `test_runner` | Verificações de regras, saves, migração, interface e cenas (760 na v21.2) |
 | `nav_audit` | Abre todas as telas e confere que nenhuma fica vazia ou sem volta |
 | `layout_audit` | Procura textos cortados e elementos fora da tela |
 | `touch_audit` | Confere a área mínima de toque dos botões |
@@ -21,9 +21,19 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 | `showcase_shots` | As 6 jogadas da vitrine do herói (uma por estilo) em vários momentos e a tela de criação rolada até a vitrine (v21.0) |
 | `fig_shots` | Folha de poses do boneco do campo: corrida de lado, de frente, de costas e as 3 comemorações (v21.0) |
 | `polish_shots` | Gol narrado quadro a quadro (condução, chute, rede, comemoração), gol sofrido, folha do chute em três tempos e a cena do intervalo nos três placares (v21.1) |
+| `lineup_shots` | Pré-jogo: escalações pelo botão da tela do jogo, abertura com mandante e visitante, revelação das escalações, mandante, visitante, times alinhados, capitães com o árbitro e a saída de bola (v21.2) |
 | `life_shots` | Quadro a quadro das cenas da vida pessoal: convite, compromisso, discussão, pazes e o aviso "sem foco" na partida (v20.8) |
 
 **Regra:** os testes do Godot rodam um de cada vez. Dois ao mesmo tempo disputam a pasta `user://` e geram erros falsos de leitura de JSON.
+
+## Resultado da v21.2 (confronto, escalações dos dois times e cerimônia)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 760 OK, 0 falhas |
+| `nav_audit`, `layout_audit`, `touch_audit`, `monkey` | rc=0 |
+| `stress` | 0 problemas (10 carreiras, 20.380 dias, 4.119 partidas) |
+| Capturas | 107 + 10 + 18 + 10 + 16 + 3 + 13 + 9, sem erro de script |
 
 ## Resultado da v21.1 (conversas da segunda leva e polimento da partida)
 

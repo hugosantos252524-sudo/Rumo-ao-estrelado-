@@ -32,6 +32,7 @@ var round_idx := -1
 var role := "plano"
 var weather := "sol"     # sol | nublado | chuva | calor
 var night := false
+var kick := "16:00"        # v21.2: horário do jogo (CalendarSys.kickoff), mostrado na abertura
 ## v16 — profundidade das escolhas
 var rhythm := 0            # ritmo: acertos seguidos esquentam (+3%/nível até +9%), erro esfria (até -6%)
 var fol := 80.0            # fôlego dentro da partida (começa na energia do jogador)
@@ -88,7 +89,8 @@ func _init(state: Dictionary, entry: Dictionary) -> void:
 	focus = PersonalSys.focus_pen(s)
 	tb = float(s.get("tb", 0.0)) + RelationshipSys.partner_bonus(s) - focus
 	role = String(s.get("match_role", "plano"))
-	night = CalendarSys.kickoff(entry) >= "20:00"
+	kick = CalendarSys.kickoff(entry)
+	night = kick >= "20:00"
 	var wq := rng.randf()
 	weather = "chuva" if wq < 0.2 else ("nublado" if wq < 0.45 else ("calor" if wq < 0.6 and not night else "sol"))
 	fol = clampf(float(s.en), 20.0, 100.0)

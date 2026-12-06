@@ -11,6 +11,29 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 | 06/12 | Parse | `gdparse scripts/ui/shootout.gd` | OK |
 | 06/12 | Servidor MCP de Godot | `npx @coding-solo/godot-mcp` | **Não executado**: bloqueado pela proteção de permissões da sessão |
 
+## Jogo (versão 21.2: confronto, escalações dos dois times e cerimônia, Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 760 OK, 0 falhas (40 verificações novas em `_v212_tests` e no teste da partida ao vivo) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` (robô) | rc=0, 0 erros de script |
+| `stress` | rc=0, 0 problemas (10 carreiras, 20.380 dias, 4.119 partidas, 312 transferências) |
+| Capturas | 107 telas + 10 da partida + 18 das cenas da vida + 10 da abertura + 16 da vitrine + 3 folhas de poses + 13 do polimento + 9 do pré-jogo (`lineup_shots`, nova) |
+| Erros de lambda e de script | 0 |
+
+Verificações novas: elenco fictício do adversário sempre igual para o clube e sem mexer no sorteio do jogo; 11 titulares com goleiro, 7 reservas, números únicos, um capitão, nenhum com o nome do herói; guardado na carreira; clube mais forte mantém os jogadores e sobe o overall; limite de 24 elencos; save grava e lê os elencos; save antigo sem elencos abre e ganha o elenco; 5 formações com 10 jogadores de linha nos dois campos e a mesma posição de antes no 4-4-2 e no 4-3-3; seu time com goleiro, herói na vaga dele, capitão e banco; herói no banco quando o técnico não confia; nomes repetidos com a inicial do sobrenome; cena das escalações (mandante, alternar, consulta não fecha sozinha, FECHAR, modo automático, animações reduzidas, não escreve no elenco salvo); campo ao vivo com o 3-5-2 do adversário e 22 em campo; vaga da escalação vira o jogador certo no campo; cerimônia (filas no meio-campo, capitães com o árbitro e a bola, pular com toque, saída de bola no centro); controlador de etapas (uma cena por vez, trava liberada só pela dona, trava esquecida não segura a partida, 13 etapas); na partida de verdade: abertura, escalações com o relógio parado, passagem sozinha para o visitante, cerimônia com o relógio parado, saída de bola e a ordem PRE_MATCH_INTRO, LINEUP_PRESENTATION, TEAM_ALIGNMENT, KICKOFF, LIVE_GAMEPLAY.
+
+Achados durante a fase:
+- A cena das escalações escrevia um campo auxiliar dentro do elenco salvo do adversário. Corrigido antes da bateria (a vaga vem do índice; há um teste para isso).
+- O banco de reservas aparecia vazio: rótulos com quebra de linha dentro da grade ficavam com altura zero. Corrigido (sem quebra, com reticências).
+- No começo da revelação, o texto era desenhado com tamanho de fonte zero (avisos no log). Agora o texto só aparece quando o círculo já tem tamanho.
+- O capitão ainda não tinha chegado ao árbitro quando a verificação rodava. A fase dos capitães ficou mais longa (1,4 s) e eles andam mais depressa até o árbitro.
+- A auditoria de navegação acusou uma segunda função `go` (no controlador de etapas). Renomeada para `mark`; a auditoria voltou a 0 falhas.
+- Dois nomes iguais no time ("Wesley") ganharam a inicial do sobrenome. Com time de uniforme amarelo, o goleiro passa a usar verde na cena.
+- `intro_shots` gerou 10 capturas em vez de 12: as capturas da barra de carregamento só são tiradas enquanto o carregamento dura, e desta vez ele terminou mais rápido (7,23 s). Nada mudou na abertura.
+- Depois das correções finais, `nav_audit`, `test_runner` e `lineup_shots` rodaram de novo, um de cada vez: 0 falhas, 760 OK, 9 capturas.
+
 ## Jogo (versão 21.1: conversas da segunda leva e polimento da partida, Godot 4.7.2)
 
 | Teste | Resultado |

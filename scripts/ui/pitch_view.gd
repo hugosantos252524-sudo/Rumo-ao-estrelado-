@@ -110,6 +110,12 @@ var _run_idx := -99
 var _run_shot := false       # já finalizou: agora corre para a bandeirinha comemorar
 var _cel_at := Vector2(-1, -1)   # para onde o artilheiro corre (bandeirinha de escanteio)
 var _cel_team := 0           # qual time comemora (0 = o seu, 1 = adversário)
+# v21.2: cerimônia antes do apito (times alinhados no meio-campo, capitães com o árbitro)
+var cer_on := false
+var _cer_phase := 0          # 1 = alinhados · 2 = capitães no centro
+var _cer_caps := [-99, -99]  # capitães no campo ao vivo (seu time: -1 herói, -2 goleiro, 0.. linha; adversário: -2 goleiro, 0.. linha)
+var _hero_slot := 5
+var away_form_now := "4-4-2"
 
 func _ready() -> void:
 	if custom_minimum_size.y < 1.0: custom_minimum_size = Vector2(0, 250)   # respeita a altura pedida (escalação/replay)
@@ -211,8 +217,10 @@ func lineup(squad: Array, my_name: String, my_pos: String) -> void:
 # ======================================================================
 
 ## Liga o jogo corrido: campo inteiro, seu 4-3-3 contra um 4-4-2, saída de bola do seu time.
-func live_start(my_pos: String, home_cols: Array, away_cols: Array, home_share: float = 0.5) -> void:
+## v21.2: away_form = formação fixa do adversário (Lineups.form_for); o padrão continua 4-4-2.
+func live_start(my_pos: String, home_cols: Array, away_cols: Array, home_share: float = 0.5, away_form: String = "4-4-2") -> void:
 	live = true
+	cer_on = false
 	lineup_mode = false
 	clip_contents = true
 	set_colors(home_cols, away_cols)
@@ -221,10 +229,11 @@ func live_start(my_pos: String, home_cols: Array, away_cols: Array, home_share: 
 		Vector2(0.5, 1.45), Vector2(0.3, 1.28), Vector2(0.7, 1.28), Vector2(0.15, 1.08), Vector2(0.5, 1.02), Vector2(0.85, 1.08)]
 	var hero_slot: int = {"Zagueiro": 1, "Volante": 4, "Meia": 5, "Atacante": 8}.get(my_pos, 5)
 	hero_base = slots[hero_slot]
+	_hero_slot = hero_slot
 	slots.remove_at(hero_slot)
 	home_base = slots
-	away_base = [Vector2(0.15, 0.38), Vector2(0.37, 0.30), Vector2(0.63, 0.30), Vector2(0.85, 0.38),
-		Vector2(0.15, 0.62), Vector2(0.38, 0.68), Vector2(0.62, 0.68), Vector2(0.85, 0.62), Vector2(0.4, 0.92), Vector2(0.6, 0.92)]
+	away_form_now = away_form if Lineups.FORMS.has(away_form) else "4-4-2"
+	away_base = Lineups.live_slots(away_form_now, true)
 	hp = home_base.duplicate()
 	ap = away_base.duplicate()
 	hidden_h.clear()
@@ -309,6 +318,10 @@ func _process(dt: float) -> void:
 		queue_redraw()
 		return
 	_clock += dt
+	if cer_on:
+		_cer_step(dt)
+		queue_redraw()
+		return
 	# forma do time: desliza com a bola; quem tem a posse avança, quem não tem recua e pressiona
 	var shift := (ball.y - 1.0) * 0.6
 	var sx := (ball.x - 0.5) * 0.3
@@ -352,6 +365,82 @@ func _process(dt: float) -> void:
 	var tc := _cam_target if _cam_target >= 0.0 else clampf(ball.y - 0.55, 0.0, cam_max())
 	cam_y = lerpf(cam_y, tc, clampf(dt * 3.0, 0.0, 1.0))
 	queue_redraw()
+
+## v21.2: índice do jogador no campo ao vivo a partir da vaga na escalação (0 = goleiro, 1..10 = vagas da formação).
+func live_idx(team: int, xi_idx: int) -> int:
+	if xi_idx <= 0: return -2
+	var j := xi_idx - 1
+	if team == 1: return j if j < ap.size() else -2
+	if j == _hero_slot: return -1
+	return j - (1 if j > _hero_slot else 0)
+
+## Cerimônia antes do apito: os dois times entram em fila no meio-campo, ao lado da arbitragem, os
+## capitães vão até o árbitro (com a bola), todo mundo corre para a formação e a bola vai ao centro.
+## Não mexe no relógio nem no placar. skip(): devolve true para encerrar na hora.
+## caps: [vaga do capitão do seu time, vaga do capitão adversário] (índices da escalação).
+func ceremony(caps: Array, skip: Callable = Callable(), spd: float = 1.0) -> void:
+	if not live: return
+	_end_run()
+	free_play = false
+	_pass_on = false
+	trail.clear()
+	_cer_caps = [live_idx(0, int(caps[0])) if caps.size() > 0 else -99, live_idx(1, int(caps[1])) if caps.size() > 1 else -99]
+	cer_on = true
+	_cer_phase = 1
+	_cam_target = clampf(0.5, 0.0, cam_max())
+	var tk := _anim_token
+	var steps := [[1.3, 2], [1.4, 0]]   # [duração, próxima fase]
+	for st in steps:
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < int(float(st[0]) * 1000.0 / maxf(spd, 0.5)):
+			if not is_inside_tree() or not cer_on or tk != _anim_token: break
+			if skip.is_valid() and bool(skip.call()): break
+			await get_tree().process_frame
+		if not is_inside_tree() or (skip.is_valid() and bool(skip.call())): break
+		if int(st[1]) == 2:
+			_cer_phase = 2
+			AudioManager.sfx("ok")
+	cer_on = false
+	_cer_phase = 0
+	_cam_target = -1.0
+	kickoff(0)
+	free_play = true
+	if is_inside_tree(): AudioManager.sfx("whistle")
+
+## Alvos da cerimônia (quadro a quadro).
+func _cer_step(dt: float) -> void:
+	var k := clampf(dt * 2.6, 0.0, 1.0)
+	var hid: Array = [-2]
+	for i in hp.size(): hid.append(i)
+	hid.insert(mini(_hero_slot + 1, hid.size()), -1)
+	for j in hid.size():
+		var id: int = hid[j]
+		var t := Vector2(0.08 + 0.84 * float(j) / float(maxi(1, hid.size() - 1)), 1.1)
+		var kk := k
+		if _cer_phase >= 2 and id == int(_cer_caps[0]):
+			t = Vector2(0.46, 1.035)
+			kk = clampf(dt * 5.0, 0.0, 1.0)   # o capitão vai até o árbitro mais depressa
+		if id == -1: me = me.lerp(t, kk)
+		elif id == -2: gk2 = gk2.lerp(t, kk)
+		elif not hidden_h.has(id): hp[id] = (hp[id] as Vector2).lerp(t, kk)
+	var aid: Array = [-2]
+	for i in ap.size(): aid.append(i)
+	for j in aid.size():
+		var id2: int = aid[j]
+		var t2 := Vector2(0.08 + 0.84 * float(j) / float(maxi(1, aid.size() - 1)), 0.9)
+		var kk2 := k
+		if _cer_phase >= 2 and id2 == int(_cer_caps[1]):
+			t2 = Vector2(0.54, 0.965)
+			kk2 = clampf(dt * 5.0, 0.0, 1.0)
+		if id2 == -2: keeper = keeper.lerp(t2, kk2)
+		elif not hidden_a.has(id2): ap[id2] = (ap[id2] as Vector2).lerp(t2, kk2)
+	ref = ref.lerp(Vector2(0.5, 1.0), k)
+	ast1 = ast1.lerp(Vector2(0.41, 1.0), k)
+	ast2 = ast2.lerp(Vector2(0.59, 1.0), k)
+	ball = ref + Vector2(0.018, 0.012)
+	ball_h = 0.0
+	var tc := _cam_target if _cam_target >= 0.0 else clampf(0.5, 0.0, cam_max())
+	cam_y = lerpf(cam_y, tc, clampf(dt * 3.0, 0.0, 1.0))
 
 ## v21.1: o artilheiro do gol narrado cola na bola enquanto conduz (atrás dela, do lado do
 ## próprio campo); depois do chute corre até a bandeirinha de escanteio para comemorar.
@@ -937,7 +1026,20 @@ func _draw() -> void:
 	_player(P(me), home_body.lightened(0.12), Color.WHITE, str(number), true, 0.0, 99)
 	_flush_figs()
 	_draw_ball()
+	if cer_on: _draw_cer()
 	if replay_on: _draw_replay()
+
+## v21.2: braçadeira "C" sobre os capitães durante a cerimônia.
+func _draw_cer() -> void:
+	var f := UI.display()
+	for tm in 2:
+		var id := int(_cer_caps[tm])
+		if id == -99: continue
+		var c := P(_pos(tm, id)) + Vector2(0, -34.0 * zoom)
+		draw_circle(c, 11.0 * zoom, UI.GOLD)
+		draw_arc(c, 11.0 * zoom, 0, TAU, 20, Color.BLACK, 2.0)
+		var w := f.get_string_size("C", HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * zoom)).x
+		draw_string(f, c + Vector2(-w / 2.0, 5.0 * zoom), "C", HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * zoom), Color.BLACK)
 
 ## Estádio em volta do campo: torcida (tingida com as cores do seu time, pula no gol; à noite,
 ## flashes de celular), placas de LED atrás dos gols e nas laterais, refletores à noite.

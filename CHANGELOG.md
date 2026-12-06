@@ -2,6 +2,23 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 21.2 (06/12/2026): confronto, escalações dos dois times e cerimônia
+
+Godot 4.7.2, branch `migration/godot-4.7.2`. Etapas 2, 3 e 5 do prompt mestre da partida.
+
+- **Abertura do confronto:** o mandante fica à esquerda e o visitante à direita, com MANDANTE e VISITANTE escritos. Além da competição, do estádio, do clima e da noite, mostra a rodada (liga) e o horário do jogo (o mesmo do calendário).
+- **Escalações dos dois times (cena nova):** campo tático desenhado em código com os 11 titulares de cada time: número, nome, overall, braçadeira de capitão, goleiro em amarelo e você com contorno dourado. A revelação é um jogador por vez, com você por último e um brilho. Embaixo, o banco com 7 reservas (número, nome, posição e overall). Abas para alternar entre os clubes.
+  - Antes do apito: mandante, depois visitante, e segue sozinha para o jogo. Tocar numa aba faz esperar o botão IR PARA O JOGO. PULAR encerra na hora.
+  - Na tela do jogo: botão VER ESCALAÇÕES DOS DOIS TIMES, só para consulta.
+  - Técnico sem confiança (você começa no banco): você aparece no banco.
+- **Elenco do adversário (decisão do produtor):** o banco de clubes não tem jogadores. Cada clube recebe um elenco fictício fixo (18 jogadores) com o mesmo gerador de nomes do seu elenco e uma formação fixa (4-4-2, 4-3-3, 4-2-3-1, 3-5-2 ou 4-1-4-1). Fica guardado na carreira e é sempre o mesmo; se o clube ficar mais forte ou mais fraco, os mesmos jogadores mudam de overall. A carreira guarda os 24 mais recentes. O sorteio tem semente própria e não mexe nos resultados.
+- **Formação do adversário no campo ao vivo:** o time adversário joga na formação dele (antes era sempre 4-4-2).
+- **Cerimônia antes do apito:** os dois times em fila no meio-campo com o árbitro e os bandeirinhas, a bola com o árbitro, os capitães (braçadeira C) vão até ele, todos correm para as posições, a bola vai ao centro e o juiz apita. Um toque no campo pula.
+- **Entrada em campo** dos jogos grandes passou para depois das escalações, na ordem da transmissão.
+- **Controlador de etapas da partida (`MatchFlow`):** registra as 13 etapas (abertura, escalações, entrada, alinhamento, saída de bola, jogo, comemoração, replay, retomada, intervalo, segundo tempo, apito final e resultado) e impede duas cenas de cinema ao mesmo tempo. Não mexe no relógio nem no placar.
+- Velocidade Turbo: só a abertura. Animações reduzidas: escalações sem animação, sem entrada e sem cerimônia.
+- Testes: `_v212_tests` e trechos novos no teste da partida ao vivo; cena de captura `lineup_shots`.
+
 ## 21.1 (06/12/2026): conversas da segunda leva e polimento da partida
 
 Godot 4.7.2, branch `migration/godot-4.7.2`.
