@@ -39,6 +39,7 @@ func reload() -> void:
 	coach = _load("dialogues/coach.json")
 	girls = _load("life/girls.json").get("girls", [])
 	life = _load("life/life.json")
+	life.commitments = _load("life/commitments.json").get("commitments", [])   # v20.7 (Fase 8)
 	talks = _load("life/talks.json").get("talks", [])
 	studio = _load("studio/news.json")
 	missions = _load("missions/missions.json").get("missions", [])

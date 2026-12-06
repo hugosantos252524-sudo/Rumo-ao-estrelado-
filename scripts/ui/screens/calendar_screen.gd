@@ -254,6 +254,12 @@ func _personal(s: Dictionary, d: int) -> Array:
 		out.append(["etapa_casamento", "Seu casamento"])
 	if LoveSys.has_partner(s) and int(Data.girl(LoveSys.partner_id(s)).get("bday", -1)) == d:
 		out.append(["ic_aniversario", "Aniversário de %s" % LoveSys.name_of(s, LoveSys.partner_id(s))])
+	# v20.7: compromisso pessoal (convite) marcado no próprio dia do calendário
+	var e: Dictionary = s.cal[d]
+	if e.has("pc"):
+		var res := String(e.pc.get("res", ""))
+		var tag: String = {"foi": " (você foi)", "faltou": " (você faltou)"}.get(res, " (compromisso)")
+		out.append([String(PersonalSys.item(String(e.pc.id)).get("ic", "ic_calendario")), String(e.pc.t) + String(tag)])
 	return out
 
 func _detail(d: int) -> void:

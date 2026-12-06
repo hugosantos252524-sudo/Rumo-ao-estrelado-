@@ -452,6 +452,7 @@ static func daily(s: Dictionary) -> Dictionary:
 		if V.contacts.has(gid):
 			apply(s, gid, {"mood": -10, "trust": -5}, "Furou o encontro")
 			NewsSys.add(s, "%s ficou chateada: o encontro marcado não aconteceu." % name_of(s, gid), "polemica")
+			if gid == partner_id(s): PersonalSys.start_arg(s, "love", "você furou o encontro", 2)
 		V.date = {}
 	# aniversário dela (o dia da temporada vem dos dados)
 	if has_partner(s):
@@ -462,6 +463,7 @@ static func daily(s: Dictionary) -> Dictionary:
 			if not touched:
 				apply(s, partner_id(s), {"mood": -15, "trust": -4}, "Esqueceu o aniversário dela")
 				NewsSys.add(s, "%s esqueceu o aniversário de %s." % [s.n, name_of(s, partner_id(s))], "polemica")
+				PersonalSys.start_arg(s, "love", "você esqueceu o aniversário dela", 2)
 			else:
 				apply(s, partner_id(s), {"mood": 10, "lvl": 3}, "Lembrou do aniversário dela")
 			V.bday_done = int(s.seas)

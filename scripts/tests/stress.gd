@@ -145,12 +145,14 @@ func _ready() -> void:
 	var slot: int = int(args[1]) if args.size() > 1 else 3
 	var tiers := {}
 	var gpg := []
+	var pl := {"conv": 0, "foi": 0, "faltou": 0, "disc": 0, "cheia": 0}   # v20.7: vida pessoal
 	for h in Data.hero_list():
 		for rep in 2:
 			GameManager.new_career({"hero": h.id, "slot": slot, "seed": 1000 + careers * 17, "diff": diff})
 			_was_married = false
 			var s: Dictionary = GameManager.s
 			careers += 1
+			var last_arg := -1
 			var guard := 0
 			while int(s.seas) <= 25 and not s.get("retired", false) and guard < 3200:
 				# "hora de parar?": às vezes o jogador aceita a despedida (carreiras de duração variada)
@@ -169,6 +171,7 @@ func _ready() -> void:
 				if not e.done:
 					if e.t == "PARTIDA":
 						if GameManager.can_play():
+							if PersonalSys.focus_pen(s) > 0.0: pl.cheia += 1
 							var m := GameManager.start_match()
 							while true:
 								var st := m.advance()
@@ -181,8 +184,11 @@ func _ready() -> void:
 							GameManager.skip_match()
 					else:
 						var acts := GameManager.actions()
+						if not PersonalSys.today_pc(s).is_empty():
+							pl.conv += 1
 						if acts.size() > 0:
 							var a: Dictionary = acts[GameManager.rng.randi() % acts.size()]
+							if String(a.id) == "compromisso": pl.foi += 1
 							GameManager.do_action(a.id, {"k": PlayerLogic.pick(Data.attr_keys()), "ints": GameManager.rng.randi_range(1, 3), "i": GameManager.rng.randi() % 4})
 						if not GameManager.today().done: GameManager.today().done = true
 				# decisões de carreira aleatórias
@@ -206,6 +212,11 @@ func _ready() -> void:
 					for a in Data.economy.assets: FinanceSys.buy(s, a.id)
 				_life_actions(s)
 				_mission_actions(s, ctx)
+				if not (s.get("pers", null) is String): bad("personalidade do jogador sobrescrita", ctx)
+				var ag: Dictionary = PersonalSys.arg_open(s)
+				if not ag.is_empty() and int(ag.day) != last_arg:
+					last_arg = int(ag.day)
+					pl.disc += 1
 				check(s, ctx)
 				check_life(s, ctx)
 				if GameManager.today().get("ev", "") == "fim" and not GameManager.today().done:
@@ -239,6 +250,8 @@ func _ready() -> void:
 			tiers[tn] = int(tiers.get(tn, 0)) + 1
 			gpg.append("%s %.2f" % [String(s.pos).left(3), float(s.g) / maxf(1.0, float(s.gm))])
 	print("\nDIFICULDADE %s · legado: %s · gols/jogo: %s" % [diff, str(tiers), ", ".join(gpg)])
+	pl.faltou = int(pl.conv) - int(pl.foi)
+	print("\nVIDA PESSOAL: convites no dia %d · foi %d · faltou %d · discussões %d · jogos com a cabeça cheia %d de %d" % [pl.conv, pl.foi, pl.faltou, pl.disc, pl.cheia, matches])
 	print("\nCARREIRAS %d · DIAS %d · PARTIDAS %d · TRANSFERÊNCIAS %d · %.1fs" % [careers, days, matches, transfers, (Time.get_ticks_msec() - t0) / 1000.0])
 	print("PROBLEMAS: %d tipos" % problems.size())
 	for k in problems: print("  [%dx] %s  ex: %s" % [problems[k][0], k, problems[k][1]])

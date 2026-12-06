@@ -135,6 +135,19 @@ func injured() -> bool: return int(s.get("inj_days", 0)) > 0
 
 ## Ações possíveis no compromisso de hoje.
 func actions() -> Array:
+	var acts := _day_actions()
+	if acts.is_empty(): return acts
+	# v20.7: compromisso pessoal marcado para hoje disputa o dia (entra como 2ª opção)
+	var pc := PersonalSys.option(s)
+	if not pc.is_empty() and String(today().t) in [CS.TREINO, CS.TATICO, CS.FOLGA]:
+		acts.insert(mini(1, acts.size()), pc)
+	# discussão em aberto: dá para conversar numa folga ou num dia de recuperação
+	if String(today().t) in [CS.FOLGA, CS.RECUPERACAO]:
+		var mu := PersonalSys.make_up_option(s)
+		if not mu.is_empty(): acts.append(mu)
+	return acts
+
+func _day_actions() -> Array:
 	var e := today()
 	match e.t:
 		CS.TREINO:
@@ -191,6 +204,8 @@ func do_action(id: String, p: Dictionary = {}) -> Dictionary:
 		"regenerativo", "fisio", "descanso": r = TrainingSys.recover(s, id)
 		"descansar", "encontro", "familia", "amigos", "redes", "extra", "conhecer", "familia_casa": r = LifeSys.folga(s, id, p)
 		"dormir", "elenco", "estudar": r = _travel(e, id)
+		"compromisso": r = PersonalSys.attend(s)
+		"pazes": r = PersonalSys.make_up(s)
 		"coletiva": r = EventSys.press_answer(s, int(p.get("i", 0)))
 		"discurso_time":
 			RelationshipSys.change(s, "team", 5, "Discurso de apresentação")
@@ -381,6 +396,12 @@ func end_day() -> Dictionary:
 		if int(s.inj_days) <= 0:
 			s.inj_days = 0
 			NewsSys.add(s, "%s está recuperado e volta a treinar." % s.n, "carreira")
+	# v20.7: compromisso pessoal de hoje que ficou sem você vira falta (e talvez discussão)
+	var arg := PersonalSys.close_day(s, today())
+	if not arg.is_empty():
+		info.arg = arg
+		life_moment.emit({"title": "DISCUSSÃO COM %s" % String(arg.n).to_upper(), "text": "Motivo: %s. A cabeça vai pesar no próximo jogo se vocês não conversarem." % String(arg.why),
+			"fx": {}, "expr": "triste"})
 	s.day = int(s.day) + 1
 	_after_day()
 	MissionSys.daily(s)
@@ -415,6 +436,8 @@ func _weekly() -> Dictionary:
 	RelationshipSys.weekly(s)
 	var vw := VidaSys.weekly(s)
 	LoveSys.weekly(s)
+	PersonalSys.weekly(s)
+	PersonalSys.weekly_invite(s)
 	if s.vida.has("last_birth"):
 		life_moment.emit(s.vida.last_birth)
 		s.vida.erase("last_birth")
@@ -465,6 +488,9 @@ func auto_until_match(max_days: int = 14) -> Dictionary:
 			break
 		if s.cc.st == "offer" and cc0 != "offer":
 			sum.stop = "O treinador lançou um desafio (veja no TREINO)."
+			break
+		if _d > 0 and not PersonalSys.today_pc(s).is_empty() and not injured():
+			sum.stop = "Compromisso pessoal hoje: %s." % String(PersonalSys.today_pc(s).t)
 			break
 		if not e.done:
 			var id := _routine(e)

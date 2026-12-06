@@ -216,6 +216,25 @@ func _ready() -> void:
 	LegacySys.retire(gs2)
 	main.go("legacy"); await _shot_now("32_legado", 2.0)
 	main.current.scroll.scroll_vertical = 700; await _shot("32b_legado_numeros")
+	# v20.7: compromisso pessoal no dia de treino e discussão em aberto
+	var ps: Dictionary = GameManager.s
+	for dd in range(int(ps.day), ps.cal.size() - 1):
+		if String(ps.cal[dd].t) == "TREINO" and not ps.cal[dd].done:
+			ps.day = dd
+			break
+	ps.inj_days = 0
+	ps.pending_ev = ""
+	var was_ret: bool = ps.get("retired", false)
+	ps.retired = false
+	ps.cal[int(ps.day)].pc = {"id": "aniversario_mae", "t": PersonalSys.fill(ps, "Aniversário de {mae}, sua mãe"), "who": "family", "res": ""}
+	PersonalSys.start_arg(ps, "family", "você anda distante de casa", 1)
+	main.go("home"); await get_tree().create_timer(0.6).timeout
+	main.current.scroll.scroll_vertical = 380; await _shot("51_compromisso_no_dia")
+	await _scroll_to(main, "SUA VIDA"); await _shot("51b_inicio_vida_aviso")
+	main.go("calendar"); await get_tree().create_timer(0.8).timeout; await _shot("51c_calendario_compromisso")
+	main.current._detail(int(ps.day)); await _shot_now("51d_calendario_detalhe", 1.8)
+	main.close_modal()
+	ps.retired = was_ret
 	main.show_menu(); await get_tree().create_timer(1.8).timeout; await _shot("20_menu_com_save")
 	SaveManager.settings.hugo_tips = true
 	main.hugo_tutorial("treino"); await _shot("18_hugo")
@@ -231,3 +250,19 @@ func _shot(n: String) -> void:
 	await get_tree().create_timer(0.5).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [OUT, n])
+
+## Rola a tela atual até o cartão cujo título contém `txt` (v20.7).
+func _scroll_to(main: Node, txt: String) -> void:
+	await get_tree().process_frame
+	var sc: ScrollContainer = main.current.scroll
+	var found: Control = _find_text(main.current, txt)
+	if found:
+		sc.scroll_vertical = int(found.get_global_rect().position.y - sc.get_global_rect().position.y + sc.scroll_vertical - 30)
+
+func _find_text(n: Node, txt: String) -> Control:
+	if (n is Label and txt in (n as Label).text) or (n is RichTextLabel and txt in (n as RichTextLabel).text): return n as Control
+	for c in n.get_children():
+		var r := _find_text(c, txt)
+		if r: return r
+	return null
+

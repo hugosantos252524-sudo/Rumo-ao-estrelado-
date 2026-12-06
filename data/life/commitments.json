@@ -1,0 +1,25 @@
+{
+ "_doc": "v20.7 (Fase 8): compromissos pessoais que disputam o dia com o treino no calendário único. who: love (parceira), family (família), amigos, pop (torcida). need: partner, kids ou vazio. days: tipos de dia em que o convite pode cair. go/miss: efeitos de ir ou faltar (mood/lvl/trust na parceira; family; happy/stress na vida; mor/pop/en no jogador). arg: chance de discussão quando você falta. km: viagem (custa energia). cost: gasto em euros. ic: ícone (assets/life).",
+ "commitments": [
+  {"id": "jantar_sogros", "ic": "ic_jantar", "who": "love", "need": "partner", "days": ["FOLGA", "TATICO"], "t": "Jantar na casa dos pais de {par}", "d": "Ela quer muito que você vá",
+   "km": 0, "cost": 80, "go": {"mood": 8, "lvl": 2, "trust": 4, "happy": 3}, "miss": {"mood": -8, "trust": -3}, "arg": 0.6},
+  {"id": "praia_casal", "ic": "ic_praia", "who": "love", "need": "partner", "days": ["FOLGA"], "t": "Bate-volta na praia com {par}", "d": "O dia inteiro só para vocês dois",
+   "km": 120, "cost": 250, "go": {"mood": 12, "lvl": 3, "happy": 6, "stress": -8}, "miss": {"mood": -6}, "arg": 0.4},
+  {"id": "formatura_par", "ic": "etapa_namoro", "who": "love", "need": "partner", "days": ["TREINO", "TATICO"], "t": "Formatura de {par}", "d": "Um dia que ela esperou por anos",
+   "km": 0, "cost": 150, "go": {"mood": 12, "trust": 6, "lvl": 3, "happy": 4}, "miss": {"mood": -12, "trust": -6}, "arg": 0.75},
+  {"id": "aniversario_mae", "ic": "ic_aniversario", "who": "family", "need": "", "days": ["TREINO", "TATICO", "FOLGA"], "t": "Aniversário de {mae}, sua mãe", "d": "Almoço na cidade natal",
+   "km": 200, "cost": 120, "go": {"family": 8, "happy": 5, "stress": -4}, "miss": {"family": -6}, "arg": 0.5},
+  {"id": "bodas_pais", "ic": "etapa_casamento", "who": "family", "need": "", "days": ["TREINO", "TATICO"], "t": "Bodas de {pai} e {mae}", "d": "Seus pais renovam os votos",
+   "km": 300, "cost": 200, "go": {"family": 10, "happy": 6, "mor": 2}, "miss": {"family": -8}, "arg": 0.6},
+  {"id": "casamento_primo", "ic": "etapa_casamento", "who": "family", "need": "", "days": ["FOLGA", "TREINO"], "t": "Casamento do seu primo", "d": "A família inteira vai estar lá",
+   "km": 250, "cost": 250, "go": {"family": 6, "happy": 5, "stress": -3}, "miss": {"family": -4}, "arg": 0.35},
+  {"id": "visita_avo", "ic": "ic_hospital", "who": "family", "need": "", "days": ["TREINO", "TATICO", "FOLGA"], "t": "Visitar sua avó no hospital", "d": "Ela pergunta por você todo dia",
+   "km": 150, "cost": 0, "go": {"family": 8, "happy": 2, "mor": 1}, "miss": {"family": -8, "stress": 4}, "arg": 0.5},
+  {"id": "escola_filho", "ic": "ic_escola", "who": "family", "need": "kids", "days": ["TREINO", "TATICO"], "t": "Apresentação na escola de {filho}", "d": "Lugar marcado na primeira fila",
+   "km": 0, "cost": 0, "go": {"family": 6, "happy": 8, "mor": 2}, "miss": {"family": -6, "happy": -3}, "arg": 0.5},
+  {"id": "aniversario_amigo", "ic": "ic_aniversario", "who": "amigos", "need": "", "days": ["FOLGA", "TREINO"], "t": "Aniversário do seu amigo de infância", "d": "Churrasco no bairro onde você cresceu",
+   "km": 150, "cost": 100, "go": {"happy": 6, "stress": -6, "mor": 2}, "miss": {"happy": -3}, "arg": 0.0},
+  {"id": "beneficente", "ic": "ic_presente", "who": "pop", "need": "", "days": ["FOLGA", "TATICO"], "t": "Evento beneficente no seu bairro", "d": "Crianças da escolinha onde você começou",
+   "km": 80, "cost": 0, "go": {"pop": 2, "happy": 4, "mor": 1}, "miss": {"pop": -1}, "arg": 0.0}
+ ]
+}

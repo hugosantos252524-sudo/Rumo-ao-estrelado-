@@ -23,6 +23,7 @@ var out := false
 var benched := false
 var subbed_off := false
 var tb := 0.0
+var focus := 0.0   # v20.7: queda nas decisões por discussão em aberto (vida pessoal)
 var ht_done := false
 var finished := false
 var summary: Dictionary = {}
@@ -84,7 +85,8 @@ func _init(state: Dictionary, entry: Dictionary) -> void:
 			O = float(entry.get("s", 75))
 			T = 70.0 + round(float(s.rep) * 0.1 + (PlayerLogic.ovr(s) - 65) * 0.1)
 	if comp != "selecao": O += Difficulty.k(s, "opp")   # dificuldade: adversários mais fortes
-	tb = float(s.get("tb", 0.0)) + RelationshipSys.partner_bonus(s)
+	focus = PersonalSys.focus_pen(s)
+	tb = float(s.get("tb", 0.0)) + RelationshipSys.partner_bonus(s) - focus
 	role = String(s.get("match_role", "plano"))
 	night = CalendarSys.kickoff(entry) >= "20:00"
 	var wq := rng.randf()
@@ -109,6 +111,9 @@ func _build() -> void:
 		"nublado": "Tempo nublado e gramado perfeito.", "sol": "Céu limpo e gramado impecável."}
 	ev.append({"m": 1, "t": ("Noite de refletores acesos. " if night else "") + String(wtxt[weather])})
 	ev.append({"m": 3, "t": "No gol do %s, %s." % [opp, KeeperSys.describe(gk)]})
+	if focus > 0.0:
+		var ag: Dictionary = PersonalSys.arg_open(s)
+		ev.append({"m": 2, "t": "Você entra em campo com a cabeça na discussão com %s. Difícil se concentrar (−%d%% nas decisões)." % [String(ag.get("n", "alguém")), int(round(focus * 100))]})
 	add1 = rng.randi_range(1, 3)
 	add2 = rng.randi_range(2, 5) + (1 if RivalSys.is_rival_team(s, opp) else 0)
 	ev.append({"m": 45, "mt": "45+%d" % add1, "ht": true, "t": "Fim do primeiro tempo, depois de %d minuto%s de acréscimo. O técnico reúne o grupo no vestiário." % [add1, "" if add1 == 1 else "s"]})
@@ -720,6 +725,7 @@ func finish() -> Dictionary:
 	if inj == 0: s.rush = false
 	s.en = maxi(0, int(s.en) - (34 if weather == "calor" else 28))
 	s.tb = 0.0
+	PersonalSys.mark_used(s)
 	if comp == "liga":
 		LeagueSys.play_round(s, sc[0], sc[1], int(st.g))
 	var team := team_ratings(w, d, r)

@@ -20,6 +20,17 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 
 **Regra:** os testes do Godot rodam um de cada vez. Dois ao mesmo tempo disputam a pasta `user://` e geram erros falsos de leitura de JSON.
 
+## Resultado da v20.7 (Fase 8: vida pessoal)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 650 OK, 0 falhas |
+| `nav_audit`, `layout_audit`, `touch_audit`, `monkey` | rc=0 |
+| `stress` | rc=0, 0 problemas |
+| Capturas | 103 + 10 da partida (`match_shots`) |
+
+Números da vida pessoal no stress: `TESTES_EVOLUCAO_2.md`.
+
 ## Resultado da v20.6 (Fase 7: cobrança de falta)
 
 | Teste | Resultado |

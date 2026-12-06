@@ -2465,6 +2465,8 @@ func _ready() -> void:
 	_v205_tests()
 	_p("== Cobrança de falta: minigame (v20.6)")
 	await _v206_tests(main)
+	_p("== Vida pessoal: compromissos e discussões (v20.7)")
+	_v207_tests()
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -2786,3 +2788,165 @@ func _v206_tests(main: Node) -> void:
 
 func _run_fk(main: Node, s: Dictionary, fset: Dictionary, gk: Dictionary, cb: Callable, out: Array) -> void:
 	out.append(await FreeKick.play(main, s, fset, gk, "Tigres", "Bater por cima da barreira, no ângulo", cb))
+
+## v20.7 (Fase 8): vida pessoal que disputa o dia com o treino no calendário único.
+func _v207_day(s: Dictionary, t: String, from: int) -> int:
+	for d in range(from, s.cal.size() - 1):
+		if String(s.cal[d].t) == t and not s.cal[d].done: return d
+	return -1
+
+func _v207_partner(s: Dictionary) -> String:
+	s.age = 22
+	LoveSys.ensure(s)
+	var gid := String(Data.girls[0].id)
+	LoveSys.contact(s, gid)
+	s.love.cur = gid
+	s.love.stage = "namoro"
+	s.love.since = LoveSys.abs_day(s)
+	LoveSys._sync(s)
+	return gid
+
+func _v207_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	GameManager.new_career({"hero": "M02", "slot": 1, "seed": 207})
+	var s: Dictionary = GameManager.s
+	GameManager.rng.seed = 2070
+	# catálogo: tipos de dia, efeitos e ícones válidos
+	var cat := PersonalSys.catalog()
+	var bad := 0
+	for c in cat:
+		if not PersonalSys.WHO_TXT.has(String(c.who)): bad += 1
+		for t in c.days:
+			if not String(t) in ["TREINO", "TATICO", "FOLGA"]: bad += 1
+		for k in (c.go as Dictionary).keys() + (c.miss as Dictionary).keys():
+			if not String(k) in ["mood", "lvl", "trust", "family", "happy", "stress", "mor", "pop", "en"]: bad += 1
+		if not ResourceLoader.exists("res://assets/life/%s.webp" % String(c.get("ic", ""))): bad += 1
+		if float(c.arg) < 0.0 or float(c.arg) > 1.0: bad += 1
+	ok(cat.size() >= 10 and bad == 0, "compromissos: %d no catálogo, com dias, efeitos e ícones válidos" % cat.size(), str(bad))
+	# save antigo sem `pers` continua funcionando
+	s.erase("pessoal")
+	var pers0 := String(s.pers)
+	ok(PersonalSys.focus_pen(s) == 0.0 and s.has("pessoal") and String(s.pers) == pers0 and PersonalSys.option(s).is_empty() and GameManager.actions().size() >= 1, "save antigo (sem vida pessoal) abre normal e ganha o campo novo")
+	# convite: cai num dia dos próximos 7 (do próprio calendário), um por vez
+	var inv := PersonalSys.weekly_invite(s, true)
+	var inv2 := PersonalSys.weekly_invite(s, true)
+	var dd := int(inv.get("day", -1))
+	var cnt := 0
+	for e in s.cal:
+		if (e as Dictionary).has("pc"): cnt += 1
+	ok(not inv.is_empty() and dd > int(s.day) and dd <= int(s.day) + 7 and String(s.cal[dd].t) in (PersonalSys.item(String(inv.pc.id)).days as Array) and inv2.is_empty() and cnt == 1,
+		"convite marcado num dia de treino/tático/folga da próxima semana; um aberto por vez", "dia %d (%s)" % [dd, String(s.cal[dd].t) if dd >= 0 else "-"])
+	ok(CalendarSys.validate(s).is_empty() and s.cal.size() > 0, "o calendário continua único e válido com o convite")
+	var nk := false
+	for n in NotifCenter.items(s):
+		if String(n.get("title", "")).begins_with("CONVITE:"): nk = true
+	ok(nk, "o convite chega na central de notificações")
+	ok(PersonalSys.next_pc(s).get("day", -1) == dd, "INÍCIO mostra o próximo compromisso")
+	# troca de clube refaz o calendário: o convite continua no dia se o tipo permitir
+	var pc_before: Dictionary = s.cal[dd].pc.duplicate()
+	CalendarSys.build(s, int(s.day) + 1)
+	var kept: bool = (s.cal[dd] as Dictionary).has("pc") and String(s.cal[dd].pc.id) == String(pc_before.id)
+	var allowed: bool = String(s.cal[dd].t) in (PersonalSys.item(String(pc_before.id)).days as Array)
+	ok(kept == allowed and CalendarSys.validate(s).is_empty(), "calendário refeito (transferência) mantém o convite quando o dia ainda permite")
+	var s2: Dictionary = s.duplicate(true)
+	CalendarSys.build(s2, 0)
+	ok((s2.cal as Array).filter(func(e): return (e as Dictionary).has("pc")).is_empty(), "calendário da temporada nova começa sem convites da anterior")
+	for e in s.cal: (e as Dictionary).erase("pc")
+	# ir ao compromisso num dia de treino: substitui o treino, custa dinheiro/energia e o técnico anota
+	var dt := _v207_day(s, "TREINO", int(s.day))
+	s.day = dt
+	s.inj_days = 0
+	s.money = 5000.0
+	s.coach = 60.0
+	s.cal[dt].pc = {"id": "bodas_pais", "t": PersonalSys.fill(s, "Bodas de {pai} e {mae}"), "who": "family", "res": ""}
+	var acts := GameManager.actions()
+	ok(acts.size() == 4 and String(acts[1].id) == "compromisso" and "técnico" in String(acts[1].d), "dia de treino com compromisso: a opção de ir aparece (2ª) e avisa o custo", str(acts.map(func(a): return a.id)))
+	var fam0 := float(s.rel.family)
+	var en0 := int(s.en)
+	var r := GameManager.do_action("compromisso")
+	ok(s.cal[dt].done and String(s.cal[dt].pc.res) == "foi" and float(s.money) == 4800.0 and float(s.coach) < 60.0 and int(s.en) < en0 and float(s.rel.family) > fam0 and r.fx.has("coach"),
+		"foi às bodas: dia concluído, família +, dinheiro e energia gastos, técnico −", "%s" % str(r.fx))
+	ok((s.rel_log as Array).filter(func(x): return String(x.get("ctx", "")).begins_with("Foi: Bodas")).size() >= 1, "o compromisso entra no histórico de relações (sistema existente)")
+	# faltar: o dia termina sem você ir
+	var gid := _v207_partner(s)
+	s.cal[dt].erase("pc")
+	var df := _v207_day(s, "FOLGA", dt + 1)
+	var trials := 200
+	var args := 0
+	var miss_ok := true
+	for j in trials:
+		var sj: Dictionary = s.duplicate(true)
+		sj.pessoal = {"arg": {}, "last_inv": -99}
+		sj.day = df
+		var e: Dictionary = sj.cal[df]
+		e.pc = {"id": "jantar_sogros", "t": "Jantar", "who": "love", "res": ""}
+		var m0 := float(LoveSys.contact(sj, gid).mood)
+		var a := PersonalSys.close_day(sj, e)
+		if String(e.pc.res) != "faltou" or float(LoveSys.contact(sj, gid).mood) >= m0: miss_ok = false
+		if not a.is_empty(): args += 1
+	var frac := float(args) / trials
+	ok(miss_ok and frac > 0.47 and frac < 0.73, "faltou ao jantar: ela fica chateada e às vezes vira discussão (chance 60%)", "%.0f%%" % (frac * 100))
+	# concentração: discussão tira 3-5% das decisões; Frio sente menos, Temperamental mais
+	PersonalSys.start_arg(s, "love", "teste", 2)
+	var p2 := PersonalSys.focus_pen(s)
+	s.traits = ["Frio"]
+	var pf := PersonalSys.focus_pen(s)
+	s.traits = ["Temperamental"]
+	var pt := PersonalSys.focus_pen(s)
+	s.traits = []
+	ok(is_equal_approx(p2, 0.05) and is_equal_approx(pf, 0.025) and is_equal_approx(pt, 0.065), "discussão séria: −5% nas decisões (Frio −2,5%, Temperamental −6,5%)")
+	ok(float(s.life.stress) > 0 and String(PersonalSys.arg_open(s).n) == LoveSys.name_of(s, gid), "a discussão aumenta o estresse e tem nome")
+	# no jogo seguinte: o motor desconta e narra; depois de um jogo, o peso passa
+	var dm := _v207_day(s, "PARTIDA", int(s.day))
+	var sm: Dictionary = s.duplicate(true)
+	sm.day = dm
+	var m1 := MatchEngine.new(sm, s.cal[dm])
+	var sn: Dictionary = sm.duplicate(true)
+	sn.pessoal.arg = {}
+	var m2 := MatchEngine.new(sn, s.cal[dm])
+	var nar := m1.ev.filter(func(e): return "cabeça na discussão" in String(e.get("t", "")))
+	ok(is_equal_approx(m1.focus, 0.05) and is_equal_approx(m2.tb - m1.tb, 0.05) and nar.size() == 1, "partida com a cabeça cheia: −5% em todas as decisões e aviso na narração")
+	var win := [0, 0]
+	for j in 2000:
+		if m1.R() < clampf(0.55 + m1.tb, 0.03, 0.97): win[0] += 1
+		if m2.R() < clampf(0.55 + m2.tb, 0.03, 0.97): win[1] += 1
+	ok(win[1] > win[0], "decisões acertam menos com a discussão em aberto", "%d x %d" % win)
+	PersonalSys.mark_used(s)
+	ok(PersonalSys.focus_pen(s) == 0.0 and not PersonalSys.arg_open(s).is_empty(), "depois de um jogo o peso passa (a discussão ainda pode ser resolvida)")
+	# fazer as pazes numa folga
+	PersonalSys.start_arg(s, "love", "teste 2", 1)
+	s.day = df
+	s.cal[df].done = false
+	var fa := GameManager.actions()
+	var has_mu := fa.filter(func(a): return String(a.id) == "pazes").size() == 1
+	var md0 := float(LoveSys.contact(s, gid).mood)
+	var st0 := float(s.life.stress)
+	var rm := GameManager.do_action("pazes")
+	ok(has_mu and PersonalSys.arg_open(s).is_empty() and float(LoveSys.contact(s, gid).mood) > md0 and float(s.life.stress) < st0 and s.cal[df].done, "folga: conversar e fazer as pazes resolve a discussão", String(rm.title))
+	# furar encontro e esquecer o aniversário viram discussão (eventos do namoro que já existiam)
+	s.pessoal.arg = {}
+	s.love.date = {"day": int(s.day) - 1, "gid": gid, "id": String(Data.life.dates[0].id)}
+	LoveSys.daily(s)
+	ok(String(PersonalSys.arg_open(s).get("why", "")) == "você furou o encontro" and int(PersonalSys.arg_open(s).sev) == 2, "furar um encontro vira discussão séria")
+	# semana: discussão esquecida esfria depois de 10 dias
+	s.pessoal.arg.day = LoveSys.abs_day(s) - 11
+	PersonalSys.weekly(s)
+	ok(PersonalSys.arg_open(s).is_empty() or String(PersonalSys.arg_open(s).why) != "você furou o encontro", "discussão esquecida esfria sozinha depois de 10 dias")
+	# rotina automática para no dia do compromisso
+	s.pessoal.arg = {}
+	for e in s.cal: (e as Dictionary).erase("pc")
+	var d0 := _v207_day(s, "RECUPERACAO", int(s.day) + 1)
+	var dp := _v207_day(s, "TREINO", d0 + 1)
+	s.day = d0
+	s.en = 90
+	s.cal[dp].pc = {"id": "aniversario_mae", "t": "Aniversário da mãe", "who": "family", "res": ""}
+	var sum := GameManager.auto_until_match(14)
+	ok(int(s.day) == dp and "Compromisso pessoal" in String(sum.stop), "a rotina automática para no dia do compromisso", "%s (dia %d/%d)" % [sum.stop, int(s.day), dp])
+	# save e carga mantêm compromisso e discussão
+	PersonalSys.start_arg(s, "family", "teste save", 1)
+	GameManager.save_now()
+	GameManager.load_slot(1)
+	var sl: Dictionary = GameManager.s
+	ok(String(sl.pessoal.arg.why) == "teste save" and (sl.cal[dp] as Dictionary).has("pc"), "save e carga mantêm o compromisso marcado e a discussão")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep

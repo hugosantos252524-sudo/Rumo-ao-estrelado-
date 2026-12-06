@@ -160,6 +160,14 @@ func _life_card(s: Dictionary) -> void:
 	var fam := "Harmonia familiar %d%%" % int(VidaSys.harmony(s)) + (" · %d filho(s)" % kids if kids > 0 else "")
 	if int(s.vida.preg) >= 0: fam += " · bebê a caminho"
 	sec.add_child(UI.label(fam, UI.FS - 5, UI.GOLD, true))
+	# v20.7: compromisso pessoal marcado e discussão em aberto
+	var np := PersonalSys.next_pc(s)
+	if not np.is_empty():
+		var dd0 := int(np.day) - int(s.day)
+		sec.add_child(UI.badge("%s: %s" % ["HOJE" if dd0 == 0 else CalendarSys.short_date(s, int(np.day)), String(np.pc.t)], UI.GOLD))
+	var ag := PersonalSys.arg_open(s)
+	if not ag.is_empty() and not bool(ag.get("used", false)):
+		sec.add_child(UI.badge("Discussão com %s: converse numa folga" % String(ag.n), UI.RED))
 	var w := VidaSys.wealth(s)
 	sec.add_child(UI.label("Patrimônio %s · felicidade %d · estresse %d" % [FinanceSys.fmt(float(w.net)), int(s.life.happy), int(s.life.stress)], UI.FS - 6, UI.MUTED))
 	sec.add_child(UI.button("ABRIR VIDA", func(): _open_life("rel"), "ghost", 72))

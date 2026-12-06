@@ -39,6 +39,9 @@ static func build(parent: VBoxContainer, scr: Screen) -> void:
 		if e.t == CalendarSys.PARTIDA:
 			if GameManager.can_play():
 				v.add_child(UI.label("Dia de jogo! Energia %d · Moral %d · Confiança do técnico %d" % [s.en, s.mor, s.coach], UI.FS - 3, UI.MUTED))
+				var fp := PersonalSys.focus_pen(s)
+				if fp > 0.0:
+					v.add_child(UI.label("CABEÇA CHEIA: discussão com %s (−%d%% nas decisões deste jogo)." % [String(PersonalSys.arg_open(s).n), int(round(fp * 100))], UI.FS - 3, UI.RED, true))
 				var gm := UI.button("IR PARA A PARTIDA", func(): main.go("match"), "green", 100)
 				Motion.glow_pulse(gm, UI.GREEN)
 				v.add_child(gm)
@@ -54,6 +57,11 @@ static func build(parent: VBoxContainer, scr: Screen) -> void:
 			return
 		if e.t != CalendarSys.EVENTO:
 			v.add_child(_auto_btn(scr))
+		var pc := PersonalSys.today_pc(s)
+		if not pc.is_empty():
+			v.add_child(UI.label("COMPROMISSO HOJE: %s. Se você não for, conta como falta." % String(pc.t), UI.FS - 3, UI.GOLD, true))
+		elif not PersonalSys.arg_open(s).is_empty() and not bool(PersonalSys.arg_open(s).get("used", false)):
+			v.add_child(UI.label("Discussão com %s em aberto: pode pesar no próximo jogo." % String(PersonalSys.arg_open(s).n), UI.FS - 3, UI.RED, true))
 		var k := 0
 		for a in GameManager.actions():
 			var id: String = a.id
@@ -67,7 +75,8 @@ static func build(parent: VBoxContainer, scr: Screen) -> void:
 	var nd := int(s.day) + 1
 	if nd < s.cal.size():
 		var tom: Dictionary = s.cal[nd]
-		v.add_child(UI.small("Amanhã (%s): %s" % [CalendarSys.short_date(s, nd), CalendarSys.label(tom)]))
+		var pct := (" + " + String(tom.pc.t)) if tom.has("pc") and String(tom.pc.get("res", "")) == "" else ""
+		v.add_child(UI.small("Amanhã (%s): %s%s" % [CalendarSys.short_date(s, nd), CalendarSys.label(tom), pct]))
 	var adv := UI.button("AVANÇAR PARA O PRÓXIMO DIA", func(): _advance(scr), "primary", 100)
 	Motion.glow_pulse(adv, UI.RED)
 	v.add_child(adv)

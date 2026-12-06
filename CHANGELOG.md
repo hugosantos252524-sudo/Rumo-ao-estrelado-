@@ -2,6 +2,19 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 20.7 (06/12/2026): vida pessoal (Fase 8)
+
+Godot 4.7.2, branch `migration/godot-4.7.2`.
+
+- **Convites no calendário único:** no fechamento da semana, um convite pode chegar (45%) para um dia de treino, tático ou folga dos próximos 7 dias. São 10 compromissos (`data/life/commitments.json`): jantar com os pais dela, praia com a parceira, formatura dela, aniversário da mãe, bodas dos pais, casamento do primo, visita à avó no hospital, apresentação na escola do filho, aniversário do amigo de infância e evento beneficente. Os da parceira só chegam para quem namora; o do filho, só para quem tem filhos. O convite fica no próprio dia (campo `pc`), com ícone no calendário, aviso no INÍCIO e notificação.
+- **No dia:** "Ir: ..." aparece como segunda opção e substitui a atividade. Viagens gastam energia (2 + km/60), alguns compromissos custam dinheiro, e num dia de treino ou tático o técnico anota a falta (−2, ou −1 com confiança 70+). Os efeitos passam pelos sistemas que já existiam: `LoveSys` (humor, nível, confiança dela), `RelationshipSys` (família, com registro no histórico) e a vida (felicidade, estresse).
+- **Faltar:** se o dia termina sem você ir, quem convidou fica chateado e, com a chance do compromisso (0% a 75%), vira discussão.
+- **Discussões:** também nascem de eventos que já existiam: encontro furado e aniversário dela esquecido (sérias), semanas de crise ou tensão no namoro e família distante (relação abaixo de 30). Uma discussão aberta por vez. Ela aumenta o estresse e, no **próximo jogo**, tira 3% (leve) ou 5% (séria) de todas as decisões. Frio sente metade; Temperamental, 30% a mais. A narração avisa no começo do jogo, e o painel do dia mostra "CABEÇA CHEIA". Depois de um jogo o peso passa.
+- **Fazer as pazes:** numa folga ou num dia de recuperação, "Conversar e fazer as pazes" resolve a discussão. Ir a um compromisso de quem está brigado com você também resolve. Discussão esquecida esfria sozinha em 10 dias.
+- A rotina automática para no dia de um compromisso para você decidir.
+- **Saves:** o campo novo é `s.pessoal` (criado na hora em saves antigos). O nome `pers` já era a personalidade do jogador e ficou intocado.
+- Testes: verificações novas em `_v207_tests`, 4 capturas novas e números de vida pessoal no stress.
+
 ## 20.6 (06/12/2026): cobrança de falta (Fase 7)
 
 Godot 4.7.2, branch `migration/godot-4.7.2`.

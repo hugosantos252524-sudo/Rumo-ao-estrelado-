@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_207",
+   "version": "20.7",
+   "type": "update",
+   "title": "Atualização 20.7: vida pessoal",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "A sua vida fora do campo agora disputa o dia com a carreira, no mesmo calendário.\n\n• CONVITES: jantar na casa dos pais dela, aniversário da sua mãe, bodas dos seus pais, casamento do primo, apresentação na escola do seu filho... Eles caem num dia de treino, tático ou folga da semana seguinte e aparecem no calendário.\n• NO DIA: ir ao compromisso é uma das opções. Num dia de treino, você perde o treino e o técnico anota a falta. Viagens longas cansam e alguns compromissos custam dinheiro.\n• FALTAR: quem te convidou fica chateado e pode virar uma discussão.\n• DISCUSSÕES: furar um encontro, esquecer o aniversário dela ou faltar a um compromisso importante gera uma discussão. Com a cabeça cheia, o próximo jogo fica mais difícil: de 3% a 5% a menos nas decisões. Jogadores frios sentem menos; temperamentais, mais.\n• FAZER AS PAZES: numa folga ou num dia de recuperação, converse e resolva a discussão antes do jogo.\n\nA rotina automática para no dia de um compromisso para você decidir. Seus saves continuam valendo."
+  },
+  {
    "id": "update_206",
    "version": "20.6",
    "type": "update",
    "title": "Atualização 20.6: cobrança de falta",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "Falta perigosa agora é com você. Quando escolher chutar direto, a cobrança vira um minijogo de três toques:\n\n• MIRA: toque no gol onde a bola deve entrar.\n• EFEITO: a linha mostra a curva da bola. Use o efeito para contornar a barreira.\n• FORÇA: pare o marcador na zona verde. No dourado, a batida é perfeita.\n\nA barreira tem de 3 a 5 jogadores e às vezes pula. O goleiro fica do outro lado e alcança mais longe quando tem bom mergulho e bom posicionamento. Bater em cima dele, sem força ou sem efeito, costuma dar errado. No ângulo, contornando a barreira, é golaço.\n\nQuem simula a partida continua com a falta de antes."
   },
   {

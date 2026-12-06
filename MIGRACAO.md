@@ -1774,3 +1774,20 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Calibragem no motor (`scripts/tests/fk_calib.gd`): conversão do chute de falta do Atacante: v20.5 16,4%; com o minigame, sem tocar 14,1%, ao acaso 13,7%, médio 15,7%, bom 20,4%, craque 24,0%. Por isso entrou a base de +0,02 (`FreeKickSys.BASE`).
 - O save não muda: a falta só existe durante a partida.
 
+## 69. Versão 20.7 (Fase 8 do Prompt Mestre 2.0: vida pessoal)
+
+- `PersonalSys` (`scripts/career/personal.gd`, novo):
+  - `weekly_invite(s)`: 45% por semana. Coloca `pc = {id, t, who, res}` num dia dos próximos 7 cujo tipo esteja em `days` do compromisso. Um convite aberto por vez. Notificação "CONVITE: ...".
+  - `option(s)` / `attend(s)`: a opção "Ir: ..." e os efeitos (dinheiro, energia 2 + km/60, técnico −2 ou −1 em dia de treino ou tático, salvo lesionado).
+  - `close_day(s, e)`: no fim do dia, convite sem resposta vira `res = "faltou"`, aplica `miss` e, com a chance `arg`, abre uma discussão.
+  - `start_arg`, `weekly`, `make_up`: discussão `{who, n, why, sev, day, used}`, crise/tensão do namoro e família abaixo de 30 abrem discussão; esfria em 10 dias.
+  - `focus_pen(s)`: 0,03 (leve) ou 0,05 (séria), ×0,5 Frio, ×1,3 Temperamental; zero depois de `mark_used`.
+- Ganchos em sistemas existentes (sem contador novo):
+  - `GameManager.actions()` agora chama `_day_actions()` e acrescenta "Ir: ..." (2ª opção) e "fazer as pazes" (folga e recuperação). `do_action`: `compromisso` e `pazes`. `end_day()` fecha o convite do dia antes de avançar; `_weekly()` chama `PersonalSys.weekly` e `weekly_invite`; `auto_until_match` para no dia de um compromisso.
+  - `LoveSys.daily`: encontro furado e aniversário esquecido abrem discussão séria.
+  - `MatchEngine`: `focus` descontado de `tb` (todas as decisões), linha de narração aos 2 minutos, `mark_used` no `finish()`.
+  - `CalendarSys.build(s, from_day > 0)`: um convite futuro continua no dia refeito (transferência) se o tipo do dia ainda permitir. Temporada nova começa sem convites.
+- Interface: `DayPanel` (aviso do compromisso, "CABEÇA CHEIA" no dia de jogo, "Amanhã: ... + compromisso"), calendário (ícone e texto no detalhe pelo `_personal()` que já existia) e INÍCIO (próximo compromisso e discussão aberta).
+- Dados: `data/life/commitments.json` (10 compromissos), carregado em `Data.life.commitments`.
+- Save: só ganha `s.pessoal` e o campo `pc` em dias do calendário. O primeiro rascunho usava `s.pers`, que é a personalidade do jogador; o teste de tela pegou o conflito antes da entrega. O stress agora confere que a personalidade continua texto.
+

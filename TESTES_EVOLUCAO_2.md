@@ -11,6 +11,26 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 | 06/12 | Parse | `gdparse scripts/ui/shootout.gd` | OK |
 | 06/12 | Servidor MCP de Godot | `npx @coding-solo/godot-mcp` | **Não executado**: bloqueado pela proteção de permissões da sessão |
 
+## Jogo (versão 20.7: vida pessoal, Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 650 OK, 0 falhas (22 verificações novas em `_v207_tests`) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` (robô) | rc=0 |
+| `stress` | rc=0, 0 problemas (10 carreiras, 20.275 dias, 4.133 partidas) |
+| Capturas | 103 telas (4 novas: compromisso no dia, aviso no INÍCIO, calendário e detalhe do dia) + 10 da cena `match_shots` |
+| Erros de lambda e de script | 0 |
+
+Vida pessoal no stress (o robô escolhe as opções do dia ao acaso): 1.107 compromissos chegaram ao dia; ele foi a 284 e faltou a 823. Houve 602 discussões, e 570 de 4.133 partidas (13,8%) começaram com a cabeça cheia. Gols por jogo: Atacante 0,69 e 0,73 (v20.6: 0,71 e 0,75), Meia 0,39 a 0,52 (0,44 a 0,54), Volante 0,16 e 0,19 (0,18 e 0,21), Zagueiro 0,14 e 0,17 (0,17 e 0,23). A queda pequena é o efeito esperado da discussão sobre um robô que falta a três de cada quatro compromissos. Quem vai ou faz as pazes antes do jogo não perde nada.
+
+Verificações principais de `_v207_tests`: catálogo válido; save antigo sem o campo novo; convite num dia permitido dos próximos 7, um por vez, com calendário válido e notificação; convite mantido quando o calendário é refeito numa transferência e ausente na temporada nova; ir às bodas num dia de treino (família +, € −200, energia −7, técnico −2); faltar ao jantar (humor dela cai; discussão em 62% de 200 tentativas, chance de 60%); penalidade de 5% (Frio 2,5%, Temperamental 6,5%); motor com −5 pontos em todas as decisões e aviso na narração; fazer as pazes numa folga; encontro furado vira discussão; rotina automática para no dia do compromisso; save e carga.
+
+Achados durante a fase:
+- O primeiro rascunho guardava os dados em `s.pers`, que já é a personalidade do jogador: a tela JOGADOR deu erro no teste de navegação. O campo virou `s.pessoal`, e o stress agora confere a cada dia que a personalidade continua intacta.
+- Uma temporada nova copiava convites da anterior pelo número do dia. Corrigido e testado.
+- Lesionado também pode ir a um compromisso (sem a falta anotada pelo técnico).
+
 ## Jogo (versão 20.6: cobrança de falta, Godot 4.7.2)
 
 | Teste | Resultado |

@@ -88,6 +88,10 @@ static func build(s: Dictionary, from_day: int = 0) -> void:
 			cal[i + 1] = _e(RECUPERACAO)
 		if cal[i].t == VIAGEM and cal[i + 1].t != PARTIDA and i >= from_day:
 			cal[i] = _e(TATICO)
+	# v20.7: convite pessoal já marcado num dia futuro continua lá se o novo dia ainda permitir
+	for i in range(from_day if from_day > 0 else cal.size(), mini(old.size(), cal.size())):
+		if (old[i] as Dictionary).has("pc") and String(cal[i].t) in (PersonalSys.item(String(old[i].pc.get("id", ""))).get("days", []) as Array):
+			cal[i].pc = old[i].pc
 	s.cal = cal
 	assert(validate(s).is_empty())
 
