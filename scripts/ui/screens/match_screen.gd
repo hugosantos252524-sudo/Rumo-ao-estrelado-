@@ -1018,9 +1018,10 @@ func _finish() -> void:
 	var scene_ok: bool = not _simulated and not Motion.reduced() and _spd() < 2.0
 	var my_team: String = s.club if sm.get("comp", "liga") != "selecao" else "Seleção"
 	var ed := {"club": my_team, "opp": sm.opp, "sc": sm.sc, "hero": String(s.hero), "cols": Data.team_colors(my_team)}
-	if scene_ok and rk in ["w", "l"]:
+	# v19.9: empate também tem cena (menos quando foi para os pênaltis: aí a disputa já foi a cena)
+	if scene_ok and (rk in ["w", "l"] or (rk == "d" and pen.is_empty())):
 		running = true
-		await GoalScene.play_end(main.overlay, "vitoria" if rk == "w" else "derrota", ed)
+		await GoalScene.play_end(main.overlay, {"w": "vitoria", "l": "derrota"}.get(rk, "empate"), ed)
 		var cup_txt := String(sm.get("cup", ""))
 		if "CAMPEÃO" in cup_txt.to_upper():
 			var comp_s := String(sm.get("comp", "liga"))

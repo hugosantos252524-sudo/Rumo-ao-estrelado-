@@ -347,10 +347,15 @@ func _accept(i: int) -> void:
 	main.modal("Confirmar?", "%s: %s por semana, %d anos." % [of.club, FinanceSys.fmt(of.sal), of.y], [
 		{"t": "ASSINAR", "cb": func():
 			neg_idx = -1
+			var renew: bool = of.get("renew", false)
 			var r := TransferSys.accept(s, i)
 			GameManager.save_now()
 			GameManager.changed()
 			AudioManager.sfx("level")
+			# v19.9: clube novo ganha a cena de apresentação, com o herói no uniforme novo
+			if not renew and not Motion.reduced():
+				await GoalScene.play_end(main.overlay, "apresentacao", {"club": String(s.club), "hero": String(s.hero),
+					"cols": Data.team_colors(String(s.club)), "years": int(of.y), "num": int(s.get("num", 10))})
 			main.result({"title": "Contrato assinado!", "text": r.t, "expr": "comemorando", "fx": {}}, func(): main.go("club"))},
 		{"t": "CANCELAR", "style": "ghost"}], Assets.crest(of.club))
 

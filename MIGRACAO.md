@@ -1641,3 +1641,17 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Testes: `_v198_tests` (bonecos dos pênaltis, mergulho, cobrança completa, derrota com o herói andando,
   herói do treino e movimentos de todos os atributos).
 - Saves não mudam.
+
+## 61. Versão 19.9 (Cenas de empate, apresentação no clube novo e subida de nível)
+
+- `GoalScene.play_end` ganhou dois tipos:
+  - "empate" (`_draw_end`): luz fria, os dois escudos entrando pelas laterais, placar e "EMPATE" prateado;
+    o herói entra andando e para nos quadros "bracos". Em `MatchScreen` só aparece em empate sem pênaltis
+    (com pênaltis, a disputa já foi a cena).
+  - "apresentacao" (`_signing`): depois de assinar com clube novo (não na renovação), fundo da sala de
+    transferências, escudo novo com raios, "APRESENTADO!", nome do clube, anos de contrato, flashes dos
+    fotógrafos e o herói no uniforme novo, que anda até o centro, para de frente e ergue os braços.
+  - `_end_hero()` cria o herói dessas cenas (número pela camisa `d.num`, quando vem).
+- `FX.level_up`: o herói em pixel art ("LevelHero") comemora embaixo do nível, repetindo.
+- Capturas novas: 37g_cena_empate, 37h_cena_apresentacao. Testes: `_v199_tests`.
+- Saves não mudam.

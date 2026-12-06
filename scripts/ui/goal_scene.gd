@@ -840,7 +840,8 @@ func _out() -> void:
 # ======================================================================
 # CENAS DE FIM DE JOGO E TÍTULO (v18.2)
 # ======================================================================
-## kind: "vitoria" · "derrota" · "titulo". d: {club, opp, sc:[a,b], hero, cols, trophy, name}
+## kind: "vitoria" · "derrota" · "titulo" · "empate" · "apresentacao" (v19.9).
+## d: {club, opp, sc:[a,b], hero, cols, trophy, name}
 static func play_end(host: Control, kind: String, d: Dictionary) -> void:
 	var sc := GoalScene.new()
 	sc.name = "EndScene"
@@ -851,6 +852,8 @@ static func play_end(host: Control, kind: String, d: Dictionary) -> void:
 		"vitoria": await sc._victory(d)
 		"derrota": await sc._defeat(d)
 		"titulo": await sc._trophy(d)
+		"empate": await sc._draw_end(d)
+		"apresentacao": await sc._signing(d)
 	if is_instance_valid(sc): sc.queue_free()
 
 func _base(img: String, tint: Color) -> Control:
@@ -1033,6 +1036,117 @@ func _defeat(d: Dictionary) -> void:
 		tw.tween_property(me, "modulate:a", 1.0, 0.5)
 		tw.tween_property(me, "foot:x", vp.x * 0.74, 3.0)
 	if not await _wait(2.2): return _out()
+	await _out()
+
+## v19.9: herói animado para as cenas de fim de jogo e de apresentação (null sem a folha / reduzido).
+func _end_hero(stage: Control, d: Dictionary, anim: String, px: float, foot: Vector2) -> HeroAnim:
+	if not HeroAnim.available() or Motion.reduced() or not d.has("hero"): return null
+	var cols: Array = d.get("cols", [])
+	var me := HeroAnim.make(String(d.get("hero", "M01")), [Color(cols[0]), Color(cols[1])] if cols.size() >= 2 else [], anim, px)
+	me.set_anchors_preset(Control.PRESET_FULL_RECT)
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	me.set_number(HeroAnim.hero_wears_ten() if not d.has("num") else int(d.num) == 10)
+	me.foot = foot
+	stage.add_child(me)
+	return me
+
+## v19.9 Empate: luz neutra, os dois escudos frente a frente, o placar e "EMPATE" prateado; o herói
+## entra andando e para com as mãos na cintura (quadros "bracos").
+func _draw_end(d: Dictionary) -> void:
+	var vp := get_viewport_rect().size
+	var cols: Array = d.get("cols", [UI.RED, Color.WHITE])
+	var stage := _base("jogo", Color(0.05, 0.07, 0.1, 0.62))
+	AudioManager.sfx("whistle")
+	var silver := Color("#c9d2de")
+	for k in 2:
+		var club := String(d.get("club" if k == 0 else "opp", ""))
+		var cr := UI.tex(Assets.crest(club), Vector2(190, 190))
+		cr.size = Vector2(190, 190)
+		cr.pivot_offset = Vector2(95, 95)
+		var x_to := vp.x * (0.27 if k == 0 else 0.73) - 95.0
+		cr.position = Vector2(x_to + (-vp.x * 0.5 if k == 0 else vp.x * 0.5), vp.y * 0.13)
+		stage.add_child(cr)
+		cr.create_tween().tween_property(cr, "position:x", x_to, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.1)
+	var vs := UI.disp("X", 64, silver, HORIZONTAL_ALIGNMENT_CENTER, Color.BLACK)
+	vs.size = Vector2(vp.x, 80)
+	vs.position = Vector2(0, vp.y * 0.13 + 55)
+	vs.modulate.a = 0.0
+	stage.add_child(vs)
+	vs.create_tween().tween_property(vs, "modulate:a", 1.0, 0.3).set_delay(0.45)
+	var walk := HeroAnim.available() and not Motion.reduced() and d.has("hero")
+	var sc: Array = d.get("sc", [1, 1])
+	var score := _big_text(stage, "%d  x  %d" % [int(sc[0]), int(sc[1])], vp.y * (0.33 if walk else 0.4), Color.WHITE, Color.BLACK, 110, 0.5)
+	score.create_tween().tween_callback(func(): AudioManager.sfx("impact")).set_delay(0.8)
+	_big_text(stage, "EMPATE", vp.y * (0.45 if walk else 0.53), silver, Color("#2a3140"), 110, 0.8)
+	var line := UI.label("\"Um ponto na conta. Agora é virar a chave.\"", UI.FS, Color(1, 1, 1, 0.78), false, HORIZONTAL_ALIGNMENT_CENTER)
+	line.size = Vector2(vp.x - 60, 60)
+	line.position = Vector2(30, vp.y * (0.57 if walk else 0.68))
+	line.modulate.a = 0.0
+	stage.add_child(line)
+	line.create_tween().tween_property(line, "modulate:a", 1.0, 0.4).set_delay(1.0)
+	var me := _end_hero(stage, d, "andar", vp.y * 0.22 / 115.0, Vector2(-vp.x * 0.15, vp.y * 0.89))
+	if me:
+		var tw := me.create_tween()
+		tw.tween_property(me, "foot:x", vp.x * 0.5, 1.5).set_delay(0.3)
+		tw.tween_callback(func():
+			if is_instance_valid(me) and HeroAnim.has_anim("bracos"): me.play("bracos"))
+	if not await _wait(2.8): return _out()
+	await _out()
+
+## v19.9 Apresentação no clube novo (transferência): fundo da sala de contratos, escudo do clube que
+## cresce com raios, o herói entra com o uniforme novo e para de frente para os fotógrafos (flashes);
+## "APRESENTADO!" e o nome do clube; no fim ergue os braços.
+func _signing(d: Dictionary) -> void:
+	var vp := get_viewport_rect().size
+	var cols: Array = d.get("cols", [UI.RED, Color.WHITE])
+	var stage := _base("transferencia", Color(Color(cols[0]).darkened(0.6), 0.5))
+	AudioManager.sfx("applause")
+	Motion.rays(stage, Vector2(vp.x / 2, vp.y * 0.24), vp.x * 1.5, Color(cols[0]).lightened(0.3), 3.0, 0.4, 14.0)
+	var crest := UI.tex(Assets.crest(String(d.get("club", ""))), Vector2(240, 240))
+	crest.size = Vector2(240, 240)
+	crest.position = Vector2(vp.x / 2 - 120, vp.y * 0.11)
+	crest.pivot_offset = Vector2(120, 120)
+	crest.scale = Vector2(0.1, 0.1)
+	stage.add_child(crest)
+	crest.create_tween().tween_property(crest, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Motion.shine_tex(crest, 1.4, 0.6)
+	var hero_ok := HeroAnim.available() and not Motion.reduced() and d.has("hero")
+	_big_text(stage, "APRESENTADO!", vp.y * (0.33 if hero_ok else 0.4), UI.GOLD, Color(cols[0]).darkened(0.35), 96, 0.5)
+	var nm := _big_text(stage, String(d.get("club", "")).to_upper(), vp.y * (0.43 if hero_ok else 0.52), Color.WHITE, Color.BLACK, 60, 0.75)
+	nm.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nm.clip_text = false
+	if d.has("years"):
+		var yl := UI.label("Contrato de %d anos" % int(d.years), UI.FS, Color(1, 1, 1, 0.8), true, HORIZONTAL_ALIGNMENT_CENTER)
+		yl.size = Vector2(vp.x, 40)
+		yl.position = Vector2(0, vp.y * (0.52 if hero_ok else 0.62))
+		yl.modulate.a = 0.0
+		stage.add_child(yl)
+		yl.create_tween().tween_property(yl, "modulate:a", 1.0, 0.3).set_delay(1.0)
+	# flashes dos fotógrafos dos dois lados
+	for i in 10:
+		get_tree().create_timer(0.6 + i * 0.17).timeout.connect(func():
+			if is_instance_valid(stage):
+				var side := -1.0 if i % 2 == 0 else 1.0
+				Motion.flare(stage, Vector2(vp.x * (0.5 + side * randf_range(0.28, 0.45)), vp.y * randf_range(0.6, 0.85)), Color.WHITE, 200, 0.25)
+				if i % 3 == 0: AudioManager.sfx("click"))
+	var me := _end_hero(stage, d, "andar", vp.y * 0.24 / 115.0, Vector2(-vp.x * 0.15, vp.y * 0.89))
+	if me:
+		var tw := me.create_tween()
+		tw.tween_property(me, "foot:x", vp.x * 0.5, 1.2).set_delay(0.4)
+		tw.tween_callback(func():
+			if is_instance_valid(me): me.play("frente"))
+		tw.tween_interval(0.6)
+		tw.tween_callback(func():
+			if is_instance_valid(me):
+				me.play("comemorar")
+				Motion.flare(stage, me.foot - Vector2(0, vp.y * 0.13), Color(1, 0.95, 0.7), 260, 0.4))
+	else:
+		var face := UI.portrait(Assets.hero_face(String(d.get("hero", "M01")), "comemorando"), 200, UI.GOLD)
+		face.position = Vector2(vp.x / 2 - 100, vp.y * 0.68)
+		stage.add_child(face)
+	get_tree().create_timer(2.2).timeout.connect(func():
+		if is_instance_valid(stage): FX.confetti(stage, Vector2(vp.x / 2, vp.y * 0.3), 90, [cols[0], cols[1], UI.GOLD, Color.WHITE]))
+	if not await _wait(3.4): return _out()
 	await _out()
 
 ## Título: o troféu sobe girando a luz, fogos de artifício, "CAMPEÃO!" e o nome da competição.

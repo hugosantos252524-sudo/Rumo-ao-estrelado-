@@ -861,6 +861,28 @@ func _v198_tests(main: Node) -> void:
 	ok(TrainDrill.HERO_MOVE.keys().all(func(k): return HeroAnim.has_anim(String(TrainDrill.HERO_MOVE[k]))), "todo atributo de treino tem um movimento na folha")
 	pvh.queue_free()
 
+func _v199_tests(main: Node) -> void:
+	var tc := [Color("#c41e3a"), Color.BLACK]
+	GoalScene.play_end(main.overlay, "empate", {"club": "Lobos FC", "opp": "Tigres", "sc": [1, 1], "hero": "M01", "cols": tc})
+	await get_tree().create_timer(2.2).timeout
+	var es0: Node = main.overlay.get_node_or_null("EndScene")
+	var hs: Array = es0.find_children("*", "HeroAnim", true, false) if es0 else []
+	ok(hs.size() > 0 and (hs[0] as HeroAnim).anim == "bracos", "empate: o herói entra e para com as mãos na cintura", (hs[0] as HeroAnim).anim if hs.size() > 0 else "-")
+	while not _gone(main.overlay, "EndScene"): await get_tree().process_frame
+	ok(true, "cena de empate termina")
+	GoalScene.play_end(main.overlay, "apresentacao", {"club": "Porto Atlântico", "hero": "M01", "cols": [Color.BLUE, Color.WHITE], "years": 3, "num": 7})
+	await get_tree().create_timer(0.5).timeout
+	var es: Node = main.overlay.get_node_or_null("EndScene")
+	hs = es.find_children("*", "HeroAnim", true, false) if es else []
+	ok(hs.size() > 0 and float(((hs[0] as HeroAnim).material as ShaderMaterial).get_shader_parameter("show_num")) == 0.0, "apresentação: herói no uniforme novo, sem o 10 se veste a 7", str(hs.size()))
+	while not _gone(main.overlay, "EndScene"): await get_tree().process_frame
+	ok(true, "cena de apresentação termina")
+	FX.level_up(main.overlay, Assets.hero_face("M01", "comemorando"), 5)
+	await get_tree().process_frame
+	ok(main.overlay.find_child("LevelHero", true, false) is HeroAnim, "subida de nível: o herói comemora")
+	for n in main.overlay.get_children():
+		if n.find_child("LevelHero", true, false) != null: n.queue_free()
+
 func _equip_tests(main: Node) -> void:
 	var keep: Dictionary = GameManager.s
 	var cat := EquipSys.catalog()
@@ -1872,6 +1894,7 @@ func _ready() -> void:
 	await _v193_tests(main)
 	await _v196_tests(main)
 	await _v198_tests(main)
+	await _v199_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])

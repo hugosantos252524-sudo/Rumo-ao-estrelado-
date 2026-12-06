@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_199",
+   "version": "19.9",
+   "type": "update",
+   "title": "Atualização 19.9: Cena de empate, apresentação no clube novo e mais comemoração",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "Mais momentos da carreira ganharam cena com o seu jogador animado:\n\n• EMPATE: agora tem cena própria, com os dois escudos frente a frente, o placar e o seu jogador de mãos na cintura.\n• APRESENTAÇÃO: ao assinar com um clube novo, você é apresentado com o uniforme novo, entre os flashes dos fotógrafos, e ergue os braços para a torcida.\n• SUBIU DE NÍVEL: o seu jogador comemora na tela de nível.\n\nSeu progresso foi mantido."
+  },
+  {
    "id": "update_198",
    "version": "19.8",
    "type": "update",
    "title": "Atualização 19.8: Pênaltis, treino e médico com o seu jogador em pixel art",
    "date": "2026-12-05",
-   "featured": true,
+   "featured": false,
    "body": "O seu jogador animado aparece em mais lugares:\n\n• DISPUTA DE PÊNALTIS: o goleiro agora é o boneco pixel art que mergulha de braços esticados, e quem bate é visto de costas, com o rosto e o uniforme certos. O cobrador ginga na corrida e se inclina sobre a bola no chute.\n• TREINO: no canto do campo, o seu jogador faz o exercício a cada repetição certa: chuta na finalização, conduz a bola no drible, dá o passe, entra de carrinho na marcação. No perfeito ele ainda comemora.\n• DEPARTAMENTO MÉDICO: lesionado, ele aparece deitado na maca; perto de voltar, faz fisioterapia andando. Liberado, sai correndo.\n• DERROTA: em vez de só um retrato, o seu jogador atravessa o gramado na chuva, a caminho do vestiário.\n\nSeu progresso foi mantido."
   },
   {

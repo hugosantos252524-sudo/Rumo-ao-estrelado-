@@ -378,6 +378,21 @@ static func level_up(host: Control, face: Texture2D, lvl: int) -> void:
 	v.add_child(fp)
 	v.add_child(UI.disp("NÍVEL %d" % lvl, 110, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, Color("#7a4c00")))
 	v.add_child(UI.label("+3 pontos de atributo  ·  +1 ponto de talento", 26, Color.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER))
+	# v19.9: o herói em pixel art comemora (braços para cima, repetindo) embaixo do nível
+	if HeroAnim.available() and not Motion.reduced() and GameManager.s is Dictionary and not (GameManager.s as Dictionary).is_empty():
+		var gs: Dictionary = GameManager.s
+		var cols: Array = Data.team_colors(String(gs.get("club", "")))
+		var me := HeroAnim.make(String(gs.get("hero", "M01")), cols if cols.size() >= 2 else [], "comemorar", 1.6)
+		me.name = "LevelHero"
+		me.custom_minimum_size = Vector2(200, 190)
+		me.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		me.set_number(HeroAnim.hero_wears_ten())
+		me.finished.connect(func(_a):
+			if is_instance_valid(me):
+				await me.get_tree().create_timer(0.35).timeout
+				if is_instance_valid(me): me.play("comemorar"))
+		v.add_child(me)
 	v.add_child(UI.label("toque para continuar", 18, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
 	layer.modulate.a = 0
 	var tw := layer.create_tween()

@@ -154,8 +154,10 @@ func _ready() -> void:
 	await get_tree().create_timer(1.6).timeout
 	# cenas de fim de jogo e título (v18.2)
 	var edd := {"club": String(GameManager.s.club), "opp": "Tigres", "sc": [3, 1], "hero": String(GameManager.s.hero), "cols": Data.team_colors(String(GameManager.s.club)), "trophy": "res://assets/trophies/copa_nacional.png", "name": "Copa Nacional"}
-	for kk in [["vitoria", "37d_cena_vitoria", 1.6, 3.5], ["derrota", "37e_cena_derrota", 1.3, 2.8], ["titulo", "37f_cena_titulo", 1.7, 4.0]]:
-		GoalScene.play_end(main.overlay, kk[0], edd)
+	for kk in [["vitoria", "37d_cena_vitoria", 1.6, 3.5], ["derrota", "37e_cena_derrota", 1.3, 2.8], ["titulo", "37f_cena_titulo", 1.7, 4.0], ["empate", "37g_cena_empate", 2.2, 3.4], ["apresentacao", "37h_cena_apresentacao", 2.9, 4.2]]:
+		var ed2 := edd.duplicate()
+		if kk[0] == "empate": ed2.sc = [1, 1]
+		GoalScene.play_end(main.overlay, kk[0], ed2)
 		await _shot_now(kk[1], kk[2])
 		await get_tree().create_timer(kk[3] - kk[2]).timeout
 	# disputa de pênaltis (v16.5): escolha da ordem e a mira
