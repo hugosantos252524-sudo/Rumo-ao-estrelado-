@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_210",
+   "version": "21.0",
+   "type": "update",
+   "title": "Atualização 21.0: vitrine do herói e jogadores que correm de verdade",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "Novidades no visual:\n\n• VITRINE NA CRIAÇÃO: ao criar o jogador, seu herói aparece num campinho de treino fazendo a jogada do estilo escolhido. Finalizador chuta no gol, Velocista arranca levantando poeira, Armador acerta a argola com um passe, Driblador passa entre os cones, Defensor chega de carrinho e Físico sobe de cabeça. Troque o estilo e a jogada muda na hora.\n• JOGADORES DO CAMPO: na partida, quem corre de lado inclina o corpo para a frente, balança os braços com o cotovelo dobrado e levanta o calcanhar na passada.\n• COMEMORAÇÕES: depois do gol, os jogadores comemoram de jeitos diferentes: braços para cima, aviãozinho e soco no ar.\n\nSprites novos em pixel art: cone de treino, argola e poeira."
+  },
+  {
    "id": "update_209",
    "version": "20.9",
    "type": "update",
    "title": "Atualização 20.9: abertura nova e brilhos consertados",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "O jogo agora abre como um jogo de verdade:\n\n• ABERTURA: o emblema da HUGO GAME STUDIO entra com clarão, brilhos e o nome do estúdio. Toque para pular.\n• LOGO: o logo do jogo bate na tela com tremor e um anel dourado.\n• CARREGAMENTO: a barra virou um gramado. Seu herói conduz a bola por ela e, aos 100%, chuta para o gol que fica no fim da barra e comemora.\n\nTambém consertamos um defeito antigo de luz: os brilhos que atravessam o menu, a faixa dos corredores, as cartas e outras telas terminavam numa faixa branca dura. Agora eles somem suaves nas duas pontas.\n\nSprites novos em pixel art: emblema do estúdio, gol, bola e brilho."
   },
   {

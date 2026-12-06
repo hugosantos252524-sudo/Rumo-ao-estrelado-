@@ -11,6 +11,24 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 | 06/12 | Parse | `gdparse scripts/ui/shootout.gd` | OK |
 | 06/12 | Servidor MCP de Godot | `npx @coding-solo/godot-mcp` | **Não executado**: bloqueado pela proteção de permissões da sessão |
 
+## Jogo (versão 21.0: vitrine do herói e jogadores do campo, Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 681 OK, 0 falhas (9 verificações novas em `_v210_tests`) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` (robô) | rc=0, 0 erros de script |
+| `stress` | rc=0, 0 problemas (10 carreiras, 19.855 dias, 4.027 partidas) |
+| Capturas | 107 telas + 10 da partida + 18 das cenas da vida + 12 da abertura + 16 da vitrine (`showcase_shots`, nova) + 3 folhas de poses (`fig_shots`, nova) |
+| Erros de lambda e de script | 0 |
+
+Verificações novas: os 3 sprites da vitrine têm o tamanho certo; a tela de criação mostra a vitrine com o herói e o estilo escolhidos e troca a jogada quando o estilo muda; as 6 jogadas completam o ciclo em menos de 7 s; poeira e efeitos não se acumulam entre ciclos; remover a vitrine no meio da jogada não deixa nós para trás; com animação reduzida o herói fica parado; a inclinação da corrida só mexe acima do quadril; a comemoração no campo tem 3 variações.
+
+Achados durante a fase:
+- Na primeira versão da corrida de lado, os dois braços eram desenhados por cima do tronco e pareciam cruzados no peito. Agora o braço do lado de lá vai atrás do tronco, mais escuro, e os ombros ficam juntos de perfil.
+- O primeiro ciclo da vitrine calculava o percurso antes de o contêiner dar a largura de verdade ao painel. Agora espera um quadro. A bateria foi reiniciada do zero depois dessa correção.
+- O tempo da abertura até o menu, com tela virtual, ficou igual ao da v20.9 (7,6 s com renderização por software).
+
 ## Jogo (versão 20.9: abertura, carregamento e brilhos, Godot 4.7.2)
 
 | Teste | Resultado |

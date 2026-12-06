@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 72. Versão 21.0 (vitrine do herói e jogadores do campo)
+
+- Nova `HeroShowcase` (`scripts/ui/hero_showcase.gd`): `Control` com o campinho (classe interna `Pitch`, desenho em código), o herói `HeroAnim` (`px` 1.0, pés em `foot = (0,0)`) e os objetos de treino do estilo. Cada ciclo é um único tween do próprio nó (`_tw`), recriado no fim por `call_deferred`; se a tela for trocada, o tween morre junto com o nó. A bola é um `TextureRect` (`bola_px`) que só aparece fora dos quadros que já a desenham (conduzir, e os quadros de contato de `chutar`, `passe`, `cabeceio` e `carrinho`). Os pontos de contato foram medidos na folha: chute (41,-21) no quadro 8, passe (63,-44) no quadro 6, cabeceio (19,-87) do quadro 2 ao 5, carrinho (70,-19) no quadro 2.
+- `creation_screen.gd`: `box.add_child(HeroShowcase.new(hero, sty, num == 10))` logo abaixo da ficha do herói.
+- `FigArt.fig`: nova inclinação `ln` (cisalhamento acima do quadril, `FigArt.lean`), só com `arms == 0`, de perfil e fora do chute. De perfil os ombros vão para ±0,14 e o braço do lado de lá é desenhado antes do tronco, mais escuro (`FigArt.arm`). Novos valores de `arms`: 5 (aviãozinho) e 6 (soco no ar). Passada de perfil com mais alcance e calcanhar de trás subindo.
+- `pitch_view.gd`: na comemoração, `CEL_ARMS[hid % 5]` escolhe 1, 5 ou 6.
+- Save: nada muda.
+
 ## 71. Versão 20.9 (abertura do estúdio e carregamento)
 
 - `loading_screen.gd` reescrito. A fila de pré-carregamento (`_fill_queue`, `_load_one`) é a mesma, sem os quadros `corrida_*` (não são mais usados aqui; continuam no projeto). O lote por quadro vai de 6 a 30 ms, 40% do tempo do último quadro.

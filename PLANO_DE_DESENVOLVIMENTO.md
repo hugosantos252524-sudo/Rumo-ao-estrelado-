@@ -34,6 +34,7 @@ Cada etapa entrega uma versão com:
 | 8 Vida pessoal | Compromissos pessoais (10, com viagem e custo) no próprio dia do calendário; faltar e brigas viram discussão, que tira de 3% a 5% das decisões do jogo seguinte | Concluída (v20.7, Godot 4.7.2) |
 | 8b Cenas da vida | Cenas animadas do convite, do compromisso, da discussão e das pazes, com 8 sprites novos em pixel art; aviso "sem foco" na partida | Concluída (v20.8, Godot 4.7.2) |
 | 8c Abertura | Abertura da HUGO GAME STUDIO, logo com impacto, carregamento com o herói conduzindo a bola até o gol; brilhos consertados | Concluída (v20.9, Godot 4.7.2) |
+| 8d Vitrine e campo | Vitrine do herói na criação (uma jogada por estilo); jogadores do campo com corrida inclinada e comemorações variadas | Concluída (v21.0, Godot 4.7.2) |
 | 3 Equipamentos | Mais itens com arte própria e filtro "melhor para a minha posição" | Pequena, entra junto com outra fase |
 | 9 Conversas, segunda leva | Rival, diretor, torcida e patrocinador com memória; mais variantes de texto | **Próxima** |
 | 10 Interface e desempenho | Medição num celular real; AAB para a Play Store (APK menor por aparelho) | Depende de A6 |

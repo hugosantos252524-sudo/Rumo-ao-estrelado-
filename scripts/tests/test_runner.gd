@@ -2474,6 +2474,8 @@ func _ready() -> void:
 	await _v208_tests(main)
 	_p("== Abertura, carregamento e brilhos (v20.9)")
 	_v209_tests()
+	_p("== Vitrine do herói e jogadores do campo (v21.0)")
+	await _v210_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -3140,3 +3142,70 @@ func _v209_tests() -> void:
 					break
 	ok(emo.is_empty(), "textos do jogo (data/*.json) sem emoji", ", ".join(emo))
 
+
+## v21.0: vitrine do herói na criação (uma jogada por estilo) e boneco do campo com corrida
+## inclinada, braço de trás atrás do tronco e comemorações variadas.
+func _v210_tests(main: Node) -> void:
+	var sizes := {"cone": Vector2(27, 36), "alvo": Vector2(42, 42), "poeira": Vector2(30, 21)}
+	var bad := []
+	for k in sizes:
+		var tx: Texture2D = load("res://assets/fx/showcase/%s.png" % k)
+		if tx == null or Vector2(tx.get_size()) != sizes[k]: bad.append(k)
+	ok(bad.is_empty(), "sprites da vitrine (cone, argola, poeira) carregam com o tamanho certo", ", ".join(bad))
+	# a tela de criação mostra a vitrine do estilo escolhido e troca junto com o estilo
+	GameManager.close_career()
+	main.go("creation")
+	await get_tree().create_timer(0.3).timeout
+	var cr: Node = main.current
+	var shs: Array = cr.find_children("*", "HeroShowcase", true, false)
+	ok(shs.size() == 1 and String(shs[0].style) == String(cr.sty) and String(shs[0].hero_id) == String(cr.hero),
+		"criação: vitrine do herói com o estilo e o herói escolhidos")
+	cr.sty = "Defensor"
+	cr.refresh()
+	await get_tree().process_frame
+	shs = cr.find_children("*", "HeroShowcase", true, false)
+	ok(shs.size() == 1 and String(shs[0].style) == "Defensor", "trocar o estilo troca a jogada da vitrine")
+	main.show_menu()
+	await get_tree().create_timer(0.3).timeout
+	# as seis jogadas completam o ciclo, reiniciam e não deixam bola visível nem poeira acumulada
+	var base: int = main.overlay.get_child_count()
+	var all: Array = []
+	for st in ["Finalizador", "Velocista", "Armador", "Driblador", "Defensor", "Físico"]:
+		var sc := HeroShowcase.new("M0%d" % (all.size() % 5 + 1), st, all.size() == 0)
+		sc.size = Vector2(660, 234)
+		main.overlay.add_child(sc)
+		all.append(sc)
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 7000:
+		var done := true
+		for sc in all:
+			if int(sc.cycles) < 1: done = false
+		if done: break
+		await get_tree().process_frame
+	var slow := []
+	var extra := 0
+	for sc in all:
+		if int(sc.cycles) < 1: slow.append(String(sc.style))
+		extra = maxi(extra, sc.get_child_count())
+	ok(slow.is_empty(), "vitrine: as 6 jogadas (um estilo cada) completam o ciclo em menos de 7 s", ", ".join(slow))
+	ok(extra <= 14, "vitrine: poeira e efeitos não se acumulam entre ciclos", str(extra))
+	# trocar de tela no meio da jogada: nada fica para trás
+	for sc in all: sc.queue_free()
+	await get_tree().create_timer(0.6).timeout
+	ok(main.overlay.get_child_count() == base, "vitrine removida no meio da jogada não deixa nós para trás", "%d/%d" % [main.overlay.get_child_count(), base])
+	# animação reduzida: o herói fica parado de braços cruzados, sem ciclo
+	var keep_anim: String = String(SaveManager.settings.get("anim", "full"))
+	SaveManager.settings.anim = "reduced"
+	var rs := HeroShowcase.new("M01", "Finalizador", false)
+	rs.size = Vector2(660, 234)
+	main.overlay.add_child(rs)
+	await get_tree().create_timer(0.4).timeout
+	ok(rs.hero != null and rs.hero.anim == "bracos" and rs.cycles == 0 and rs._tw == null, "vitrine com animação reduzida: pose parada, sem ciclo")
+	rs.queue_free()
+	SaveManager.settings.anim = keep_anim
+	# boneco do campo: inclinação só acima do quadril e comemorações variadas
+	ok(FigArt.lean(Vector2(0, -2.0), 0.2).is_equal_approx(Vector2(0.2, -2.0)) and FigArt.lean(Vector2(0.3, -0.5), 0.2) == Vector2(0.3, -0.5),
+		"corrida inclinada: desloca o tronco e a cabeça, as pernas ficam no lugar")
+	var cel: Array = load("res://scripts/ui/pitch_view.gd").CEL_ARMS
+	ok(cel.has(1) and cel.has(5) and cel.has(6), "comemoração no campo varia (braços para cima, aviãozinho, soco no ar)")
+	await get_tree().process_frame

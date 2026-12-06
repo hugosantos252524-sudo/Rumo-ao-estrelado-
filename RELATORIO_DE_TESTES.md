@@ -1,6 +1,6 @@
 # Relatório de testes
 
-Atualizado em 06/12/2026 (v20.6, Godot 4.7.2, branch `migration/godot-4.7.2`). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
+Atualizado em 06/12/2026 (v21.0, Godot 4.7.2, branch `migration/godot-4.7.2`). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
 
 ## Como a bateria roda
 
@@ -8,7 +8,7 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 
 | Teste | O que faz |
 |---|---|
-| `test_runner` | Verificações de regras, saves, migração, interface e cenas (672 na v20.9) |
+| `test_runner` | Verificações de regras, saves, migração, interface e cenas (681 na v21.0) |
 | `nav_audit` | Abre todas as telas e confere que nenhuma fica vazia ou sem volta |
 | `layout_audit` | Procura textos cortados e elementos fora da tela |
 | `touch_audit` | Confere a área mínima de toque dos botões |
@@ -18,9 +18,20 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 | `match_shots` | Capturas da partida em escanteio, acréscimos e prorrogação (v20.5) e do minigame de falta (v20.6) |
 | `fk_calib` | Conversão do chute de falta com e sem o minigame, por posição e perfil de jogador (v20.6) |
 | `intro_shots` | Abertura da HUGO GAME STUDIO, barra do carregamento por etapa, chute ao gol e entrada no menu (v20.9) |
+| `showcase_shots` | As 6 jogadas da vitrine do herói (uma por estilo) em vários momentos e a tela de criação rolada até a vitrine (v21.0) |
+| `fig_shots` | Folha de poses do boneco do campo: corrida de lado, de frente, de costas e as 3 comemorações (v21.0) |
 | `life_shots` | Quadro a quadro das cenas da vida pessoal: convite, compromisso, discussão, pazes e o aviso "sem foco" na partida (v20.8) |
 
 **Regra:** os testes do Godot rodam um de cada vez. Dois ao mesmo tempo disputam a pasta `user://` e geram erros falsos de leitura de JSON.
+
+## Resultado da v21.0 (vitrine do herói e jogadores do campo)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 681 OK, 0 falhas |
+| `nav_audit`, `layout_audit`, `touch_audit`, `monkey` | rc=0 |
+| `stress` | 0 problemas (10 carreiras, 19.855 dias, 4.027 partidas) |
+| Capturas | 107 + 10 + 18 + 12 + 16 + 3, sem erro de script |
 
 ## Resultado da v20.9 (abertura, carregamento e brilhos)
 

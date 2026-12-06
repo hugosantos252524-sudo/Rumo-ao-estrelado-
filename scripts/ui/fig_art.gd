@@ -14,7 +14,10 @@ static func ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, ang: float
 
 ## Corpo em unidades (pés em 0,0; cabeça em y≈-2.45). Desenhar com draw_set_transform na escala u.
 ## arms: 0 correndo · 1 comemorando (braços para cima) · 2 goleiro pronto (luvas à frente)
-## · 3 goleiro voando (braços esticados acima da cabeça) · 4 braços abertos (equilíbrio no chute).
+## · 3 goleiro voando (braços esticados acima da cabeça) · 4 braços abertos (equilíbrio no chute)
+## · 5 aviãozinho (comemoração, braços na horizontal) · 6 soco no ar (um braço em cima).
+## v21.0: na corrida de lado o tronco inclina para a frente (mais quanto mais rápido) e os braços
+## balançam com o cotovelo dobrado, opostos às pernas.
 ## kick: pose do chute (perna lançada).
 static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: Color, skin: Color, hair: Color, hid: int, fx: float, back: bool, ph: float, run: float, pat: int, arms: int, gloves: bool = false, kick: bool = false) -> void:
 	var ink := Color(0.03, 0.04, 0.05, 0.6)
@@ -22,6 +25,8 @@ static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: C
 	var bob := -absf(cos(ph)) * 0.09 * run
 	var dir := signf(fx) if absf(fx) > 0.3 else 0.0
 	var hip := Vector2(0, -1.0 + bob)
+	# inclinação: cisalha tudo acima do quadril na direção da corrida
+	var ln := dir * 0.3 * clampf(run - 0.3, 0.0, 0.8) if arms == 0 and not kick else 0.0
 	var boot := Color("#151515")
 	# pernas (a de trás primeiro), joelho dobrando na passada
 	var legs := [-1.0, 1.0]
@@ -30,11 +35,14 @@ static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: C
 		var sw: float = s * k
 		var spread := 0.19 if arms < 2 else 0.34
 		var foot := Vector2(k * spread + sw * 0.3 * dir, -maxf(0.0, sw) * (0.3 if dir == 0.0 else 0.16) + sw * 0.05)
+		if dir != 0.0 and arms == 0:
+			# v21.0: de perfil a passada abre mais e o calcanhar de trás sobe (corrida de verdade)
+			foot = Vector2(k * spread * 0.45 + sw * 0.46 * dir, -maxf(0.0, -sw * dir) * 0.26 * minf(run, 1.0) + sw * 0.03)
 		if kick:
 			# chute (visto de trás): perna de apoio fincada, a outra lançada para frente e para cima
 			foot = Vector2(-0.16, 0.0) if k < 0.0 else Vector2(0.62, -0.42)
 		var h0: Vector2 = hip + Vector2(k * 0.16, 0)
-		var knee: Vector2 = (h0 + foot) * 0.5 + Vector2(dir * 0.1 * absf(sw) + k * (0.05 if arms == 2 else 0.0), 0)
+		var knee: Vector2 = (h0 + foot) * 0.5 + Vector2(dir * (0.16 if arms == 0 else 0.1) * absf(sw) + k * (0.05 if arms == 2 else 0.0), 0)
 		ci.draw_line(h0, knee, ink, 0.34)
 		ci.draw_line(knee, foot, ink, 0.32)
 		ci.draw_line(h0, knee, skin, 0.24)
@@ -43,11 +51,15 @@ static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: C
 		ellipse(ci, foot + Vector2(dir * 0.07, -0.05), 0.16, 0.08, 0.0, boot)
 	# calção
 	var sh := PackedVector2Array([Vector2(-0.38, -1.32), Vector2(0.38, -1.32), Vector2(0.41, -0.9), Vector2(0.04, -0.88), Vector2(0, -0.98), Vector2(-0.04, -0.88), Vector2(-0.41, -0.9)])
-	for i in sh.size(): sh[i].y += bob
+	for i in sh.size():
+		sh[i].y += bob
+		sh[i] = lean(sh[i], ln)
 	poly_ink(ci, sh, shorts, ink)
-	ci.draw_line(Vector2(0.38, -1.3 + bob), Vector2(0.41, -0.92 + bob), Color(0, 0, 0, 0.18), 0.12)
+	ci.draw_line(lean(Vector2(0.38, -1.3 + bob), ln), lean(Vector2(0.41, -0.92 + bob), ln), Color(0, 0, 0, 0.18), 0.12)
 	# braços atrás do tronco quando ele está de lado (o de trás)
-	var sho := [Vector2(-0.43, -1.94 + bob), Vector2(0.43, -1.94 + bob)]
+	var side := arms == 0 and dir != 0.0 and not kick   # de perfil: ombros juntos, um braço atrás do tronco
+	var sho := [lean(Vector2(-0.43, -1.94 + bob), ln), lean(Vector2(0.43, -1.94 + bob), ln)]
+	if side: sho = [lean(Vector2(-0.14, -1.95 + bob), ln), lean(Vector2(0.14, -1.95 + bob), ln)]
 	var hands := []
 	for i in 2:
 		var k := -1.0 if i == 0 else 1.0
@@ -58,49 +70,49 @@ static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: C
 			2: hnd = Vector2(k * 0.78, -2.05 + sin(ph * 0.65) * 0.06)
 			3: hnd = Vector2(k * 0.22, -3.25)
 			4: hnd = Vector2(k * 0.9, -1.9 + k * 0.12)
-			_: hnd = Vector2(k * 0.55 + a * 0.2 * dir, -1.3 + absf(a) * 0.12 * (1.0 if dir != 0.0 else 0.5) - a * 0.05 * (1.0 - absf(dir)))
-		hands.append(hnd + Vector2(0, bob))
+			5: hnd = Vector2(k * 1.12, -1.98 + k * 0.1 + sin(ph * 0.8) * 0.05)
+			6: hnd = Vector2(-0.5, -3.05 + absf(sin(ph)) * 0.18) if k < 0.0 else Vector2(0.52, -1.42)
+			_:
+				if dir != 0.0:
+					# de lado: o braço vai à frente e atrás, a mão sobe quando vem à frente
+					hnd = Vector2(k * 0.12 + a * 0.5 * dir, -1.4 - maxf(0.0, a * dir) * 0.34 + absf(a) * 0.04)
+				else:
+					hnd = Vector2(k * 0.55, -1.3 + absf(a) * 0.06 - a * 0.05)
+		hands.append(lean(hnd + Vector2(0, bob), ln))
+	var slv := edge if pat == 0 else body.darkened(0.06)
+	var far := (0 if dir > 0.0 else 1) if side else -1
+	if far >= 0:
+		arm(ci, sho[far], hands[far], far, arms, dir, ink, body.darkened(0.2), slv.darkened(0.2), skin.darkened(0.2), gloves)
 	# tronco
 	var tor := PackedVector2Array([Vector2(-0.45, -1.98), Vector2(-0.3, -2.1), Vector2(0.3, -2.1), Vector2(0.45, -1.98), Vector2(0.38, -1.22), Vector2(-0.38, -1.22)])
-	for i in tor.size(): tor[i].y += bob
+	for i in tor.size():
+		tor[i].y += bob
+		tor[i] = lean(tor[i], ln)
 	poly_ink(ci, tor, body, ink)
 	var stripe := edge if edge.v < 0.92 else body.darkened(0.25)
 	match pat:
 		1:
 			for x in [-0.22, 0.0, 0.22]:
-				ci.draw_line(Vector2(x, -2.07 + bob), Vector2(x * 0.88, -1.25 + bob), Color(stripe, 0.9), 0.1)
+				ci.draw_line(lean(Vector2(x, -2.07 + bob), ln), lean(Vector2(x * 0.88, -1.25 + bob), ln), Color(stripe, 0.9), 0.1)
 		2:
-			ci.draw_line(Vector2(-0.4, -1.98 + bob), Vector2(0.35, -1.3 + bob), Color(stripe, 0.92), 0.16)
+			ci.draw_line(lean(Vector2(-0.4, -1.98 + bob), ln), lean(Vector2(0.35, -1.3 + bob), ln), Color(stripe, 0.92), 0.16)
 		3:
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(-0.43, -1.8 + bob), Vector2(0.43, -1.8 + bob), Vector2(0.42, -1.64 + bob), Vector2(-0.42, -1.64 + bob)]), Color(stripe, 0.92))
+			ci.draw_colored_polygon(PackedVector2Array([lean(Vector2(-0.43, -1.8 + bob), ln), lean(Vector2(0.43, -1.8 + bob), ln), lean(Vector2(0.42, -1.64 + bob), ln), lean(Vector2(-0.42, -1.64 + bob), ln)]), Color(stripe, 0.92))
 	# luz e sombra (luz vem da esquerda)
-	ci.draw_colored_polygon(PackedVector2Array([Vector2(0.16, -2.08 + bob), Vector2(0.3, -2.1 + bob), Vector2(0.45, -1.98 + bob), Vector2(0.38, -1.22 + bob), Vector2(0.14, -1.22 + bob)]), Color(0, 0, 0, 0.14))
-	ci.draw_line(Vector2(-0.3, -2.0 + bob), Vector2(-0.32, -1.5 + bob), Color(1, 1, 1, 0.16), 0.09)
-	ci.draw_line(Vector2(-0.37, -1.25 + bob), Vector2(0.37, -1.25 + bob), Color(0, 0, 0, 0.22), 0.06)
+	ci.draw_colored_polygon(PackedVector2Array([lean(Vector2(0.16, -2.08 + bob), ln), lean(Vector2(0.3, -2.1 + bob), ln), lean(Vector2(0.45, -1.98 + bob), ln), lean(Vector2(0.38, -1.22 + bob), ln), lean(Vector2(0.14, -1.22 + bob), ln)]), Color(0, 0, 0, 0.14))
+	ci.draw_line(lean(Vector2(-0.3, -2.0 + bob), ln), lean(Vector2(-0.32, -1.5 + bob), ln), Color(1, 1, 1, 0.16), 0.09)
+	ci.draw_line(lean(Vector2(-0.37, -1.25 + bob), ln), lean(Vector2(0.37, -1.25 + bob), ln), Color(0, 0, 0, 0.22), 0.06)
 	# gola
 	if back:
-		ci.draw_line(Vector2(-0.16, -2.09 + bob), Vector2(0.16, -2.09 + bob), edge, 0.07)
+		ci.draw_line(lean(Vector2(-0.16, -2.09 + bob), ln), lean(Vector2(0.16, -2.09 + bob), ln), edge, 0.07)
 	else:
-		ci.draw_polyline(PackedVector2Array([Vector2(-0.16, -2.09 + bob), Vector2(0, -1.92 + bob), Vector2(0.16, -2.09 + bob)]), edge, 0.07)
+		ci.draw_polyline(PackedVector2Array([lean(Vector2(-0.16, -2.09 + bob), ln), lean(Vector2(0, -1.92 + bob), ln), lean(Vector2(0.16, -2.09 + bob), ln)]), edge, 0.07)
 	# braços (manga curta na cor da camisa, antebraço de pele, luva no goleiro)
-	var slv := edge if pat == 0 else body.darkened(0.06)
 	for i in 2:
-		var s0: Vector2 = sho[i]
-		var hnd: Vector2 = hands[i]
-		var el := s0.lerp(hnd, 0.5) + Vector2((-1.0 if i == 0 else 1.0) * 0.06, 0)
-		ci.draw_line(s0, el, ink, 0.26)
-		ci.draw_line(el, hnd, ink, 0.22)
-		ci.draw_line(s0, el, body, 0.19)
-		ci.draw_line(s0, s0.lerp(el, 0.6), slv, 0.21)
-		ci.draw_line(el, hnd, skin if (arms < 2 or arms == 4) else body, 0.15)
-		if gloves or arms == 2 or arms == 3:
-			ci.draw_circle(hnd, 0.17, Color("#7cff4f"))
-			ci.draw_circle(hnd, 0.13, Color("#f4f4f4"))
-		else:
-			ci.draw_circle(hnd, 0.1, skin)
+		if i != far: arm(ci, sho[i], hands[i], i, arms, dir, ink, body, slv, skin, gloves)
 	# pescoço e cabeça
-	var hc := Vector2(fx * 0.05, -2.45 + bob)
-	ci.draw_line(Vector2(0, -2.2 + bob), Vector2(0, -2.04 + bob), skin.darkened(0.15), 0.2)
+	var hc := lean(Vector2(fx * 0.05, -2.45 + bob), ln)
+	ci.draw_line(lean(Vector2(0, -2.2 + bob), ln), lean(Vector2(0, -2.04 + bob), ln), skin.darkened(0.15), 0.2)
 	ci.draw_circle(hc, 0.41, ink)
 	ci.draw_circle(hc, 0.36, skin)
 	var hcol := hair.lerp(skin, 0.45) if hid % 4 == 2 else hair
@@ -132,6 +144,27 @@ static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: C
 		3:
 			ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(-0.18, -0.3), hc + Vector2(0.14, -0.56), hc + Vector2(0.2, -0.28)]), hcol.lightened(0.12))
 	ci.draw_circle(hc + Vector2(-0.13, -0.15), 0.09, Color(1, 1, 1, 0.16))
+
+## Um braço: manga curta na cor da camisa, antebraço de pele (ou luva no goleiro).
+static func arm(ci: CanvasItem, s0: Vector2, hnd: Vector2, i: int, arms: int, dir: float, ink: Color, body: Color, slv: Color, skin: Color, gloves: bool) -> void:
+	var el := s0.lerp(hnd, 0.5) + Vector2((-1.0 if i == 0 else 1.0) * 0.06, 0)
+	if arms == 0 and dir != 0.0:
+		el = s0.lerp(hnd, 0.5) + Vector2(-dir * 0.12, 0.1)   # cotovelo dobrado na corrida
+	ci.draw_line(s0, el, ink, 0.26)
+	ci.draw_line(el, hnd, ink, 0.22)
+	ci.draw_line(s0, el, body, 0.19)
+	ci.draw_line(s0, s0.lerp(el, 0.6), slv, 0.21)
+	ci.draw_line(el, hnd, skin if (arms < 2 or arms >= 4) else body, 0.15)
+	if gloves or arms == 2 or arms == 3:
+		ci.draw_circle(hnd, 0.17, Color("#7cff4f"))
+		ci.draw_circle(hnd, 0.13, Color("#f4f4f4"))
+	else:
+		ci.draw_circle(hnd, 0.1, skin)
+
+## Inclinação da corrida: desloca o ponto na direção do movimento, mais quanto mais alto acima do quadril.
+static func lean(v: Vector2, ln: float) -> Vector2:
+	if ln == 0.0: return v
+	return Vector2(v.x + ln * maxf(0.0, -1.0 - v.y), v.y)
 
 static func poly_ink(ci: CanvasItem, pts: PackedVector2Array, col: Color, ink: Color) -> void:
 	var c := Vector2.ZERO

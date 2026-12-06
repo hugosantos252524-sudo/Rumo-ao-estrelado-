@@ -2,6 +2,23 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 21.0 (06/12/2026): vitrine do herói na criação e jogadores do campo
+
+Godot 4.7.2, branch `migration/godot-4.7.2`.
+
+- **Vitrine do herói (tela de criação):** abaixo da ficha, um campinho de treino em pixel art mostra o herói escolhido (com a pele e o cabelo dele) fazendo a jogada do estilo, em ciclo:
+  - Finalizador: conduz e chuta no gol (rede, clarão, brilhos) e comemora.
+  - Velocista: arrancada com poeira, freia com um anel dourado e cruza os braços.
+  - Armador: conduz e lança a bola na argola de treino.
+  - Driblador: zigue-zague entre três cones e comemora.
+  - Defensor: a bola vem rolando e ele chega de carrinho.
+  - Físico: cruzamento do alto, cabeceio no gol e joelhada.
+  Trocar o estilo, o herói ou a camisa refaz a vitrine (com a camisa 10, aparece o 10 dourado). O som só toca no primeiro ciclo. Com animações reduzidas, o herói fica parado de braços cruzados.
+- **Jogadores do campo (FigArt):** de perfil, o tronco e a cabeça inclinam na direção da corrida (mais quanto mais rápido), os ombros ficam juntos, o braço de trás passa por trás do tronco, os braços balançam com o cotovelo dobrado, a passada abre mais e o calcanhar de trás sobe. Vale para a partida, os pênaltis, a falta e a cena do gol, que usam o mesmo boneco.
+- **Comemoração variada no campo:** braços para cima, aviãozinho (braços abertos) e soco no ar, conforme o jogador.
+- **Sprites novos em pixel art** (`assets/fx/showcase/`, gerados por `tools/showcase_fx_v210.py`): cone de treino, argola de treino e poeira.
+- Testes: `_v210_tests`, cenas `showcase_shots` (as 6 jogadas quadro a quadro e a tela de criação) e `fig_shots` (folha de poses do boneco).
+
 ## 20.9 (06/12/2026): abertura do estúdio, carregamento novo e brilhos consertados
 
 Godot 4.7.2, branch `migration/godot-4.7.2`.

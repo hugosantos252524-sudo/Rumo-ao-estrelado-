@@ -67,6 +67,8 @@ func build() -> void:
 		UI.stat(info, Data.attr_name(k), a[k], 99, UI.RED)
 	hl.add_child(info)
 	box.add_child(hl)
+	# v21.0: vitrine em pixel art com a jogada do estilo escolhido
+	box.add_child(HeroShowcase.new(hero, sty, num == 10))
 	# nome / apelido
 	var dv := UI.section(box, "IDENTIDADE")
 	dv.add_child(UI.small("Nome completo"))

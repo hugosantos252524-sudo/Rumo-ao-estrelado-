@@ -1043,6 +1043,8 @@ func _draw_goal(bottom: bool, bulge_k: float) -> void:
 	draw_rect(Rect2(g0, g1 - g0), Color(1, 1, 1, 0.95), false, 4)
 	draw_line(g0 + Vector2(1, 1), Vector2(g1.x - 1, g0.y + 1), Color(1, 1, 1, 0.5), 1.0)
 
+## v21.0: comemoração variada no campo: braços para cima, aviãozinho e soco no ar.
+const CEL_ARMS := [1, 5, 6, 1, 6]
 const SKINS := [Color("#f1c7a5"), Color("#d9a47a"), Color("#b97a50"), Color("#8a5636"), Color("#5e3a24")]
 const HAIRS := [Color("#1d140e"), Color("#3b2414"), Color("#6b4220"), Color("#d8b25a"), Color("#111111"), Color("#8c2f1c")]
 
@@ -1120,7 +1122,7 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 		_ellipse(p, u * 1.15, u * 0.46, 0.0, Color(1, 0.85, 0.3, 0.16 + 0.1 * pul))
 		_ring(p, u * 1.15, u * 0.46, Color(1, 0.85, 0.3, 0.95), 2.0)
 	draw_set_transform(p - Vector2(0, lift * u), 0.0, Vector2(u, u))
-	_fig(body, edge, shorts, sock, skin, hair, hid, fx, back, ph, run, _kit_pattern(body, edge), 1 if jump > 0.0 else 0, false, kicking)
+	_fig(body, edge, shorts, sock, skin, hair, hid, fx, back, ph, run, _kit_pattern(body, edge), CEL_ARMS[hid % CEL_ARMS.size()] if jump > 0.0 else 0, false, kicking)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if hero:
 		var f := UI.display()
