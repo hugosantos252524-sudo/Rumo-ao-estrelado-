@@ -1,6 +1,6 @@
 # Plano de desenvolvimento
 
-Atualizado em 06/12/2026, depois da v20.3. Complementa `PLANO_EVOLUCAO_RUMO_AO_ESTRELATO.md`, que tem a numeração de fases do Prompt Mestre 2.0.
+Atualizado em 06/12/2026, depois da v20.6. Complementa `PLANO_EVOLUCAO_RUMO_AO_ESTRELATO.md`, que tem a numeração de fases do Prompt Mestre 2.0.
 
 Cada etapa entrega uma versão com:
 
@@ -30,8 +30,8 @@ Cada etapa entrega uma versão com:
 | 4 Missões | `MissionSys` | Concluída (v20.2) |
 | 5 Diálogos | `DialogueSys`: conversas com memória e promessas | Concluída (v20.3) |
 | 6 Partidas | Escanteio e falta como lances próprios, impedimento narrado, acréscimos e prorrogação com cena, cartões ligados ao temperamento. Calibragem comparada com a versão anterior. | Concluída (v20.5, Godot 4.7.2) |
-| 7 Faltas | Minigame de cobrança de falta: direção, efeito, força, barreira e goleiro com atributos (`KeeperSys`). Vai usar o lance de falta da v20.5 | **Próxima** |
-| 8 Vida pessoal | Viagens e compromissos que disputam o dia com o treino; discussões afetam a concentração no jogo | Depois |
+| 7 Faltas | Minigame de cobrança de falta: direção, efeito, força, barreira e goleiro com atributos (`KeeperSys`). Usa o lance de falta da v20.5 | Concluída (v20.6, Godot 4.7.2) |
+| 8 Vida pessoal | Viagens e compromissos que disputam o dia com o treino; discussões afetam a concentração no jogo | **Próxima** |
 | 3 Equipamentos | Mais itens com arte própria e filtro "melhor para a minha posição" | Pequena, entra junto com outra fase |
 | 9 Conversas, segunda leva | Rival, diretor, torcida e patrocinador com memória; mais variantes de texto | Novo item desta auditoria |
 | 10 Interface e desempenho | Medição num celular real; AAB para a Play Store (APK menor por aparelho) | Depende de A6 |

@@ -1,5 +1,5 @@
 extends Node
-## v20.5: capturas da partida em bola parada, acréscimos e prorrogação
+## v20.5: capturas da partida em bola parada, acréscimos e prorrogação (v20.6: minigame de falta)
 ## (precisa de display: xvfb-run godot --path . res://scenes/tests/match_shots.tscn)
 
 const OUT := "user://shots_partida"
@@ -24,13 +24,47 @@ func _ready() -> void:
 	var spc: Dictionary = Data.match_events.special
 	# 1) o primeiro lance vira escanteio; sem gols no caminho
 	ms.ev = ms.ev.filter(func(e): return not e.has("goal") and not e.get("opp_red", false))
+	var nd := 0
 	for e in ms.ev:
-		if e.has("dec"):
-			e.dec = spc.corner[0]; e.sp = "escanteio"
-			break
+		if e.has("dec") and not e.get("ht", false):
+			if nd == 0:
+				e.dec = spc.corner[0]; e.sp = "escanteio"
+			else:
+				e.dec = spc.freekick[1]; e.sp = "falta"
+				break
+			nd += 1
 	main.go("match")
 	await _wait_decision(main, 40.0)
 	await _shot("p1_escanteio")
+	# v20.6: o lance seguinte é uma falta; o chute direto abre o minigame
+	_press(main, 2)
+	await get_tree().create_timer(1.0).timeout
+	await _wait_decision(main, 60.0)
+	await _shot("p5_falta_decisao")
+	_press(main, 0)
+	var lay: Node = null
+	var t0 := Time.get_ticks_msec()
+	while lay == null and Time.get_ticks_msec() - t0 < 8000:
+		await get_tree().process_frame
+		lay = main.overlay.get_node_or_null("FreeKick")
+	if lay:
+		var fv: FreeKick = lay.view
+		await _shot_now("p6_falta_mira", 0.8)
+		var g := fv._goal_rect()
+		fv.tap(g.position + g.size * Vector2(0.1 if float(fv.fk.kx) > 0.5 else 0.9, 0.22))
+		await _shot_now("p7_falta_efeito", 1.1)
+		fv.tap(Vector2.ZERO)
+		await get_tree().create_timer(0.3).timeout
+		# força: espera o marcador entrar na zona verde para tocar
+		var t1 := Time.get_ticks_msec()
+		while is_instance_valid(fv) and fv.bar_state == "play" and Time.get_ticks_msec() - t1 < 5000:
+			if fv.mark > fv.z0 + fv.zone * 0.3 and fv.mark < fv.z0 + fv.zone * 0.7:
+				break
+			await get_tree().process_frame
+		await _shot_now("p8_falta_forca", 0.0)
+		if is_instance_valid(fv): fv.tap(Vector2.ZERO)
+		await _shot_now("p9_falta_voo", 0.78)
+		await _shot_now("p10_falta_resultado", 1.4)
 	# 2) pula para os acréscimos: só a placa e o último lance aos 90+3
 	ms.ht_done = true
 	var tail: Array = ms.ev.slice(ms.i).filter(func(e): return int(e.m) >= 90 and not e.has("dec"))

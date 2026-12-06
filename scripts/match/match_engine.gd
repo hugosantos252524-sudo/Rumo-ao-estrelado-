@@ -402,7 +402,10 @@ func _skb(k: String) -> float:
 	return b
 
 ## Resolve a escolha i do lance atual. Retorna o resultado narrado.
-func choose(idx: int) -> Dictionary:
+## v20.6: `fk` é o resultado do minigame de falta (FreeKickSys.judge): o ajuste `mod` entra na
+## chance do chute e o `risk` diz como a bola se perde se o lance não der certo. Vazio = sem minigame
+## (simular o resto, robôs e testes): o lance é igual ao da v20.5.
+func choose(idx: int, fk: Dictionary = {}) -> Dictionary:
 	if cur.is_empty() or not cur.has("dec"): return {}
 	pending = {}
 	var off0 := int(st.off)
@@ -413,6 +416,11 @@ func choose(idx: int) -> Dictionary:
 	var tag := String(o[4]) if o.size() > 4 else ""     # "pen", "revide" ou "reclama"
 	var sp_kind := String(cur.get("sp", ""))            # "escanteio", "falta", "provocacao" ou ""
 	var p := special_prob(o) if is_special else prob(o)
+	var use_fk := not fk.is_empty() and sp_kind == "falta" and String(o[1]) == "shot" and not is_special
+	if use_fk: p = clampf(p + float(fk.get("mod", 0.0)), 0.03, 0.95)
+	var fk_risk := String(fk.get("risk", "")) if use_fk else ""
+	var fk_route := String(fk.get("route", "")) if use_fk else ""
+	var fk_miss := ""
 	var ok := R() < clampf(p + tb, 0.03, 0.97)
 	var av := float(PlayerLogic.attr(s, o[2])) if s.a.has(o[2]) else 60.0
 	var en := int(s.en)
@@ -426,23 +434,31 @@ func choose(idx: int) -> Dictionary:
 			if ok:
 				st.g += 1; sc[0] += 1; fx = "gol"; expr = "comemorando"
 				if is_pen: t = "GOL DE PÊNALTI! Você não treme. Placar %d x %d" % [sc[0], sc[1]]
-				elif sp_kind == "falta": t = "GOLAÇO DE FALTA! Por cima da barreira, no ângulo! Placar %d x %d" % [sc[0], sc[1]]
+				elif sp_kind == "falta": t = _fk_goal_text(fk_route, bool(fk.get("angle", false)) if use_fk else true) + " Placar %d x %d" % [sc[0], sc[1]]
 				elif sp_kind == "escanteio" or cur.get("et", false) and String(o[2]) == "for": t = "GOL DE CABEÇA! Você sobe mais que todo mundo! Placar %d x %d" % [sc[0], sc[1]]
 				else: t = "GOL! Você manda pra rede! Placar %d x %d" % [sc[0], sc[1]]
 				why = "Finalização afiada." if av >= 75 else ("Boa decisão de chute." if av >= 60 else "Sorte e posicionamento.")
 			else:
 				fx = "chute"
 				var saved: bool = KeeperSys.is_save(gk, R()) if not gk.is_empty() else R() < 0.6
+				if fk_risk != "": saved = fk_risk == "defesa"       # v20.6: o minigame diz como a bola se perdeu
 				var offside := not is_pen and sp_kind == "" and R() < _offside_ch()
 				if offside:
 					saved = false
 					st.off += 1
 					t = "Você sai na cara do gol, mas a bandeira sobe: impedimento."
 				elif is_pen: t = "O goleiro defende o pênalti!" if saved else "O pênalti vai para fora!"
-				elif sp_kind == "falta": t = KeeperSys.save_text(gk) if saved else ("A cobrança explode na barreira." if R() < 0.5 else "A bola passa raspando o travessão.")
+				elif sp_kind == "falta":
+					fk_miss = "defesa" if saved else (fk_risk if fk_risk != "" else ("barreira" if R() < 0.5 else "fora"))
+					if saved: t = KeeperSys.save_text(gk)
+					elif fk_miss == "barreira": t = "A cobrança explode na barreira."
+					elif fk_route == "forte": t = "Força demais: a bola vai para a arquibancada."
+					else: t = "A bola passa raspando o travessão."
 				elif sp_kind == "escanteio": t = KeeperSys.save_text(gk) if saved else "A cabeçada sai por cima do gol."
 				else: t = KeeperSys.save_text(gk) if saved else "A bola sai, por pouco."
-				why = "Saiu antes do passe." if offside else ("Finalização fraca." if av < 55 else ("Cansaço prejudicou o chute." if en < 40 else ("Grande goleiro." if saved else "Faltou pontaria.")))
+				if use_fk and not offside: why = _fk_why(fk_miss, fk_route)
+				elif offside: why = "Saiu antes do passe."
+				else: why = ("Finalização fraca." if av < 55 else ("Cansaço prejudicou o chute." if en < 40 else ("Grande goleiro." if saved else "Faltou pontaria.")))
 				if saved and not is_pen: rebound = _try_rebound()
 				if rebound: t += " A bola sobra na área!"
 		"dribble":
@@ -559,12 +575,34 @@ func choose(idx: int) -> Dictionary:
 	elif ok and kk != "hold":
 		special = minf(100.0, special + 34.0)
 	var r := {"m": minute, "mt": minute_txt, "ok": ok, "t": t, "why": why, "fx": fx, "expr": expr, "choice": o[0], "p": p, "special": is_special, "rhythm": rhythm, "rebound": rebound, "sp": sp_kind, "off": int(st.off) > off0}
+	if sp_kind == "falta" and String(o[1]) == "shot": r.fk = {"route": fk_route, "miss": fk_miss, "angle": bool(fk.get("angle", false)), "mod": float(fk.get("mod", 0.0)) if use_fk else 0.0, "used": use_fk}
 	if fx in ["gol", "assist"] or (ok and o[1] in ["shot", "dribble"]) or "adversário marca" in t:
 		highlights.append({"m": minute, "kind": "pen" if is_pen else String(o[1]), "ok": ok, "scored": fx in ["gol", "assist"], "conceded": "adversário marca" in t,
 			"t": ("GOL de %s!" % s.nick) if fx == "gol" else (("Assistência de %s" % s.nick) if fx == "assist" else ("%s: %s" % [o[0], t.get_slice("!", 0).get_slice(".", 0)]))})
 	narr.append({"m": minute, "mt": minute_txt, "t": "%s → %s: %s (%s)" % [cur.dec[0], o[0], t, why], "fx": fx, "player": true})
 	cur = {}
 	return r
+
+## v20.6: narração do gol de falta conforme o caminho da bola no minigame.
+static func _fk_goal_text(route: String, angle: bool) -> String:
+	match route:
+		"contorna": return "GOLAÇO DE FALTA! A bola contorna a barreira e morre no canto!"
+		"por_baixo": return "GOL DE FALTA! A barreira pula e a bola passa por baixo!"
+		"barreira": return "GOL DE FALTA! A bola desvia na barreira e engana o goleiro!"
+		"fraco": return "GOL DE FALTA! A bola vai devagar, mas o goleiro aceita!"
+		"forte": return "GOLAÇO DE FALTA! Uma bomba que o goleiro nem vê!"
+		"por_cima": return "GOLAÇO DE FALTA! Por cima da barreira, no ângulo!" if angle else "GOLAÇO DE FALTA! Por cima da barreira e na rede!"
+	return "GOLAÇO DE FALTA! Por cima da barreira, no ângulo!"
+
+## v20.6: explicação do erro na falta (mostra ao jogador o que o minigame avaliou).
+static func _fk_why(miss: String, route: String) -> String:
+	if route == "fraco": return "Faltou força: a bola chegou fácil."
+	if route == "forte": return "Força demais."
+	match miss:
+		"barreira": return "A barreira pulou na hora certa." if route == "por_cima" else "Faltou efeito para contornar a barreira."
+		"fora": return "Sem efeito, a bola não desceu." if route == "por_cima" else "Faltou pontaria."
+		"defesa": return "Bateu no canto do goleiro."
+	return "Faltou pontaria."
 
 ## v20.5: risco de cartão pelo temperamento. Temperamental e moral baixa aumentam; disciplinado e frio diminuem.
 func temper_mult() -> float:

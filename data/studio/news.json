@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_206",
+   "version": "20.6",
+   "type": "update",
+   "title": "Atualização 20.6: cobrança de falta",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "Falta perigosa agora é com você. Quando escolher chutar direto, a cobrança vira um minijogo de três toques:\n\n• MIRA: toque no gol onde a bola deve entrar.\n• EFEITO: a linha mostra a curva da bola. Use o efeito para contornar a barreira.\n• FORÇA: pare o marcador na zona verde. No dourado, a batida é perfeita.\n\nA barreira tem de 3 a 5 jogadores e às vezes pula. O goleiro fica do outro lado e alcança mais longe quando tem bom mergulho e bom posicionamento. Bater em cima dele, sem força ou sem efeito, costuma dar errado. No ângulo, contornando a barreira, é golaço.\n\nQuem simula a partida continua com a falta de antes."
+  },
+  {
    "id": "update_205",
    "version": "20.5",
    "type": "update",
    "title": "Atualização 20.5: partidas mais completas",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "As partidas ganharam os momentos que todo jogo de verdade tem:\n\n• BOLA PARADA: escanteios e faltas perigosas viram lances seus. Quem é meia ou atacante bate mais faltas.\n• IMPEDIMENTO: a bandeira sobe. Atacante que vive na última linha cai mais, e gol em impedimento é anulado.\n• ACRÉSCIMOS: o quarto árbitro mostra a placa, e o último lance pode sair aos 90+4.\n• PRORROGAÇÃO: mata-mata empatado agora tem 2 tempos de 15 minutos antes dos pênaltis, com um lance decisivo para você.\n• TEMPERAMENTO: o marcador provoca. Revidar ou reclamar pode dar cartão, e jogador temperamental com moral baixa corre mais risco. Cabeça fria ajuda.\n• O ADVERSÁRIO TAMBÉM ERRA: às vezes ele fica com um a menos."
   },
   {

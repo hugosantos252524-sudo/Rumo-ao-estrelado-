@@ -2463,6 +2463,8 @@ func _ready() -> void:
 	_v203_tests()
 	_p("== Partidas: bola parada, acréscimos e prorrogação (v20.5)")
 	_v205_tests()
+	_p("== Cobrança de falta: minigame (v20.6)")
+	await _v206_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -2592,3 +2594,195 @@ func _v205_tests() -> void:
 				offs[pos] += 1
 				if mo.sc[0] > g0: off_goal += 1
 	ok(offs.Atacante > offs.Zagueiro * 2 and offs.Atacante > 20 and off_goal == 0, "impedimento: atacante cai mais que zagueiro e nunca vale gol", str(offs))
+
+## v20.6 (Fase 7): minigame de cobrança de falta (regras puras, motor e tela).
+func _v206_tests(main: Node) -> void:
+	var keep: Dictionary = GameManager.s
+	GameManager.new_career({"hero": "M02", "slot": 1, "seed": 206})
+	var s: Dictionary = GameManager.s.duplicate(true)
+	var r := RandomNumberGenerator.new()
+	r.seed = 2060
+	var gk := KeeperSys.of("Tigres", 70.0)
+	# montagem: barreira no lado da bola, goleiro do outro lado
+	var bad := 0
+	var sides := {-1: 0, 0: 0, 1: 0}
+	for j in 300:
+		var txt: String = ["Falta frontal, a 25 metros.", "Falta pela lateral da área.", "Falta na entrada da área!"][j % 3]
+		var f := FreeKickSys.setup(txt, gk, r)
+		sides[int(f.side)] += 1
+		if j % 3 == 0 and int(f.side) != 0: bad += 1
+		if j % 3 == 1 and int(f.side) == 0: bad += 1
+		if int(f.n) != (5 if int(f.side) == 0 else 3): bad += 1
+		if float(f.w0) >= float(f.w1) or float(f.s) < 0.0 or float(f.s) > 1.0: bad += 1
+		# o goleiro fica no lado contrário ao da barreira
+		var wall_c := (float(f.g0) + float(f.g1)) / 2.0
+		if signf(float(f.kx) - 0.5) == signf(wall_c - 0.5): bad += 1
+	ok(bad == 0 and sides[-1] > 30 and sides[1] > 30 and sides[0] > 60, "falta: lado pelo texto do lance, barreira (5 no meio, 3 na lateral) e goleiro do outro lado", str(sides))
+	var gk_hi := gk.duplicate(); gk_hi.mer = 85; gk_hi.pos = 85
+	var gk_lo := gk.duplicate(); gk_lo.mer = 40; gk_lo.pos = 40
+	ok(FreeKickSys.reach(gk_hi) > FreeKickSys.reach(gk_lo) and FreeKickSys.reach(gk_hi) <= 0.24 and FreeKickSys.reach(gk_lo) >= 0.08, "goleiro com mergulho e posicionamento melhores alcança mais longe (KeeperSys)", "%.2f x %.2f" % [FreeKickSys.reach(gk_hi), FreeKickSys.reach(gk_lo)])
+	# regras com uma falta montada à mão (frontal, barreira cobrindo a esquerda, goleiro na direita)
+	var fa := {"side": 0, "s": 0.5, "n": 5, "g0": 0.0, "g1": 0.6, "w0": 0.235, "w1": 0.565, "kx": 0.76, "jump": false, "reach": 0.15}
+	var fj := fa.duplicate(); fj.jump = true
+	var j1 := FreeKickSys.judge(fa, Vector2(0.1, 0.3), 0.0, -1, 0)
+	ok(j1.route == "fraco" and float(j1.mod) < 0.0 and j1.risk != "", "força de menos: chute fraco, a chance cai", str(j1))
+	var j2 := FreeKickSys.judge(fa, Vector2(0.1, 0.3), 0.0, 1, 0)
+	ok(j2.risk == "fora" and is_equal_approx(float(j2.mod), FreeKickSys.MOD_MIN), "força demais: a bola vai para fora")
+	var j3 := FreeKickSys.judge(fa, Vector2(0.3, 0.8), 0.0, 0, 1)
+	var j4 := FreeKickSys.judge(fj, Vector2(0.3, 0.8), 0.0, 0, 1)
+	ok(j3.risk == "barreira" and j4.route == "por_baixo" and j4.risk == "" and float(j4.mod) > float(j3.mod), "rasteira na barreira: bate nela; se a barreira pula, passa por baixo")
+	var j5 := FreeKickSys.judge(fa, Vector2(0.05, 0.3), -0.6, 0, 2)
+	ok(j5.route == "contorna" and j5.risk == "" and j5.angle and is_equal_approx(float(j5.mod), FreeKickSys.MOD_MAX), "com efeito a bola contorna a barreira e vai no ângulo: melhor cobrança", str(j5))
+	var j6 := FreeKickSys.judge(fa, Vector2(0.05, 0.3), 0.0, 0, 2)
+	var j7 := FreeKickSys.judge(fa, Vector2(0.05, 0.3), 0.0, 0, 1)
+	var j8 := FreeKickSys.judge(fj, Vector2(0.05, 0.3), 0.6, 0, 1)
+	ok(j6.route == "por_cima" and j6.risk == "" and j7.risk == "fora" and j8.risk == "barreira", "por cima da barreira: força perfeita entra; sem efeito não desce; barreira que pula pega a bola alta")
+	var j9 := FreeKickSys.judge(fa, Vector2(0.76, 0.3), 0.0, 0, 2)
+	ok(j9.risk == "defesa" and float(j9.mod) < float(j5.mod) - 0.05, "chute em cima do goleiro: defesa")
+	# distribuição: ninguém passa dos limites; tocar ao acaso piora, cobrança bem feita melhora
+	var sum_r := 0.0
+	var sum_g := 0.0
+	var out_lim := 0
+	var N := 3000
+	for j in N:
+		var f := FreeKickSys.setup("Falta na entrada da área!", gk, r)
+		var jr := FreeKickSys.judge(f, Vector2(r.randf(), r.randf()), r.randf_range(-1.0, 1.0), [-1, 0, 0, 1][r.randi() % 4], r.randi() % 3)
+		sum_r += float(jr.mod)
+		if float(jr.mod) < FreeKickSys.MOD_MIN - 1e-9 or float(jr.mod) > FreeKickSys.MOD_MAX + 1e-9: out_lim += 1
+		var ax := 0.08 if float(f.kx) > 0.5 else 0.92
+		var cv := 0.0
+		for q in 21:
+			var cc := -1.0 + q * 0.1
+			var mx := FreeKickSys.mid_x(f, Vector2(ax, 0.25), cc)
+			if mx < float(f.w0) or mx > float(f.w1):
+				cv = cc
+				break
+		var jg := FreeKickSys.judge(f, Vector2(ax, 0.25), cv, 0, 1 + int(r.randf() < 0.35))
+		sum_g += float(jg.mod)
+	ok(out_lim == 0 and sum_r / N < -0.015 and sum_g / N > 0.04, "minigame: ajuste entre -15 e +9 pontos; ao acaso piora, bem batida melhora", "acaso %.3f · bem batida %.3f" % [sum_r / N, sum_g / N])
+	# a curva desenhada passa pela barreira no mesmo ponto que a regra usa
+	var view := FreeKick.new()
+	view.size = Vector2(Shootout.W, Shootout.H)
+	view.fk = fa
+	var dmax := 0.0
+	for q in 12:
+		var am := Vector2(0.05 + q * 0.08, 0.2 + 0.05 * (q % 4))
+		var cv2 := -1.0 + q * 0.18
+		view.fly_p = view.path_for(am, cv2)
+		var gr := view._goal_rect()
+		var want := gr.position.x + FreeKickSys.mid_x(fa, am, cv2) * gr.size.x
+		dmax = maxf(dmax, absf(view._bez(0.5).x - want))
+	ok(dmax < 0.5, "a curva mostrada na tela é a mesma que a regra avalia", "%.3f px" % dmax)
+	view.free()
+	# motor: o ajuste entra só no chute da falta; sem minigame, o lance é igual ao da v20.5
+	var fk_ev := {}
+	var mfk: MatchEngine = null
+	for j in 200:
+		var sj: Dictionary = s.duplicate(true)
+		sj.pos = "Meia"
+		sj.day = int(sj.day) + j
+		var mj := MatchEngine.new(sj, {"t": "PARTIDA", "comp": "liga", "round": 1 + j % 9})
+		for e in mj.ev:
+			if String(e.get("sp", "")) == "falta" and String(e.dec[1][0][1]) == "shot":
+				fk_ev = e; mfk = mj; break
+		if mfk != null: break
+	ok(mfk != null, "acha uma falta com chute direto")
+	if mfk == null:
+		GameManager.s = keep
+		return
+	var ms_a := MatchEngine.new(mfk.s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 1})
+	var ms_b := MatchEngine.new(mfk.s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 1})
+	for m2 in [ms_a, ms_b]:
+		m2.gk = mfk.gk
+		m2.rng.seed = 77
+		m2.cur = fk_ev.duplicate(true)
+	var ra := ms_a.choose(0)
+	var rb := ms_b.choose(0, {})
+	ok(ra.ok == rb.ok and ra.t == rb.t and is_equal_approx(float(ra.p), float(rb.p)) and ra.has("fk") and not ra.fk.used, "sem minigame (simular, robôs): a falta sai igual à da v20.5")
+	var good := FreeKickSys.judge(fa, Vector2(0.05, 0.3), -0.6, 0, 2)
+	var ms_c := MatchEngine.new(mfk.s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 1})
+	ms_c.gk = mfk.gk
+	ms_c.cur = fk_ev.duplicate(true)
+	var p0 := ms_c.prob(ms_c.cur.dec[1][0])
+	var rc := ms_c.choose(0, good)
+	ok(rc.fk.used and is_equal_approx(float(rc.p), clampf(p0 + FreeKickSys.MOD_MAX, 0.03, 0.95)), "com minigame: a chance do chute recebe o ajuste", "%.3f → %.3f" % [p0, float(rc.p)])
+	var ms_d := MatchEngine.new(mfk.s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 1})
+	ms_d.cur = fk_ev.duplicate(true)
+	var pass_i := -1
+	for q in (fk_ev.dec[1] as Array).size():
+		if String(fk_ev.dec[1][q][1]) == "pass": pass_i = q
+	var p_pass := ms_d.prob(ms_d.cur.dec[1][pass_i])
+	var rd := ms_d.choose(pass_i, good)
+	ok(is_equal_approx(float(rd.p), p_pass) and not rd.has("fk"), "passe na falta não usa o minigame")
+	# como a bola se perde segue o minigame; gol conta uma vez só
+	var miss_bad := 0
+	var goal_bad := 0
+	var n_ok := 0
+	var n_miss := 0
+	for risk in ["barreira", "defesa", "fora"]:
+		for j in 40:
+			var mm := MatchEngine.new(mfk.s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 1})
+			mm.gk = mfk.gk
+			mm.rng.seed = 1000 + j
+			mm.cur = fk_ev.duplicate(true)
+			var g0 := int(mm.st.g)
+			var s0 := int(mm.sc[0])
+			var rr := mm.choose(0, {"mod": 0.0, "risk": risk, "route": "por_cima", "angle": true})
+			if rr.ok:
+				n_ok += 1
+				if int(mm.st.g) != g0 + 1 or int(mm.sc[0]) != s0 + 1 or not ("FALTA" in String(rr.t)): goal_bad += 1
+			else:
+				n_miss += 1
+				if String(rr.fk.miss) != risk: miss_bad += 1
+				if risk == "barreira" and not ("barreira" in String(rr.t)): miss_bad += 1
+				if int(mm.st.g) != g0: goal_bad += 1
+	ok(miss_bad == 0 and goal_bad == 0 and n_ok > 0 and n_miss > 0, "o erro sai como o minigame avaliou (barreira, defesa, fora) e o gol conta uma vez", "%d gols, %d erros" % [n_ok, n_miss])
+	ok(MatchEngine._fk_goal_text("contorna", false) != MatchEngine._fk_goal_text("por_baixo", false) and MatchEngine._fk_why("barreira", "barreira") != "", "narração do gol e do erro conforme o caminho da bola")
+	# tela: mira, efeito e força por toque; resolve chamado uma vez; a camada some no fim
+	GameManager.s = s
+	var calls := [0]
+	var out: Array = []
+	var fset := FreeKickSys.setup("Falta frontal, a 25 metros.", gk, r)
+	var ms_e := MatchEngine.new(s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 1})
+	ms_e.cur = fk_ev.duplicate(true)
+	var cb := func(jj: Dictionary) -> Dictionary:
+		calls[0] += 1
+		return ms_e.choose(0, jj)
+	_run_fk(main, s, fset, gk, cb, out)
+	await get_tree().create_timer(0.4).timeout
+	var lay: Node = main.overlay.get_node_or_null("FreeKick")
+	var fv: FreeKick = lay.view if lay else null
+	ok(fv != null and fv.fk_phase == "aim", "a falta abre a tela do minigame na mira")
+	if fv:
+		var g := fv._goal_rect()
+		fv.tap(g.position + g.size * Vector2(0.1, 0.25))
+		await get_tree().create_timer(0.3).timeout
+		ok(fv.aim_set and absf(fv.aim_pt.x - 0.1) < 0.01 and fv.fk_phase == "curve", "toque no gol fixa a mira e passa para o efeito")
+		await get_tree().create_timer(0.4).timeout
+		fv.tap(Vector2.ZERO)
+		await get_tree().create_timer(0.3).timeout
+		ok(fv.bar_state == "play", "depois do efeito vem a barra de força")
+		fv.tap(Vector2.ZERO)
+	var t0 := Time.get_ticks_msec()
+	while out.is_empty() and Time.get_ticks_msec() - t0 < 15000:
+		await get_tree().process_frame
+	ok(out.size() == 1 and calls[0] == 1 and out[0].has("fk") and out[0].fk.used, "a cobrança resolve o lance no motor uma vez e devolve o resultado", "chamadas %d" % calls[0])
+	await get_tree().create_timer(0.5).timeout
+	ok(main.overlay.get_node_or_null("FreeKick") == null, "a tela da falta fecha sozinha")
+	# se a tela some no meio, o lance ainda é resolvido (uma vez)
+	calls[0] = 0
+	out.clear()
+	ms_e.cur = fk_ev.duplicate(true)
+	_run_fk(main, s, fset, gk, cb, out)
+	await get_tree().create_timer(0.3).timeout
+	var lay2: Node = main.overlay.get_node_or_null("FreeKick")
+	if lay2: lay2.free()
+	t0 = Time.get_ticks_msec()
+	while out.is_empty() and Time.get_ticks_msec() - t0 < 5000:
+		await get_tree().process_frame
+	ok(out.size() == 1 and calls[0] == 1, "tela fechada no meio: o lance é resolvido mesmo assim, uma vez só")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
+func _run_fk(main: Node, s: Dictionary, fset: Dictionary, gk: Dictionary, cb: Callable, out: Array) -> void:
+	out.append(await FreeKick.play(main, s, fset, gk, "Tigres", "Bater por cima da barreira, no ângulo", cb))

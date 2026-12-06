@@ -11,6 +11,34 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 | 06/12 | Parse | `gdparse scripts/ui/shootout.gd` | OK |
 | 06/12 | Servidor MCP de Godot | `npx @coding-solo/godot-mcp` | **Não executado**: bloqueado pela proteção de permissões da sessão |
 
+## Jogo (versão 20.6: cobrança de falta, Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 628 OK, 0 falhas (22 verificações novas em `_v206_tests`) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` (robô) | rc=0 |
+| `stress` | rc=0, 0 problemas (10 carreiras, 20.275 dias, 4.115 partidas) |
+| Capturas | 99 telas + 10 da cena `match_shots` (6 novas: decisão, mira, efeito, força, voo e resultado da falta) |
+| Erros de lambda e de script | 0 |
+
+Calibragem no motor (`scripts/tests/fk_calib.gd`, 3 repetições de cada falta com chute direto em 600 partidas por posição). Conversão do chute de falta:
+
+| Posição | v20.5 (sem minigame) | Sem tocar | Ao acaso | Médio | Bom | Craque |
+|---|---|---|---|---|---|---|
+| Atacante | 16,4% | 14,1% | 13,7% | 15,7% | 20,4% | 24,0% |
+| Meia | 15,0% | 13,0% | 12,7% | 13,5% | 19,5% | 21,8% |
+| Volante | 12,1% | 10,9% | 10,6% | 14,0% | 17,4% | 19,3% |
+| Zagueiro | 11,8% | 9,3% | 10,3% | 13,2% | 13,7% | 18,1% |
+
+Perfis: "médio" mira num canto ao acaso e acerta a força 60% das vezes; "bom" usa o efeito para contornar a barreira e acerta 75%; "craque", 90%. Na primeira rodada o jogador médio convertia 1,8 ponto a menos que na v20.5. Por isso entrou uma base de +2 pontos para toda cobrança com força na zona.
+
+Simular o resto, o robô e o stress não usam o minigame. A falta deles é sorteada como na v20.5, e um teste confirma que o resultado é idêntico com a mesma semente. Gols por jogo no stress: Atacante 0,71 e 0,75, Meia 0,44 a 0,54, Volante 0,18 e 0,21, Zagueiro 0,17 e 0,23.
+
+Achados durante a bateria:
+- Numa rodada, o teste antigo "stinger troca a tela no meio da passagem" mediu 0,10 s, quando o normal fica entre 0,35 e 0,37 s. Foi um travamento de quadro no início da medição: o código não mudou, e na rodada seguinte o teste passou. Fica registrado como teste sensível ao tempo.
+- Se a partida for simulada (pela aba) enquanto a falta está aberta, o motor devolve um lance vazio. A tela agora só se atualiza nesse caso, sem erro.
+
 ## Jogo (versão 20.5: partidas, Godot 4.7.2)
 
 | Teste | Resultado |

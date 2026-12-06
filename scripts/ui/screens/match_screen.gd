@@ -871,15 +871,33 @@ func _decision(r: Dictionary) -> void:
 func _choose(i: int) -> void:
 	var s := S()
 	var kind: String = "hold"
+	var is_sp_opt := false
+	var opt_txt := ""
 	if ms.cur.has("dec"):
 		var spo := ms.special_opt()
 		if i >= (ms.cur.dec[1] as Array).size() and not spo.is_empty():
 			kind = String(spo[1])   # jogada especial do estilo
+			is_sp_opt = true
 		else:
 			var oo: Array = ms.cur.dec[1][clampi(i, 0, (ms.cur.dec[1] as Array).size() - 1)]
 			kind = "pen" if (oo.size() > 4 and String(oo[4]) == "pen") else String(oo[1])
+			opt_txt = String(oo[0])
 	var sp_before: float = ms.special
-	var res := ms.choose(i)
+	var res: Dictionary
+	# v20.6: chute direto numa falta perigosa vira o minigame (mira, efeito, força, barreira e goleiro)
+	var fk_game := kind == "shot" and not is_sp_opt and String(ms.cur.get("sp", "")) == "falta"
+	if fk_game:
+		UI.clear(action_box)
+		var fsetup := FreeKickSys.setup(String(ms.cur.dec[0]), ms.gk, GameManager.rng)
+		var msr: MatchEngine = ms
+		res = await FreeKick.play(main, s, fsetup, ms.gk, String(ms.opp), opt_txt, func(j: Dictionary) -> Dictionary: return msr.choose(i, j))
+		if not is_inside_tree(): return
+		# a partida foi simulada enquanto a falta estava aberta: não há mais lance para mostrar
+		if res.is_empty():
+			refresh()
+			return
+	else:
+		res = ms.choose(i)
 	# v16: retorno do ritmo e da jogada especial
 	if res.get("special", false):
 		Motion.burst(self, Vector2(size.x / 2, size.y * 0.45), UI.GOLD, 24)
@@ -898,8 +916,9 @@ func _choose(i: int) -> void:
 			create_tween().tween_property(scroll, "scroll_vertical", maxi(0, pt), 0.25).set_trans(Tween.TRANS_CUBIC)
 		var sc_for: bool = res.fx == "gol" or res.fx == "assist"
 		var sc_ag: bool = "adversário marca" in res.t
-		await pitch.play(kind, res.ok, sc_for, sc_ag)
-		if not is_inside_tree(): return
+		if not fk_game:   # a falta já foi mostrada no minigame
+			await pitch.play(kind, res.ok, sc_for, sc_ag)
+			if not is_inside_tree(): return
 		# seu gol ou assistência: cena do gol (cinemática) e replay em câmera lenta
 		# (não no Turbo nem com animações reduzidas)
 		_scene_done = false

@@ -2,6 +2,17 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 20.6 (06/12/2026): cobrança de falta (Fase 7)
+
+Godot 4.7.2, branch `migration/godot-4.7.2`.
+
+- **Minigame de falta:** na falta perigosa, escolher um chute direto abre a cobrança em três toques: **mira** (qualquer ponto do gol), **efeito** (a linha mostra a curva da bola) e **força** (a mesma barra dos pênaltis, com o centro dourado).
+- **Barreira:** 5 jogadores na falta frontal e 3 na lateral, nas cores do adversário. Ela fecha o lado do gol mais perto da bola. Em 40% das cobranças ela pula: a rasteira passa por baixo e a bola alta bate nela.
+- **Goleiro (`KeeperSys`):** fica do lado sem barreira. O alcance dele cresce com o mergulho e o posicionamento. Sem força perfeita, ele chega mais longe.
+- **Resultado:** o minigame não decide sozinho. Ele soma de −15 a +9 pontos à chance normal do chute e diz como a bola se perde (barreira, fora ou defesa). A narração segue o caminho da bola: contornou a barreira, passou por cima ou passou por baixo.
+- **Calibragem:** o jogador médio converte quase o mesmo que na v20.5, e uma cobrança bem batida converte de 3 a 6 pontos a mais. Simular o resto do jogo, o robô e o stress continuam com a falta da v20.5.
+- Testes: verificações novas em `_v206_tests`, cena `match_shots` com 6 capturas da falta e o script `scripts/tests/fk_calib.gd`.
+
 ## 20.5 (06/12/2026): partidas mais completas (Fase 6)
 
 Godot 4.7.2, branch `migration/godot-4.7.2`.

@@ -1761,3 +1761,16 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Tela da partida: relógio e linhas com `mt`; o relógio vai até 120 na prorrogação; faixas `acrescimos`, `tempo_extra`, `escanteio`, `falta` e `impedimento` (arte que já existia em `assets/fx/faixas/`); título da decisão por tipo de lance. `GoalScene.mtxt()` mostra o minuto dos acréscimos na cena do gol.
 - Testes: `_v205_tests` (20 verificações). O teste antigo de rebote passou a variar o dia de cada partida: com a mesma data, as 120 partidas usavam a mesma semente. Cena nova `scenes/tests/match_shots.tscn` (capturas de escanteio, acréscimos e prorrogação).
 - O save não muda: os campos novos ficam só na partida em andamento.
+
+## 68. Versão 20.6 (Fase 7 do Prompt Mestre 2.0: cobrança de falta)
+
+- `FreeKickSys` (`scripts/match/freekick.gd`, novo), só com funções puras:
+  - `setup(texto, goleiro, rng)` monta a falta: lado pelo texto do lance ("lateral" ou "frontal"; senão sorteado), barreira de 5 (meio) ou 3 (lateral) no lado do gol mais perto da bola, goleiro do outro lado, barreira que pula (40%) e alcance do goleiro;
+  - `reach(gk)`: 0,15 + (mergulho − 60) × 0,003 + (posicionamento − 60) × 0,0015, entre 0,08 e 0,24;
+  - `judge(fk, mira, efeito, lado da força, acerto)` devolve `mod` (−0,15 a +0,09), `risk` ("barreira", "fora", "defesa" ou vazio), `route` e `angle`. A bola passa no plano da barreira em `(s + mira.x) / 2 + efeito × 0,3`.
+- `FreeKick` (`scripts/ui/freekick.gd`, novo) herda de `Shootout`: estádio, gol, goleiro, cobrador e barra de força. Acrescenta a barreira, a mira livre, a barra de efeito com a curva prevista e o voo em curva (Bézier). `FreeKick.play()` chama o motor uma única vez, mesmo se a tela fechar no meio.
+- `MatchEngine.choose(idx, fk = {})`: com o resultado do minigame, só o chute direto da falta recebe o `mod` e o `risk`. Sem ele (simular, robôs, stress, testes antigos), os sorteios e os textos são os da v20.5. O resultado ganha `fk` ({route, miss, angle, mod, used}). Novos `_fk_goal_text()` e `_fk_why()`.
+- Tela da partida: `_choose()` abre o minigame quando o lance é de falta e a opção é um chute comum (não a jogada especial). Não repete a animação do minicampo depois.
+- Calibragem no motor (`scripts/tests/fk_calib.gd`): conversão do chute de falta do Atacante: v20.5 16,4%; com o minigame, sem tocar 14,1%, ao acaso 13,7%, médio 15,7%, bom 20,4%, craque 24,0%. Por isso entrou a base de +0,02 (`FreeKickSys.BASE`).
+- O save não muda: a falta só existe durante a partida.
+
