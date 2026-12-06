@@ -39,6 +39,7 @@ Cada etapa entrega uma versão com:
 | 9b Polimento da partida | Gol narrado com artilheiro e comemoração na bandeirinha, condução com toques, chute em três tempos, cena do intervalo no vestiário | Concluída (v21.1, Godot 4.7.2) |
 | P1 Confronto e escalações | Abertura com mandante, visitante, rodada e horário; escalações dos dois times (elenco fictício fixo do adversário); cerimônia antes do apito; controlador de etapas `MatchFlow` (prompt mestre da partida, etapas 2, 3 e 5) | Concluída (v21.2, Godot 4.7.2) |
 | P1 Entrada e jogo corrido | Entrada em campo pelo túnel em todos os jogos (arbitragem e os dois times); adversário e árbitro na entrada dos jogos grandes; movimento com aceleração e freada; desarmes e dribles visuais no jogo corrido (prompt mestre da partida, etapas 4 e 6) | Concluída (v21.3, Godot 4.7.2) |
+| P1 Câmera e comemorações | Câmera com zoom no chute, na rede e no artilheiro; comemorações animadas na cena do gol (4 estilos, companheiros); biblioteca de assets segura e gerador original de escudos (prompt mestre da partida, etapa 8 e parte da 9) | Concluída (v21.4, Godot 4.7.2) |
 | 3 Equipamentos | Mais itens com arte própria e filtro "melhor para a minha posição" | Pequena, entra junto com outra fase |
 | 10 Interface e desempenho | Medição num celular real; AAB para a Play Store (APK menor por aparelho) | Depende de A6 |
 

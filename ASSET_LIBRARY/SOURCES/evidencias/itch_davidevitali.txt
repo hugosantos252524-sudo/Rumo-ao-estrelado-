@@ -1,0 +1,6 @@
+Fonte: https://davidevitali.itch.io/2d-soccer
+Consultado em: 06/12/2026
+Prévia conferida: sim (imagens da página)
+
+Descrição da página (inclui a licença, quando o autor informa):
+ 32x32 Soccer field tileset for field and main lines. This is an early development prototype, mid-field and penalty area circles are to be made separately on the resulting .png tile map with any editor of choice. Downloadable files: 2D Soccer.png - tileset; playerDown.png - an early stage player sprite (more directions and animation types are planned) 

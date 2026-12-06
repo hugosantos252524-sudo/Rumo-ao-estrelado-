@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_214",
+   "version": "21.4",
+   "type": "update",
+   "title": "Atualização 21.4: câmera no gol, comemorações animadas e escudos originais",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "O gol ficou mais bonito de ver:\n\n• CÂMERA NO GOL: no chute, a câmera aproxima, dá um zoom forte quando a bola estufa a rede e depois acompanha o artilheiro na comemoração, sempre sem sair do campo.\n• COMEMORAÇÕES ANIMADAS: a cena do gol agora mostra o seu jogador comemorando no gramado, de quatro jeitos: joelhada deslizando, salto com soco no ar, aviãozinho e dedo para o céu (a das assistências). Dois companheiros chegam correndo para abraçar.\n• ESCUDOS ORIGINAIS: o jogo ganhou um gerador próprio de escudos (formatos, campos, mascotes, símbolos, estrelas e bordas), com milhões de combinações e sem copiar nenhum escudo real.\n• BIBLIOTECA SEGURA: todos os recursos de terceiros passaram por uma auditoria de licença para a loja.\n\nCom animações reduzidas, a câmera não dá zoom e a comemoração fica parada. Um toque continua pulando as cenas. Seus saves continuam intactos."
+  },
+  {
    "id": "update_213",
    "version": "21.3",
    "type": "update",
    "title": "Atualização 21.3: entrada em campo em todos os jogos, desarmes e dribles",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "O jogo corrido ficou mais vivo:\n\n• ENTRADA EM CAMPO EM TODOS OS JOGOS: a arbitragem sai do túnel na frente e os dois times vêm atrás, em fila, até o meio-campo. Depois vem o alinhamento, os capitães com o árbitro e o apito.\n• JOGOS GRANDES: a cena de entrada agora mostra também o time adversário, com o árbitro na frente.\n• MOVIMENTO: os jogadores aceleram, correm e freiam ao chegar, em vez de deslizar sempre no mesmo ritmo. Quem pressiona a bola corre mais.\n• DESARMES E DRIBLES: no jogo corrido, quando o marcador chega, sai um desarme (a bola muda de dono), um drible (o dono corta para o lado e o marcador fica para trás) ou um passe rápido. É só visual: o placar continua sendo decidido pela partida, e você não perde a bola fora das decisões.\n\nUm toque no campo continua pulando a cerimônia. Seus saves continuam intactos."
   },
   {

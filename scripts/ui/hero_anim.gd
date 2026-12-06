@@ -79,6 +79,8 @@ var px := 3.0                  # pixels de tela por pixel da folha
 var foot := Vector2(-1, -1)     # ponto dos pés (local); padrão = base-centro do controle
 var shadow := true
 var rot := 0.0                 # v19.6: giro em volta dos pés (mergulho do goleiro)
+var lift := 0.0                # v21.4: altura do corpo acima do chão (salto), em px de tela; a sombra fica no chão
+var squash := Vector2.ONE      # v21.4: amassa/estica o corpo (decolagem e aterrissagem do salto)
 var _ended := false
 
 static func meta() -> Dictionary:
@@ -170,6 +172,16 @@ func play(n: String, restart: bool = true) -> void:
 	playing = true
 	queue_redraw()
 
+## v21.4: congela um quadro de uma animação (pose de comemoração). Continua redesenhando, então
+## dá para mover os pés, girar e pular com tweens enquanto a pose fica parada.
+func hold(n: String, idx: int) -> void:
+	if not has_anim(n): return
+	var a: Dictionary = meta().get("anims", {}).get(n, {})
+	play(n)
+	speed = 0.0
+	t = (float(clampi(idx, 0, (a.frames as Array).size() - 1)) + 0.25) / float(a.fps)
+	queue_redraw()
+
 func frame_key() -> String:
 	var a: Dictionary = meta().get("anims", {}).get(anim, {})
 	if a.is_empty(): return ""
@@ -207,10 +219,12 @@ func _draw() -> void:
 	var h := float(f[3])
 	var anc := Vector2(float(f[4]), float(f[5]))
 	if shadow:
-		var sw := w * s * 0.42
+		# no salto a sombra fica no chão, menor e mais clara
+		var lk := clampf(1.0 - lift / maxf(h * s, 1.0), 0.35, 1.0)
+		var sw := w * s * 0.42 * lk
 		draw_set_transform(p, 0.0, Vector2(1.0, 0.22))
-		draw_circle(Vector2.ZERO, sw, Color(0, 0, 0, 0.28))
+		draw_circle(Vector2.ZERO, sw, Color(0, 0, 0, 0.28 * lk))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_set_transform(p, rot, Vector2(-s if flip else s, s))
+	draw_set_transform(p - Vector2(0, lift), rot, Vector2((-s if flip else s) * squash.x, s * squash.y))
 	draw_texture_rect_region(_tex, Rect2(-anc, Vector2(w, h)), Rect2(float(f[0]), float(f[1]), w, h))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

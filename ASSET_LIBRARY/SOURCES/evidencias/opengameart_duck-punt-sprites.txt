@@ -1,0 +1,14 @@
+Fonte: https://opengameart.org/content/duck-punt-sprites
+Consultado em: 06/12/2026 (página baixada pela sessão, sem login)
+Título: Duck Punt Sprites
+Autor (campo Author): Technopeasant
+Licença(s) declarada(s) na página: GPL 3.0 / GPL 2.0
+Link da licença: http://www.gnu.org/licenses/gpl-3.0.html http://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+Arquivos listados: interception0_0_0.gif duckpunt_0.zip
+
+Trecho da página:
+lete sport sports American Football kick run run cycle fall License(s): GPL 3.0 GPL 2.0 Collections: 4 Frame Walk Cycles Walk Cycles Preview: Graphics from the 2005 free software game Duck Punt by Geoff Draper. https://www.geoffdraper.com/programming/duckpunt/ Copyright
+
+Descrição do autor (início):
+Graphics from the 2005 free software game Duck Punt by Geoff Draper.
+https://www.geoffdraper.com/programming/duckpunt/

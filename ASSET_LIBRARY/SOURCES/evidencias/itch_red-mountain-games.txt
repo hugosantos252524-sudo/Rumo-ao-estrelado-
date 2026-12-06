@@ -1,0 +1,6 @@
+Fonte: https://red-mountain-games.itch.io/soccer
+Consultado em: 06/12/2026
+Prévia conferida: sim (imagens da página)
+
+Descrição da página (inclui a licença, quando o autor informa):
+ Simple Soccer game project using UE4 made on one of our tutorials 

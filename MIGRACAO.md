@@ -1803,6 +1803,28 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 76. Versão 21.4 (câmera no gol, comemorações animadas e biblioteca de assets segura)
+
+- `QUARENTENA_ASSETS/` (com `.gdignore` e regra no `.gitignore`): 57 arquivos de futebol americano e de outros esportes separados da biblioteca. Nenhum script, cena ou dado usa esses arquivos. Só o README da pasta vai para o repositório.
+- `PitchView` (câmera):
+  - Campos novos: `zoom_at`, `_zoom_cut`, `_zoom_rate`, `_zoom_follow`, `_focus_k`, e a constante `STAND_H` = 100.
+  - Com `zoom != 1`, `P()` usa um pivô entre o centro e `_raw(zoom_at)`, misturado por `_focus_k`. O pivô fica limitado às laterais (`MARGIN`) e à faixa da arquibancada (`STAND_H`), para o quadro nunca mostrar fora do campo.
+  - `_raw()` dá a posição sem zoom.
+  - `goal_cam(modo, ponto)`: "chute" (1,4, velocidade 4), "rede" (1,75, corte com velocidade 10), "festa" (1,5, velocidade 2,5, seguindo o artilheiro), e "" devolve a câmera.
+  - `goal_anim` só usa a câmera com `cine = not Motion.reduced()`: chute em 0,46 s, rede, festa 0,4 s depois, comemoração de 2,4 s, espera de 2,2 s (1,7 s sem cinema). `_end_run()` devolve a câmera.
+- `HeroAnim`: `lift` (altura do corpo, com a sombra no chão encolhendo), `squash` (escala do corpo) e `hold(anim, quadro)` (congela um quadro).
+- `GoalScene._stage`:
+  - Com `anim_cel = HeroAnim.available() and not Motion.reduced()`, desenha `Turf` (gramado com faixas e linha lateral em `CEL_GY` = 0,68) e chama `_cel_anim(stage, hero, c0, c1, vp, estilo)`.
+  - Estilos em `CEL_STYLES`: joelhada, salto, aviao e ceu. O estilo vem do título (assistência é "ceu"), ou de `_force_style` nos testes.
+  - Nó do herói: `Comemora`. Companheiros: `Companheiro1/2`, espelhados, escurecidos e escondidos até 1,05 + 0,12·k s.
+  - A cena dura `CEL_T` = 2,7 s. Sem `anim_cel`, a cena antiga continua igual.
+- Novo `CrestForge` (`scripts/world/crest_forge.gd`): `spec_from_id`, `spec_from_seed`, `sanitize`, `describe`, `render(spec, tamanho, versão)`, `texture` (com cache), `sheet`, `combinations` = 2.904.000 e `emblem_layers` (camadas: emblema, contraste, destaque). Os formatos 0 a 5 reutilizam `CrestArt._inside`. O `CrestArt` não mudou.
+- `ASSET_LIBRARY/` com `.gdignore` (fora do APK): auditoria, licenças, evidências, pendências e pacotes CC0.
+- Testes novos:
+  - `scenes/tests/celebration_shots.tscn`: gol no campo em 6 tempos e os 4 estilos de comemoração;
+  - `scenes/tests/crest_gallery.tscn`: sem tela; salva as galerias em `user://crest_gallery`.
+- Save: nada muda.
+
 ## 75. Versão 21.3 (entrada em campo em todos os jogos, desarmes e dribles)
 
 - `PitchView.ceremony(caps, skip, spd, entrance := true)`:

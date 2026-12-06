@@ -1,0 +1,14 @@
+Fonte: https://opengameart.org/content/footballsoccer-assets
+Consultado em: 06/12/2026 (página baixada pela sessão, sem login)
+Título: Football/Soccer Assets
+Autor (campo Author): Chasersgaming
+Licença(s) declarada(s) na página: CC0
+Link da licença: http://creativecommons.org/publicdomain/zero/1.0/
+Arquivos listados: Football%20Asset%20Title.png Pitch%201.png
+
+Trecho da página:
+2D Art Tags: football soccer pitch field pixel tiles 16x16 License(s): CC0 Collections: A Test Sprites Tile Sets Favorites: 2 Preview: This wil be an assortment of Sprites, Animations, GUI etc that are football/soccer related. it will be updated with new stuff over tim
+
+Descrição do autor (início):
+This wil be an assortment of Sprites, Animations, GUI etc that are football/soccer related. it will be updated with new stuff over time.
+* Pitch/Field 1 is 1296 x 672 pixels in size. can be used as tiles (16x16)

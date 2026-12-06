@@ -1,0 +1,7 @@
+Fonte: https://chasersgaming.itch.io/asset-pack-football-soccer
+Consultado em: 06/12/2026
+
+Resposta do autor nos comentários da página:
+ns.org/licenses/by/4.0/ Reply chasersgaming 3 years ago Hi, you can use the assets in commercial and non commercial projects. If you make modifications and you share them you must use the same license, CC-BY-SA or CC-BY-.4.0, and credit me ‘Chasersgaming’. There is some confusion over my licensing, for which I am trying sort, and will hopefully have that sorted with the newer works. I originally set my license for CC-BY-SA, but itch does not include it as an option, so I had to select CC-BY-4.0 in the metadata as this was the closest. That said this particular asset(footaball) is CC0, public domain so you are free to use how you want for what you want, commercial, non commercial, make mo
+
+Conflito: no OpenGameArt o mesmo autor marcou o pacote Football/Soccer Assets como CC0 (ver opengameart_footballsoccer-assets.txt).

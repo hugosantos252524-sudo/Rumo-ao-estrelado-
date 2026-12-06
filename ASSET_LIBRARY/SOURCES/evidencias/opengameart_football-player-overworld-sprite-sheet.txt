@@ -1,0 +1,15 @@
+Fonte: https://opengameart.org/content/football-player-overworld-sprite-sheet
+Consultado em: 06/12/2026 (página baixada pela sessão, sem login)
+Título: Football Player Overworld Sprite Sheet
+Autor (campo Author): josepharaoh99
+Licença(s) declarada(s) na página: CC0
+Link da licença: http://creativecommons.org/publicdomain/zero/1.0/
+Arquivos listados: 15_2.png 15_1.png
+
+Trecho da página:
+all pixel north left east west right down south walk attack License(s): CC0 Collections: 2D::Sprite::Orthogonal 3/4 Directional Sprite Sets 4 Frame Walk Cycles CC0 Walk Cycles PFL QnD002 Assets Favorites: 3 Preview: A pixel art sprite sheet for a glaring football player
+
+Descrição do autor (início):
+A pixel art sprite sheet for a glaring football player in gray uniform, with motion in all directions, and several ninja style attack moves.
+
+I DID NOT MAKE THIS!! This was made for the Superpowers Asset Packs: https://github.com/sparklinlabs/superpowers-asset-packs The reason it shows me as author is because there was no author field (some bug...)

@@ -1,11 +1,5 @@
-# Godot
-.godot/
-# Saida de build e APKs
-build/
-*.apk
-*.aab
-# Credenciais de exportacao (nunca enviar)
-export_credentials.cfg
-*.keystore
-*.jks
-__pycache__/
+
+# Quarentena de assets fora do tema (futebol americano e outros esportes): fica só na cópia local
+QUARENTENA_ASSETS/*
+!QUARENTENA_ASSETS/README.md
+!QUARENTENA_ASSETS/.gdignore

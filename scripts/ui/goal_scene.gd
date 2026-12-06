@@ -754,6 +754,16 @@ func _stage(hero: String, minute: int, title: String, sub: String, c0: Color, c1
 	stage.add_child(tint)
 	Motion.rays(stage, Vector2(vp.x * 0.42, vp.y * 0.48), vp.x * 1.6, UI.GOLD, 2.0, 0.4, 14.0)
 	Motion.speedlines(stage, 1.6, Color.WHITE, 0.35)
+	# v21.4: com a folha animada, a comemoração é uma coreografia de verdade (o herói corre e
+	# comemora no gramado, os companheiros chegam para o abraço). Sem ela, o corpo parado de antes.
+	var anim_cel := HeroAnim.available() and not Motion.reduced()
+	if anim_cel:
+		var turf := Turf.new()
+		turf.gy = vp.y * CEL_GY
+		turf.set_anchors_preset(Control.PRESET_FULL_RECT)
+		turf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stage.add_child(turf)
+		_cel_anim(stage, hero, c0, c1, vp, _cel_style(title))
 	# corpo do herói entra correndo (da esquerda, inclinado)
 	var body := UI.tex(Assets.hero_body(hero), Vector2(vp.x * 0.62, vp.y * 0.72))
 	body.size = Vector2(vp.x * 0.62, vp.y * 0.72)
@@ -761,11 +771,13 @@ func _stage(hero: String, minute: int, title: String, sub: String, c0: Color, c1
 	body.pivot_offset = body.size * Vector2(0.5, 1.0)
 	body.rotation_degrees = -8.0
 	Motion.sprite_rim(body, UI.GOLD, 0.8)
-	stage.add_child(body)
-	var bt := body.create_tween().set_parallel(true)
-	bt.tween_property(body, "position:x", vp.x * 0.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	bt.tween_property(body, "rotation_degrees", 3.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	bt.chain().tween_property(body, "position:x", vp.x * 0.04, 1.3).set_trans(Tween.TRANS_SINE)
+	if anim_cel: body.queue_free()
+	else:
+		stage.add_child(body)
+		var bt := body.create_tween().set_parallel(true)
+		bt.tween_property(body, "position:x", vp.x * 0.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		bt.tween_property(body, "rotation_degrees", 3.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		bt.chain().tween_property(body, "position:x", vp.x * 0.04, 1.3).set_trans(Tween.TRANS_SINE)
 	AudioManager.sfx("whoosh")
 	# flashes dos fotógrafos
 	for i in 5:
@@ -773,9 +785,10 @@ func _stage(hero: String, minute: int, title: String, sub: String, c0: Color, c1
 		var ft := get_tree().create_timer(0.15 + i * 0.22)
 		ft.timeout.connect(func(): if is_instance_valid(stage): Motion.flare(stage, fx, Color.WHITE, 200, 0.35))
 	# close do rosto comemorando (moldura dourada, entra girando)
-	var face := UI.portrait(Assets.hero_face(hero, expr), 250, UI.GOLD)
-	face.position = Vector2(vp.x * 0.5, vp.y * 0.22)
-	face.pivot_offset = Vector2(125, 144)
+	var fsz := 180 if anim_cel else 250
+	var face := UI.portrait(Assets.hero_face(hero, expr), fsz, UI.GOLD)
+	face.position = Vector2(vp.x * 0.68, vp.y * 0.105) if anim_cel else Vector2(vp.x * 0.5, vp.y * 0.22)
+	face.pivot_offset = Vector2(fsz / 2.0, fsz * 0.58)
 	face.scale = Vector2(0.2, 0.2)
 	face.rotation_degrees = 20.0
 	stage.add_child(face)
@@ -786,7 +799,7 @@ func _stage(hero: String, minute: int, title: String, sub: String, c0: Color, c1
 	var big := UI.disp(title, 150 if title.length() <= 8 else 92, Color.WHITE if title.length() <= 8 else UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, c0.darkened(0.3))
 	big.add_theme_constant_override("outline_size", 18)
 	big.size = Vector2(vp.x, 180)
-	big.position = Vector2(0, vp.y * 0.6)
+	big.position = Vector2(0, vp.y * (CEL_GY + 0.015) if anim_cel else vp.y * 0.6)
 	big.pivot_offset = big.size / 2.0
 	big.scale = Vector2(2.4, 2.4)
 	big.modulate.a = 0.0
@@ -805,11 +818,156 @@ func _stage(hero: String, minute: int, title: String, sub: String, c0: Color, c1
 	lst.border_width_left = 8
 	lt.add_theme_stylebox_override("panel", lst)
 	lt.add_child(UI.disp("%s'  ·  %s" % [mtxt(minute), sub], 40, UI.GOLD))
-	lt.position = Vector2(-vp.x, vp.y * 0.78)
+	lt.position = Vector2(-vp.x, vp.y * (0.835 if anim_cel else 0.78))
 	stage.add_child(lt)
 	lt.create_tween().tween_property(lt, "position:x", 24.0, 0.3).set_delay(0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if not await _wait(1.75): return _out()
+	if not await _wait(CEL_T if anim_cel else 1.75): return _out()
 	await _out()
+
+# ---------------------------------------------------------------- v21.4: comemorações animadas
+const CEL_GY := 0.68             # chão do gramado na cena (fração da altura)
+const CEL_T := 2.7               # duração da comemoração animada (antes 1,75 s com o corpo parado)
+const CEL_STYLES := ["joelhada", "salto", "aviao", "ceu"]
+
+## Estilo da comemoração: sorteado (é só visual). Assistência: o herói aponta para quem fez.
+func _cel_style(title: String) -> String:
+	if title == "ASSISTÊNCIA!": return "ceu"
+	if _force_style != "": return _force_style
+	return String(CEL_STYLES[randi() % CEL_STYLES.size()])
+
+static var _force_style := ""   # testes e capturas: força um estilo
+
+## Gramado da cena de gol: faixas de corte em perspectiva e a linha lateral, do chão para baixo.
+class Turf extends Control:
+	var gy := 0.0
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var top := gy - h * 0.05
+		draw_rect(Rect2(0, top, w, h - top), Color("#1d6431"))
+		var k := 0
+		var y := top
+		var band := h * 0.022
+		while y < h:
+			if k % 2 == 0: draw_rect(Rect2(0, y, w, band), Color("#237638"))
+			y += band
+			band *= 1.22
+			k += 1
+		draw_rect(Rect2(0, top, w, 4), Color(1, 1, 1, 0.75))
+		draw_rect(Rect2(0, top - h * 0.012, w, h * 0.012), Color(0, 0, 0, 0.3))
+
+## Herói animado da comemoração (pés no gramado), na frente dos companheiros.
+func _cel_actor(stage: Control, id: String, cols: Array, px: float, x: float, gy: float) -> HeroAnim:
+	var a := HeroAnim.make(id, cols, "correr", px)
+	a.set_anchors_preset(Control.PRESET_FULL_RECT)
+	a.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	a.foot = Vector2(x, gy)
+	stage.add_child(a)
+	return a
+
+## A coreografia (corre e não trava nada: cada parte é um tween do próprio boneco).
+## joelhada: desliza de joelhos levantando grama · salto: pula com o soco no ar e aterrissa ·
+## aviao: corre de braços abertos inclinando nas curvas · ceu: para e aponta para o céu, com luz.
+## No fim, dois companheiros chegam correndo para o abraço.
+func _cel_anim(stage: Control, hero: String, c0: Color, c1: Color, vp: Vector2, style: String) -> void:
+	set_meta("cel_style", style)
+	var px := vp.y * 0.36 / 115.0
+	var gy := vp.y * CEL_GY
+	var cols := [c0, c1]
+	# companheiros (atrás do herói): entram pela direita depois do lance principal
+	var mates: Array = ["M02", "M03", "M04", "M05", "M01"].filter(func(x): return x != hero)
+	var pals: Array = []
+	for k in 2:
+		var m := _cel_actor(stage, String(mates[k]), cols, px * 0.9, vp.x * (1.25 + k * 0.18), gy - vp.y * 0.012)
+		m.name = "Companheiro%d" % (k + 1)
+		m.flip = true
+		m.modulate = Color(0.74, 0.74, 0.8)
+		m.set_number(false)
+		m.visible = false
+		pals.append(m)
+	var me := _cel_actor(stage, hero, cols, px, -vp.x * 0.25, gy)
+	me.name = "Comemora"
+	me.set_number(HeroAnim.hero_wears_ten())
+	var stop_x := vp.x * 0.5
+	var tw := me.create_tween()
+	match style:
+		"joelhada":
+			stop_x = vp.x * 0.62
+			tw.tween_property(me, "foot:x", vp.x * 0.2, 0.42)
+			tw.tween_callback(func():
+				me.hold("joelhada", 1)
+				AudioManager.sfx("whoosh"))
+			tw.tween_property(me, "foot:x", stop_x, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			# grama voando atrás dos joelhos durante o deslize
+			for i in 10:
+				get_tree().create_timer(0.45 + i * 0.07).timeout.connect(func():
+					if is_instance_valid(stage) and is_instance_valid(me): _dust(stage, me.foot + Vector2(-px * 18.0, 0), Vector2(-1, -0.5)))
+		"salto":
+			tw.tween_property(me, "foot:x", stop_x, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_callback(func(): me.hold("comemorar", 1))
+			tw.tween_property(me, "squash", Vector2(1.14, 0.84), 0.08)
+			tw.tween_callback(func(): AudioManager.sfx("whoosh"))
+			tw.tween_property(me, "lift", vp.y * 0.15, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(me, "squash", Vector2(0.92, 1.1), 0.12)
+			tw.tween_property(me, "squash", Vector2.ONE, 0.1)
+			tw.tween_property(me, "lift", 0.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(func():
+				if not is_instance_valid(stage): return
+				_dust(stage, me.foot, Vector2(-1, -0.3))
+				_dust(stage, me.foot, Vector2(1, -0.3))
+				FX.shake(stage, 9.0, 0.25)
+				AudioManager.sfx("impact"))
+			tw.tween_property(me, "squash", Vector2(1.2, 0.8), 0.06)
+			tw.tween_property(me, "squash", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_callback(func(): me.hold("comemorar", 3))
+		"aviao":
+			stop_x = vp.x * 0.6
+			me.hold("comemorar", 2)
+			tw.tween_property(me, "foot:x", vp.x * 0.3, 0.45).set_trans(Tween.TRANS_SINE)
+			tw.parallel().tween_property(me, "rot", -0.16, 0.45).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(me, "foot:x", stop_x, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(me, "rot", 0.13, 0.35).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(me, "rot", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			# sobe e desce um pouco, como se planasse
+			var bob := me.create_tween()
+			bob.tween_property(me, "lift", vp.y * 0.012, 0.25).set_trans(Tween.TRANS_SINE)
+			bob.tween_property(me, "lift", 0.0, 0.25).set_trans(Tween.TRANS_SINE)
+			bob.set_loops(3)
+			Motion.speedlines(stage, 1.0, Color.WHITE, 0.25)
+		_:
+			tw.tween_property(me, "foot:x", stop_x, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_callback(func():
+				me.play("comemorar")
+				me.speed = 1.0)
+			tw.tween_interval(HeroAnim.length_of("comemorar") * 0.85)
+			tw.tween_callback(func():
+				me.hold("comemorar", 3)
+				if not is_instance_valid(stage): return
+				var hand := Vector2(me.foot.x, me.foot.y - px * 118.0)
+				Motion.rays(stage, hand, vp.x * 0.9, Color(1, 0.95, 0.7), 1.6, 0.5, 10.0)
+				Motion.flare(stage, hand, Color(1, 0.95, 0.75), 260, 0.6)
+				FX.confetti(stage, Vector2(vp.x * 0.5, vp.y * 0.1), 50, [UI.GOLD, Color.WHITE, Color(1, 0.9, 0.5)]))
+	tw.tween_callback(func():
+		if is_instance_valid(stage) and is_instance_valid(me):
+			Motion.flare(stage, me.foot - Vector2(0, px * 70.0), Color(1, 0.95, 0.7), 300, 0.45))
+	# o abraço: os dois companheiros chegam e pulam junto
+	for k in pals.size():
+		var m: HeroAnim = pals[k]
+		var side := 1.0 if k == 0 else -1.0
+		var at := stop_x + side * vp.x * (0.2 + 0.03 * k)
+		var mt := m.create_tween()
+		mt.tween_interval(1.05 + k * 0.12)
+		mt.tween_callback(func(): m.visible = true)
+		mt.tween_property(m, "foot:x", clampf(at, vp.x * 0.08, vp.x * 0.92), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		mt.tween_callback(func():
+			m.hold("comemorar", 1)
+			if at < stop_x: m.flip = false)
+		for j in 2:
+			mt.tween_property(m, "lift", vp.y * 0.05, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			mt.tween_property(m, "lift", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# o herói por cima de todos
+	stage.move_child(me, stage.get_child_count() - 1)
 
 ## Faixas de cinema (em cima e embaixo).
 func _letterbox(vp: Vector2) -> Control:

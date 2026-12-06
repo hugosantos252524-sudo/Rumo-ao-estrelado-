@@ -2,6 +2,34 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 21.4 (06/12/2026): câmera no gol, comemorações animadas e biblioteca de assets segura
+
+Godot 4.7.2, branch `migration/godot-4.7.2`. Etapa 8 e parte da 9 do prompt mestre da partida, mais o prompt da biblioteca de assets.
+
+- **Câmera no gol (gol narrado no campo):**
+  - Zoom de 1,4× no chute, centrado no lance.
+  - Corte rápido para 1,75× quando a bola estufa a rede.
+  - Depois, 1,5× acompanhando o artilheiro na comemoração, e a câmera volta ao normal.
+  - O enquadramento nunca mostra fora do campo: a câmera para nas laterais e na faixa da arquibancada.
+  - Com animações reduzidas, não há zoom. Uma decisão que aparece no meio do lance devolve a câmera.
+- **Comemorações animadas na cena do gol:**
+  - O seu jogador comemora no gramado, animado a partir da folha de sprites do estúdio. São 4 estilos:
+    - joelhada deslizando, com poeira;
+    - salto com soco no ar, com agachada, pouso, poeira e tremor;
+    - aviãozinho inclinando, com linhas de velocidade;
+    - dedo para o céu, com raios e confete dourado (usado nas assistências).
+  - Dois companheiros entram correndo para o abraço e pulam junto.
+  - Com animações reduzidas, a cena antiga, parada, continua.
+- **Boneco do herói:** o sprite pode subir (salto) com a sombra ficando no chão, achatar e esticar no pouso, e congelar num quadro (`hold`).
+- **Biblioteca de assets segura (`ASSET_LIBRARY/`):**
+  - Só futebol tradicional. A pesquisa foi refeita com termos de futebol de campo e com verificação visual das imagens de demonstração. Os 57 arquivos de futebol americano e de outros esportes foram para `QUARENTENA_ASSETS/`, fora do jogo, do APK e do GitHub.
+  - Auditoria de licenças com cada fonte conferida na página de origem e as evidências guardadas.
+  - Cinco pacotes CC0 guardados com as licenças originais. Duas bolas parecidas com modelos de marca foram apagadas da cópia.
+  - A pasta fica fora do APK (`.gdignore`).
+  - Nenhum recurso externo novo entrou no jogo.
+- **Gerador original de escudos (`CrestForge`):** 10 formatos, 11 campos, 8 mascotes e 14 símbolos, 5 bordas, até 5 estrelas, 20 paletas e 5 versões. São 2,9 milhões de combinações, sem texto e sem copiar escudo real. Os escudos das carreiras existentes não mudaram.
+- Testes: `_v214_tests` (20 verificações novas), `celebration_shots` (14 capturas) e `crest_gallery` (verificações do gerador e as galerias).
+
 ## 21.3 (06/12/2026): entrada em campo em todos os jogos, desarmes e dribles
 
 Godot 4.7.2, branch `migration/godot-4.7.2`. Etapas 4 e 6 do prompt mestre da partida.

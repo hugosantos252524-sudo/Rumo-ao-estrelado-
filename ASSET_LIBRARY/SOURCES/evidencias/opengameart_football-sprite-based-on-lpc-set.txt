@@ -1,0 +1,13 @@
+Fonte: https://opengameart.org/content/football-sprite-based-on-lpc-set
+Consultado em: 06/12/2026 (página baixada pela sessão, sem login)
+Título: Football sprite (based on LPC set)
+Autor (campo Author): asalinasci
+Licença(s) declarada(s) na página: CC-BY-SA 3.0
+Link da licença: http://creativecommons.org/licenses/by-sa/3.0/
+Arquivos listados: hombre-lpc2.png hombre-lpc2.xcf
+
+Trecho da página:
+01:14 Art Type: 2D Art Tags: football Sprite futbol soccer License(s): CC-BY-SA 3.0 Collections: Liberated Pixel Cup Nearly all the LPC assets in one place Test Top Down 2D JRPG 32x32 Characters Art Collection Favorites: 6 Preview: Using the LPC characters ( http://ope
+
+Descrição do autor (início):
+Using the LPC characters (http://opengameart.org/content/lpc-male-sheets) I make this spritesheet of a football player for my game http://www.vedoque.com/juegos/juego.php?j=Decabeza&l=es

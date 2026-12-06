@@ -1,6 +1,6 @@
 # Relatório de testes
 
-Atualizado em 06/12/2026 (v21.3, Godot 4.7.2, branch `migration/godot-4.7.2`). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
+Atualizado em 06/12/2026 (v21.4, Godot 4.7.2, branch `migration/godot-4.7.2`). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
 
 ## Como a bateria roda
 
@@ -8,7 +8,7 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 
 | Teste | O que faz |
 |---|---|
-| `test_runner` | Verificações de regras, saves, migração, interface e cenas (780 na v21.3) |
+| `test_runner` | Verificações de regras, saves, migração, interface e cenas (800 na v21.4) |
 | `nav_audit` | Abre todas as telas e confere que nenhuma fica vazia ou sem volta |
 | `layout_audit` | Procura textos cortados e elementos fora da tela |
 | `touch_audit` | Confere a área mínima de toque dos botões |
@@ -22,9 +22,21 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 | `fig_shots` | Folha de poses do boneco do campo: corrida de lado, de frente, de costas e as 3 comemorações (v21.0) |
 | `polish_shots` | Gol narrado quadro a quadro (condução, chute, rede, comemoração), gol sofrido, folha do chute em três tempos e a cena do intervalo nos três placares (v21.1) |
 | `lineup_shots` | Pré-jogo: escalações pelo botão da tela do jogo, abertura com mandante e visitante, revelação das escalações, mandante, visitante, times alinhados, capitães com o árbitro e a saída de bola (v21.2); entrada pelo túnel, fila e entrada do jogo grande com o adversário e o árbitro (v21.3) |
+| `celebration_shots` | Gol no campo com a câmera (chute, rede, festa) e os 4 estilos de comemoração da cena do gol (v21.4) |
+| `crest_gallery` | Gerador de escudos sem tela: verificações e galerias (v21.4) |
 | `life_shots` | Quadro a quadro das cenas da vida pessoal: convite, compromisso, discussão, pazes e o aviso "sem foco" na partida (v20.8) |
 
 **Regra:** os testes do Godot rodam um de cada vez. Dois ao mesmo tempo disputam a pasta `user://` e geram erros falsos de leitura de JSON.
+
+## Resultado da v21.4 (câmera no gol, comemorações animadas e escudos originais)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 800 OK, 0 falhas |
+| `nav_audit`, `layout_audit`, `touch_audit`, `monkey` | rc=0 |
+| `stress` | rc=0, 0 problemas (10 carreiras, 20.485 dias, 4.123 partidas, 317 transferências) |
+| `crest_gallery` | 16 OK, 0 falhas |
+| Capturas | 107 + 10 + 18 + 12 + 16 + 3 + 13 + 12 + 14 (`celebration_shots`) + 5 galerias de escudos, sem erro de script |
 
 ## Resultado da v21.3 (entrada em campo em todos os jogos, desarmes e dribles)
 

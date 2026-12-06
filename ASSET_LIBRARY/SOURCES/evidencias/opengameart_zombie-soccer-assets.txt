@@ -1,0 +1,15 @@
+Fonte: https://opengameart.org/content/zombie-soccer-assets
+Consultado em: 06/12/2026 (página baixada pela sessão, sem login)
+Título: Zombie Soccer assets
+Autor (campo Author): Thois
+Licença(s) declarada(s) na página: CC-BY-SA 3.0
+Link da licença: http://creativecommons.org/licenses/by-sa/3.0/
+Arquivos listados: Preview_Player.png Preview_Field.png ZombieSoccer.zip
+
+Trecho da página:
+Tags: soccer field tile animation Zombies human ball spine License(s): CC-BY-SA 3.0 Collections: Non-Commercial - Art Platformer/Sidescroller Characters and Enemies Platformer/Sidescroller Tiles and Backgrounds Side Scrolling Art Collection Side Scrolling Character Art
+
+Descrição do autor (início):
+I used alot of art from OGA in the past in my games, so now its time to give something back! On a recent gamejam, we created a turn-based soccer strategy game, where humans battle zombies. These are the assets.
+In addition to the sprites, I included the .spine project files - so If you want you can create new animations for the characters or change existing ones. Spine is a nice 2D animation tool for this sort of thing. But if you don't use Spine, you can also create own sprite animations with this or use it in the Unity animator.
+Hope this is useful to someone! :)

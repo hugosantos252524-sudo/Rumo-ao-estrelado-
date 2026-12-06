@@ -2531,6 +2531,7 @@ func _ready() -> void:
 	_p("== Confronto, escalações dos dois times e cerimônia (v21.2)")
 	await _v212_tests(main)
 	await _v213_tests(main)
+	await _v214_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -3436,7 +3437,7 @@ func _v211_match_tests(main: Node) -> void:
 	await get_tree().create_timer(0.5).timeout
 	var gap: float = (p2.hp[scorer] as Vector2).distance_to(p2.ball)
 	ok(gap < 0.08, "o artilheiro vai colado na bola durante a condução", "%.3f" % gap)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.35).timeout   # v21.4: o chute agora tem câmera lenta
 	ok(p2._run_shot and p2._cel_team == 0 and p2.celebrate > 0.0 and p2._cel_at.y < 0.2, "depois do chute: gol, e ele corre para a bandeirinha de escanteio", str(p2._cel_at))
 	var d0: float = (p2.hp[scorer] as Vector2).distance_to(p2._cel_at)
 	await get_tree().create_timer(0.9).timeout
@@ -3445,12 +3446,12 @@ func _v211_match_tests(main: Node) -> void:
 		if i != scorer and (p2.hp[i] as Vector2).distance_to(p2.hp[scorer]) < 0.2: near += 1
 	var d1: float = (p2.hp[scorer] as Vector2).distance_to(p2._cel_at)
 	ok((d1 < d0 or d1 < 0.02) and near >= 3, "comemoração: o artilheiro chega na bandeirinha e os companheiros vão abraçar", "%d perto, %.3f > %.3f" % [near, d0, d1])
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(1.4).timeout   # v21.4: a câmera acompanha a festa um pouco mais
 	ok(p2._run_team == -1 and p2._cel_team == 0 and p2.free_play and not (p2._anim_tw != null and p2._anim_tw.is_valid()), "saída de bola depois do gol: tudo volta ao jogo corrido",
 		"run=%d cel=%d free=%s ball=%s tw=%s" % [p2._run_team, p2._cel_team, str(p2.free_play), str(p2.ball), str(p2._anim_tw != null and p2._anim_tw.is_valid())])
 	# gol sofrido: quem comemora é o adversário
 	p2.goal_anim(1)
-	await get_tree().create_timer(1.7).timeout
+	await get_tree().create_timer(1.95).timeout
 	ok(p2._run_team == 1 and p2._cel_team == 1 and p2._cel_at.y > 1.8, "gol sofrido: o atacante adversário finaliza e o time dele comemora")
 	# um lance de decisão no meio da comemoração encerra tudo
 	p2.setup("shot", true)
@@ -3741,6 +3742,127 @@ func _v213_tests(main: Node) -> void:
 		while not edone[0] and Time.get_ticks_msec() - te < 9000: await get_tree().process_frame
 		ok(edone[0] and main.overlay.get_node_or_null("EntranceScene") == null, "a entrada do jogo grande termina sozinha")
 		SaveManager.settings.anim = keep_anim
+
+## v21.4: câmera de transmissão no gol (zoom com foco, sem sair do campo) e as comemorações
+## animadas da cena de gol (quatro estilos com a folha do herói, companheiros no abraço).
+func _v214_tests(main: Node) -> void:
+	var keep_anim := String(SaveManager.settings.get("anim", "full"))
+	SaveManager.settings.anim = "full"
+	var pv := PitchView.new()
+	pv.size = Vector2(680, 900)
+	main.overlay.add_child(pv)
+	await get_tree().process_frame
+	pv.live_start("Atacante", [Color("#c4182c"), Color("#0b0709")], [Color("#f2f2f2"), Color("#2f6fd6")], 0.55)
+	pv.kickoff(0)
+	pv.free_play = true
+	# foco: o ponto focalizado vai para o centro; perto da lateral, a câmera não sai do campo
+	pv.zoom = 1.5
+	pv.zoom_at = Vector2(0.5, 1.0)
+	pv._focus_k = 1.0
+	ok(pv.P(Vector2(0.5, 1.0)).distance_to(pv.size / 2) < 2.0, "zoom com foco: o lance vai para o centro da tela")
+	pv.zoom_at = Vector2(0.02, 1.0)
+	var lx := pv.P(Vector2(0.0, 1.0)).x
+	var rx := pv.P(Vector2(1.0, 1.0)).x
+	ok(lx <= 0.5 and rx > pv.size.x, "zoom na bandeirinha: a câmera não mostra o lado de fora do campo", "%.1f %.1f" % [lx, rx])
+	pv.zoom = 1.0
+	pv._focus_k = 0.0
+	pv.zoom_at = Vector2(-1, -1)
+	# o gol no campo ao vivo: câmera lenta no chute, soco de zoom na rede, acompanha a festa, volta
+	pv.goal_anim(0)
+	var z_shot := 0.0
+	var z_net := 0.0
+	var foll := false
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 6000:
+		await get_tree().process_frame
+		var el := (Time.get_ticks_msec() - t0) / 1000.0
+		if el < 1.6: z_shot = maxf(z_shot, pv.zoom)
+		else: z_net = maxf(z_net, pv.zoom)
+		if pv._zoom_follow: foll = true
+		if el > 2.5 and pv._zoom_cut == 0.0 and pv.zoom == 1.0 and pv.free_play: break
+	ok(z_shot > 1.15 and z_net > 1.55 and foll, "gol no campo: a câmera aproxima no chute, na rede e segue o artilheiro", "chute %.2f rede %.2f segue %s" % [z_shot, z_net, foll])
+	ok(pv.zoom == 1.0 and pv._zoom_cut == 0.0 and pv.free_play, "depois da festa, a câmera volta ao normal e o jogo segue", "zoom %.2f" % pv.zoom)
+	# um lance de decisão no meio do zoom: a câmera solta na hora
+	pv.goal_anim(0)
+	await get_tree().create_timer(1.8).timeout
+	pv.setup("shot", true)
+	ok(pv._zoom_cut == 0.0 and not pv._zoom_follow, "lance de decisão no meio do gol: a câmera não fica presa no zoom")
+	# animações reduzidas: sem zoom de transmissão
+	SaveManager.settings.anim = "reduced"
+	pv.kickoff(0)
+	pv.free_play = true
+	await get_tree().create_timer(0.3).timeout
+	pv.goal_anim(0)
+	var zr := 1.0
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 2400:
+		await get_tree().process_frame
+		zr = maxf(zr, pv._zoom_cut)
+	ok(zr == 1.0, "animações reduzidas: o gol não tem zoom de transmissão")
+	SaveManager.settings.anim = "full"
+	pv.queue_free()
+	await get_tree().process_frame
+	if not HeroAnim.available():
+		SaveManager.settings.anim = keep_anim
+		return
+	# pose congelada da folha: fica no quadro pedido; o salto tira o corpo do chão
+	var ha := HeroAnim.make("M01", [], "correr", 2.0)
+	main.overlay.add_child(ha)
+	ha.hold("comemorar", 3)
+	await get_tree().create_timer(0.3).timeout
+	ok(ha.anim == "comemorar" and ha.frame_index() == 3, "pose congelada: a comemoração fica no quadro pedido", "%s %d" % [ha.anim, ha.frame_index()])
+	ha.queue_free()
+	# cena de gol: cada estilo com o herói animado e os companheiros no abraço
+	var vp := main.get_viewport().get_visible_rect().size
+	for st in GoalScene.CEL_STYLES:
+		GoalScene._force_style = String(st)
+		var gs := GoalScene.new()
+		gs.set_anchors_preset(Control.PRESET_FULL_RECT)
+		main.overlay.add_child(gs)
+		var bars: Control = gs._letterbox(vp)
+		var gdone := [false]
+		get_tree().create_timer(0.01).timeout.connect(func():
+			await gs._stage("M01", 23, "GOOOL!", "TESTE", Color("#c4182c"), Color("#0b0709"), vp, bars, "comemorando")
+			gdone[0] = true)
+		var max_lift := 0.0
+		var tl := Time.get_ticks_msec()
+		var me: HeroAnim = null
+		while Time.get_ticks_msec() - tl < 1800:
+			await get_tree().process_frame
+			if me == null: me = gs.find_child("Comemora", true, false) as HeroAnim
+			if me: max_lift = maxf(max_lift, me.lift)
+		var pals := 0
+		for k in 2:
+			var m := gs.find_child("Companheiro%d" % (k + 1), true, false) as HeroAnim
+			if m and m.visible: pals += 1
+		var on_turf := me != null and absf(me.foot.y - vp.y * GoalScene.CEL_GY) < 2.0 and me.foot.x > vp.x * 0.3 and me.foot.x < vp.x * 0.75
+		ok(String(gs.get_meta("cel_style", "")) == st and on_turf and pals == 2, "comemoração '%s': o herói comemora no gramado e os companheiros chegam" % st, "pés %s companheiros %d" % [str(me.foot) if me else "-", pals])
+		if st == "salto": ok(max_lift > vp.y * 0.1 and me.lift == 0.0, "salto: o herói sobe e aterrissa", "%.0f" % max_lift)
+		if st == "joelhada": ok(me.anim == "joelhada", "joelhada: desliza de joelhos")
+		if st == "ceu": ok(me.anim == "comemorar" and me.frame_index() == 3, "dedo para o céu: termina apontando para cima")
+		var te := Time.get_ticks_msec()
+		while not gdone[0] and Time.get_ticks_msec() - te < 4000: await get_tree().process_frame
+		ok(gdone[0], "comemoração '%s' termina sozinha" % st, "%.1fs" % ((Time.get_ticks_msec() - tl) / 1000.0))
+		gs.queue_free()
+		await get_tree().process_frame
+	GoalScene._force_style = ""
+	# assistência: aponta para quem fez; animações reduzidas: corpo parado, sem coreografia
+	var gs2 := GoalScene.new()
+	main.overlay.add_child(gs2)
+	ok(gs2._cel_style("ASSISTÊNCIA!") == "ceu", "assistência: o herói aponta para o céu (para quem fez o gol)")
+	SaveManager.settings.anim = "reduced"
+	var bars2: Control = gs2._letterbox(vp)
+	var r_done := [false]
+	get_tree().create_timer(0.01).timeout.connect(func():
+		await gs2._stage("M01", 23, "GOOOL!", "TESTE", Color("#c4182c"), Color("#0b0709"), vp, bars2, "comemorando")
+		r_done[0] = true)
+	await get_tree().create_timer(0.6).timeout
+	ok(gs2.find_child("Comemora", true, false) == null, "animações reduzidas: sem a coreografia")
+	var tr := Time.get_ticks_msec()
+	while not r_done[0] and Time.get_ticks_msec() - tr < 4000: await get_tree().process_frame
+	gs2.queue_free()
+	SaveManager.settings.anim = keep_anim
+	await get_tree().process_frame
 
 func _live_kids(n: Node) -> int:
 	return n.get_children().filter(func(c): return not c.is_queued_for_deletion()).size()

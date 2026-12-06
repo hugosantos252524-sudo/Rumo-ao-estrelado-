@@ -11,6 +11,43 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 | 06/12 | Parse | `gdparse scripts/ui/shootout.gd` | OK |
 | 06/12 | Servidor MCP de Godot | `npx @coding-solo/godot-mcp` | **Não executado**: bloqueado pela proteção de permissões da sessão |
 
+## Jogo (versão 21.4: câmera no gol, comemorações animadas e escudos originais, Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 800 OK, 0 falhas (20 verificações novas em `_v214_tests`) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` (robô) | rc=0, 0 erros de script |
+| `stress` | rc=0, 0 problemas (10 carreiras, 20.485 dias, 4.123 partidas, 317 transferências) |
+| `crest_gallery` | 16 verificações OK, 0 falhas; 58 ms por escudo de 96 px |
+| Capturas | 107 + 10 + 18 + 12 + 16 + 3 + 13 + 12 + 14 (`celebration_shots`) + 5 galerias de escudos |
+| Erros de lambda e de script | 0 |
+
+**Biblioteca de assets:** a pesquisa foi refeita só com termos de futebol tradicional. Itens de futebol americano e de outros esportes foram movidos para `QUARENTENA_ASSETS/` (fora da biblioteca, do APK e do GitHub). A busca no código confirmou que nada do jogo usava esses arquivos.
+
+**Verificações novas:**
+- **Câmera:**
+  - O foco centraliza o lance.
+  - Perto da bandeira de escanteio, o quadro não sai do campo.
+  - Sequência do gol: zoom acima de 1,15 no chute e acima de 1,55 na rede, acompanha o artilheiro e volta a 1,0.
+  - Uma decisão no meio do lance devolve a câmera.
+  - Com animações reduzidas, não há zoom.
+- **Comemoração:**
+  - Os 4 estilos rodam no gramado, com 2 companheiros visíveis.
+  - No salto, o herói sobe mais de 10% da tela e pousa.
+  - A joelhada é animada, e o "céu" para no quadro 3.
+  - Cada estilo termina sozinho.
+  - A assistência usa o "céu".
+  - Com animações reduzidas, nada se mexe.
+- **`hold`:** congela o quadro pedido.
+- **Escudos:**
+  - Mais de 100 mil combinações; o mesmo ID dá o mesmo escudo.
+  - 48 sementes geram 48 escudos diferentes.
+  - Os cantos ficam transparentes.
+  - Valores ruins são corrigidos.
+  - As 5 versões saem diferentes, e os 22 emblemas também.
+  - O cache funciona.
+
 ## Jogo (versão 21.3: entrada em campo em todos os jogos, desarmes e dribles, Godot 4.7.2)
 
 | Teste | Resultado |

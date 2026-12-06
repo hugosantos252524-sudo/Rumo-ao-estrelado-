@@ -56,8 +56,9 @@ Cada versão passa pela bateria completa (testes um de cada vez), gera APK assin
 |---|---|---|
 | 21.2 (entregue) | 2, 3 e 5 | Controlador de etapas da partida (`MatchFlow`); abertura com rodada, mandante e visitante; escalações dos dois times no campo tático (titulares, banco, números, overall, capitão, goleiro, alternar entre os clubes); cerimônia antes do apito (times alinhados, capitães, árbitro, bola no centro). Pular e animações reduzidas respeitados |
 | 21.3 (entregue) | 4 e 6 | Entrada em campo dos dois times com árbitros em todos os jogos (versão curta nos jogos comuns); movimentação com aceleração e desaceleração, desarmes e dribles no jogo corrido |
-| 21.4 | 7 e 8 | Tipos de chute com trajetória própria (colocado, forte, rasteiro, de primeira, cabeceio, cruzamento), curva, rastro que some; câmera com zoom no chute, no goleiro e na comemoração |
-| 21.5 | 9, 10 e 12 | Comemoração de 5 a 7 s com nome do autor e da assistência, variações; reações do adversário, do goleiro e da torcida; goleiro com encaixe, espalmada, defesa rasteira e reação |
+| 21.4 (entregue) | 8 e parte da 9 | Câmera com zoom no chute, na rede e acompanhando o artilheiro (sem sair do campo); comemorações animadas na cena do gol (joelhada, salto, aviãozinho, céu) com companheiros |
+| 21.5 | 7, 9 e 10 | Tipos de chute com trajetória própria (colocado, forte, rasteiro, de primeira, cabeceio, cruzamento), curva e rastro; comemoração com nome do autor e da assistência; reações do adversário e da torcida |
+| 21.5b | 12 | Goleiro com encaixe, espalmada, defesa rasteira e reação |
 | 21.6 | 11 e 13 | Replay depois dos gols narrados e das grandes defesas (pula com toque, não mexe no relógio); substituição e cartão animados no campo |
 | 21.7 | 14 e 15 | Estatísticas acumuladas (intervalo e fim com os mesmos números), melhor jogador da partida, cenas de classificação e eliminação |
 | 21.8 | 16, 19 e 20 | Áudio (passe, controle de repetição), desempenho e a rodada final de testes de todas as etapas |

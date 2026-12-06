@@ -1,0 +1,15 @@
+Fonte: https://opengameart.org/content/soccer-ball-animation-sprites-and-3d-texture
+Consultado em: 06/12/2026 (página baixada pela sessão, sem login)
+Título: Soccer Ball Animation Sprites and 3D Texture
+Autor (campo Author): Mustitz
+Licença(s) declarada(s) na página: CC0
+Link da licença: http://creativecommons.org/publicdomain/zero/1.0/
+Arquivos listados: ball.all_.png b-and-w.png ball.all__1.png
+
+Trecho da página:
+g physics transparent generator tool Python equirectangular License(s): CC0 Collections: CC0 Walk Cycles Favorites: 3 Preview: NxN sprite grids with different camera roll/elevation angles for smooth ball rolling. Perfect for 2D games needing smooth ball rotation animati
+
+Descrição do autor (início):
+NxN sprite grids with different camera roll/elevation angles for smooth ball rolling.
+Perfect for 2D games needing smooth ball rotation animation.
+Clone the repository at https://github.com/mustitz/ballgen and customize colors, sizes, and animation frames to match your game's style.

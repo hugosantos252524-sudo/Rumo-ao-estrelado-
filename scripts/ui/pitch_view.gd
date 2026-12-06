@@ -75,6 +75,12 @@ var scene_kind := ""
 var _anim_tw: Tween        # animação de gol/quase-gol em andamento (só uma por vez)
 # v16.1 — "partida de TV"
 var zoom := 1.0              # a câmera aproxima no lance de decisão
+# v21.4: zoom de transmissão no gol (foco num ponto do campo, que vem para o centro da tela)
+var zoom_at := Vector2(-1, -1) # ponto focalizado (-1 = centro da tela)
+var _zoom_cut := 0.0           # zoom pedido pelo lance (0 = automático)
+var _zoom_rate := 3.0          # rapidez do zoom (o "soco" na rede é rápido)
+var _zoom_follow := false      # o foco acompanha o artilheiro
+var _focus_k := 0.0            # 0 = aproxima pelo centro · 1 = aproxima no foco
 var shake := 0.0             # tremor da câmera (chute, gol)
 var ball_h := 0.0            # altura da bola em px (lançamentos e chutes sobem, a sombra fica no chão)
 var spin := 0.0              # giro dos gomos da bola
@@ -620,6 +626,7 @@ func _end_run() -> void:
 	_cel_at = Vector2(-1, -1)
 	if _cel_team != 0: celebrate = 0.0
 	_cel_team = 0
+	goal_cam("")
 
 ## v21.1: condução de verdade: cada toque empurra a bola um pouco à frente e o jogador alcança.
 ## Devolve 0..1 (0 = colada no pé, 1 = no ponto mais longe do toque). O goleiro segura na mão.
@@ -886,8 +893,13 @@ func goal_anim(side: int) -> void:
 	tw.tween_callback(func(): _wind_up(side))
 	tw.tween_interval(0.14)
 	tw.tween_callback(func(): _strike(side))
-	_tw_vec(tw, "ball", start, goal, 0.34, Tween.TRANS_SINE, Tween.EASE_IN)
-	_arc(tw, 14.0, 0.34)
+	# v21.4: câmera lenta no chute, com a câmera aproximando da boca do gol
+	var cine := not Motion.reduced()
+	var shot_t := 0.46 if cine else 0.34
+	if cine:
+		tw.tween_callback(func(): goal_cam("chute", Vector2(goal.x, 0.08 if top else 1.92)))
+	_tw_vec(tw, "ball", start, goal, shot_t, Tween.TRANS_SINE, Tween.EASE_IN)
+	_arc(tw, 14.0, shot_t)
 	var gside := signf(goal.x - 0.5) if absf(goal.x - 0.5) > 0.01 else 1.0
 	tw.parallel().tween_callback(func(): _dive(top, gside * (0.85 if _rng.randf() < 0.6 else -0.85), 0.28)).set_delay(0.1)
 	await tw.finished
@@ -901,12 +913,40 @@ func goal_anim(side: int) -> void:
 		var sp := _pos(_run_team, _run_idx)
 		_cel_at = Vector2(0.06 if sp.x < 0.5 else 0.94, 0.07 if top else 1.93)
 		_cel_team = side
-		celebrate = 2.0
-	await get_tree().create_timer(1.7).timeout
+		celebrate = 2.4
+	if cine:
+		goal_cam("rede", Vector2(goal.x, 0.03 if top else 1.97))
+		get_tree().create_timer(0.4).timeout.connect(func():
+			if is_inside_tree() and tok == _anim_token and _run_team >= 0: goal_cam("festa", _pos(_run_team, _run_idx)))
+	await get_tree().create_timer(2.2 if cine else 1.7).timeout
 	if not is_inside_tree() or in_scene or tok != _anim_token: return
+	goal_cam("")
 	_cam_target = -1.0
 	kickoff(1 if top else 0)
 	free_play = true
+
+## v21.4: câmera de transmissão no gol. "chute": aproxima da boca do gol (câmera lenta);
+## "rede": soco de zoom na rede estufando; "festa": acompanha o artilheiro até a bandeirinha;
+## "": volta ao normal. Não mexe em nada do jogo, só no desenho.
+func goal_cam(mode: String, at: Vector2 = Vector2(-1, -1)) -> void:
+	_zoom_follow = false
+	match mode:
+		"chute":
+			zoom_at = at
+			_zoom_cut = 1.4
+			_zoom_rate = 4.0
+		"rede":
+			zoom_at = at
+			_zoom_cut = 1.75
+			_zoom_rate = 10.0
+		"festa":
+			zoom_at = at
+			_zoom_cut = 1.5
+			_zoom_rate = 2.5
+			_zoom_follow = true
+		_:
+			_zoom_cut = 0.0
+			_zoom_rate = 3.0
 
 ## Preparação do chute do gol narrado (perna atrás).
 func _wind_up(side: int) -> void:
@@ -1053,9 +1093,31 @@ func net2_hit() -> void:
 		net2 = x
 		queue_redraw(), 1.0, 0.0, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
+## Posição na tela sem zoom nem tremor (só a rolagem da câmera).
+const STAND_H := 100.0   # v21.4: altura da arquibancada desenhada atrás de cada gol (px, sem zoom)
+func _raw(v: Vector2) -> Vector2:
+	return Vector2(MARGIN + v.x * (size.x - 2 * MARGIN), TOP + (v.y - cam_y) * (size.y - TOP - MARGIN))
+
 func P(v: Vector2) -> Vector2:
-	var raw := Vector2(MARGIN + v.x * (size.x - 2 * MARGIN), TOP + (v.y - cam_y) * (size.y - TOP - MARGIN))
-	if zoom != 1.0: raw = size / 2 + (raw - size / 2) * zoom
+	var raw := _raw(v)
+	if zoom != 1.0:
+		# v21.4: com foco, o ponto focalizado vem para o centro da tela (suave, por _focus_k)
+		var c := size / 2
+		var piv := c
+		if _focus_k > 0.0 and zoom_at.x > -0.5:
+			var off := _raw(zoom_at) - c
+			off = Vector2(clampf(off.x, -size.x * 0.4, size.x * 0.4), clampf(off.y, -size.y * 0.4, size.y * 0.4))
+			piv = c + off * _focus_k
+			# a câmera aproximada não sai do campo pelas laterais nem passa da arquibancada
+			var hx := c.x / zoom
+			var lo := MARGIN + hx
+			var hi := size.x - MARGIN - hx
+			piv.x = clampf(piv.x, lo, hi) if lo <= hi else c.x
+			var hy := c.y / zoom
+			var top_y := _raw(Vector2(0, 0)).y - STAND_H + hy
+			var bot_y := _raw(Vector2(0, 2)).y + STAND_H - hy
+			if top_y <= bot_y: piv.y = clampf(piv.y, top_y, bot_y)
+		raw = c + (raw - piv) * zoom
 	if shake > 0.0:
 		var t := _t()
 		raw += Vector2(sin(t * 61.0), cos(t * 53.0)) * shake
@@ -1069,8 +1131,14 @@ func _fx_step(dt: float) -> void:
 	led_goal = maxf(0.0, led_goal - dt)
 	celebrate = maxf(0.0, celebrate - dt)
 	var zt := 1.1 if (live and in_scene) else 1.0
-	zoom = lerpf(zoom, zt, clampf(dt * 3.0, 0.0, 1.0))
+	if _zoom_cut > 0.0: zt = _zoom_cut
+	zoom = lerpf(zoom, zt, clampf(dt * _zoom_rate, 0.0, 1.0))
 	if absf(zoom - zt) < 0.002: zoom = zt
+	# v21.4: o foco segue o artilheiro na comemoração; sem pedido de zoom, volta ao centro
+	if _zoom_follow and _run_team >= 0 and _run_idx != -99:
+		zoom_at = zoom_at.lerp(_pos(_run_team, _run_idx), clampf(dt * 4.0, 0.0, 1.0))
+	_focus_k = move_toward(_focus_k, 1.0 if _zoom_cut > 0.0 else 0.0, dt * (2.5 if _zoom_cut > 0.0 else 1.6))
+	if _focus_k <= 0.0 and _zoom_cut <= 0.0: zoom_at = Vector2(-1, -1)
 	# rastro da bola (fita) e giro dos gomos
 	if _last_ball.x > -1.0:
 		var mv := ball.distance_to(_last_ball)

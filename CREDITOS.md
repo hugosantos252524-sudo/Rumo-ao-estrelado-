@@ -26,6 +26,16 @@ Só entram recursos com licença identificável e compatível com uso comercial 
 |---|---|---|---|---|
 | Fireworks Effect Spritesheet (30 quadros) | `assets/fx/firework_sheet.webp` (fogos animados na cena de título): convertido para branco, para tingir com as cores do clube, e reduzido para 128 px por quadro | jellyfizh | https://opengameart.org/content/fireworks-effect-spritesheet | CC0 1.0 |
 
+## Biblioteca de assets segura (v21.4)
+
+Nenhum recurso externo novo entrou no APK nesta versão.
+
+A pasta `ASSET_LIBRARY/` tem um arquivo `.gdignore`, então o Godot não importa nem exporta nada dela. Ela guarda pacotes CC0 conferidos na fonte, para uso futuro: Sports Pack (Kenney), Basic Soccer Pack e Billboards (looneybits), Ball Collection (hayashi19) e Soccer Ball Animation (Mustitz). Junto ficam os arquivos de licença originais e as evidências de cada página.
+
+A auditoria completa, com os itens aprovados, condicionais, rejeitados e pendentes, está em `ASSET_LIBRARY/AUDITORIA_LICENCAS.md`.
+
+Os escudos gerados pelo `CrestForge` (`scripts/world/crest_forge.gd`) são criação do jogo, feitos 100% por código.
+
 ## Conceitos de outros projetos (v20.0)
 
 Nenhum código, arte ou som foi copiado: só ideias, reimplementadas do zero em GDScript.
