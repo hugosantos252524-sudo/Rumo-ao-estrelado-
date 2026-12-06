@@ -1673,3 +1673,21 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Conceitos inspirados em CFM-1 (crystal-cpp, MIT); código escrito do zero. Registrado em `CREDITOS.md` e em `CHANGELOG_GITHUB_EVOLUTION.md`.
 - Testes: `_v200_tests` (15 verificações, incluindo 120 partidas com robô finalizador).
 - Saves não mudam: o goleiro é calculado na hora, e nenhum campo novo é gravado.
+
+## 63. Versão 20.1 (Fase 5 do plano de evolução: pênaltis com goleiro)
+
+- `Shootout` ganhou funções puras novas:
+  - `keeper_read(gk)`: leitura do goleiro de -0,1 a +0,1, com média zero.
+  - `keeper_pick(gk, aim, r1, r2)`: canto do mergulho. Com o goleiro neutro, reproduz o sorteio da v16.5 (43% no canto chutado, 14% de ficar no meio).
+  - `reaction_delay(gk)`: de 0,02 s a 0,14 s, pelo reflexo.
+  - `bar_side()`: marcador fraco, na zona ou forte demais.
+  - `strong_drift()`: força um pouco demais desvia a mira (no canto, trave ou fora; no meio, abre para um canto). Muito forte: por cima.
+- `Shootout.run`:
+  - goleiros dos dois lados (`KeeperSys.of`);
+  - `pen_mod` na chance automática (no máximo ±3 pontos);
+  - descrição do goleiro na sua vez;
+  - textos novos: "O goleiro leu a cobrança", "Chute fraco: o goleiro encaixa", "Força demais...";
+  - o goleiro do seu time decide os textos das defesas contra o adversário.
+- `animate()`: atraso de reação do goleiro (`keeper_delay`) e chute fraco encaixado nas luvas (`weak_shot`).
+- Testes: `_v201_tests` (11 verificações, incluindo conversão média igual à antiga em 12.000 cobranças).
+- Saves não mudam.

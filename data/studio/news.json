@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_201",
+   "version": "20.1",
+   "type": "update",
+   "title": "Atualização 20.1: Pênaltis com goleiro de verdade",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "A disputa de pênaltis ficou mais justa e mais de habilidade:\n\n• O GOLEIRO LÊ A COBRANÇA: goleiros bem posicionados acertam o canto mais vezes; os mais fracos caem para o lado errado. Antes da sua batida aparece como é o goleiro adversário.\n• TEMPO DE REAÇÃO: goleiro de reflexo rápido sai antes do lugar; o lento demora a cair.\n• FORÇA NA MEDIDA: força demais desvia a bola (por cima, na trave ou para fora); força de menos vira chute fraco que o goleiro encaixa.\n• O seu goleiro também conta nas cobranças do adversário.\n\nSeu progresso foi mantido."
+  },
+  {
    "id": "update_200",
    "version": "20.0",
    "type": "update",
    "title": "Atualização 20.0: Goleiros com personalidade, rebote e cansaço no fim do jogo",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "As partidas ficaram mais vivas:\n\n• GOLEIROS: cada adversário agora tem um goleiro com reflexo, posicionamento, mergulho e saída do gol. Os olheiros mostram os números antes do jogo e a narração conta se ele é de reflexos rápidos ou inseguro nas saídas. Contra um goleiro fraco, o chute rende um pouco mais; contra um paredão, um pouco menos.\n• REBOTE: quando o goleiro defende, a bola pode sobrar na área e você ganha uma segunda chance na hora (no máximo uma por jogo).\n• CANSAÇO: com o fôlego baixo, a reta final pesa mais. Poupar energia passou a valer ainda mais.\n\nSeu progresso foi mantido."
   },
   {

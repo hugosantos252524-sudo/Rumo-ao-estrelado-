@@ -42,3 +42,22 @@ Registro de cada melhoria ligada ao "Prompt Mestre: Evolução Total". Cada entr
   | Zagueiro | Todos | igual (±1%) | igual | igual |
 
   O ganho pequeno do atacante que joga bem vem da segunda chance no rebote. A dificuldade calibrada foi mantida.
+
+## Fase 5 (06/12/2026): pênaltis com goleiro (versão 20.1)
+
+- **O goleiro lê a cobrança**: posicionamento e reflexo acima da força do próprio time acertam mais o canto.
+  - Goleiro neutro: igual ao sorteio antigo.
+  - Medido: 53% de acerto do goleiro forte contra 33% do fraco.
+- **Tempo de reação** pelo reflexo, visível na animação: o goleiro sai do lugar antes ou depois.
+- **Força**:
+  - demais desvia a mira (por cima, trave ou fora; no meio, abre para um canto);
+  - de menos é chute fraco, que o goleiro encaixa.
+- O goleiro do seu time conta nas cobranças do adversário, e o do adversário nas dos seus companheiros (no máximo ±3 pontos).
+- **Calibragem**: a conversão média da sua cobrança ficou em 60,7% (era 60,1% com o sorteio antigo; 12.000 cobranças simuladas).
+  - A diferença vem da variação natural dos goleiros, dentro da margem de 2 pontos do teste.
+  - O desvio por força demais só ajuda numa situação rara (mira no meio com força um pouco acima da zona) e não foi incluído nessa simulação.
+- **Origem**: atributos do goleiro reaproveitados da Fase 4 (conceitos do CFM-1, MIT).
+  - "Força ideal no meio e força demais desvia" é uma ideia geral de design, também descrita no documento do PK_Shootout (sem licença).
+  - Do PK_Shootout só lemos o README e o documento de design. Nenhum código ou arte dele foi usado.
+- **Arquivos**: `scripts/ui/shootout.gd`, testes e documentação.
+- **Saves**: sem mudança.

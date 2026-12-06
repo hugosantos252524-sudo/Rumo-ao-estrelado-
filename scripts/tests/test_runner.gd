@@ -946,6 +946,67 @@ func _v200_tests() -> void:
 	ok(bad == 0, "120 partidas com chutes: placar válido, no máximo 1 rebote e o rebote vem logo depois da defesa", "rebotes: %d" % rebs)
 	ok(rebs > 0, "rebote aparece em partidas reais", "%d em 120" % rebs)
 
+## v20.1 (Fase 5): disputa de pênaltis com o goleiro lendo a cobrança, tempo de reação e força.
+## Sorteio antigo do canto (v16.5), para comparar a conversão média.
+func _legacy_dive(r: RandomNumberGenerator) -> int:
+	var d := r.randi_range(0, 2) if r.randf() < 0.8 else 1
+	if d == 1 and r.randf() < 0.7: d = [0, 2][r.randi_range(0, 1)]
+	return d
+
+func _v201_tests() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 2011
+	var neutral := {"base": 70.0, "ref": 70, "pos": 70, "mer": 70, "sai": 70}
+	ok(is_zero_approx(Shootout.keeper_read(neutral)) and is_zero_approx(Shootout.keeper_read({})), "goleiro na média do time não lê nem mais nem menos")
+	# goleiro neutro reproduz o sorteio antigo (43% no canto chutado, 14% fica no meio)
+	var same := 0
+	var stay := 0
+	var n := 20000
+	for j in n:
+		if Shootout.keeper_pick(neutral, 0, r.randf(), r.randf()) == 0: same += 1
+		if Shootout.keeper_pick(neutral, 1, r.randf(), r.randf()) == 1: stay += 1
+	var ps := float(same) / n
+	var pst := float(stay) / n
+	ok(absf(ps - 0.43) < 0.015 and absf(pst - 0.14) < 0.015, "goleiro neutro pula como antes", "canto %.3f · meio %.3f" % [ps, pst])
+	var strong := {"base": 70.0, "ref": 78, "pos": 78, "mer": 70, "sai": 70}
+	var weak := {"base": 70.0, "ref": 62, "pos": 62, "mer": 70, "sai": 70}
+	var cs := 0
+	var cw := 0
+	for j in n:
+		if Shootout.keeper_pick(strong, 2, r.randf(), r.randf()) == 2: cs += 1
+		if Shootout.keeper_pick(weak, 2, r.randf(), r.randf()) == 2: cw += 1
+	ok(cs > cw + n * 0.1, "goleiro bem posicionado acerta o canto mais vezes", "%.2f x %.2f" % [float(cs) / n, float(cw) / n])
+	ok(Shootout.reaction_delay(strong) < Shootout.reaction_delay(weak) and Shootout.reaction_delay({"base": 90.0, "ref": 97}) >= 0.02 and Shootout.reaction_delay({"base": 30.0, "ref": 30}) <= 0.14, "reflexo bom sai antes (reação entre 0,02 s e 0,14 s)")
+	# conversão média igual à antiga, com goleiros de 300 clubes
+	var conv_new := 0
+	var conv_old := 0
+	var reads := 0.0
+	var tot := 0
+	for j in 300:
+		var gk := KeeperSys.of("Clube %d" % j, 55.0 + float(j % 30))
+		reads += Shootout.keeper_read(gk)
+		for k in 40:
+			var aim := r.randi_range(0, 2)
+			var hit: int = [0, 1, 1, 1, 2][r.randi_range(0, 4)]
+			if Shootout.hero_kick(aim, hit, Shootout.keeper_pick(gk, aim, r.randf(), r.randf()), r.randf()): conv_new += 1
+			if Shootout.hero_kick(aim, hit, _legacy_dive(r), r.randf()): conv_old += 1
+			tot += 1
+	var cn := float(conv_new) / tot
+	var co := float(conv_old) / tot
+	ok(absf(cn - co) < 0.02, "conversão média da sua cobrança igual à de antes", "%.3f x %.3f" % [cn, co])
+	ok(absf(reads / 300.0) < 0.01, "leitura média dos goleiros perto de zero", "%.4f" % (reads / 300.0))
+	# força
+	ok(Shootout.bar_side(0.1, 0.3, 0.2) == -1 and Shootout.bar_side(0.4, 0.3, 0.2) == 0 and Shootout.bar_side(0.6, 0.3, 0.2) == 1, "marcador: fraco, na zona, forte demais")
+	var far := Shootout.strong_drift(0, 0.2, 0.2, 0.5)
+	ok(far.over and far.miss, "muito forte: por cima do gol")
+	var mid := Shootout.strong_drift(1, 0.05, 0.2, 0.3)
+	ok(not mid.miss and int(mid.aim) == 0 and int(mid.hit) == 1, "um pouco forte no meio: a bola abre para um canto")
+	var cor := Shootout.strong_drift(2, 0.05, 0.2, 0.1)
+	ok(cor.miss and cor.post and not cor.over, "um pouco forte no canto: trave ou para fora")
+	# chance dos companheiros e adversários: o goleiro mexe pouco
+	var gk_s := KeeperSys.of("Tigres", 70.0)
+	ok(absf(KeeperSys.pen_mod(gk_s)) <= 0.03, "goleiro muda a chance automática em no máximo 3 pontos")
+
 func _v199_tests(main: Node) -> void:
 	var tc := [Color("#c41e3a"), Color.BLACK]
 	GoalScene.play_end(main.overlay, "empate", {"club": "Lobos FC", "opp": "Tigres", "sc": [1, 1], "hero": "M01", "cols": tc})
@@ -1982,6 +2043,8 @@ func _ready() -> void:
 	await _v199_tests(main)
 	_p("== Partida e goleiros (v20.0)")
 	_v200_tests()
+	_p("== Pênaltis com goleiro (v20.1)")
+	_v201_tests()
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
