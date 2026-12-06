@@ -11,6 +11,27 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 | 06/12 | Parse | `gdparse scripts/ui/shootout.gd` | OK |
 | 06/12 | Servidor MCP de Godot | `npx @coding-solo/godot-mcp` | **Não executado**: bloqueado pela proteção de permissões da sessão |
 
+## Jogo (versão 20.8: cenas e sprites da vida pessoal, Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 665 OK, 0 falhas (15 verificações novas em `_v208_tests`) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` (robô) | rc=0, 0 erros de script (depois da correção abaixo) |
+| `stress` | rc=0, 0 problemas (10 carreiras, 20.800 dias, 4.229 partidas) |
+| Capturas | 107 telas (4 novas: as cenas do convite, do compromisso, da discussão e das pazes) + 10 da partida (`match_shots`) + 18 quadros das cenas (`life_shots`, nova) |
+| Erros de lambda e de script | 0 |
+
+Vida pessoal no stress: 1.174 compromissos chegaram ao dia; o robô foi a 316 e faltou a 858. Houve 667 discussões, e 620 de 4.229 partidas (14,7%) começaram com a cabeça cheia. Gols por jogo: Atacante 0,68 e 0,67, Meia 0,39 a 0,54, Volante 0,18 e 0,17, Zagueiro 0,19 e 0,16. A v20.8 não mexe no motor da partida (só no visual), então a diferença para a v20.7 é a variação normal entre rodadas.
+
+Verificações principais de `_v208_tests`: os 8 sprites novos carregam com o tamanho certo; as metades do coração partido encaixam no coração inteiro; ir ao compromisso e fazer as pazes devolvem a cena com título, herói e cores do clube; a discussão e o convite viram momento com cena (com a queda no próximo jogo e a data); faltar e brigar no fim do dia mostra a cena da discussão na tela, que termina sozinha; cada uma das 4 cenas roda sozinha (uma segunda não se empilha) e dura entre 1,5 e 6 segundos; trocar de tela durante a cena não quebra nada e o resultado aparece; com animações reduzidas não há cena; a narração da discussão na partida leva o efeito "sem foco".
+
+Achados durante a fase:
+- Aspas escapadas de um jeito que o GDScript não aceita deixaram o arquivo de testes sem compilar na primeira rodada. Corrigido.
+- O robô achou um erro real: se a tela mudasse durante a cena "VOCÊ FOI!", o painel do dia já tinha sido liberado quando a cena acabava. Agora o resultado aparece mesmo assim, e um teste novo cobre o caso.
+- Uma rodada de `match_shots` ficou no menu e salvou só 5 de 10 telas; as duas rodadas seguintes, sem mudança no roteiro, salvaram as 10. Fica anotado como instabilidade do roteiro de captura, não do jogo.
+- O aviso "Nodes with non-equal opposite anchors" do Godot aparece nas cenas, como já aparecia nas cenas de gol (mesma base, `GoalScene._base`). Não muda nada na tela.
+
 ## Jogo (versão 20.7: vida pessoal, Godot 4.7.2)
 
 | Teste | Resultado |

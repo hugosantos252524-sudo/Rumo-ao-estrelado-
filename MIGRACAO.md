@@ -1791,3 +1791,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Dados: `data/life/commitments.json` (10 compromissos), carregado em `Data.life.commitments`.
 - Save: só ganha `s.pessoal` e o campo `pc` em dias do calendário. O primeiro rascunho usava `s.pers`, que é a personalidade do jogador; o teste de tela pegou o conflito antes da entrega. O stress agora confere que a personalidade continua texto.
 
+## 70. Versão 20.8 (cenas e sprites da vida pessoal)
+
+- `LifeScene` (`scripts/ui/life_scene.gd`, novo) herda de `GoalScene` e reaproveita `_base`, `_big_text`, `_wait` e `_out`. Entrada: `LifeScene.run(host, kind, d)` com `kind` = convite, foi, discussao ou pazes e `d` = {title, sub, who, gid, hero, cols}. Não roda com `Motion.reduced()` nem se outra `LifeScene` estiver na tela.
+- O nome `play` não pôde ser usado: `GoalScene.play` é estático com outra assinatura e o Godot recusa a sobrescrita.
+- `PersonalSys`: `attend` e `make_up` devolvem `scene` e `sd`; novos `scene_data`, `arg_moment`, `invite_moment` e `last_invite` (estático, preenchido no fechamento da semana).
+- `GameManager.end_day()`: compara a discussão antes e depois do dia. Se abriu uma (falta, encontro furado, aniversário esquecido, crise, família), emite `life_moment` com a cena. Na virada da semana, emite o do convite. Antes, só a falta ao compromisso avisava a tela.
+- `main._on_life_moment`: com `scene`, toca a cena e mostra o resultado (sem a notificação genérica "momento em família", porque convite e discussão já mandam a deles). `DayPanel._act`: cena antes do resultado de "compromisso" e "pazes".
+- `MatchEngine`: a linha da discussão aos 2 minutos ganha `fx: "cabeca"`; `match_screen._add_line` mostra a faixa e chama `_storm_cloud()`.
+- Sprites: `tools/life_fx_v208.py` (grade de caracteres → PNG 8x). As metades do coração saem da mesma grade, cortadas por uma fenda em zigue-zague, e encaixam pixel a pixel.
+- Save: nada muda.
+- `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.

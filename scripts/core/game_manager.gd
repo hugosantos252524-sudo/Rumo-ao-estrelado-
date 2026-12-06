@@ -397,11 +397,8 @@ func end_day() -> Dictionary:
 			s.inj_days = 0
 			NewsSys.add(s, "%s está recuperado e volta a treinar." % s.n, "carreira")
 	# v20.7: compromisso pessoal de hoje que ficou sem você vira falta (e talvez discussão)
-	var arg := PersonalSys.close_day(s, today())
-	if not arg.is_empty():
-		info.arg = arg
-		life_moment.emit({"title": "DISCUSSÃO COM %s" % String(arg.n).to_upper(), "text": "Motivo: %s. A cabeça vai pesar no próximo jogo se vocês não conversarem." % String(arg.why),
-			"fx": {}, "expr": "triste"})
+	var arg0: Dictionary = PersonalSys.arg_open(s).duplicate()
+	PersonalSys.close_day(s, today())
 	s.day = int(s.day) + 1
 	_after_day()
 	MissionSys.daily(s)
@@ -409,6 +406,15 @@ func end_day() -> Dictionary:
 		info.week = true
 		info.fin = _weekly()
 	_arrive()
+	# v20.8: discussão nova (falta, encontro furado, aniversário esquecido, crise) vira momento com cena
+	var arg1: Dictionary = PersonalSys.arg_open(s)
+	if not arg1.is_empty() and (arg0.is_empty() or int(arg0.get("day", -1)) != int(arg1.day) or String(arg0.get("why", "")) != String(arg1.why)):
+		info.arg = arg1
+		life_moment.emit(PersonalSys.arg_moment(s, arg1))
+	if info.get("week", false) and not PersonalSys.last_invite.is_empty():
+		info.invite = PersonalSys.last_invite
+		life_moment.emit(PersonalSys.invite_moment(s, PersonalSys.last_invite))
+		PersonalSys.last_invite = {}
 	AchievementSys.check(s)
 	save_now()
 	day_changed.emit(int(s.day))
@@ -437,7 +443,7 @@ func _weekly() -> Dictionary:
 	var vw := VidaSys.weekly(s)
 	LoveSys.weekly(s)
 	PersonalSys.weekly(s)
-	PersonalSys.weekly_invite(s)
+	PersonalSys.last_invite = PersonalSys.weekly_invite(s)
 	if s.vida.has("last_birth"):
 		life_moment.emit(s.vida.last_birth)
 		s.vida.erase("last_birth")

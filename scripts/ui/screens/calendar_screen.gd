@@ -191,7 +191,10 @@ func _cell(s: Dictionary, dn: int, d: int, next_md: int) -> Control:
 		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if not is_match: top.add_child(sp)
-		top.add_child(UI.tex(Assets.life_icon(String(pe[0][0])), Vector2(30, 28)))
+		var pic := UI.tex(Assets.life_icon(String(pe[0][0])), Vector2(30, 28))
+		top.add_child(pic)
+		# v20.8: compromisso ainda por vir "respira" no calendário
+		if d >= int(s.day) and not e.done: FX.breathe(pic, 0.12, 0.7)
 	v.add_child(top)
 	var ic := UI.tex(Assets.cal_icon(e.t), Vector2(0, 44))
 	if e.done: ic.modulate = Color(1, 1, 1, 0.45)

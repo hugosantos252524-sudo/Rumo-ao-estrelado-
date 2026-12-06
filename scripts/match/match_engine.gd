@@ -113,7 +113,7 @@ func _build() -> void:
 	ev.append({"m": 3, "t": "No gol do %s, %s." % [opp, KeeperSys.describe(gk)]})
 	if focus > 0.0:
 		var ag: Dictionary = PersonalSys.arg_open(s)
-		ev.append({"m": 2, "t": "Você entra em campo com a cabeça na discussão com %s. Difícil se concentrar (−%d%% nas decisões)." % [String(ag.get("n", "alguém")), int(round(focus * 100))]})
+		ev.append({"m": 2, "fx": "cabeca", "t": "Você entra em campo com a cabeça na discussão com %s. Difícil se concentrar (−%d%% nas decisões)." % [String(ag.get("n", "alguém")), int(round(focus * 100))]})
 	add1 = rng.randi_range(1, 3)
 	add2 = rng.randi_range(2, 5) + (1 if RivalSys.is_rival_team(s, opp) else 0)
 	ev.append({"m": 45, "mt": "45+%d" % add1, "ht": true, "t": "Fim do primeiro tempo, depois de %d minuto%s de acréscimo. O técnico reúne o grupo no vestiário." % [add1, "" if add1 == 1 else "s"]})

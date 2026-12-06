@@ -2467,6 +2467,8 @@ func _ready() -> void:
 	await _v206_tests(main)
 	_p("== Vida pessoal: compromissos e discussões (v20.7)")
 	_v207_tests()
+	_p("== Cenas da vida pessoal e sprites novos (v20.8)")
+	await _v208_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -2950,3 +2952,136 @@ func _v207_tests() -> void:
 	ok(String(sl.pessoal.arg.why) == "teste save" and (sl.cal[dp] as Dictionary).has("pc"), "save e carga mantêm o compromisso marcado e a discussão")
 	SaveManager.delete_slot(1)
 	GameManager.s = keep
+
+## v20.8: cenas animadas da vida pessoal, sprites novos em pixel art e "cabeça cheia" na partida.
+func _v208_tests(main: Node) -> void:
+	var keep: Dictionary = GameManager.s
+	GameManager.new_career({"hero": "M02", "slot": 1, "seed": 208})
+	var s: Dictionary = GameManager.s
+	GameManager.rng.seed = 2080
+	var sizes := {"coracao": Vector2i(128, 128), "coracao_esq": Vector2i(128, 128), "coracao_dir": Vector2i(128, 128), "gota": Vector2i(128, 128),
+		"nuvem": Vector2i(192, 112), "raio": Vector2i(64, 96), "convite": Vector2i(128, 120), "celular": Vector2i(96, 136)}
+	var bad := 0
+	for n in sizes:
+		var t := LifeScene.sprite(n)
+		if t == null or Vector2i(t.get_size()) != sizes[n]: bad += 1
+	ok(bad == 0, "sprites novos da vida pessoal (8, pixel art 8x) carregam com o tamanho certo", str(bad))
+	# as duas metades do coração partido cobrem o coração inteiro (menos a fenda)
+	var hw := LifeScene.sprite("coracao").get_image()
+	var hl := LifeScene.sprite("coracao_esq").get_image()
+	var hr := LifeScene.sprite("coracao_dir").get_image()
+	var lost := 0
+	var extra := 0
+	for y in range(4, 128, 8):
+		for x in range(4, 128, 8):
+			var w := hw.get_pixel(x, y).a > 0.5
+			var l := hl.get_pixel(x, y).a > 0.5
+			var r := hr.get_pixel(x, y).a > 0.5
+			if (l or r) and not w: extra += 1
+			if w and not (l or r): lost += 1
+			if l and r: extra += 1
+	ok(extra == 0 and lost <= 16, "coração partido: as metades encaixam no coração inteiro (só a fenda some)", "fenda %d px, sobra %d" % [lost, extra])
+	# ações e momentos trazem a cena e os dados dela
+	var dt := _v207_day(s, "TREINO", int(s.day))
+	s.day = dt
+	s.money = 5000.0
+	s.cal[dt].pc = {"id": "aniversario_mae", "t": "Aniversário da mãe", "who": "family", "res": ""}
+	var r := GameManager.do_action("compromisso")
+	ok(String(r.get("scene", "")) == "foi" and String(r.sd.title) == "Aniversário da mãe" and String(r.sd.hero) == String(s.hero) and (r.sd.cols as Array).size() >= 2,
+		"ir ao compromisso devolve a cena «foi» com título, herói e cores do clube")
+	PersonalSys.start_arg(s, "family", "teste", 1)
+	var df := _v207_day(s, "FOLGA", dt + 1)
+	s.day = df
+	var rm := GameManager.do_action("pazes")
+	ok(String(rm.get("scene", "")) == "pazes" and "Tudo certo" in String(rm.sd.title), "fazer as pazes devolve a cena «pazes»")
+	var am := PersonalSys.arg_moment(s, {"who": "family", "n": "a família", "why": "você faltou", "sev": 2, "day": 0})
+	ok(String(am.scene) == "discussao" and "−5%" in String(am.sd.sub) and "−5%" in String(am.text), "discussão: momento com cena e o tamanho da queda no próximo jogo")
+	var im := PersonalSys.invite_moment(s, {"day": df + 1, "pc": {"id": "casamento_primo", "t": "Casamento do seu primo", "who": "family"}})
+	ok(String(im.scene) == "convite" and String(im.sd.title) == "Casamento do seu primo" and String(im.sd.sub) != "", "convite: momento com cena, título e data")
+	# fim do dia que abre uma discussão avisa a tela (sinal life_moment com a cena)
+	var got := []
+	var cb := func(x: Dictionary): got.append(x)
+	GameManager.life_moment.connect(cb)
+	s.pessoal.arg = {}
+	var dn := _v207_day(s, "TREINO", int(s.day) + 1)
+	s.day = dn
+	s.cal[dn].done = true
+	s.cal[dn].pc = {"id": "bodas_pais", "t": "Bodas", "who": "family", "res": ""}
+	var tries := 0
+	while PersonalSys.arg_open(s).is_empty() and tries < 40:
+		tries += 1
+		s.pending_ev = ""
+		GameManager.end_day()
+		if PersonalSys.arg_open(s).is_empty():
+			var nx := _v207_day(s, "TREINO", int(s.day))
+			s.day = nx
+			s.cal[nx].done = true
+			s.cal[nx].pc = {"id": "bodas_pais", "t": "Bodas", "who": "family", "res": ""}
+	GameManager.life_moment.disconnect(cb)
+	var sc_got := got.filter(func(x): return String(x.get("scene", "")) == "discussao")
+	ok(not PersonalSys.arg_open(s).is_empty() and sc_got.size() >= 1, "faltar e brigar no fim do dia mostra a cena da discussão", "%d tentativas" % tries)
+	# as cenas rodam, não se empilham e somem sozinhas
+	var host: Control = main.overlay
+	var tw0 := Time.get_ticks_msec()
+	await get_tree().create_timer(0.6).timeout
+	while host.get_node_or_null("LifeScene") != null and Time.get_ticks_msec() - tw0 < 8000:
+		await get_tree().process_frame
+	ok(sc_got.size() >= 1 and Time.get_ticks_msec() - tw0 < 8000, "a tela mostra a cena da discussão e ela termina")
+	await get_tree().create_timer(0.3).timeout
+	main.close_modal()
+	var sd := PersonalSys.scene_data(s, "family", "Aniversário da mãe", "Ter, 2 de fevereiro")
+	for k in ["convite", "foi", "discussao", "pazes"]:
+		var t0 := Time.get_ticks_msec()
+		var done := [false]
+		var run := func():
+			await LifeScene.run(host, k, sd)
+			done[0] = true
+		run.call()
+		await get_tree().process_frame
+		var during := host.get_node_or_null("LifeScene") != null
+		LifeScene.run(host, k, sd)   # a segunda não entra enquanto a primeira roda
+		await get_tree().process_frame
+		var n_sc := host.get_children().filter(func(c): return String(c.name).begins_with("LifeScene") or c is LifeScene).size()
+		while not done[0] and Time.get_ticks_msec() - t0 < 8000:
+			await get_tree().process_frame
+		await get_tree().process_frame
+		var dur := (Time.get_ticks_msec() - t0) / 1000.0
+		ok(during and n_sc == 1 and done[0] and dur > 1.5 and dur < 6.0 and host.get_node_or_null("LifeScene") == null, "cena «%s» roda sozinha e termina" % k, "%.1fs" % dur)
+	# trocar de tela durante a cena do compromisso (achado do robô): o resultado aparece mesmo assim, sem erro
+	var dsw := _v207_day(s, "TREINO", int(s.day) + 1)
+	s.day = dsw
+	s.money = 5000.0
+	s.cal[dsw].pc = {"id": "aniversario_mae", "t": "Aniversário da mãe", "who": "family", "res": ""}
+	main.go("home")
+	await get_tree().create_timer(0.5).timeout
+	var scr_sw: Node = main.current
+	DayPanel._act(scr_sw, "compromisso")
+	await get_tree().create_timer(0.3).timeout
+	var sc_on := host.get_node_or_null("LifeScene") != null
+	main.go("calendar")
+	var tsw := Time.get_ticks_msec()
+	while host.get_node_or_null("LifeScene") != null and Time.get_ticks_msec() - tsw < 8000:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.3).timeout
+	var ml: Variant = main.get("_modal_layer")
+	ok(sc_on and not is_instance_valid(scr_sw) and ml != null and is_instance_valid(ml) and String(s.cal[dsw].pc.get("res", "")) != "",
+		"trocar de tela durante a cena do compromisso: o resultado aparece e nada quebra")
+	main.close_modal()
+	await get_tree().create_timer(0.3).timeout
+	# animações reduzidas: sem cena
+	var anim0: Variant = SaveManager.settings.get("anim", "full")
+	SaveManager.settings.anim = "reduced"
+	var t1 := Time.get_ticks_msec()
+	await LifeScene.run(host, "foi", sd)
+	ok(Time.get_ticks_msec() - t1 < 200 and host.get_node_or_null("LifeScene") == null, "com animações reduzidas a cena não roda")
+	SaveManager.settings.anim = anim0
+	# partida: a narração da discussão leva o efeito "cabeça cheia"
+	PersonalSys.start_arg(s, "family", "teste jogo", 2)
+	var dm := _v207_day(s, "PARTIDA", int(s.day))
+	var sm: Dictionary = s.duplicate(true)
+	sm.day = dm
+	var m := MatchEngine.new(sm, s.cal[dm])
+	ok(m.ev.filter(func(e): return String(e.get("fx", "")) == "cabeca").size() == 1, "partida com discussão: lance narrado com o efeito «cabeça cheia»")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+

@@ -16,6 +16,7 @@ extends RefCounted
 const INVITE_CH := 0.45        # chance de um convite por semana
 const FOCUS := [0.0, 0.03, 0.05]
 const ARG_DAYS := 10           # uma discussão esquecida esfria sozinha depois de 10 dias
+static var last_invite: Dictionary = {}   # v20.8: convite que chegou no último fechamento de semana (para a cena)
 const WHO_TXT := {"love": "", "family": "a família", "amigos": "os amigos", "pop": "a torcida"}
 
 static func R() -> float: return GameManager.rng.randf()
@@ -168,7 +169,25 @@ static func attend(s: Dictionary) -> Dictionary:
 		s.pessoal.arg = {}
 		txt += " A discussão ficou para trás."
 	pc.res = "foi"
-	return {"title": String(pc.t), "text": txt, "fx": fx, "expr": "feliz"}
+	return {"title": String(pc.t), "text": txt, "fx": fx, "expr": "feliz", "scene": "foi", "sd": scene_data(s, who, String(pc.t), "")}
+
+## Dados para a cena animada (LifeScene, v20.8).
+static func scene_data(s: Dictionary, who: String, title: String, sub: String) -> Dictionary:
+	return {"title": title, "sub": sub, "who": who, "gid": LoveSys.partner_id(s) if who == "love" and LoveSys.has_partner(s) else "",
+		"hero": String(s.get("hero", "")), "cols": Data.team_colors(String(s.get("club", "")))}
+
+## Momento da discussão (cena + texto), para a tela mostrar quando ela começa.
+static func arg_moment(s: Dictionary, a: Dictionary) -> Dictionary:
+	var pen := int(round(FOCUS[clampi(int(a.sev), 0, 2)] * 100))
+	return {"title": "DISCUSSÃO COM %s" % String(a.n).to_upper(), "text": "Motivo: %s. Se vocês não conversarem, a cabeça vai pesar no próximo jogo (−%d%% nas decisões). Converse numa folga ou num dia de recuperação." % [String(a.why), pen],
+		"fx": {}, "expr": "triste", "scene": "discussao", "sd": scene_data(s, String(a.who), "Motivo: " + String(a.why), "Próximo jogo: −%d%% nas decisões" % pen)}
+
+## Momento do convite que acabou de chegar.
+static func invite_moment(s: Dictionary, inv: Dictionary) -> Dictionary:
+	var dd := int(inv.day)
+	var c := item(String(inv.pc.id))
+	return {"title": "CONVITE: " + String(inv.pc.t).to_upper(), "text": "%s. %s, no mesmo dia do seu %s. Você decide no dia: ir ou ficar na rotina." % [String(c.get("d", "")), CalendarSys.long_date(s, dd), CalendarSys.label(s.cal[dd]).to_lower()],
+		"fx": {}, "expr": "pensativo", "scene": "convite", "sd": scene_data(s, String(inv.pc.who), String(inv.pc.t), CalendarSys.long_date(s, dd))}
 
 static func _go_line(s: Dictionary, who: String) -> String:
 	match who:
@@ -247,7 +266,7 @@ static func make_up(s: Dictionary) -> Dictionary:
 	s.pessoal.arg = {}
 	var nm := String(a.n)
 	var txt := ("Vocês conversam com calma. %s entende o seu lado, e você entende o dela." % nm) if who == "love" else "Uma ligação longa, sem pressa. Ficou tudo bem com %s." % nm
-	return {"title": "Fazendo as pazes", "text": txt, "fx": fx, "expr": "feliz"}
+	return {"title": "Fazendo as pazes", "text": txt, "fx": fx, "expr": "feliz", "scene": "pazes", "sd": scene_data(s, who, "Tudo certo com " + nm, "")}
 
 static func make_up_option(s: Dictionary) -> Dictionary:
 	var a := arg_open(s)

@@ -65,7 +65,9 @@ static func build(parent: VBoxContainer, scr: Screen) -> void:
 		var k := 0
 		for a in GameManager.actions():
 			var id: String = a.id
-			var ob := UI.option(a.t, a.get("d", ""), func(): _act(scr, id), col)
+			var personal := id in ["compromisso", "pazes"]
+			var ob := UI.option(a.t, a.get("d", ""), func(): _act(scr, id), Color("#ff5f7a") if personal else col)
+			if personal: _personal_badge(ob, id)
 			v.add_child(ob)
 			FX.slide_in(ob, 0.05 * k)
 			k += 1
@@ -113,6 +115,13 @@ static func _act(scr: Screen, id: String) -> void:
 	if r.has("season"):
 		scr.main.go("season")
 		return
+	if r.has("scene"):   # v20.8: compromisso e pazes têm cena animada antes do resultado
+		var main: Node = scr.main
+		await LifeScene.run(main.overlay, String(r.scene), r.get("sd", {}))
+		# a tela pode ter sido trocada durante a cena: o resultado aparece mesmo assim
+		if not is_instance_valid(scr):
+			if is_instance_valid(main): main.result(r)
+			return
 	scr.main.result(r, func(): _after_action(scr, r))
 
 static func _after_action(scr: Screen, r: Dictionary) -> void:
@@ -309,3 +318,30 @@ static func drill(main: Node, k: String, gained: bool) -> void:
 	if is_instance_valid(layer):
 		if layer.get_parent(): layer.get_parent().remove_child(layer)
 		layer.queue_free()
+
+## v20.8: a opção da vida pessoal ganha ícone (o do compromisso ou o coração) e brilho pulsando.
+static func _personal_badge(ob: Button, id: String) -> void:
+	var tex: Texture2D
+	if id == "compromisso":
+		tex = Assets.life_icon(String(PersonalSys.item(String(PersonalSys.today_pc(GameManager.s).get("id", ""))).get("ic", "ic_calendario")))
+	else:
+		tex = LifeScene.sprite("coracao")
+	var ic := TextureRect.new()
+	ic.texture = tex
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if id == "pazes": ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 0)
+	ic.custom_minimum_size = Vector2(56, 56)
+	ic.offset_left = -76
+	ic.offset_right = -20
+	ic.offset_top = -28
+	ic.offset_bottom = 28
+	ob.add_child(ic)
+	# o texto não passa por baixo do ícone
+	for c in ob.get_children():
+		if c is VBoxContainer: (c as VBoxContainer).offset_right = -90
+	Motion.glow_pulse(ob, Color("#ff5f7a"))
+	FX.breathe(ic, 0.06, 1.2)
+

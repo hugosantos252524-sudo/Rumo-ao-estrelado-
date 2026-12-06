@@ -634,6 +634,12 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 		AudioManager.sfx("whistle")
 	elif fx == "acrescimos":
 		FX.faixa(self, "acrescimos", size.y * 0.3, 0.9, 0.9)
+	elif fx == "cabeca":
+		# v20.8: discussão em aberto pesa no jogo: faixa azul-tempestade, rosto triste e nuvem com chuva
+		var pen := int(round(float(ms.focus) * 100)) if ms else 5
+		FX.banner(self, "SEM FOCO", Color("#4a5a8a"), "Cabeça cheia: −%d%% nas decisões" % pen, 1.1, Assets.hero_face(String(S().hero), "triste"))
+		AudioManager.sfx("heartbeat")
+		_storm_cloud()
 	_tick_to(int(it.get("m", _shown_min)), speed * 0.8 / _spd())
 	if it.has("chance") and is_instance_valid(pitch):
 		# quase-gol narrado: a jogada aparece no campo (trave/defesa) e mexe na pressão
@@ -1301,3 +1307,32 @@ func _post_press(sm: Dictionary) -> void:
 			GameManager.changed()
 			main.result(r, refresh)})
 	main.modal("COLETIVA PÓS-JOGO", String(ps.q), btns, Assets.npc("press", "curiosa"), {}, UI.GOLD)
+
+## v20.8: nuvenzinha de chuva (sprite novo) que passa por cima do placar quando a cabeça está cheia.
+func _storm_cloud() -> void:
+	if Motion.reduced(): return
+	var cl := TextureRect.new()
+	cl.texture = LifeScene.sprite("nuvem")
+	cl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cl.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cl.size = Vector2(190, 111)
+	cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cl.position = Vector2(-160, size.y * 0.16)
+	add_child(cl)
+	for i in 6:
+		var dr := TextureRect.new()
+		dr.texture = LifeScene.sprite("gota")
+		dr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		dr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		dr.size = Vector2(34, 34)
+		dr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cl.add_child(dr)
+		dr.position = Vector2(20 + i * 26, 85)
+		var dt := dr.create_tween().set_loops()
+		dt.tween_interval(i * 0.09)
+		dt.tween_property(dr, "position:y", 190.0, 0.45).from(85.0)
+		dt.parallel().tween_property(dr, "modulate:a", 0.0, 0.45).from(1.0)
+	var tw := cl.create_tween()
+	tw.tween_property(cl, "position:x", size.x + 20, 4.0)
+	tw.tween_callback(cl.queue_free)
+

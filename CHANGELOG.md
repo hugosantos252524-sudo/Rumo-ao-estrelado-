@@ -2,6 +2,22 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 20.8 (06/12/2026): cenas e sprites da vida pessoal
+
+Godot 4.7.2, branch `migration/godot-4.7.2`.
+
+- **Sprites novos em pixel art** (`assets/fx/life/`, gerados por `tools/life_fx_v208.py`, desenhados à mão em grade e ampliados 8x sem suavização): coração, as duas metades do coração partido (encaixam de volta), gota de chuva, nuvem de tempestade, raio, envelope de convite e celular.
+- **Cenas animadas (`LifeScene`)**, no estilo das cenas de gol e de lesão, com letterbox, zoom lento no fundo, som e toque para pular:
+  - **Convite:** no quarto, o celular sobe e vibra duas vezes, o envelope salta da tela com raios dourados, e o nome do compromisso e a data entram em faixas.
+  - **Você foi:** o herói chega andando (animação de sprite) ao lugar do compromisso (namorada, casa da família ou bairro) e cruza os braços; quem convidou aparece feliz num quadro que pulsa; corações sobem (namoro) ou cai confete (família e amigos).
+  - **Discussão:** noite de chuva na cidade, a nuvem desce, o raio cai com clarão e tremor, e o coração se parte ao meio. Os dois rostos (ela brava ou a mãe, você triste) e a queda no próximo jogo aparecem embaixo.
+  - **Pazes feitas:** as duas metades voltam girando e se encaixam com clarão, raios cor-de-rosa e corações subindo.
+- **Partida:** com discussão em aberto, o lance narrado aos 2 minutos mostra a faixa **SEM FOCO** ("Cabeça cheia: −X% nas decisões") com o rosto triste do herói, batimento cardíaco e uma nuvem de chuva passando pelo placar.
+- **Dia e calendário:** a opção "Ir: ..." e a de fazer as pazes ganham borda rosa com brilho pulsando e o ícone do compromisso (ou o coração). O ícone do compromisso futuro "respira" no calendário.
+- Uma cena por vez; com animações reduzidas (Configurações) as cenas não rodam.
+- Correção achada pelo robô: trocar de tela durante a cena "VOCÊ FOI!" dava erro no fim da cena (o painel do dia já não existia). Agora o resultado aparece normalmente.
+- Testes: `_v208_tests` e a cena `life_shots` (capturas quadro a quadro das quatro cenas e da faixa SEM FOCO).
+
 ## 20.7 (06/12/2026): vida pessoal (Fase 8)
 
 Godot 4.7.2, branch `migration/godot-4.7.2`.

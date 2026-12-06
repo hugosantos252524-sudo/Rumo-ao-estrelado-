@@ -234,6 +234,16 @@ func _ready() -> void:
 	main.go("calendar"); await get_tree().create_timer(0.8).timeout; await _shot("51c_calendario_compromisso")
 	main.current._detail(int(ps.day)); await _shot_now("51d_calendario_detalhe", 1.8)
 	main.close_modal()
+	# v20.8: cenas animadas da vida pessoal (sprites novos)
+	var lw := "love" if LoveSys.has_partner(ps) else "family"
+	var sdi := PersonalSys.scene_data(ps, "family", String(ps.cal[int(ps.day)].pc.t), CalendarSys.long_date(ps, int(ps.day)))
+	var sdl := PersonalSys.scene_data(ps, lw, "Motivo: você faltou ao jantar", "Próximo jogo: −5% nas decisões")
+	for kk in [["convite", "52_cena_convite", 1.75, sdi], ["foi", "52b_cena_compromisso", 1.7, sdi], ["discussao", "52c_cena_discussao", 1.45, sdl], ["pazes", "52d_cena_pazes", 1.2, sdl]]:
+		LifeScene.run(main.overlay, kk[0], kk[3])
+		await _shot_now(kk[1], kk[2])
+		var tl := Time.get_ticks_msec()
+		while main.overlay.get_node_or_null("LifeScene") != null and Time.get_ticks_msec() - tl < 6000:
+			await get_tree().process_frame
 	ps.retired = was_ret
 	main.show_menu(); await get_tree().create_timer(1.8).timeout; await _shot("20_menu_com_save")
 	SaveManager.settings.hugo_tips = true

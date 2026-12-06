@@ -32,6 +32,7 @@ Cada etapa entrega uma versão com:
 | 6 Partidas | Escanteio e falta como lances próprios, impedimento narrado, acréscimos e prorrogação com cena, cartões ligados ao temperamento. Calibragem comparada com a versão anterior. | Concluída (v20.5, Godot 4.7.2) |
 | 7 Faltas | Minigame de cobrança de falta: direção, efeito, força, barreira e goleiro com atributos (`KeeperSys`). Usa o lance de falta da v20.5 | Concluída (v20.6, Godot 4.7.2) |
 | 8 Vida pessoal | Compromissos pessoais (10, com viagem e custo) no próprio dia do calendário; faltar e brigas viram discussão, que tira de 3% a 5% das decisões do jogo seguinte | Concluída (v20.7, Godot 4.7.2) |
+| 8b Cenas da vida | Cenas animadas do convite, do compromisso, da discussão e das pazes, com 8 sprites novos em pixel art; aviso "sem foco" na partida | Concluída (v20.8, Godot 4.7.2) |
 | 3 Equipamentos | Mais itens com arte própria e filtro "melhor para a minha posição" | Pequena, entra junto com outra fase |
 | 9 Conversas, segunda leva | Rival, diretor, torcida e patrocinador com memória; mais variantes de texto | **Próxima** |
 | 10 Interface e desempenho | Medição num celular real; AAB para a Play Store (APK menor por aparelho) | Depende de A6 |

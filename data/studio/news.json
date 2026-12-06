@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_208",
+   "version": "20.8",
+   "type": "update",
+   "title": "Atualização 20.8: a vida pessoal ganha cenas",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "Os momentos da sua vida fora do campo agora têm cenas animadas, com sprites novos em pixel art:\n\n• CONVITE: o celular vibra e o envelope salta da tela com o compromisso e a data.\n• VOCÊ FOI: você chega ao compromisso e quem te convidou aparece feliz, com corações ou confete.\n• DISCUSSÃO: noite de chuva, nuvem com raio e o coração se parte ao meio.\n• PAZES FEITAS: as duas metades do coração voltam a se encaixar.\n\nNa partida, a discussão em aberto aparece como uma faixa SEM FOCO e uma nuvem de chuva passando pelo placar. No dia do compromisso, a opção de ir ganha ícone e brilho, e o dia pulsa no calendário.\n\nToque na tela para pular uma cena. Com animações reduzidas (Configurações), as cenas não aparecem."
+  },
+  {
    "id": "update_207",
    "version": "20.7",
    "type": "update",
    "title": "Atualização 20.7: vida pessoal",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "A sua vida fora do campo agora disputa o dia com a carreira, no mesmo calendário.\n\n• CONVITES: jantar na casa dos pais dela, aniversário da sua mãe, bodas dos seus pais, casamento do primo, apresentação na escola do seu filho... Eles caem num dia de treino, tático ou folga da semana seguinte e aparecem no calendário.\n• NO DIA: ir ao compromisso é uma das opções. Num dia de treino, você perde o treino e o técnico anota a falta. Viagens longas cansam e alguns compromissos custam dinheiro.\n• FALTAR: quem te convidou fica chateado e pode virar uma discussão.\n• DISCUSSÕES: furar um encontro, esquecer o aniversário dela ou faltar a um compromisso importante gera uma discussão. Com a cabeça cheia, o próximo jogo fica mais difícil: de 3% a 5% a menos nas decisões. Jogadores frios sentem menos; temperamentais, mais.\n• FAZER AS PAZES: numa folga ou num dia de recuperação, converse e resolva a discussão antes do jogo.\n\nA rotina automática para no dia de um compromisso para você decidir. Seus saves continuam valendo."
   },
   {

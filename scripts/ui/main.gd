@@ -524,6 +524,13 @@ func _build_top() -> void:
 
 ## Casamento e nascimento: momento especial com confete (depois do que estiver na tela).
 func _on_life_moment(r: Dictionary) -> void:
+	# v20.8: convite, discussão e afins têm cena própria (e já mandaram a notificação deles)
+	if r.has("scene"):
+		await get_tree().create_timer(0.4).timeout
+		if not can_access_career_module(): return
+		await LifeScene.run(overlay, String(r.scene), r.get("sd", {}))
+		result(r)
+		return
 	if GameManager.has_career():
 		NotifCenter.push(GameManager.s, "familia", "MOMENTO EM FAMÍLIA!", String(r.get("title", "Um momento especial na sua vida pessoal.")), "life:familia",
 			"life:%d:%d:%s" % [int(GameManager.s.seas), int(GameManager.s.day), String(r.get("title", "")).left(30)], true)
