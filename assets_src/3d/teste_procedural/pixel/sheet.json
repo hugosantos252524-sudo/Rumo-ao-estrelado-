@@ -1,0 +1,295 @@
+{
+ "size": [
+  784,
+  378
+ ],
+ "cell": [
+  98,
+  126
+ ],
+ "frames": {
+  "chute_a000_f00": [
+   0,
+   0,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a000_f01": [
+   98,
+   0,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a000_f02": [
+   196,
+   0,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a000_f03": [
+   294,
+   0,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a000_f04": [
+   392,
+   0,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a000_f05": [
+   490,
+   0,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a000_f06": [
+   588,
+   0,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a000_f07": [
+   686,
+   0,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a045_f00": [
+   0,
+   126,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a045_f01": [
+   98,
+   126,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a045_f02": [
+   196,
+   126,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a045_f03": [
+   294,
+   126,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a045_f04": [
+   392,
+   126,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a045_f05": [
+   490,
+   126,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a045_f06": [
+   588,
+   126,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a045_f07": [
+   686,
+   126,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a090_f00": [
+   0,
+   252,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a090_f01": [
+   98,
+   252,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a090_f02": [
+   196,
+   252,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a090_f03": [
+   294,
+   252,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a090_f04": [
+   392,
+   252,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a090_f05": [
+   490,
+   252,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a090_f06": [
+   588,
+   252,
+   98,
+   126,
+   49.0,
+   125
+  ],
+  "chute_a090_f07": [
+   686,
+   252,
+   98,
+   126,
+   49.0,
+   125
+  ]
+ },
+ "anims": {
+  "chute_a000": [
+   "chute_a000_f00",
+   "chute_a000_f01",
+   "chute_a000_f02",
+   "chute_a000_f03",
+   "chute_a000_f04",
+   "chute_a000_f05",
+   "chute_a000_f06",
+   "chute_a000_f07"
+  ],
+  "chute_a045": [
+   "chute_a045_f00",
+   "chute_a045_f01",
+   "chute_a045_f02",
+   "chute_a045_f03",
+   "chute_a045_f04",
+   "chute_a045_f05",
+   "chute_a045_f06",
+   "chute_a045_f07"
+  ],
+  "chute_a090": [
+   "chute_a090_f00",
+   "chute_a090_f01",
+   "chute_a090_f02",
+   "chute_a090_f03",
+   "chute_a090_f04",
+   "chute_a090_f05",
+   "chute_a090_f06",
+   "chute_a090_f07"
+  ]
+ },
+ "render": {
+  "angles": "0,45,90",
+  "anim": "chute",
+  "animations": [
+   "chute",
+   "idle"
+  ],
+  "elev": "20",
+  "files": [
+   "chute_a000_f00.png",
+   "chute_a000_f01.png",
+   "chute_a000_f02.png",
+   "chute_a000_f03.png",
+   "chute_a000_f04.png",
+   "chute_a000_f05.png",
+   "chute_a000_f06.png",
+   "chute_a000_f07.png",
+   "chute_a045_f00.png",
+   "chute_a045_f01.png",
+   "chute_a045_f02.png",
+   "chute_a045_f03.png",
+   "chute_a045_f04.png",
+   "chute_a045_f05.png",
+   "chute_a045_f06.png",
+   "chute_a045_f07.png",
+   "chute_a090_f00.png",
+   "chute_a090_f01.png",
+   "chute_a090_f02.png",
+   "chute_a090_f03.png",
+   "chute_a090_f04.png",
+   "chute_a090_f05.png",
+   "chute_a090_f06.png",
+   "chute_a090_f07.png"
+  ],
+  "frames": "8",
+  "godot": "4.3-stable (official)",
+  "light": "-45",
+  "margin": "1.15",
+  "model": "source/teste.glb (refeito pelo make_test_model)",
+  "out": "renders/",
+  "size": "256"
+ },
+ "pixelize": {
+  "height": 126,
+  "colors": 48,
+  "palette_from": "../../assets/players/anim/heroi_anim.png",
+  "extra": [
+   "#ffffff",
+   "#e6e6e6",
+   "#bdbdbd",
+   "#8c8c8c",
+   "#141414",
+   "#c81e24",
+   "#a01418",
+   "#e8443a"
+  ],
+  "outline": true,
+  "src_sha1": "4ecdf2571bd5402e5bb63aa96c06478a9a3408b7"
+ }
+}

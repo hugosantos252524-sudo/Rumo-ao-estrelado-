@@ -613,8 +613,12 @@ func _notify_tests(main: Node) -> void:
 	ok("NOTIFICAÇÕES" in all_txt and "SILENCIOSO" in all_txt and "PRÉVIA" in all_txt, "Configurações > Notificações com silêncio e prévia")
 	# pedido com contexto: uma vez só; "agora não" é respeitado
 	n.asked = false; n.denied = false
+	# a dica do Hugo da tela inicial (primeira execução, dados limpos) não pode ocupar o lugar do pedido
+	var tips_before: bool = SaveManager.settings.hugo_tips
+	SaveManager.settings.hugo_tips = false
 	main.go("home")
 	await get_tree().create_timer(0.4).timeout
+	if main.modal_open: main.close_modal()
 	main.maybe_ask_notifications()
 	await get_tree().create_timer(0.3).timeout
 	ok(main.modal_open, "apresentação FIQUE POR DENTRO aparece")
@@ -628,6 +632,7 @@ func _notify_tests(main: Node) -> void:
 	await get_tree().create_timer(0.3).timeout
 	ok(not main.modal_open, "depois de recusar, o jogo não insiste")
 	if main.modal_open: main.close_modal()
+	SaveManager.settings.hugo_tips = tips_before
 	# aviso tocado com o jogo fechado: guarda o destino, CONTINUAR abre a carreira e depois o destino
 	GameManager.save_now()
 	main.exit_to_menu()
@@ -982,7 +987,7 @@ func _v202_tests() -> void:
 	SaveManager.delete_slot(3)
 	GameManager.new_career({"hero": "M01", "slot": 3, "seed": 909})
 	var s: Dictionary = GameManager.s
-	ok(s.has("missions") and int(s.v) == 2, "save novo nasce na versão 2 com missões")
+	ok(s.has("missions") and int(s.v) == SaveManager.SAVE_VERSION and int(s.v) >= 2, "save novo nasce na versão atual com missões")
 	ok(MissionSys.list(s, "ativa").any(func(e): return e.id == "pes_nivel5"), "carreira nova: missão Primeiros passos já ativa")
 	ok(MissionSys.list(s, "ativa").any(func(e): return e.id == "tem_artilheiro"), "atacante: missão de artilheiro da temporada ativa")
 	# leitura dos contadores existentes (sem contador duplicado)
@@ -1158,6 +1163,199 @@ func _v202_tests() -> void:
 	ok(not res and SaveManager.last_error != "", "falha de save é detectada (S4)", SaveManager.last_error)
 	ok(msgs.any(func(x): return x.begins_with("Não foi possível salvar")), "falha de save aparece na tela (S6)")
 	ok(SaveManager.load_slot(3).has("missions"), "depois da falha o save anterior continua íntegro")
+	SaveManager.delete_slot(3)
+	GameManager.s = keep
+	GameManager.slot = keep_slot
+
+## v20.3: conversas com memória. Promessa abre missão; cumprir ou quebrar muda a próxima conversa.
+func _v203_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	var keep_slot := GameManager.slot
+	var convs: Array = Data.events.random.filter(func(x): return x.get("dlg", false))
+	ok(convs.size() >= 16, "16 conversas novas no mesmo fluxo de eventos", str(convs.size()))
+	var four := convs.all(func(x): return (x.o as Array).size() == 4)
+	ok(four, "toda conversa nova tem 4 respostas")
+	var whos := {}
+	for cv in convs: whos[DialogueSys.who_of(cv)] = true
+	ok(["coach", "agent", "press", "family", "team"].all(func(w): return whos.has(w)), "técnico, empresário, imprensa, família e elenco", str(whos.keys()))
+	var bad_m := []
+	for cv in convs:
+		for o in cv.o:
+			if o.has("promise") and MissionSys.def(String(o.promise.m)).is_empty(): bad_m.append(cv.id)
+			if o.has("close") and MissionSys.def(String(o.close)).is_empty(): bad_m.append(cv.id)
+	for ps in Data.events.press_sets:
+		for o in ps.o:
+			if o.has("promise") and MissionSys.def(String(o.promise.m)).is_empty(): bad_m.append(ps.id)
+	ok(bad_m.is_empty(), "promessas apontam para missões que existem", str(bad_m))
+	var emo := false
+	for cv in convs:
+		var all_t := String(cv.t) + " ".join(cv.get("tv", {}).values())
+		for o in cv.o: all_t += String(o.t) + String(o.res)
+		for ch in all_t: if ch.unicode_at(0) > 0x2FFF: emo = true
+	ok(not emo, "conversas sem emoji")
+	# carreira de teste
+	SaveManager.delete_slot(3)
+	GameManager.new_career({"hero": "M01", "slot": 3, "seed": 4242})
+	var s: Dictionary = GameManager.s
+	ok(s.has("dlg") and int(s.v) == SaveManager.SAVE_VERSION and int(s.v) >= 3, "save novo nasce na versão atual (3 ou mais) com memória das conversas")
+	s.gm = 6; s.coach = 45.0
+	var cob: Dictionary = {}
+	for cv in convs: if cv.id == "dlg_tec_cobranca": cob = cv
+	ok(DialogueSys.available(s, cob) and EventSys._cond(s, cob.cond), "conversa de cobrança disponível (missão de treino pode abrir)")
+	ok(DialogueSys.option_hint(s, cob.o[0]).begins_with("Promessa: abre a missão"), "a resposta mostra o que vai abrir", DialogueSys.option_hint(s, cob.o[0]))
+	var r := EventSys.apply(s, cob, 0)
+	ok(MissionSys.ensure(s).on.get("tre_principal", {}).get("st", "") == "ativa", "prometer melhorar abre a missão de treino já ativa")
+	ok(not DialogueSys.promise_for(s, "tre_principal").is_empty() and String(r.text).contains("Promessa feita"), "promessa registrada e informada")
+	ok(not DialogueSys.available(s, cob) or not DialogueSys.can_promise(s, "tre_principal"), "não promete duas vezes a mesma coisa")
+	# lembrete perto do prazo
+	var lem: Dictionary = {}
+	for cv in convs: if cv.id == "dlg_tec_lembrete": lem = cv
+	ok(not DialogueSys.available(s, lem), "sem lembrete enquanto o prazo está longe")
+	s.missions.on.tre_principal.left = 5
+	ok(DialogueSys.available(s, lem) and DialogueSys.text(s, lem).contains("melhorar o ponto forte"), "lembrete do técnico cita a promessa", DialogueSys.text(s, lem))
+	EventSys.apply(s, lem, 0)
+	ok(not DialogueSys.available(s, lem), "lembrete aparece uma vez só")
+	# quebrar: prazo vence
+	var coach0 := float(s.coach)
+	s.missions.on.tre_principal.left = 0
+	s.missions.gap = 99
+	MissionSys.daily(s)
+	var m := DialogueSys.peek(s, "coach")
+	ok(int(m.get("broken", 0)) == 1 and m.last == "broken" and float(s.coach) < coach0, "missão falhou: promessa quebrada e o técnico perde confiança")
+	ok(DialogueSys.mood(s, "coach") == "irritado" and DialogueSys.expr(s, cob) == "irritado", "o técnico fica irritado (retrato muda)")
+	ok(DialogueSys.text(s, cob).contains("não cumpriu"), "a próxima conversa lembra a promessa quebrada", DialogueSys.text(s, cob))
+	ok(DialogueSys.doubt(s, "coach"), "o técnico duvida da sua palavra")
+	var half := DialogueSys.adjust_fx(s, cob.o[0], {"coach": 2, "conf": -1})
+	ok(int(half.coach) == 1 and int(half.conf) == -1, "com desconfiança, o ganho de uma promessa cai pela metade")
+	var qb: Dictionary = {}
+	for cv in convs: if cv.id == "dlg_tec_quebrou": qb = cv
+	ok(DialogueSys.available(s, qb), "conversa de cobrança depois da promessa quebrada")
+	EventSys.apply(s, qb, 0)
+	ok(not DialogueSys.available(s, qb), "a cobrança não se repete para a mesma promessa")
+	# cumprir: elenco
+	s.rel.team = 55.0
+	var grp: Dictionary = {}
+	for cv in convs: if cv.id == "dlg_grp_vestiario": grp = cv
+	ok(DialogueSys.available(s, grp), "conversa do capitão disponível (relação com o elenco baixa)")
+	EventSys.apply(s, grp, 0)
+	ok(MissionSys.ensure(s).on.get("rel_grupo", {}).get("st", "") == "ativa", "prometer se integrar abre a missão de relacionamento")
+	var cap0 := float(s.rel.get("captain", 50))
+	s.rel.team = 75.0
+	MissionSys.check(s)
+	var mt := DialogueSys.peek(s, "team")
+	ok(int(mt.get("kept", 0)) == 1 and float(s.rel.captain) > cap0, "missão cumprida: promessa cumprida, o capitão gosta")
+	ok(DialogueSys.mood(s, "team") == "feliz", "humor do elenco melhora")
+	# desistir na conversa conta como quebrada
+	s.missions.ended.erase("tec_titular5")
+	DialogueSys.promise(s, {"who": "coach", "m": "tec_titular5", "t": "ser titular em 5 jogos seguidos"})
+	s.missions.on.tec_titular5.left = 3
+	EventSys.apply(s, lem, 2)
+	ok(int(DialogueSys.peek(s, "coach").broken) == 2 and not s.missions.on.has("tec_titular5"), "desistir na conversa: promessa quebrada e missão cancelada")
+	# fechar missão pela conversa (sem penalidade, promessa anulada)
+	s.missions.ended.erase("pes_transferencia")
+	s.stage = "pro"; s.agent = true; s.seas = maxi(int(s.seas), 4); s.rep = 40.0
+	DialogueSys.promise(s, {"who": "agent", "m": "pes_transferencia", "t": "fechar uma transferência"})
+	var emp: Dictionary = {}
+	for cv in convs: if cv.id == "dlg_emp_mercado": emp = cv
+	var ag0 := DialogueSys.peek(s, "agent").duplicate()
+	EventSys.apply(s, emp, 2)
+	ok(not s.missions.on.has("pes_transferencia") and s.missions.hist[0].st == "cancelada", "decidir ficar fecha a missão de transferência")
+	ok(int(DialogueSys.peek(s, "agent").get("broken", 0)) == int(ag0.get("broken", 0)), "fechar combinado na conversa não conta como promessa quebrada")
+	# troca de clube anula promessa ao técnico sem efeito (missão do técnico e também a de treino)
+	s.missions.ended.erase("tec_regular")
+	DialogueSys.promise(s, {"who": "coach", "m": "tec_regular", "t": "jogar com regularidade"})
+	s.missions.ended.erase("tre_rotina")
+	if s.missions.on.has("tre_rotina"): s.missions.on.erase("tre_rotina")
+	ok(DialogueSys.promise(s, {"who": "coach", "m": "tre_rotina", "t": "treinar todo dia"}), "promessa de treino ao técnico (missão que não é do clube)")
+	ok(int(DialogueSys.peek(s, "coach").broken) == 2, "antes da troca, o técnico lembra de 2 promessas quebradas")
+	var coach_before := float(s.coach)
+	s.club = "Outro Clube Teste"
+	MissionSys.check(s)
+	ok(DialogueSys.promise_for(s, "tec_regular").is_empty() and DialogueSys.promise_for(s, "tre_rotina").is_empty(), "mudar de clube anula as promessas ao técnico antigo")
+	ok(s.missions.on.get("tre_rotina", {}).get("st", "") == "ativa", "a missão de treino continua ativa, só sem promessa")
+	ok(int(DialogueSys.peek(s, "coach").get("broken", 0)) == 0 and not DialogueSys.doubt(s, "coach"), "o técnico novo começa sem memória das promessas do antigo")
+	s.missions.on.tre_rotina.left = 0
+	MissionSys.daily(s)
+	ok(int(DialogueSys.peek(s, "coach").get("broken", 0)) == 0 and float(s.coach) >= coach_before - 0.01, "falhar a missão depois da troca não pune o técnico novo")
+	ok(DialogueSys.cap_first(DialogueSys.WHO_TO.press) == "À imprensa" and DialogueSys.WHO_TO.family == "à família", "artigos certos: à imprensa, à família")
+	# com desconfiança, até ganho de +1 cai pela metade
+	var dm := DialogueSys.mem_of(s, "press")
+	dm.broken = 3; dm.kept = 0
+	ok(is_equal_approx(float(DialogueSys.adjust_fx(s, {"promise": {"who": "press", "m": "par_vitrine"}}, {"pop": 1}).pop), 0.5), "desconfiança: +1 vira +0,5")
+	dm.broken = 0
+	# limite de missões ativas também vale para promessas (achado do stress)
+	var act_keep: Dictionary = s.missions.on.duplicate(true)
+	var fill_n := 0
+	for d in Data.missions:
+		if MissionSys.active_count(s) >= MissionSys.MAX_ACTIVE: break
+		if d.get("kind", "offer") == "offer" and not s.missions.on.has(d.id) and d.id != "par_craque":
+			s.missions.on[d.id] = {"id": d.id, "st": "ativa", "b": []}
+			fill_n += 1
+	s.missions.ended.erase("par_craque")
+	ok(MissionSys.active_count(s) >= MissionSys.MAX_ACTIVE and not DialogueSys.can_promise(s, "par_craque"), "limite cheio: não dá para prometer outra missão")
+	var full_r := EventSys.apply(s, {"nm": "Teste", "sp": "press", "o": [{"t": "x", "res": "Certo.", "promise": {"who": "press", "m": "par_craque", "t": "ser o craque"}}]}, 0)
+	ok(MissionSys.active_count(s) <= MissionSys.MAX_ACTIVE and not s.missions.on.has("par_craque") and String(full_r.text).contains("missões ativas"), "promessa com limite cheio não abre missão e explica", String(full_r.text))
+	s.missions.on = act_keep
+	# promessa que não pode virar missão avisa o jogador
+	var busy := EventSys.apply(s, {"nm": "Teste", "sp": "press", "o": [{"t": "x", "res": "Certo.", "promise": {"who": "press", "m": "id_que_nao_existe", "t": "nada"}}]}, 0)
+	ok(String(busy.text).contains("fica só na conversa"), "promessa sem missão possível avisa o jogador", String(busy.text))
+	# coletiva com promessa
+	var pp: Dictionary = {}
+	for ps in Data.events.press_sets: if ps.id == "pre_promessa": pp = ps
+	s.missions.ended.erase("par_vitrine")
+	var rr := EventSys.apply(s, {"nm": "Coletiva", "sp": "press", "o": [pp.o[0]]}, 0)
+	ok(DialogueSys.promise_for(s, "par_vitrine").get("who", "") == "press" and String(rr.text).contains("Promessa feita"), "coletiva: promessa à imprensa abre missão")
+	# discurso da apresentação vira promessa ao técnico
+	s.missions.ended.erase("pes_promessa")
+	DialogueSys.promise(s, {"who": "coach", "m": "pes_promessa", "t": "ser titular e artilheiro"})
+	ok(DialogueSys.promise_for(s, "pes_promessa").get("who", "") == "coach", "promessa da apresentação registrada como promessa ao técnico")
+	# prioridade das conversas que continuam uma promessa
+	var mm := DialogueSys.mem_of(s, "press")
+	mm.last = "kept"; mm.at = DialogueSys.abs_day(s); mm.lt = "teste"; mm.ack = -1
+	var hits := 0
+	for i in 200:
+		s.seen = []
+		var ev := EventSys.roll(s, 1.0)
+		if ev.get("follow", false): hits += 1
+	ok(hits > 100, "conversas que continuam uma promessa têm prioridade", "%d de 200" % hits)
+	# conversas comuns têm uma fatia fixa do sorteio e não se repetem logo
+	mm.ack = int(mm.at)
+	var dlg_hits := 0
+	var any_dlg := 0
+	for i in 400:
+		s.seen = []
+		var el := EventSys.eligible(s)
+		if el.filter(func(x): return x.get("dlg", false) and not x.get("follow", false)).is_empty(): continue
+		any_dlg += 1
+		if EventSys.roll(s, 1.0).get("dlg", false): dlg_hits += 1
+	ok(any_dlg > 0 and float(dlg_hits) / any_dlg > EventSys.DLG_SHARE * 0.7, "conversas comuns têm fatia própria no sorteio", "%d de %d" % [dlg_hits, any_dlg])
+	var some_dlg := ""
+	s.seen = []
+	for x in EventSys.eligible(s):
+		if x.get("dlg", false): some_dlg = x.id
+	s.seen = [some_dlg, "a", "b", "c", "d"]
+	ok(some_dlg != "" and EventSys.eligible(s).filter(func(x): return x.id == some_dlg).is_empty(), "conversa recente não se repete", some_dlg)
+	s.seen = []
+	# persistência e migração
+	GameManager.save_now()
+	var snap := JSON.stringify(SaveManager.fix_types(s.dlg))
+	GameManager.load_slot(3)
+	ok(JSON.stringify(SaveManager.fix_types(GameManager.s.dlg)) == snap, "memória das conversas persiste no save")
+	var old := GameManager.s.duplicate(true)
+	old.erase("dlg")
+	var before := JSON.stringify(old)
+	SaveManager.migrate(old, 2)
+	ok(old.has("dlg") and (old.dlg.prom as Array).is_empty(), "save v2 ganha a memória vazia")
+	old.erase("dlg")
+	ok(JSON.stringify(old) == before, "migração não mexe em mais nada")
+	# todas as respostas de todas as conversas aplicam sem erro numa carreira comum
+	var errs := 0
+	for cv in convs:
+		for i in cv.o.size():
+			var cp := GameManager.s.duplicate(true)
+			var res := EventSys.apply(cp, cv, i)
+			if String(res.get("text", "")) == "": errs += 1
+	ok(errs == 0, "todas as 64 respostas aplicam e devolvem texto")
 	SaveManager.delete_slot(3)
 	GameManager.s = keep
 	GameManager.slot = keep_slot
@@ -2256,6 +2454,8 @@ func _ready() -> void:
 	_v201_tests()
 	_p("== Missões e saves (v20.2)")
 	_v202_tests()
+	_p("== Diálogos com memória (v20.3)")
+	_v203_tests()
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])

@@ -74,6 +74,7 @@ func new_career(opts: Dictionary) -> void:
 	EquipSys.ensure(s)
 	WeeklyGoals.make(s)
 	MissionSys.ensure(s)
+	DialogueSys.ensure(s)
 	MissionSys.refresh(s)
 	NewsSys.add(s, "%s, jovem %s de %d anos, chega à base do %s." % [s.n, String(pos).to_lower(), age, s.club], "carreira")
 	save_now()
@@ -197,7 +198,7 @@ func do_action(id: String, p: Dictionary = {}) -> Dictionary:
 		"discurso_meta":
 			PlayerLogic.ch(s, {"conf": 5}, "")
 			PlayerLogic.ch(s, {"coach": -1}, "Prometeu demais na apresentação")
-			MissionSys.open(s, "pes_promessa")
+			DialogueSys.promise(s, {"who": "coach", "m": "pes_promessa", "t": "ser titular e artilheiro"})
 			r = {"title": "Apresentação", "text": "A imprensa adorou a ambição. O técnico, nem tanto.", "fx": {"conf": 5, "coach": -1}, "expr": "confiante"}
 		"discurso_trab":
 			PlayerLogic.ch(s, {"coach": 3}, "Postura humilde na apresentação")

@@ -189,7 +189,7 @@ static func _press(v: VBoxContainer, scr: Screen) -> void:
 	var opts: Array = ps.o
 	for i in opts.size():
 		var n: int = i
-		v.add_child(UI.option(opts[i].t, "", func():
+		v.add_child(UI.option(opts[i].t, DialogueSys.option_hint(s, opts[i]), func():
 			var r := GameManager.do_action("coletiva", {"i": n})
 			scr.main.result(r, scr.refresh), UI.GOLD))
 
@@ -200,23 +200,24 @@ static func _event(v: VBoxContainer, scr: Screen, ev: Dictionary) -> void:
 	h.add_child(UI.portrait(speaker_img(s, ev), 120, UI.GOLD))
 	var tv := UI.vbox(6)
 	tv.add_child(UI.badge(String(ev.nm).to_upper(), UI.GOLD))
-	tv.add_child(UI.label(EventSys.fill(s, ev.t), UI.FS - 1, UI.WHITE))
+	tv.add_child(UI.label(DialogueSys.text(s, ev), UI.FS - 1, UI.WHITE))
 	h.add_child(tv)
 	v.add_child(h)
 	for i in ev.o.size():
 		var n: int = i
-		v.add_child(UI.option(EventSys.fill(s, ev.o[i].t), "", func():
+		v.add_child(UI.option(EventSys.fill(s, ev.o[i].t), DialogueSys.option_hint(s, ev.o[i]), func():
 			var r := GameManager.resolve_event(n)
 			scr.main.result(r, scr.refresh), UI.GOLD))
 
 const GF_IMG := {"Larissa": "F01", "Isabela": "F02", "Camila": "F03", "Beatriz": "F04", "Amanda": "F05", "Julia": "F06", "Bianca": "F07"}
 
 static func speaker_img(s: Dictionary, ev: Dictionary) -> Texture2D:
+	var dex := DialogueSys.expr(s, ev)   # v20.3: humor conforme a memória das promessas
 	match ev.get("sp", ""):
-		"coach": return Assets.npc("coach", ev.get("ex", "neutro"))
-		"agent": return Assets.npc("agent", "sorrindo")
-		"press": return Assets.npc("press", "curiosa")
-		"captain": return Assets.npc("cap", "determinado")
+		"coach": return Assets.npc("coach", dex)
+		"agent": return Assets.npc("agent", dex if ev.get("dlg", false) and dex != "neutro" else "sorrindo")
+		"press": return Assets.npc("press", dex if ev.get("dlg", false) and dex != "neutro" else "curiosa")
+		"captain": return Assets.npc("cap", dex if ev.get("dlg", false) and dex != "neutro" else "determinado")
 		"gf", "npc":
 			# personagens do namoro: retrato com a expressão do momento
 			if s.has("love"):

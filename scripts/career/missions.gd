@@ -262,6 +262,7 @@ static func _finish(s: Dictionary, id: String, st: String, fx: Dictionary = {}, 
 	var h: Array = m.hist
 	h.push_front({"id": id, "st": st, "seas": seas, "day": int(s.day), "fx": fx, "why": reason})
 	if h.size() > HIST_MAX: m.hist = h.slice(0, HIST_MAX)
+	DialogueSys.on_mission_end(s, id, st, reason)
 	var t := String(d.get("t", id))
 	match st:
 		"concluida":
@@ -296,7 +297,7 @@ static func fail_text(d: Dictionary) -> String:
 	var f: Dictionary = d.get("fail", {})
 	return fx_text(f.get("fx", {})) if not f.is_empty() else ""
 
-static func deadline_text(s: Dictionary, e: Dictionary) -> String:
+static func deadline_text(_s: Dictionary, e: Dictionary) -> String:
 	var d := def(String(e.id))
 	if e.get("st", "") == "disponivel":
 		return "Oferta válida por mais %d dia(s)" % int(e.get("offer_left", 0))

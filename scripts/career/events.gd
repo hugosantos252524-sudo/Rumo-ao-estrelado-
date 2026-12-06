@@ -7,6 +7,8 @@ static func eligible(s: Dictionary) -> Array:
 	var seen: Array = s.get("seen", [])
 	for e in Data.events.random:
 		if seen.slice(-3).has(e.id): continue
+		# conversa não se repete enquanto estiver entre os últimos 10 eventos
+		if e.get("dlg", false) and (seen.has(e.id) or not DialogueSys.available(s, e)): continue
 		if _cond(s, e.cond): out.append(e)
 	return out
 
@@ -31,10 +33,20 @@ static func _ok(s: Dictionary, L: Dictionary, k: String, v: float) -> bool:
 		"money_gte": return float(s.money) >= v
 	return true
 
+const FOLLOW_SHARE := 0.75  # conversa de retorno de promessa
+const DLG_SHARE := 0.35     # conversa comum com memória
+
 static func roll(s: Dictionary, chance: float = 0.6) -> Dictionary:
 	var el := eligible(s)
 	if el.is_empty() or GameManager.rng.randf() >= chance: return {}
-	var e: Dictionary = PlayerLogic.pick(el)
+	# v20.3: conversa que continua uma promessa (cobrança, elogio, lembrete) tem prioridade;
+	# as outras conversas têm uma fatia fixa, para não se perderem no meio dos eventos comuns.
+	var fol := el.filter(func(x): return x.get("follow", false))
+	var dlg := el.filter(func(x): return x.get("dlg", false))
+	var pool := el
+	if not fol.is_empty() and GameManager.rng.randf() < FOLLOW_SHARE: pool = fol
+	elif not dlg.is_empty() and GameManager.rng.randf() < DLG_SHARE: pool = dlg
+	var e: Dictionary = PlayerLogic.pick(pool)
 	var seen: Array = s.get("seen", [])
 	seen.append(e.id)
 	s.seen = seen.slice(-10)
@@ -47,7 +59,7 @@ static func fill(s: Dictionary, t: String) -> String:
 static func apply(s: Dictionary, e: Dictionary, i: int) -> Dictionary:
 	var o: Dictionary = e.o[i]
 	var ctx := "%s: %s" % [e.nm, o.t]
-	var fx: Dictionary = o.get("fx", {})
+	var fx: Dictionary = DialogueSys.adjust_fx(s, o, o.get("fx", {}))
 	for k in fx:
 		if k == "coach":
 			PlayerLogic.ch(s, {"coach": fx[k]}, ctx)
@@ -82,7 +94,10 @@ static func apply(s: Dictionary, e: Dictionary, i: int) -> Dictionary:
 		LoveSys.breakup(s, false, "Desgaste")
 	var fxo := fx.duplicate()
 	if o.has("money"): fxo.money = o.money
-	return {"title": e.nm, "text": fill(s, o.res), "fx": fxo, "expr": "feliz" if fx.get("mor", 0) > 0 else "pensativo"}
+	var r := {"title": e.nm, "text": fill(s, o.res), "fx": fxo, "expr": "feliz" if fx.get("mor", 0) > 0 else "pensativo"}
+	if e.get("dlg", false) or o.has("promise") or o.has("close") or o.has("give_up"):
+		DialogueSys.after_choice(s, e, o, r)
+	return r
 
 ## Coletiva por contexto (v15.4): o momento (pré-jogo, vitória, empate, derrota) e a situação
 ## (você marcou, clássico contra o rival, boato de transferência, má fase, liderança) escolhem
@@ -136,5 +151,5 @@ static func press_questions(s: Dictionary, res: String) -> Array:
 static func press_answer(s: Dictionary, i: int, res: String = "") -> Dictionary:
 	var opts: Array = press_set(s, res).o
 	var o: Dictionary = opts[clampi(i, 0, opts.size() - 1)]
-	var e := {"nm": "Coletiva", "o": [o]}
+	var e := {"nm": "Coletiva", "sp": "press", "o": [o]}
 	return apply(s, e, 0)

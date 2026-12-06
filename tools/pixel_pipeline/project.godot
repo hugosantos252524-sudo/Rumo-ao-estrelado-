@@ -1,0 +1,15 @@
+; Projeto auxiliar (não vai no APK): renderiza modelos 3D (GLB do Tripo ou outros)
+; em quadros controlados para virarem pixel art. Ver README.md desta pasta.
+config_version=5
+
+[application]
+config/name="Rumo Pixel Pipeline"
+run/main_scene="res://render.tscn"
+
+[display]
+window/size/viewport_width=512
+window/size/viewport_height=512
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

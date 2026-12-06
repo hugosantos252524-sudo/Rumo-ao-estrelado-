@@ -71,3 +71,30 @@ Efeito no equilíbrio (stress, 10 carreiras no Normal, comparado com a v20.1):
 As partidas não mudaram. O legado subiu cerca de 6% por temporada por causa das recompensas das missões (XP, dinheiro e reputação). Isso está dentro do esperado para um sistema de recompensas novo, mas com 10 carreiras a variação aleatória também é grande.
 
 Pendente: executar no Android (precisa de um aparelho).
+
+## Jogo (versão 20.3: conversas com memória)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 586 OK, 0 falhas (`_v203_tests`: conversas, promessas, memória, desconfiança, troca de clube, limite de missões) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0, 0 falhas |
+| `monkey` (robô) | rc=0, 0 erros |
+| `stress` (10 carreiras) | 1ª rodada: 45 casos de missões ativas acima do limite, por promessas. Corrigido com `DialogueSys.limit_full`. 2ª rodada: rc=0, 0 problemas |
+| Capturas de tela | 99 telas (nova: `30b_conversa_promessa`), 0 erros |
+| Revisão de código com agentes | 6 achados corrigidos |
+
+O que `_v203_tests` cobre:
+
+- catálogo de conversas válido e sem emoji;
+- uma promessa abre a missão e cumprir, quebrar ou anular muda a relação;
+- desconfiança reduz pela metade os ganhos, inclusive o +1;
+- conversa de retorno, lembrete de prazo e desistência;
+- troca de clube anula as promessas ao técnico e ao elenco sem penalidade e reinicia a memória deles;
+- artigos certos ("à imprensa", "ao técnico");
+- promessa impossível ou com o limite de missões cheio avisa no painel;
+- frequência das conversas no sorteio e pausa entre repetições;
+- save v3 com migração de saves antigos.
+
+Equilíbrio: gols por jogo Ata 0,71, Mei 0,46, Vol 0,19, Zag 0,16 (v20.2: 0,74 / 0,49 / 0,17 / 0,16). A diferença está dentro da variação entre rodadas.
+
+**Dependência de ordem achada nesta rodada:** com dados limpos, a dica do Hugo da tela inicial abria antes do pedido de notificações, e 2 verificações falhavam ("AGORA NÃO fica registrado" e "o jogo não insiste"). No contêiner de desenvolvimento a dica já tinha sido vista, então o problema não aparecia. O teste agora desliga as dicas durante essa verificação e restaura a configuração depois.

@@ -1711,3 +1711,26 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
   - Falha de save mostra um aviso na tela, no máximo a cada 20 s (S6).
   - `settings.json` com escrita atômica: `.tmp`, conferência e troca (S1).
 - Testes: `_v202_tests`. O robô do `stress` passou a aceitar, recusar e desistir de missões e confere a integridade a cada dia.
+
+## 65. Versão 20.3 (Fase 5 do Prompt Mestre 2.0: conversas com memória)
+
+- **`DialogueSys`** (`scripts/career/dialogue.gd`), novo, com as conversas em `data/dialogues/conversations.json` (16 conversas, 4 respostas cada).
+  - As conversas usam o caminho de eventos que já existia: entram em `Data.events.random`, aparecem como evento pendente nas folgas e são resolvidas por `GameManager.resolve_event` e `EventSys.apply`. Não existe um segundo sistema de eventos nem um segundo calendário.
+  - Personagens: técnico, empresário, imprensa, família e elenco (pelo capitão).
+  - Campos novos nas conversas: `dlg`, `mem` (`who` e `need`: `open`, `due`, `broken` ou `kept`), `need_m` (missão exigida), `tv` (texto alternativo quando a pessoa desconfia ou confia), `follow` (conversa de retorno). Campos novos nas respostas: `promise` (`who`, `m`, `t`), `close` (encerra uma missão), `give_up` (desiste da promessa).
+- **Promessas viram missões.** Uma resposta com `promise` abre a missão como ativa, aceita a oferta se ela já estava disponível ou se liga a uma missão que já estava ativa. Exemplo: "Prometo melhorar nos treinos" abre `tre_principal`. A missão é a fonte de verdade do progresso; a promessa só guarda quem ouviu.
+- **Memória:** quando a missão termina, `MissionSys._finish` chama `DialogueSys.on_mission_end`.
+  - concluída: promessa cumprida;
+  - falhou, ou desistência do jogador: promessa quebrada;
+  - cancelada pelo jogo (troca de clube) ou encerrada de comum acordo numa conversa (`close`): promessa anulada, sem efeito.
+  - Cumprir ou quebrar mexe na relação com quem ouviu (técnico +3/-4; empresário, família e elenco +3/-4, capitão +2/-2; imprensa: popularidade +2/-3 e reputação +1/-1) e gera notícia.
+- **Troca de clube:** as promessas ao técnico e ao elenco valem só no clube em que foram feitas (campo `club` na promessa e na memória). Depois de uma transferência elas ficam anuladas, sem efeito, e a memória do técnico e do elenco recomeça (`DialogueSys.sync_club`). A missão continua, só sem a promessa.
+- **Revisão de código** (ferramenta `code-review`, com agentes revisores): 6 achados corrigidos antes da entrega (promessa ao técnico que sobrevivia à transferência, artigo errado em "à imprensa" e "à família", promessa sem missão possível agora avisa, desconfiança reduz também ganhos de +1, duas promessas encerradas no mesmo dia, teste com versão fixa).
+- **Humor e confiança:** quem tem mais promessas quebradas do que cumpridas desconfia. As respostas que prometem rendem metade do efeito positivo, e o texto da conversa muda. O humor (`mood`) vem da última promessa nos últimos 60 dias ou, sem ela, da relação; muda a expressão do técnico no painel do dia.
+- **Sorteio:** conversas de retorno (`follow`) têm prioridade de 75% (`EventSys.FOLLOW_SHARE`); as outras conversas têm uma fatia fixa de 35% sempre que alguma pode acontecer (`EventSys.DLG_SHARE`), para não se perderem entre os mais de 60 eventos comuns. Uma conversa não se repete enquanto estiver entre os últimos 10 eventos. Há lembrete quando faltam até 7 dias para o prazo, com a opção de desistir.
+- **Imprensa:** dois conjuntos novos de coletiva (`pre_promessa` e `der_promessa`, total 30) com uma resposta que promete em público.
+- **Painel do dia:** cada resposta mostra uma dica do que ela promete ou encerra.
+- **Tela MISSÕES, aba Rotina:** seção de promessas abertas e de cumpridas e quebradas por pessoa.
+- **Saves:** `SAVE_VERSION` = 3. Campo novo `s.dlg` = `{"v", "seq", "prom", "mem"}`, criado vazio em `migrate()` para saves antigos. Nada do que existia muda. No máximo 30 promessas guardadas (as encerradas mais antigas saem primeiro).
+- **Limite de missões:** uma promessa nunca abre uma oferta acima do limite de missões ativas (`MissionSys.MAX_ACTIVE`). Com o limite cheio, a resposta não promete e o painel explica por quê (`DialogueSys.limit_full`). Achado pela simulação longa (`stress`).
+- Testes: `_v203_tests`. O robô do `stress` responde às conversas ao acaso e confere todo dia que cada promessa aberta tem uma missão ativa.

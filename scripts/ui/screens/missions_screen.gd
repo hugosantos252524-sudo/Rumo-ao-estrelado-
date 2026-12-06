@@ -57,6 +57,9 @@ func _mission_card(s: Dictionary, e: Dictionary) -> void:
 	var on: bool = e.st == "ativa"
 	_cat_head(v, d, MissionSys.ST_NAME[e.st], UI.GREEN if on else UI.GOLD)
 	v.add_child(UI.label(String(d.d), UI.FS - 3, UI.MUTED))
+	var pr := DialogueSys.promise_for(s, String(e.id))
+	if not pr.is_empty():
+		v.add_child(UI.small("Promessa feita %s: quebrar a palavra pesa na relação" % DialogueSys.WHO_TO.get(pr.who, pr.who), UI.GOLD))
 	if on:
 		for i in d.obj.size():
 			var o: Dictionary = d.obj[i]
@@ -144,6 +147,7 @@ func _history(s: Dictionary) -> void:
 		v.add_child(row)
 
 func _routine(s: Dictionary) -> void:
+	_promises(s)
 	# metas da semana (WeeklyGoals)
 	if s.has("wg"):
 		var wv := UI.section(box, "METAS DA SEMANA", UI.GREEN)
@@ -183,3 +187,22 @@ func _routine(s: Dictionary) -> void:
 			var val := SeasonSys.objective_value(s, o)
 			var txt := "%.2f" % val if o.k == "avg" else str(int(val))
 			ov.add_child(UI.label(("[OK] " if done else "[  ] ") + String(o.t) + "  (" + txt + ")", UI.FS - 3, UI.GREEN if done else UI.WHITE))
+
+## Promessas (DialogueSys): abertas e quantas vezes você cumpriu ou quebrou a palavra com cada um.
+func _promises(s: Dictionary) -> void:
+	DialogueSys.ensure(s)
+	var pv := UI.section(box, "PROMESSAS", UI.GOLD)
+	var op := DialogueSys.open_promises(s)
+	if op.is_empty():
+		pv.add_child(UI.small("Nenhuma promessa em aberto. Nas conversas, prometer abre uma missão; cumprir ou quebrar muda a próxima conversa."))
+	for p in op:
+		var e: Dictionary = s.missions.on.get(p.m, {})
+		pv.add_child(UI.label("%s: %s" % [DialogueSys.cap_first(String(DialogueSys.WHO_TO.get(p.who, p.who))), p.t], UI.FS - 3, UI.WHITE, true))
+		if not e.is_empty(): pv.add_child(UI.small(MissionSys.deadline_text(s, e), UI.GOLD))
+	var rows := []
+	for who in DialogueSys.WHO:
+		var m := DialogueSys.peek(s, who)
+		if m.is_empty() or int(m.get("kept", 0)) + int(m.get("broken", 0)) == 0: continue
+		rows.append("%s: %d cumprida(s), %d quebrada(s)%s" % [DialogueSys.cap_first(String(DialogueSys.WHO[who])), int(m.kept), int(m.broken), " · duvida de você" if DialogueSys.doubt(s, who) else ""])
+	for r in rows:
+		pv.add_child(UI.small(r, UI.MUTED))

@@ -5,7 +5,7 @@ extends Node
 ## - migração por versão (SAVE_VERSION) para saves antigos
 ## - configurações separadas em user://settings.json
 
-const SAVE_VERSION := 2   # v20.2: missões (s.missions). As regras de migração continuam por presença de campo.
+const SAVE_VERSION := 3   # v20.2: missões (s.missions); v20.3: memória das conversas (s.dlg). Regras por presença de campo.
 const DIR := "user://saves"
 const SETTINGS := "user://settings.json"
 const SLOTS := 3
@@ -139,6 +139,8 @@ func migrate(s: Dictionary, from: int) -> Dictionary:
 	if s.has("a"): EquipSys.ensure(s)
 	# v20.2 (SAVE_VERSION 2): missões. Campo novo com valor padrão; nada antigo muda.
 	if s.has("cal") and not s.has("missions"): MissionSys.ensure(s)
+	# v20.3 (SAVE_VERSION 3): memória das conversas e promessas. Começa vazia.
+	if s.has("cal") and not s.has("dlg"): DialogueSys.ensure(s)
 	if s.has("life") and s.has("cal"):
 		RelationshipSys.ensure(s)
 		VidaSys.ensure(s)

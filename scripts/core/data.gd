@@ -33,6 +33,8 @@ func reload() -> void:
 	competitions = _load("competitions/competitions.json")
 	match_events = _load("matches/match_events.json")
 	events = _load("events/events.json")
+	# v20.3: conversas com memória (técnico, empresário, imprensa, família, elenco) no mesmo fluxo de eventos
+	(events.random as Array).append_array(_load("dialogues/conversations.json").get("conversations", []))
 	hugo = _load("dialogues/hugo.json")
 	coach = _load("dialogues/coach.json")
 	girls = _load("life/girls.json").get("girls", [])

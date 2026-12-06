@@ -195,6 +195,11 @@ func _ready() -> void:
 	main.go("home"); await get_tree().create_timer(0.3).timeout
 	main.current.scroll.scroll_vertical = 330; await _shot("30_evento_novo")
 	GameManager.s.pending_ev = ""
+	DialogueSys.ensure(GameManager.s)
+	GameManager.s.pending_ev = "dlg_tec_titular"
+	main.go("home"); await get_tree().create_timer(0.3).timeout
+	main.current.scroll.scroll_vertical = 330; await _shot("30b_conversa_promessa")
+	GameManager.s.pending_ev = ""
 	main.go("home"); await get_tree().create_timer(0.3).timeout
 	FX.level_up(main.overlay, Assets.hero_face(GameManager.s.hero, "comemorando"), 7); await _shot_now("27_nivel", 0.8)
 	await get_tree().create_timer(3.0).timeout

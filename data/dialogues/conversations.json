@@ -1,0 +1,873 @@
+{
+ "version": 1,
+ "conversations": [
+  {
+   "id": "dlg_tec_cobranca",
+   "sp": "coach",
+   "nm": "Conversa com o técnico",
+   "ex": "pensativo",
+   "cond": {
+    "gm_gte": 4
+   },
+   "t": "\"{n}, o seu ponto forte ainda não está no nível que eu preciso. O que você vai fazer a respeito?\"",
+   "o": [
+    {
+     "t": "\"Prometo melhorar nos treinos. Pode cobrar.\"",
+     "res": "\"Vou cobrar mesmo. Quero ver evolução.\"",
+     "fx": {
+      "coach": 2
+     },
+     "promise": {
+      "who": "coach",
+      "m": "tre_principal",
+      "t": "melhorar o ponto forte"
+     }
+    },
+    {
+     "t": "\"Vou treinar mais vezes por semana.\"",
+     "res": "\"Treino é o caminho. Quero ver você no CT.\"",
+     "fx": {
+      "coach": 1
+     },
+     "promise": {
+      "who": "coach",
+      "m": "tre_rotina",
+      "t": "treinar mais vezes"
+     }
+    },
+    {
+     "t": "\"Acho que estou bem, professor.\"",
+     "res": "Ele respira fundo. \"Não é o que eu vejo.\"",
+     "fx": {
+      "conf": 2,
+      "coach": -3
+     }
+    },
+    {
+     "t": "\"O que o senhor sugere?\"",
+     "res": "\"Repetição, foco e humildade.\" A conversa termina bem.",
+     "fx": {
+      "coach": 1,
+      "mor": 1
+     }
+    }
+   ],
+   "dlg": true,
+   "tv": {
+    "broken": "\"{n}, da última vez você me prometeu e não cumpriu. Vou perguntar de novo: o que você vai fazer para evoluir?\"",
+    "kept": "\"{n}, você cumpriu o que me disse da última vez. Agora quero mais: o que vem a seguir?\""
+   },
+   "need_m": [
+    "tre_principal",
+    "tre_rotina"
+   ]
+  },
+  {
+   "id": "dlg_tec_titular",
+   "sp": "coach",
+   "nm": "Conversa com o técnico",
+   "ex": "determinado",
+   "cond": {
+    "coach_lt": 60,
+    "gm_gte": 2
+   },
+   "t": "\"Você quer jogar mais, eu sei. Me convença.\"",
+   "o": [
+    {
+     "t": "\"Me dê cinco jogos seguidos e eu provo.\"",
+     "res": "\"Combinado. Cinco jogos. Não me decepcione.\"",
+     "fx": {
+      "coach": 1,
+      "conf": 2
+     },
+     "promise": {
+      "who": "coach",
+      "m": "tec_titular5",
+      "t": "ser titular em 5 jogos seguidos"
+     }
+    },
+    {
+     "t": "\"Vou ganhar a sua confiança no dia a dia.\"",
+     "res": "\"Confiança se conquista. Vou observar.\"",
+     "fx": {
+      "coach": 2
+     },
+     "promise": {
+      "who": "coach",
+      "m": "tec_confianca",
+      "t": "ganhar a confiança do técnico"
+     }
+    },
+    {
+     "t": "\"Entendo. Vou esperar a minha vez.\"",
+     "res": "\"Paciência também é virtude.\"",
+     "fx": {
+      "coach": 2,
+      "conf": -1
+     }
+    },
+    {
+     "t": "\"Se eu não jogar, vou procurar outro clube.\"",
+     "res": "O clima pesa. Seu empresário, porém, gosta da firmeza.",
+     "fx": {
+      "coach": -4,
+      "conf": 2
+     },
+     "life": {
+      "agent": 2
+     }
+    }
+   ],
+   "dlg": true,
+   "tv": {
+    "broken": "\"Você já me prometeu coisas que não aconteceram. Mesmo assim, quer jogar mais. Me convença.\"",
+    "kept": "\"Você entregou o que prometeu. Quer mais espaço? Me convença de novo.\""
+   },
+   "need_m": [
+    "tec_titular5",
+    "tec_confianca"
+   ]
+  },
+  {
+   "id": "dlg_tec_lembrete",
+   "sp": "coach",
+   "nm": "O técnico cobra",
+   "ex": "pensativo",
+   "cond": {},
+   "t": "\"{n}, lembra da sua promessa: {promessa}? O prazo está acabando.\"",
+   "o": [
+    {
+     "t": "\"Vou cumprir. Pode confiar.\"",
+     "res": "\"Espero que sim.\"",
+     "fx": {
+      "mor": 1
+     }
+    },
+    {
+     "t": "\"Preciso de mais apoio nos treinos.\"",
+     "res": "\"Vou te dar atenção extra esta semana.\"",
+     "fx": {
+      "coach": 1,
+      "en": -3
+     }
+    },
+    {
+     "t": "\"Não vai dar. Desisto dessa meta.\"",
+     "res": "Ele balança a cabeça, decepcionado.",
+     "fx": {
+      "conf": -1
+     },
+     "give_up": true
+    },
+    {
+     "t": "\"Estou fazendo a minha parte.\"",
+     "res": "\"Os números vão dizer.\"",
+     "fx": {
+      "conf": 1
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "coach",
+    "need": "due"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_tec_quebrou",
+   "sp": "coach",
+   "nm": "O técnico cobra",
+   "ex": "irritado",
+   "cond": {},
+   "t": "\"Você não cumpriu o que prometeu: {ultima}. Por que eu deveria acreditar em você de novo?\"",
+   "o": [
+    {
+     "t": "\"Errei. Vou mostrar com trabalho, sem promessa.\"",
+     "res": "\"É o mínimo.\" A relação começa a se recuperar.",
+     "fx": {
+      "coach": 2
+     }
+    },
+    {
+     "t": "\"Me dê outra chance: cinco jogos seguidos.\"",
+     "res": "\"Última chance, {n}.\"",
+     "fx": {
+      "coach": 1
+     },
+     "promise": {
+      "who": "coach",
+      "m": "tec_titular5",
+      "t": "ser titular em 5 jogos seguidos"
+     }
+    },
+    {
+     "t": "\"Não foi culpa minha.\"",
+     "res": "\"Sempre tem uma desculpa.\"",
+     "fx": {
+      "coach": -3,
+      "conf": 1
+     }
+    },
+    {
+     "t": "Ficar em silêncio.",
+     "res": "O silêncio diz muito. Nada melhora.",
+     "fx": {
+      "coach": -1,
+      "mor": -1
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "coach",
+    "need": "broken"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_tec_cumpriu",
+   "sp": "coach",
+   "nm": "Conversa com o técnico",
+   "ex": "feliz",
+   "cond": {},
+   "t": "\"Você cumpriu o que prometeu: {ultima}. Isso pesa muito para mim.\"",
+   "o": [
+    {
+     "t": "\"Obrigado. Quero mais responsabilidade.\"",
+     "res": "\"Então mostre regularidade.\"",
+     "fx": {
+      "coach": 1,
+      "conf": 2
+     },
+     "promise": {
+      "who": "coach",
+      "m": "tec_regular",
+      "t": "jogar com regularidade"
+     }
+    },
+    {
+     "t": "\"O mérito é do grupo.\"",
+     "res": "O vestiário fica sabendo e gosta.",
+     "fx": {
+      "coach": 1
+     },
+     "life": {
+      "team": 3
+     }
+    },
+    {
+     "t": "\"Agora mereço ser titular absoluto.\"",
+     "res": "\"Calma. Ninguém tem lugar garantido.\"",
+     "fx": {
+      "conf": 3,
+      "coach": -1
+     }
+    },
+    {
+     "t": "\"Vou manter o ritmo.\"",
+     "res": "\"É isso que eu quero ouvir.\"",
+     "fx": {
+      "coach": 2
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "coach",
+    "need": "kept"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_emp_mercado",
+   "sp": "agent",
+   "nm": "Conversa com o empresário",
+   "ex": "sorrindo",
+   "cond": {
+    "rep_gte": 30
+   },
+   "t": "\"Tem clube de olho em você. Quer que eu trabalhe uma transferência nesta temporada?\"",
+   "o": [
+    {
+     "t": "\"Quero dar o próximo passo. Pode trabalhar.\"",
+     "res": "\"Deixa comigo. Vou abrir portas.\"",
+     "fx": {
+      "conf": 2
+     },
+     "life": {
+      "agent": 2
+     },
+     "promise": {
+      "who": "agent",
+      "m": "pes_transferencia",
+      "t": "fechar uma transferência"
+     }
+    },
+    {
+     "t": "\"Só se for uma proposta muito boa.\"",
+     "res": "\"Entendido. Vou filtrar.\"",
+     "life": {
+      "agent": 1
+     }
+    },
+    {
+     "t": "\"Quero ficar e virar ídolo aqui.\"",
+     "res": "A torcida adora saber disso. O empresário, nem tanto.",
+     "fx": {
+      "coach": 3,
+      "pop": 1
+     },
+     "life": {
+      "agent": -2
+     },
+     "close": "pes_transferencia"
+    },
+    {
+     "t": "\"Agora não. Foco total no campo.\"",
+     "res": "\"Você manda.\"",
+     "fx": {
+      "coach": 1
+     }
+    }
+   ],
+   "dlg": true,
+   "tv": {
+    "broken": "\"Da última vez você me pediu para trabalhar e travou tudo. Os clubes lembram. Vamos tentar de novo?\""
+   },
+   "need_m": [
+    "pes_transferencia"
+   ]
+  },
+  {
+   "id": "dlg_emp_quebrou",
+   "sp": "agent",
+   "nm": "Conversa com o empresário",
+   "ex": "sorrindo",
+   "cond": {},
+   "t": "\"Você me pediu uma coisa e não levou adiante: {ultima}. Isso queima o meu nome no mercado.\"",
+   "o": [
+    {
+     "t": "\"Desculpe. Da próxima vez vou até o fim.\"",
+     "res": "\"Espero. Confiança é tudo neste meio.\"",
+     "life": {
+      "agent": 2
+     }
+    },
+    {
+     "t": "\"O mercado não ajudou.\"",
+     "res": "\"O mercado sempre ajuda quem joga bem.\"",
+     "fx": {
+      "conf": -1
+     },
+     "life": {
+      "agent": -1
+     }
+    },
+    {
+     "t": "\"Vamos focar em renovar aqui.\"",
+     "res": "\"Tudo bem. Vou conversar com a diretoria.\"",
+     "fx": {
+      "coach": 1
+     }
+    },
+    {
+     "t": "\"Talvez eu precise de outro empresário.\"",
+     "res": "Ele fica em silêncio. A relação esfria.",
+     "fx": {
+      "conf": 1
+     },
+     "life": {
+      "agent": -5
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "agent",
+    "need": "broken"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_emp_cumpriu",
+   "sp": "agent",
+   "nm": "Conversa com o empresário",
+   "ex": "sorrindo",
+   "cond": {},
+   "t": "\"Fizemos o que combinamos: {ultima}. Você é um cliente de palavra.\"",
+   "o": [
+    {
+     "t": "\"Obrigado pelo trabalho.\"",
+     "res": "\"É para isso que estou aqui.\"",
+     "life": {
+      "agent": 3
+     }
+    },
+    {
+     "t": "\"Agora quero um patrocínio maior.\"",
+     "res": "\"Vou bater em algumas portas.\"",
+     "fx": {
+      "pop": 1
+     },
+     "life": {
+      "agent": 1
+     }
+    },
+    {
+     "t": "\"Vamos com calma agora.\"",
+     "res": "\"Sábio.\"",
+     "fx": {
+      "mor": 1
+     }
+    },
+    {
+     "t": "\"Quero que a imprensa saiba.\"",
+     "res": "A notícia corre e aumenta a sua fama.",
+     "fx": {
+      "pop": 2,
+      "rep": 1
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "agent",
+    "need": "kept"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_imp_promessa",
+   "sp": "press",
+   "nm": "Entrevista exclusiva",
+   "ex": "curiosa",
+   "cond": {
+    "gm_gte": 3,
+    "pop_gte": 12
+   },
+   "t": "\"{n}, a torcida quer saber: o que você promete para as próximas semanas?\"",
+   "o": [
+    {
+     "t": "\"Prometo uma grande atuação já nos próximos jogos.\"",
+     "res": "A frase vira manchete. Agora tem que cumprir.",
+     "fx": {
+      "pop": 2
+     },
+     "promise": {
+      "who": "press",
+      "m": "par_vitrine",
+      "t": "fazer uma grande atuação"
+     }
+    },
+    {
+     "t": "\"Prometo ser o melhor em campo em breve.\"",
+     "res": "A torcida compra a ideia. A cobrança também vem.",
+     "fx": {
+      "pop": 2,
+      "conf": 1
+     },
+     "promise": {
+      "who": "press",
+      "m": "par_craque",
+      "t": "ser o melhor em campo"
+     }
+    },
+    {
+     "t": "\"Eu não faço promessas.\"",
+     "res": "A resposta seca vira assunto nas redes.",
+     "fx": {
+      "conf": 1,
+      "pop": -1
+     }
+    },
+    {
+     "t": "\"Quem decide é o técnico.\"",
+     "res": "O técnico gosta. Os jornalistas, nem tanto.",
+     "fx": {
+      "coach": 1,
+      "pop": -1
+     }
+    }
+   ],
+   "dlg": true,
+   "tv": {
+    "broken": "\"{n}, da última vez você prometeu e não entregou. Vai prometer de novo?\"",
+    "kept": "\"{n}, você cumpriu a última promessa. O que promete agora?\""
+   },
+   "need_m": [
+    "par_vitrine",
+    "par_craque"
+   ]
+  },
+  {
+   "id": "dlg_imp_quebrou",
+   "sp": "press",
+   "nm": "A imprensa cobra",
+   "ex": "curiosa",
+   "cond": {},
+   "t": "\"Você prometeu: {ultima}. Não aconteceu. A torcida está cobrando. O que tem a dizer?\"",
+   "o": [
+    {
+     "t": "\"Assumo a culpa. Vou responder em campo.\"",
+     "res": "A humildade acalma a torcida.",
+     "fx": {
+      "pop": 1,
+      "rep": 1
+     }
+    },
+    {
+     "t": "\"Falei demais. Aprendi.\"",
+     "res": "A resposta sincera é bem recebida.",
+     "fx": {
+      "conf": -1,
+      "pop": 1
+     }
+    },
+    {
+     "t": "\"Vocês só sabem criticar.\"",
+     "res": "A briga com a imprensa vira polêmica.",
+     "fx": {
+      "pop": -3,
+      "rep": -1,
+      "conf": 2
+     }
+    },
+    {
+     "t": "Encerrar a entrevista.",
+     "res": "Você sai sem responder. As manchetes não perdoam.",
+     "fx": {
+      "pop": -2
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "press",
+    "need": "broken"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_imp_cumpriu",
+   "sp": "press",
+   "nm": "Entrevista exclusiva",
+   "ex": "curiosa",
+   "cond": {},
+   "t": "\"Promessa cumprida: {ultima}! A torcida canta o seu nome. Como você se sente?\"",
+   "o": [
+    {
+     "t": "\"Eu disse que ia acontecer.\"",
+     "res": "Confiança na medida certa. A torcida adora.",
+     "fx": {
+      "pop": 3,
+      "conf": 2
+     }
+    },
+    {
+     "t": "\"Dedico à torcida.\"",
+     "res": "As redes explodem de carinho.",
+     "fx": {
+      "pop": 4
+     }
+    },
+    {
+     "t": "\"Foi trabalho do grupo.\"",
+     "res": "O vestiário agradece a lembrança.",
+     "fx": {
+      "pop": 1
+     },
+     "life": {
+      "team": 3
+     }
+    },
+    {
+     "t": "\"Ainda não fiz nada.\"",
+     "res": "A humildade agrada ao técnico.",
+     "fx": {
+      "coach": 2,
+      "pop": 1
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "press",
+    "need": "kept"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_fam_saudade",
+   "sp": "family",
+   "nm": "Ligação da família",
+   "ex": "neutro",
+   "cond": {},
+   "t": "Sua mãe liga: \"Filho, você sumiu. A gente sente sua falta.\"",
+   "o": [
+    {
+     "t": "\"Prometo ir mais vezes em casa.\"",
+     "res": "Ela sorri do outro lado da linha. \"Vou cobrar.\"",
+     "fx": {
+      "mor": 2
+     },
+     "promise": {
+      "who": "family",
+      "m": "rel_familia",
+      "t": "dar mais atenção à família"
+     }
+    },
+    {
+     "t": "\"Vou mandar um presente para vocês.\"",
+     "res": "O presente chega e emociona todo mundo.",
+     "fx": {
+      "mor": 1
+     },
+     "money": -200,
+     "life": {
+      "family": 3
+     }
+    },
+    {
+     "t": "\"Estou focado na carreira agora.\"",
+     "res": "\"A gente entende.\" Mas a voz dela fica triste.",
+     "fx": {
+      "conf": 1
+     },
+     "life": {
+      "family": -3
+     }
+    },
+    {
+     "t": "\"Venham me ver no próximo jogo.\"",
+     "res": "A família inteira vai ao estádio.",
+     "fx": {
+      "pop": 1
+     },
+     "life": {
+      "family": 2
+     }
+    }
+   ],
+   "dlg": true,
+   "tv": {
+    "broken": "Sua mãe liga: \"Você prometeu vir e não veio. A gente sente sua falta, filho.\""
+   },
+   "need_m": [
+    "rel_familia"
+   ]
+  },
+  {
+   "id": "dlg_fam_quebrou",
+   "sp": "family",
+   "nm": "Ligação da família",
+   "ex": "neutro",
+   "cond": {},
+   "t": "Seu pai liga: \"Você prometeu: {ultima}. Sua mãe ficou esperando.\"",
+   "o": [
+    {
+     "t": "\"Me perdoem. Vou compensar.\"",
+     "res": "\"A gente sabe que a rotina é pesada.\"",
+     "fx": {
+      "mor": 1
+     },
+     "life": {
+      "family": 2
+     }
+    },
+    {
+     "t": "\"A agenda do clube não deixou.\"",
+     "res": "\"Sempre tem um motivo...\"",
+     "life": {
+      "family": -1
+     }
+    },
+    {
+     "t": "\"Vou pagar uma viagem para vocês.\"",
+     "res": "A viagem ajuda a fazer as pazes.",
+     "fx": {
+      "mor": 2
+     },
+     "money": -500,
+     "life": {
+      "family": 4
+     }
+    },
+    {
+     "t": "\"Vocês não entendem a minha vida.\"",
+     "res": "A ligação termina em silêncio.",
+     "fx": {
+      "mor": -2
+     },
+     "life": {
+      "family": -4
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "family",
+    "need": "broken"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_fam_cumpriu",
+   "sp": "family",
+   "nm": "Ligação da família",
+   "ex": "neutro",
+   "cond": {},
+   "t": "Sua mãe liga: \"Você cumpriu o que prometeu. Estamos muito orgulhosos de você.\"",
+   "o": [
+    {
+     "t": "\"Vocês são a minha base.\"",
+     "res": "Ela chora de emoção.",
+     "fx": {
+      "mor": 3
+     },
+     "life": {
+      "family": 2
+     }
+    },
+    {
+     "t": "\"Quero levar vocês para morar perto.\"",
+     "res": "A ideia anima toda a família.",
+     "fx": {
+      "mor": 2
+     },
+     "life": {
+      "family": 3
+     }
+    },
+    {
+     "t": "\"Agora preciso focar no próximo jogo.\"",
+     "res": "\"Vai com tudo, filho.\"",
+     "fx": {
+      "conf": 2
+     }
+    },
+    {
+     "t": "\"Obrigado, mãe.\"",
+     "res": "Uma conversa curta, mas cheia de carinho.",
+     "fx": {
+      "mor": 2
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "family",
+    "need": "kept"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_grp_vestiario",
+   "sp": "captain",
+   "nm": "Conversa com o capitão",
+   "ex": "determinado",
+   "cond": {},
+   "t": "O capitão te chama num canto: \"O grupo acha você distante. Isso pesa no vestiário.\"",
+   "o": [
+    {
+     "t": "\"Prometo me integrar mais com o grupo.\"",
+     "res": "\"Vou ficar de olho.\" Ele dá um tapa no seu ombro.",
+     "fx": {
+      "mor": 1
+     },
+     "promise": {
+      "who": "team",
+      "m": "rel_grupo",
+      "t": "se integrar ao grupo"
+     }
+    },
+    {
+     "t": "\"Pago o churrasco do fim de semana.\"",
+     "res": "O churrasco é um sucesso.",
+     "money": -300,
+     "life": {
+      "team": 4
+     }
+    },
+    {
+     "t": "\"Vim para jogar, não para fazer amigos.\"",
+     "res": "O capitão vira as costas. O clima esfria.",
+     "fx": {
+      "conf": 2
+     },
+     "life": {
+      "team": -4,
+      "captain": -3
+     }
+    },
+    {
+     "t": "\"Vou conversar com cada um.\"",
+     "res": "Conversas longas, mas que valem a pena.",
+     "fx": {
+      "en": -5
+     },
+     "life": {
+      "team": 2,
+      "captain": 2
+     }
+    }
+   ],
+   "dlg": true,
+   "tv": {
+    "broken": "O capitão te chama: \"Você disse que ia se integrar e nada mudou. O grupo percebe.\""
+   },
+   "need_m": [
+    "rel_grupo"
+   ]
+  },
+  {
+   "id": "dlg_grp_quebrou",
+   "sp": "captain",
+   "nm": "Conversa com o capitão",
+   "ex": "determinado",
+   "cond": {},
+   "t": "\"Você prometeu: {ultima}. O grupo cobrou de mim, e eu defendi você. Fiquei mal.\"",
+   "o": [
+    {
+     "t": "\"Você tem razão. Vou mudar de verdade.\"",
+     "res": "\"Vou acreditar mais uma vez.\"",
+     "life": {
+      "captain": 2,
+      "team": 1
+     }
+    },
+    {
+     "t": "\"Desculpe ter te colocado nessa.\"",
+     "res": "Ele aceita as desculpas.",
+     "life": {
+      "captain": 3
+     }
+    },
+    {
+     "t": "\"Não preciso que ninguém me defenda.\"",
+     "res": "A relação com o capitão azeda.",
+     "fx": {
+      "conf": 1
+     },
+     "life": {
+      "captain": -4,
+      "team": -2
+     }
+    },
+    {
+     "t": "\"Vamos resolver jogando bem.\"",
+     "res": "\"Em campo a gente conversa.\"",
+     "fx": {
+      "mor": 1
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "team",
+    "need": "broken"
+   },
+   "follow": true
+  }
+ ]
+}

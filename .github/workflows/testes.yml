@@ -1,0 +1,75 @@
+# Testes automáticos do RUMO AO ESTRELATO MOBILE (HUGO GAME STUDIO).
+# Roda a mesma bateria headless usada nas entregas, a cada push e pull request.
+# Não usa chave de assinatura nem segredo: só testa, não gera APK.
+name: Testes automáticos
+
+on:
+  push:
+    branches: ["claude/**", "main", "master"]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"   # simulação longa (stress) toda segunda-feira
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.3"
+
+jobs:
+  bateria:
+    name: Bateria headless (Godot 4.3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Análise estática (gdlint) dos módulos novos
+        run: |
+          pip install --quiet "gdtoolkit==4.*"
+          gdlint scripts/career/missions.gd scripts/career/dialogue.gd scripts/ui/screens/missions_screen.gd
+          gdlint scripts || echo "Avisos de estilo no projeto inteiro (não bloqueiam)."
+
+      - name: Baixar Godot ${{ env.GODOT_VERSION }} (executável oficial)
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          rm godot.zip
+          godot --version
+
+      - name: Importar recursos e registrar as classes
+        run: timeout 900 godot --headless --import --path .
+
+      - name: test_runner (verificações de regras, saves e sistemas)
+        run: timeout 900 godot --headless --path . scenes/tests/test_runner.tscn 2>&1 | tee test_runner.log; test ${PIPESTATUS[0]} -eq 0
+
+      - name: Auditoria de navegação
+        run: timeout 900 godot --headless --path . scenes/tests/nav_audit.tscn 2>&1 | tee nav_audit.log; test ${PIPESTATUS[0]} -eq 0
+
+      - name: Auditoria de layout
+        run: timeout 900 godot --headless --path . scenes/tests/layout_audit.tscn 2>&1 | tee layout_audit.log; test ${PIPESTATUS[0]} -eq 0
+
+      - name: Auditoria de toque
+        run: timeout 900 godot --headless --path . scenes/tests/touch_audit.tscn 2>&1 | tee touch_audit.log; test ${PIPESTATUS[0]} -eq 0
+
+      - name: Robô (monkey)
+        run: timeout 900 godot --headless --path . scenes/tests/monkey.tscn 2>&1 | tee monkey.log; test ${PIPESTATUS[0]} -eq 0
+
+      - name: Simulação longa (stress, 10 carreiras)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: timeout 2400 godot --headless --path . scenes/tests/stress.tscn 2>&1 | tee stress.log; test ${PIPESTATUS[0]} -eq 0
+
+      - name: Sem erro de script nos registros
+        if: always()
+        run: |
+          if grep -l "SCRIPT ERROR" *.log; then echo "Há SCRIPT ERROR nos registros acima"; exit 1; fi
+
+      - name: Guardar registros
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: registros-dos-testes
+          path: "*.log"
+          retention-days: 14

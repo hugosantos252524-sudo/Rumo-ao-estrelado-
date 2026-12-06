@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_203",
+   "version": "20.3",
+   "type": "update",
+   "title": "Atualização 20.3: Conversas com memória",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "As pessoas da sua carreira agora lembram do que você diz:\n\n• PROMESSAS: técnico, empresário, imprensa, família e elenco puxam conversa nas folgas. Cada conversa tem 4 respostas, e algumas são promessas que abrem uma missão de verdade.\n• CUMPRIU OU QUEBROU: cumprir a missão melhora a relação com quem ouviu a promessa. Falhar ou desistir piora, e eles voltam para cobrar.\n• HUMOR E CONFIANÇA: quem já foi enganado desconfia, e promessas novas rendem menos. O rosto do técnico mostra o humor dele.\n• ANTES DE ESCOLHER: cada resposta mostra o que ela promete e o que pode custar.\n• NA TELA DE MISSÕES: a aba ROTINA mostra as promessas abertas e quantas você cumpriu com cada pessoa.\n\nSeu progresso foi mantido."
+  },
+  {
    "id": "update_202",
    "version": "20.2",
    "type": "update",
    "title": "Atualização 20.2: Missões",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "Chegou a tela de MISSÕES (MAIS > Missões):\n\n• MISSÕES DE CARREIRA: técnico, diretoria, patrocinadores, empresário, família e você mesmo propõem objetivos, como fazer 10 gols na temporada, ser titular em 5 jogos seguidos, levantar uma taça ou unir o grupo.\n• ESCOLHA: aceite, recuse ou desista. Cada missão mostra o prazo no calendário, a recompensa e o que acontece se você falhar.\n• PROMESSAS CONTAM: prometer demais na apresentação abre uma missão para provar em campo.\n• TUDO NUM LUGAR SÓ: metas da semana, desafio do treinador, diretoria e objetivos da temporada aparecem juntos na aba ROTINA.\n• SAVE MAIS SEGURO: se o aparelho não conseguir salvar, o jogo avisa, e o save anterior continua guardado.\n\nSeu progresso foi mantido."
   },
   {

@@ -229,6 +229,9 @@ func _ready() -> void:
 			var mh := {}
 			for it in s.missions.hist: mh[it.st] = int(mh.get(it.st, 0)) + 1
 			print("   missões: %d cumpridas de %d encerradas · últimas 40: %s" % [int(mt.get("ok", 0)), int(mt.get("n", 0)), str(mh)])
+			var pst := {}
+			for pr in s.dlg.prom: pst[pr.st] = int(pst.get(pr.st, 0)) + 1
+			print("   promessas (últimas %d guardadas): %s" % [(s.dlg.prom as Array).size(), str(pst)])
 			var vw := VidaSys.wealth(s)
 			print("   vida: %s %s · filhos %d · imóveis %d · carros %d · investimentos %s · patrimônio %s" % [String(s.love.stage) if LoveSys.has_partner(s) else "solteiro", LoveSys.name_of(s, LoveSys.partner_id(s)) if LoveSys.has_partner(s) else "", (s.vida.kids as Array).size(), (s.vida.homes as Array).size(), (s.vida.cars as Array).size(), FinanceSys.fmt(VidaSys.total_inv(s)), FinanceSys.fmt(float(vw.net))])
 			print("%s #%d (%s, %s): %d temporadas, idade %d, OVR %d, %s, %d títulos (%d intern.)%s, %d jogos, %d gols (%.2f/jogo), legado %d %s" % [h.apelido, rep, s.pos, Difficulty.name_of(s), s.seas, s.age, PlayerLogic.ovr(s), s.club, s.titles.size(), int(s.get("intl_titles", 0)), " CAPITÃO" if s.get("captain", false) else "", s.gm, s.g, float(s.g) / maxf(1.0, float(s.gm)), LegacySys.score(s), LegacySys.tier(LegacySys.score(s))])
@@ -279,3 +282,9 @@ func _mission_actions(s: Dictionary, ctx: String) -> void:
 		if e.get("st", "") == "ativa" and not e.has("b"): bad("missões: ativa sem linha de base", ctx + " " + str(id))
 	for it in s.missions.hist:
 		if not String(it.st) in ["concluida", "falhou", "cancelada"]: bad("missões: estado final inválido", ctx + " " + str(it))
+	# v20.3: toda promessa aberta tem a missão ativa
+	if not s.has("dlg"):
+		bad("save sem memória das conversas", ctx)
+		return
+	for p in DialogueSys.open_promises(s):
+		if s.missions.on.get(p.m, {}).get("st", "") != "ativa": bad("promessa aberta sem missão ativa", ctx + " " + str(p))

@@ -22,6 +22,19 @@ Melhorias do Prompt Mestre 2.0. As fases anteriores (goleiros v20.0 e pênaltis 
   - zprofiler e godot_tracy (exigem recompilar o motor);
   - código de PK_Shootout (sem licença) e touchlines (AGPL).
 
+## Fase 5 (06/12/2026, versão 20.3): conversas com memória
+
+- **Conversas com 4 respostas** com o técnico, o empresário, a imprensa, a família e o elenco (16 conversas novas e 2 coletivas novas). Aparecem nas folgas, pelo mesmo caminho dos eventos de sempre.
+- **Promessas ligadas às missões:** prometer abre ou assume a missão correspondente (por exemplo, "prometo melhorar nos treinos" abre a missão de treino). Quando a missão termina, a promessa fica como cumprida ou quebrada.
+- **Memória com consequência:** cumprir melhora a relação com quem ouviu; quebrar piora, e a pessoa volta a cobrar. Quem já foi enganado desconfia, e as promessas novas rendem metade. O humor muda o rosto do técnico.
+- **Frequência:** as conversas têm uma fatia própria do sorteio dos dias de folga (cerca de 1 em cada 5 eventos) e não se repetem logo em seguida. Na primeira medição elas quase não apareciam (1 em 50 eventos), porque disputavam com mais de 60 eventos comuns.
+- **Dica em cada resposta** com o que ela promete, e seção de promessas na aba Rotina da tela de missões.
+- **Save versão 3** com migração automática (campo `s.dlg`).
+- **Troca de clube:** promessas ao técnico e ao elenco valem só no clube em que foram feitas.
+- **Revisão de código com agentes** antes da entrega: 6 achados, todos corrigidos e cobertos por testes.
+- **Recursos externos:** nenhum.
+- **Código alterado:** `dialogue.gd` (novo), `conversations.json` (novo), `events.gd`, `events.json`, `missions.gd`, `missions_screen.gd`, `day_panel.gd`, `game_manager.gd`, `save_manager.gd`, `data.gd`, testes (`test_runner`, `stress`, `screenshots`).
+
 ## Fase 4 (06/12/2026, versão 20.2): missões e saves
 
 - **Sistema único de missões (`MissionSys`)** com catálogo em JSON: 23 missões em 9 categorias (pessoal, treinador, clube, temporada, patrocinador, relacionamento, treino, partida, especial).

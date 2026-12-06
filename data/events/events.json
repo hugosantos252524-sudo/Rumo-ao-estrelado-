@@ -3659,6 +3659,95 @@
      "res": "Gesto de humildade."
     }
    ]
+  },
+  {
+   "id": "pre_promessa",
+   "ctx": [
+    "pre"
+   ],
+   "q": "\"{n}, a torcida quer uma promessa para o próximo jogo. Você promete?\"",
+   "o": [
+    {
+     "t": "\"Prometo uma grande atuação.\"",
+     "fx": {
+      "pop": 2
+     },
+     "res": "A promessa vira manchete. Agora tem que cumprir.",
+     "promise": {
+      "who": "press",
+      "m": "par_vitrine",
+      "t": "fazer uma grande atuação"
+     }
+    },
+    {
+     "t": "\"Prometo entrega total, como sempre.\"",
+     "fx": {
+      "coach": 1,
+      "pop": 1
+     },
+     "res": "Resposta segura, bem recebida."
+    },
+    {
+     "t": "\"Promessa eu faço dentro de campo.\"",
+     "fx": {
+      "conf": 2
+     },
+     "res": "Os jornalistas anotam a frase de efeito."
+    },
+    {
+     "t": "\"Não prometo nada a ninguém.\"",
+     "fx": {
+      "pop": -1,
+      "conf": 1
+     },
+     "res": "A resposta fria repercute mal nas redes."
+    }
+   ]
+  },
+  {
+   "id": "der_promessa",
+   "ctx": [
+    "derrota"
+   ],
+   "q": "\"{n}, depois dessa derrota, o que você promete ao torcedor?\"",
+   "o": [
+    {
+     "t": "\"Prometo ser o melhor em campo em breve.\"",
+     "fx": {
+      "pop": 2,
+      "conf": 1
+     },
+     "res": "A torcida aceita o desafio. E vai cobrar.",
+     "promise": {
+      "who": "press",
+      "m": "par_craque",
+      "t": "ser o melhor em campo"
+     }
+    },
+    {
+     "t": "\"Prometo trabalho. Só isso.\"",
+     "fx": {
+      "coach": 2
+     },
+     "res": "O técnico aprova a postura."
+    },
+    {
+     "t": "\"Hoje não é dia de promessa.\"",
+     "fx": {
+      "mor": -1,
+      "pop": 1
+     },
+     "res": "A sinceridade é respeitada."
+    },
+    {
+     "t": "\"A culpa não foi minha.\"",
+     "fx": {
+      "pop": -2,
+      "coach": -2
+     },
+     "res": "A frase pega mal no vestiário."
+    }
+   ]
   }
  ]
 }

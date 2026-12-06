@@ -1,0 +1,52 @@
+# Relatório de testes
+
+Atualizado em 06/12/2026 (v20.3, Godot 4.3). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
+
+## Como a bateria roda
+
+Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa tela virtual de 720 × 1280 (xvfb) para as capturas.
+
+| Teste | O que faz |
+|---|---|
+| `test_runner` | Verificações de regras, saves, migração, interface e cenas (586 na v20.3) |
+| `nav_audit` | Abre todas as telas e confere que nenhuma fica vazia ou sem volta |
+| `layout_audit` | Procura textos cortados e elementos fora da tela |
+| `touch_audit` | Confere a área mínima de toque dos botões |
+| `monkey` | Robô que toca em botões ao acaso por vários minutos |
+| `stress` | 10 carreiras completas simuladas (cerca de 20 temporadas cada), com conferência de integridade todo dia |
+| `screenshots` | 99 capturas de tela, revisadas a olho nas telas novas |
+
+**Regra:** os testes do Godot rodam um de cada vez. Dois ao mesmo tempo disputam a pasta `user://` e geram erros falsos de leitura de JSON.
+
+## Resultado da v20.3
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 586 OK, 0 falhas |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0, 0 falhas |
+| `monkey` | rc=0, 0 erros |
+| `stress` | 1ª rodada: 1 tipo de problema (missões ativas acima do limite, 45 vezes). Corrigido (`DialogueSys.limit_full`) e rodado de novo: **rc=0, 0 problemas** |
+| Capturas | 99 telas, 0 erros |
+| Revisão de código com agentes | 6 achados, todos corrigidos |
+
+## Equilíbrio (stress, 10 carreiras no Normal)
+
+| Medida | v20.2 | v20.3 |
+|---|---|---|
+| Gols por jogo (Ata / Mei / Vol / Zag) | 0,74 / 0,49 / 0,17 / 0,16 | 0,71 / 0,46 / 0,19 / 0,16 |
+| Faixas de legado | variadas | 4 Ídolo Eterno, 1 Lenda Mundial, 5 Grande Craque |
+| Missões cumpridas por carreira | 148 a 200 | 134 a 202 |
+| Promessas | não existia | cumpridas, quebradas e anuladas em todas as carreiras |
+
+As partidas não mudaram. As diferenças estão dentro da variação aleatória entre rodadas.
+
+## Achados desta rodada
+
+1. **Conversas raras demais:** 1 em 50 dias antes do ajuste. Agora têm fatia fixa no sorteio (35%) e uma pausa até se repetirem.
+2. **Limite de missões:** uma promessa podia abrir uma missão acima do limite de ativas. Corrigido.
+3. **Importação no CI:** `godot --editor --quit` no Godot 4.3 pode sair antes de importar tudo, e aí os testes falham por recursos ausentes. O workflow agora usa `godot --headless --import`.
+4. **Dependência de ordem nos testes:** com dados limpos (primeira execução, como no CI), a dica do Hugo da tela inicial abre antes do pedido de notificações, e 2 verificações falham. Detalhes em `TESTES_EVOLUCAO_2.md`.
+
+## Pendente
+
+- Executar num celular Android real (FPS, memória, bateria, toque físico). Depende de um aparelho conectado.

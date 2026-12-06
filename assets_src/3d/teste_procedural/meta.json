@@ -1,0 +1,12 @@
+{
+  "id": "teste_procedural",
+  "status": "teste",
+  "origem": "procedural (tools/pixel_pipeline/make_test_model.gd), sem custo e sem licença de terceiros",
+  "tripo": null,
+  "creditos_gastos": 0,
+  "animacoes": ["idle", "chute"],
+  "render": {"angulos": [0, 45, 90], "quadros": 8, "tamanho": 256},
+  "pixel": {"altura": 126, "cores": 48, "paleta": "assets/players/anim/heroi_anim.png + cores de uniforme"},
+  "aprovado_para_o_jogo": false,
+  "observacao": "Modelo de teste do pipeline. O GLB não é guardado: é refeito em segundos pelo make_test_model."
+}
