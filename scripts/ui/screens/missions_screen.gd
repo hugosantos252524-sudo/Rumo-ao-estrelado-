@@ -7,9 +7,9 @@ extends Screen
 var tab := "ativas"
 
 const CAT_COL := {"pessoal": Color("#f5c542"), "treinador": Color("#e0283c"), "clube": Color("#4aa3ff"), "temporada": Color("#3ddc7a"),
-	"patrocinador": Color("#ffb347"), "relacionamento": Color("#ff5f7a"), "treino": Color("#3ddc7a"), "partida": Color("#e0283c"), "especial": Color("#c58bff")}
+	"patrocinador": Color("#ffb347"), "relacionamento": Color("#ff5f7a"), "treino": Color("#3ddc7a"), "partida": Color("#e0283c"), "especial": Color("#c58bff"), "rival": Color("#ff7a2e")}
 const CAT_ICON := {"pessoal": "selo_estrela", "treinador": "alvo", "clube": "escudo_azul", "temporada": "calendario", "patrocinador": "saco_dinheiro",
-	"relacionamento": "aperto_mao", "treino": "setas_cima", "partida": "raio", "especial": "selo_coroa"}
+	"relacionamento": "aperto_mao", "treino": "setas_cima", "partida": "raio", "especial": "selo_coroa", "rival": "troca"}
 
 func build() -> void:
 	var s := S()

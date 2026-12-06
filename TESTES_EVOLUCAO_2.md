@@ -11,6 +11,25 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 | 06/12 | Parse | `gdparse scripts/ui/shootout.gd` | OK |
 | 06/12 | Servidor MCP de Godot | `npx @coding-solo/godot-mcp` | **Não executado**: bloqueado pela proteção de permissões da sessão |
 
+## Jogo (versão 21.1: conversas da segunda leva e polimento da partida, Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 720 OK, 0 falhas (39 verificações novas em `_v211_dialog_tests` e `_v211_match_tests`) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` (robô) | rc=0, 0 erros de script |
+| `stress` | rc=0, 0 problemas (10 carreiras, 21.220 dias, 4.293 partidas, 331 transferências) |
+| Capturas | 107 telas + 10 da partida + 18 das cenas da vida + 12 da abertura + 16 da vitrine + 3 folhas de poses + 13 do polimento (`polish_shots`, nova) |
+| Erros de lambda e de script | 0 |
+
+Verificações novas: 16 conversas (4 por personagem) com 4 respostas e promessas válidas; sem emoji; condições novas e o preenchimento de clube, patrocinador e rival; promessa ao rival quebrada (calor +3, confiança cai, cobrança); promessa à diretoria cumprida (confiança +6, humor feliz); promessa à torcida quebrada (popularidade −4, torcida irritada); promessa ao patrocinador cumprida (bônus de duas semanas do maior contrato no extrato); troca de clube (diretoria e torcida recomeçam, rival e patrocinador lembram); save antigo sem os dados novos; chute em três tempos; condução; intervalo (placar, falas, cena, pular, animações reduzidas); gol narrado com artilheiro, comemoração, saída de bola, gol sofrido e lance de decisão no meio da festa.
+
+Achados durante a fase:
+- A saída da cena do intervalo chamava a animação de saída sem `await` quando o jogador pulava. Corrigido antes da bateria.
+- Um quase-gol começando no meio da comemoração podia deixar o artilheiro parado na bandeirinha. Agora ele volta para a forma do time quando a festa acaba, e o quase-gol encerra o gol narrado anterior.
+- Na primeira bateria, 2 verificações novas falharam por tempo (cedo demais para os companheiros chegarem; e a bola já tinha andado depois da saída de bola). O jogo estava certo; o teste foi ajustado e o `test_runner` rodou de novo sozinho.
+- A trava de segurança do `test_runner` passou de 200 s para 320 s (a suíte já leva cerca de 215 s).
+
 ## Jogo (versão 21.0: vitrine do herói e jogadores do campo, Godot 4.7.2)
 
 | Teste | Resultado |

@@ -1022,9 +1022,18 @@ func sim_rest_and_finish() -> void:
 	_simulated = true
 	_finish()
 
+var _ht_scene_done := false   # a cena do intervalo roda uma vez por partida
+
 func _halftime(r: Dictionary) -> void:
 	if not is_instance_valid(action_box): return
 	if is_instance_valid(pitch) and pitch.live: pitch.pause_at_center()
+	# v21.1: cena do vestiário com a prancheta tática (pula com um toque; não roda com
+	# animações reduzidas). A escolha do intervalo continua igual logo depois.
+	var msh: MatchEngine = GameManager.match_session
+	if msh != null and not _ht_scene_done:
+		_ht_scene_done = true
+		await HalftimeScene.run(main.overlay, {"sc": [int(msh.sc[0]), int(msh.sc[1])], "club": String(S().club), "opp": String(msh.opp)})
+		if not is_instance_valid(action_box) or not is_inside_tree(): return
 	FX.faixa(self, "intervalo", size.y * 0.3, 0.9)
 	var c := UI.section(action_box, "INTERVALO", UI.BLUE)
 	var h := UI.hbox(12)

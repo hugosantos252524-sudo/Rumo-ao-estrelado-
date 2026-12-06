@@ -12,18 +12,40 @@ static func ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, ang: float
 		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry).rotated(ang))
 	ci.draw_colored_polygon(pts, col)
 
+## v21.1: onde fica o pé que chuta em cada momento do gesto (lado direito; espelhar no x).
+## 0 parado · 0,3 preparação (pé atrás e alto) · 0,4 contato (embaixo da bola) · 1 acompanhamento.
+const KICK_KEYS := [[0.0, Vector2(0.16, -0.06)], [0.3, Vector2(0.24, -0.66)], [0.4, Vector2(0.4, -0.12)], [0.65, Vector2(0.64, -0.6)], [1.0, Vector2(0.5, -0.34)]]
+
+static func kick_foot(kp: float) -> Vector2:
+	var t := clampf(kp, 0.0, 1.0)
+	for i in range(1, KICK_KEYS.size()):
+		var a: Array = KICK_KEYS[i - 1]
+		var b: Array = KICK_KEYS[i]
+		if t <= float(b[0]):
+			var e := (t - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001)
+			return (a[1] as Vector2).lerp(b[1] as Vector2, e * e * (3.0 - 2.0 * e))
+	return KICK_KEYS[KICK_KEYS.size() - 1][1]
+
 ## Corpo em unidades (pés em 0,0; cabeça em y≈-2.45). Desenhar com draw_set_transform na escala u.
 ## arms: 0 correndo · 1 comemorando (braços para cima) · 2 goleiro pronto (luvas à frente)
 ## · 3 goleiro voando (braços esticados acima da cabeça) · 4 braços abertos (equilíbrio no chute)
 ## · 5 aviãozinho (comemoração, braços na horizontal) · 6 soco no ar (um braço em cima).
 ## v21.0: na corrida de lado o tronco inclina para a frente (mais quanto mais rápido) e os braços
 ## balançam com o cotovelo dobrado, opostos às pernas.
-## kick: pose do chute (perna lançada).
-static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: Color, skin: Color, hair: Color, hid: int, fx: float, back: bool, ph: float, run: float, pat: int, arms: int, gloves: bool = false, kick: bool = false) -> void:
+## kick: pose do chute (perna lançada). v21.1: kp 0..1 anima o chute em três tempos (preparação
+## com o pé atrás, contato embaixo da bola e acompanhamento alto); kp < 0 = pose fixa de antes.
+## O chute vira para o lado do lance (de perfil chuta com a perna do lado da corrida) e os
+## braços abrem para equilibrar.
+static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: Color, skin: Color, hair: Color, hid: int, fx: float, back: bool, ph: float, run: float, pat: int, arms: int, gloves: bool = false, kick: bool = false, kp: float = -1.0) -> void:
 	var ink := Color(0.03, 0.04, 0.05, 0.6)
 	var s := sin(ph) * run
 	var bob := -absf(cos(ph)) * 0.09 * run
 	var dir := signf(fx) if absf(fx) > 0.3 else 0.0
+	if kick and kp >= 0.0:
+		if arms == 0: arms = 4
+		s = 0.0
+		bob = 0.0
+	var ks := -1.0 if (kick and kp >= 0.0 and dir < 0.0) else 1.0   # perna que chuta (1 = direita)
 	var hip := Vector2(0, -1.0 + bob)
 	# inclinação: cisalha tudo acima do quadril na direção da corrida
 	var ln := dir * 0.3 * clampf(run - 0.3, 0.0, 0.8) if arms == 0 and not kick else 0.0
@@ -38,7 +60,9 @@ static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: C
 		if dir != 0.0 and arms == 0:
 			# v21.0: de perfil a passada abre mais e o calcanhar de trás sobe (corrida de verdade)
 			foot = Vector2(k * spread * 0.45 + sw * 0.46 * dir, -maxf(0.0, -sw * dir) * 0.26 * minf(run, 1.0) + sw * 0.03)
-		if kick:
+		if kick and kp >= 0.0:
+			foot = Vector2(-0.16 * ks, 0.0) if k != ks else kick_foot(kp) * Vector2(ks, 1.0)
+		elif kick:
 			# chute (visto de trás): perna de apoio fincada, a outra lançada para frente e para cima
 			foot = Vector2(-0.16, 0.0) if k < 0.0 else Vector2(0.62, -0.42)
 		var h0: Vector2 = hip + Vector2(k * 0.16, 0)

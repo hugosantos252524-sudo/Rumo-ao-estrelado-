@@ -2,6 +2,23 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 21.1 (06/12/2026): conversas da segunda leva e polimento da partida
+
+Godot 4.7.2, branch `migration/godot-4.7.2`.
+
+- **Conversas com memória, segunda leva (Fase 9):** 16 conversas novas, 4 para cada personagem, no mesmo fluxo de eventos e missões da v20.3:
+  - **Rival:** provoca, cobra e comemora (2 missões novas na categoria Rival: gols e assistências).
+  - **Diretoria:** reunião de metas, lembrete, cobrança e elogio. A promessa mexe na mesma confiança da diretoria usada na avaliação da temporada (+6 cumprida, −8 quebrada).
+  - **Torcida:** faixa da arquibancada, lembrete, cobrança e festa (popularidade e moral).
+  - **Patrocinador:** reunião, lembrete, cobrança e comemoração. Promessa cumprida paga um bônus de duas semanas do maior contrato, lançado no extrato.
+  - Diretoria e torcida são do clube: na transferência, as promessas abertas viram anuladas e a memória recomeça. O rival e o patrocinador lembram pela carreira toda.
+  - Condições novas nos eventos: tem rival, calor da rivalidade, tem patrocinador, profissional e confiança da diretoria. Textos podem citar o clube e a marca do maior patrocinador.
+- **Gol narrado com artilheiro:** o jogador mais perto do lance conduz a bola, prepara o chute e finaliza (som do chute e tufo de grama). Depois corre para a bandeirinha de escanteio e os companheiros, com o herói, vão abraçar. No gol sofrido, o atacante adversário finaliza e o time dele comemora.
+- **Condução de verdade:** no jogo corrido, quem tem a bola dá um toque para a frente e alcança a bola, em vez de levá-la grudada no pé. O goleiro segura com a mão.
+- **Chute em três tempos:** preparação (pé atrás e alto), contato embaixo da bola e acompanhamento, com os braços abertos para equilibrar. Vale para os passes do jogo corrido, o chute do artilheiro e o chute e o pênalti do herói. De perfil, chuta com a perna do lado da corrida.
+- **Cena nova do intervalo:** vestiário, o técnico entra e desenha a jogada na prancheta (X do seu time, O do adversário, setas tracejadas e a bola de giz percorrendo o caminho). A fala, a expressão do técnico e a jogada mudam conforme o placar: na frente, empatado ou atrás. Um toque pula; com animações reduzidas, não aparece. A escolha do intervalo continua igual.
+- Testes: `_v211_dialog_tests`, `_v211_match_tests` e a cena de captura `polish_shots` (gol quadro a quadro, gol sofrido, folha do chute e intervalo nos três placares).
+
 ## 21.0 (06/12/2026): vitrine do herói na criação e jogadores do campo
 
 Godot 4.7.2, branch `migration/godot-4.7.2`.

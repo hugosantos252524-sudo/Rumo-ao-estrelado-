@@ -795,6 +795,73 @@
    "rep": {
     "season": true
    }
+  },
+  {
+   "id": "riv_resposta",
+   "cat": "rival",
+   "t": "Resposta em campo",
+   "d": "Você prometeu responder ao rival com gols: marque 3 gols em 21 dias.",
+   "kind": "event",
+   "req": {
+    "rival": true
+   },
+   "obj": [
+    {
+     "k": "g",
+     "n": 3,
+     "t": "Gols",
+     "m": "d"
+    }
+   ],
+   "dl": 21,
+   "rw": {
+    "xp": 70,
+    "fx": {
+     "conf": 2,
+     "pop": 2
+    }
+   },
+   "fail": {
+    "fx": {
+     "conf": -1
+    }
+   },
+   "rep": {
+    "cd": 40
+   }
+  },
+  {
+   "id": "riv_assist",
+   "cat": "rival",
+   "t": "Jogar para o time",
+   "d": "Você disse ao rival que o seu jogo é coletivo: dê 2 assistências em 21 dias.",
+   "kind": "event",
+   "req": {
+    "rival": true
+   },
+   "obj": [
+    {
+     "k": "as",
+     "n": 2,
+     "t": "Assistências",
+     "m": "d"
+    }
+   ],
+   "dl": 21,
+   "rw": {
+    "xp": 60,
+    "fx": {
+     "rep": 1
+    }
+   },
+   "fail": {
+    "fx": {
+     "pop": -1
+    }
+   },
+   "rep": {
+    "cd": 40
+   }
   }
  ]
 }

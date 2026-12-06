@@ -21,7 +21,7 @@ const HIST_MAX := 40
 
 const ST_NAME := {"disponivel": "Disponível", "ativa": "Ativa", "concluida": "Concluída", "falhou": "Falhou", "cancelada": "Cancelada"}
 const CAT_NAME := {"pessoal": "Pessoal", "treinador": "Treinador", "clube": "Clube", "temporada": "Temporada", "patrocinador": "Patrocinador",
-	"relacionamento": "Relacionamento", "treino": "Treino", "partida": "Partida", "especial": "Especial"}
+	"relacionamento": "Relacionamento", "treino": "Treino", "partida": "Partida", "especial": "Especial", "rival": "Rival"}
 ## Categorias ligadas ao clube atual: mudar de clube cancela a missão (sem penalidade).
 const CLUB_BOUND := ["treinador", "clube"]
 const MAIN_ATTR := {"Atacante": "fin", "Meia": "pas", "Volante": "mar", "Zagueiro": "mar"}
@@ -116,6 +116,7 @@ static func eligible(s: Dictionary, d: Dictionary) -> bool:
 	if r.has("max_board") and value(s, "board") > float(r.max_board): return false
 	if r.get("agent", false) and not s.get("agent", false): return false
 	if r.get("sponsor", false) and (s.get("sp", []) as Array).is_empty(): return false
+	if r.get("rival", false) and (s.get("rv", {}) as Dictionary).is_empty(): return false
 	for k in r:
 		if String(k).begins_with("max_rel:") and value(s, String(k).substr(4)) > float(r[k]): return false
 	for a in r.get("after", []):

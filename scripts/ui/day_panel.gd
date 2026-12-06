@@ -248,6 +248,8 @@ static func speaker_img(s: Dictionary, ev: Dictionary) -> Texture2D:
 			if GF_IMG.has(g): return Assets.cast_img(GF_IMG[g])
 			return Assets.cast_img("F01")
 		"rival": return Assets.rival_img(int(s.get("rv", {}).get("id", 0)))
+		"board": return Assets.npc("pres", dex if ev.get("dlg", false) and dex != "neutro" else BoardSys.mood(s))   # v21.1
+		"sponsor": return Assets.bg("contrato")
 		"family": return Assets.bg("casa_familia")
 		"team": return Assets.bg("vestiario")
 		"fans": return Assets.bg("jogo")

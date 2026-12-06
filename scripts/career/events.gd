@@ -31,6 +31,13 @@ static func _ok(s: Dictionary, L: Dictionary, k: String, v: float) -> bool:
 		"age_lte": return int(s.age) <= v
 		"coach_gte": return float(s.coach) >= v
 		"money_gte": return float(s.money) >= v
+		# v21.1 (Fase 9): conversas com rival, diretoria e patrocinador
+		"rv": return s.has("rv") and not (s.rv as Dictionary).is_empty()
+		"heat_gte": return int(s.get("rv", {}).get("heat", 0)) >= v
+		"sp": return not (s.get("sp", []) as Array).is_empty()
+		"pro": return String(s.get("stage", "")) == "pro"
+		"board_lt": return s.has("board") and float(s.board.get("conf", 60)) < v
+		"board_gte": return s.has("board") and float(s.board.get("conf", 60)) >= v
 	return true
 
 const FOLLOW_SHARE := 0.75  # conversa de retorno de promessa
@@ -53,7 +60,17 @@ static func roll(s: Dictionary, chance: float = 0.6) -> Dictionary:
 	return e
 
 static func fill(s: Dictionary, t: String) -> String:
-	return t.replace("{n}", String(s.nick)).replace("{gf}", String(s.life.get("gf", ""))).replace("{rival}", String(s.get("rv", {}).get("n", "Um rival")))
+	t = t.replace("{n}", String(s.nick)).replace("{gf}", String(s.life.get("gf", ""))).replace("{rival}", String(s.get("rv", {}).get("n", "Um rival")))
+	if "{clube}" in t: t = t.replace("{clube}", String(s.get("club", "clube")))
+	if "{patro}" in t: t = t.replace("{patro}", sponsor_name(s))
+	return t
+
+## Patrocinador de maior contrato (v21.1), para as conversas com a marca.
+static func sponsor_name(s: Dictionary) -> String:
+	var best := {}
+	for sp in s.get("sp", []):
+		if best.is_empty() or int(sp.weekly) > int(best.weekly): best = sp
+	return String(best.get("n", "marca"))
 
 ## Aplica a escolha i do evento e devolve o texto de resultado.
 static func apply(s: Dictionary, e: Dictionary, i: int) -> Dictionary:

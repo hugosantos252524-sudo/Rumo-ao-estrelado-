@@ -868,6 +868,887 @@
     "need": "broken"
    },
    "follow": true
+  },
+  {
+   "id": "dlg_riv_provoca",
+   "sp": "rival",
+   "nm": "Provocação do rival",
+   "ex": "debochado",
+   "cond": {
+    "rv": 1,
+    "gm_gte": 3
+   },
+   "t": "{rival} posta um vídeo: \"{n}? Bom de entrevista, ruim de gol. Quero ver em campo.\"",
+   "o": [
+    {
+     "t": "\"Respondo com gols. Anota aí.\"",
+     "res": "Os torcedores compartilham a resposta. Agora é cumprir.",
+     "fx": {
+      "conf": 2,
+      "pop": 1
+     },
+     "promise": {
+      "who": "rival",
+      "m": "riv_resposta",
+      "t": "marcar 3 gols em 21 dias"
+     },
+     "life": {
+      "rival_heat": 4
+     }
+    },
+    {
+     "t": "\"Meu jogo é coletivo. Vou servir os companheiros.\"",
+     "res": "A resposta madura agrada o vestiário.",
+     "fx": {
+      "rep": 1
+     },
+     "promise": {
+      "who": "rival",
+      "m": "riv_assist",
+      "t": "dar 2 assistências em 21 dias"
+     }
+    },
+    {
+     "t": "Ignorar a provocação.",
+     "res": "Nada muda. O rival fala sozinho.",
+     "fx": {
+      "conf": 1
+     }
+    },
+    {
+     "t": "\"Fala muito para quem nunca ganhou nada.\"",
+     "res": "A troca de farpas vira assunto da semana.",
+     "fx": {
+      "pop": 2,
+      "conf": 1,
+      "mor": -1
+     },
+     "life": {
+      "rival_heat": 8
+     }
+    }
+   ],
+   "dlg": true,
+   "need_m": [
+    "riv_resposta",
+    "riv_assist"
+   ],
+   "tv": {
+    "broken": "{rival} volta a provocar: \"Da última vez você prometeu {ultima} e ficou só na conversa. E agora?\"",
+    "kept": "{rival} muda o tom: \"Tá bom, você cumpriu da última vez. Mas desta vez eu vou na frente.\""
+   }
+  },
+  {
+   "id": "dlg_riv_lembrete",
+   "sp": "rival",
+   "nm": "O rival está de olho",
+   "ex": "debochado",
+   "cond": {
+    "rv": 1
+   },
+   "t": "{rival} comenta numa foto sua: \"E aquela promessa, {promessa}? O relógio está correndo.\"",
+   "o": [
+    {
+     "t": "\"Fica olhando. Vai acontecer.\"",
+     "res": "A torcida entra na brincadeira.",
+     "fx": {
+      "conf": 1
+     }
+    },
+    {
+     "t": "Treinar finalização em silêncio.",
+     "res": "Mais uma hora no CT, sem postar nada.",
+     "fx": {
+      "en": -3,
+      "mor": 1
+     }
+    },
+    {
+     "t": "\"Não vai dar. Você ganhou essa.\"",
+     "res": "O rival comemora a sua desistência nas redes.",
+     "fx": {
+      "pop": -1
+     },
+     "give_up": true
+    },
+    {
+     "t": "Responder com uma figurinha de relógio.",
+     "res": "Ninguém entende. O assunto morre.",
+     "fx": {}
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "rival",
+    "need": "due"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_riv_quebrou",
+   "sp": "rival",
+   "nm": "O rival comemora",
+   "ex": "debochado",
+   "cond": {
+    "rv": 1
+   },
+   "t": "{rival} em entrevista: \"{n} prometeu {ultima}. Não fez. Promessa não ganha jogo.\"",
+   "o": [
+    {
+     "t": "\"Ele tem razão. Vou falar menos e jogar mais.\"",
+     "res": "A humildade é elogiada pelos comentaristas.",
+     "fx": {
+      "rep": 1,
+      "conf": -1
+     }
+    },
+    {
+     "t": "\"Me cobre no próximo clássico.\"",
+     "res": "A frase vira manchete. Agora o próximo encontro é uma final.",
+     "fx": {
+      "conf": 2
+     },
+     "promise": {
+      "who": "rival",
+      "m": "riv_resposta",
+      "t": "marcar 3 gols em 21 dias"
+     }
+    },
+    {
+     "t": "\"Ele vive falando de mim. Deve ser fã.\"",
+     "res": "A resposta viraliza, mas a rivalidade fica mais pesada.",
+     "fx": {
+      "pop": 2,
+      "mor": -1
+     },
+     "life": {
+      "rival_heat": 6
+     }
+    },
+    {
+     "t": "Não responder.",
+     "res": "O silêncio parece fraqueza para alguns.",
+     "fx": {
+      "pop": -1
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "rival",
+    "need": "broken"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_riv_cumpriu",
+   "sp": "rival",
+   "nm": "O rival reconhece",
+   "ex": "serio",
+   "cond": {
+    "rv": 1
+   },
+   "t": "{rival} manda mensagem: \"Você cumpriu: {ultima}. Respeito. Mas a disputa continua.\"",
+   "o": [
+    {
+     "t": "\"Respeito também. Te vejo no campo.\"",
+     "res": "Os dois viram assunto pelo jogo limpo.",
+     "fx": {
+      "rep": 2
+     }
+    },
+    {
+     "t": "\"Prepara, porque vem mais.\"",
+     "res": "O rival aceita o desafio na hora.",
+     "fx": {
+      "conf": 2
+     },
+     "promise": {
+      "who": "rival",
+      "m": "riv_assist",
+      "t": "dar 2 assistências em 21 dias"
+     },
+     "life": {
+      "rival_heat": 4
+     }
+    },
+    {
+     "t": "Postar o print da mensagem.",
+     "res": "A torcida adora. O rival, nem tanto.",
+     "fx": {
+      "pop": 3,
+      "rep": -1
+     },
+     "life": {
+      "rival_heat": 6
+     }
+    },
+    {
+     "t": "\"Foi só o começo.\"",
+     "res": "Uma frase curta e confiante.",
+     "fx": {
+      "conf": 1
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "rival",
+    "need": "kept"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_dir_reuniao",
+   "sp": "board",
+   "nm": "Reunião com a diretoria",
+   "ex": "serio",
+   "cond": {
+    "pro": 1,
+    "gm_gte": 5
+   },
+   "t": "O presidente do {clube} chama você à sede: \"Queremos saber o que podemos esperar de você nesta temporada.\"",
+   "o": [
+    {
+     "t": "\"Prometo trazer a confiança da diretoria lá em cima.\"",
+     "res": "\"É isso que eu queria ouvir. Vamos acompanhar.\"",
+     "fx": {
+      "rep": 1
+     },
+     "promise": {
+      "who": "board",
+      "m": "clu_diretoria",
+      "t": "fazer a confiança da diretoria chegar a 70"
+     }
+    },
+    {
+     "t": "\"Vou ajudar o clube a levantar uma taça.\"",
+     "res": "O presidente sorri. \"Taça é o que fica na história.\"",
+     "fx": {
+      "conf": 1
+     },
+     "promise": {
+      "who": "board",
+      "m": "clu_taca",
+      "t": "levantar uma taça"
+     }
+    },
+    {
+     "t": "\"Quero estar em campo em todos os jogos.\"",
+     "res": "\"Presença é compromisso. Ótimo.\"",
+     "fx": {
+      "coach": 1
+     },
+     "promise": {
+      "who": "board",
+      "m": "tem_presenca",
+      "t": "jogar 20 partidas na temporada"
+     }
+    },
+    {
+     "t": "\"Primeiro quero falar do meu contrato.\"",
+     "res": "O clima esfria. \"Contrato se discute com resultado.\"",
+     "fx": {
+      "conf": 1,
+      "rep": -1
+     }
+    }
+   ],
+   "dlg": true,
+   "need_m": [
+    "clu_diretoria",
+    "clu_taca",
+    "tem_presenca"
+   ],
+   "tv": {
+    "broken": "O presidente não esconde a decepção: \"Você prometeu {ultima} e não cumpriu. O que muda agora?\"",
+    "kept": "O presidente abre um sorriso: \"Você cumpriu {ultima}. A diretoria confia em você. Qual é o próximo passo?\""
+   }
+  },
+  {
+   "id": "dlg_dir_lembrete",
+   "sp": "board",
+   "nm": "Recado da diretoria",
+   "ex": "pensativo",
+   "cond": {
+    "pro": 1
+   },
+   "t": "Um diretor liga: \"O presidente pediu para lembrar: {promessa}. O prazo está perto.\"",
+   "o": [
+    {
+     "t": "\"Pode dizer a ele que vai sair.\"",
+     "res": "\"Vou passar o recado.\"",
+     "fx": {
+      "mor": 1
+     }
+    },
+    {
+     "t": "\"Preciso de mais minutos para isso.\"",
+     "res": "A diretoria conversa com o técnico.",
+     "fx": {
+      "coach": 1,
+      "conf": -1
+     }
+    },
+    {
+     "t": "\"Não vou conseguir. Prefiro ser honesto.\"",
+     "res": "Do outro lado, um suspiro longo.",
+     "fx": {
+      "rep": -1
+     },
+     "give_up": true
+    },
+    {
+     "t": "\"Estou focado nos treinos.\"",
+     "res": "\"Os números vão mostrar.\"",
+     "fx": {}
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "board",
+    "need": "due"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_dir_quebrou",
+   "sp": "board",
+   "nm": "A diretoria cobra",
+   "ex": "bravo",
+   "cond": {
+    "pro": 1
+   },
+   "t": "\"Você prometeu {ultima} na nossa sala. Não cumpriu. Seu nome está sendo discutido nas reuniões.\"",
+   "o": [
+    {
+     "t": "\"Assumo a culpa. Vou recuperar com trabalho.\"",
+     "res": "\"Trabalho é o que pedimos.\"",
+     "fx": {
+      "rep": 1
+     }
+    },
+    {
+     "t": "\"Me deem até o fim da temporada.\"",
+     "res": "\"Até o fim da temporada, então.\"",
+     "fx": {
+      "conf": 1
+     },
+     "promise": {
+      "who": "board",
+      "m": "clu_diretoria",
+      "t": "fazer a confiança da diretoria chegar a 70"
+     }
+    },
+    {
+     "t": "\"O problema é o elenco que vocês montaram.\"",
+     "res": "O presidente fecha a cara. A conversa acaba ali.",
+     "fx": {
+      "conf": 2,
+      "rep": -2
+     }
+    },
+    {
+     "t": "Pedir para ser negociado.",
+     "res": "\"Se é isso que você quer, vamos ouvir propostas.\"",
+     "fx": {
+      "mor": -2
+     },
+     "life": {
+      "scout": 1
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "board",
+    "need": "broken"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_dir_cumpriu",
+   "sp": "board",
+   "nm": "Elogio da diretoria",
+   "ex": "satisfeito",
+   "cond": {
+    "pro": 1
+   },
+   "t": "\"Você cumpriu o que prometeu: {ultima}. A diretoria do {clube} quer que você seja a cara do projeto.\"",
+   "o": [
+    {
+     "t": "\"É uma honra. Quero ficar muitos anos.\"",
+     "res": "A frase vai para o site oficial do clube.",
+     "fx": {
+      "pop": 2,
+      "rep": 1
+     }
+    },
+    {
+     "t": "\"Então vamos atrás de uma taça.\"",
+     "res": "\"Contamos com você.\"",
+     "fx": {
+      "conf": 1
+     },
+     "promise": {
+      "who": "board",
+      "m": "clu_taca",
+      "t": "levantar uma taça"
+     }
+    },
+    {
+     "t": "\"Fico feliz. E a renovação?\"",
+     "res": "\"Na hora certa, ela vem.\" Um sorriso de quem já pensou nisso.",
+     "fx": {
+      "conf": 1
+     }
+    },
+    {
+     "t": "\"O mérito é do grupo.\"",
+     "res": "O presidente repete a frase na coletiva.",
+     "fx": {},
+     "life": {
+      "team": 3
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "board",
+    "need": "kept"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_tor_faixa",
+   "sp": "fans",
+   "nm": "A torcida chama",
+   "ex": "feliz",
+   "cond": {
+    "gm_gte": 4,
+    "pop_gte": 8
+   },
+   "t": "No fim do treino aberto, a organizada estende uma faixa com o seu nome. O líder grita: \"{n}, o que você promete pra gente?\"",
+   "o": [
+    {
+     "t": "\"Uma noite de gala no próximo jogo!\"",
+     "res": "A arquibancada vem abaixo. Agora é entregar.",
+     "fx": {
+      "pop": 2,
+      "mor": 1
+     },
+     "promise": {
+      "who": "fans",
+      "m": "par_vitrine",
+      "t": "fazer uma grande atuação"
+     }
+    },
+    {
+     "t": "\"Vou ser o melhor em campo por vocês!\"",
+     "res": "Os cantos ecoam até o estacionamento.",
+     "fx": {
+      "pop": 2,
+      "conf": 1
+     },
+     "promise": {
+      "who": "fans",
+      "m": "par_craque",
+      "t": "ser o melhor em campo"
+     }
+    },
+    {
+     "t": "\"Um hat-trick! Podem cobrar!\"",
+     "res": "Promessa ousada. A torcida não vai esquecer.",
+     "fx": {
+      "pop": 3,
+      "conf": 2
+     },
+     "promise": {
+      "who": "fans",
+      "m": "esp_hattrick",
+      "t": "marcar um hat-trick"
+     }
+    },
+    {
+     "t": "Agradecer e dar autógrafos.",
+     "res": "Sem promessa, só carinho. Todos saem felizes.",
+     "fx": {
+      "pop": 1,
+      "mor": 2
+     }
+    }
+   ],
+   "dlg": true,
+   "need_m": [
+    "par_vitrine",
+    "par_craque",
+    "esp_hattrick"
+   ],
+   "tv": {
+    "broken": "A faixa ainda está lá, mas o grito mudou: \"{n}, você prometeu {ultima}! Cadê?\"",
+    "kept": "A torcida canta o seu nome antes do treino: \"Ele prometeu, ele cumpriu!\" O líder pergunta: \"E agora?\""
+   }
+  },
+  {
+   "id": "dlg_tor_lembrete",
+   "sp": "fans",
+   "nm": "Cobrança na arquibancada",
+   "ex": "pensativo",
+   "cond": {},
+   "t": "Na saída do estádio, um torcedor segura um cartaz: \"{n}, e a promessa? {promessa}!\"",
+   "o": [
+    {
+     "t": "Fazer sinal de positivo.",
+     "res": "O torcedor tira foto e posta. A expectativa cresce.",
+     "fx": {
+      "pop": 1
+     }
+    },
+    {
+     "t": "Parar e conversar com ele.",
+     "res": "Cinco minutos que ele vai contar para sempre.",
+     "fx": {
+      "pop": 1,
+      "mor": 1,
+      "en": -2
+     }
+    },
+    {
+     "t": "\"Não vai dar desta vez, desculpa.\"",
+     "res": "Ele abaixa o cartaz, decepcionado.",
+     "fx": {
+      "pop": -1
+     },
+     "give_up": true
+    },
+    {
+     "t": "Entrar no ônibus sem olhar.",
+     "res": "Alguns torcedores vaiam.",
+     "fx": {
+      "pop": -1
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "fans",
+    "need": "due"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_tor_quebrou",
+   "sp": "fans",
+   "nm": "A torcida protesta",
+   "ex": "irritado",
+   "cond": {},
+   "t": "Pichação no muro do CT: \"{n}: promessa ({ultima}) não é jogo.\" Os vídeos se espalham.",
+   "o": [
+    {
+     "t": "Gravar um vídeo pedindo desculpas.",
+     "res": "Parte da torcida aceita. Outra parte quer ver em campo.",
+     "fx": {
+      "pop": 1,
+      "conf": -1
+     }
+    },
+    {
+     "t": "\"Vou dar a resposta: uma grande atuação.\"",
+     "res": "A promessa volta para a pauta.",
+     "fx": {
+      "conf": 1
+     },
+     "promise": {
+      "who": "fans",
+      "m": "par_vitrine",
+      "t": "fazer uma grande atuação"
+     }
+    },
+    {
+     "t": "\"Torcedor de verdade apoia nas horas ruins.\"",
+     "res": "A frase pega mal. Mais protesto.",
+     "fx": {
+      "pop": -3,
+      "conf": 2
+     }
+    },
+    {
+     "t": "Visitar a sede da organizada.",
+     "res": "Conversa tensa, mas termina com aperto de mão.",
+     "fx": {
+      "pop": 2,
+      "en": -3
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "fans",
+    "need": "broken"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_tor_cumpriu",
+   "sp": "fans",
+   "nm": "Festa da torcida",
+   "ex": "feliz",
+   "cond": {},
+   "t": "A torcida faz um mosaico com o seu número. Você cumpriu: {ultima}. O estádio inteiro canta.",
+   "o": [
+    {
+     "t": "Correr para a arquibancada e bater no peito.",
+     "res": "A foto vira capa dos jornais.",
+     "fx": {
+      "pop": 3,
+      "mor": 2
+     }
+    },
+    {
+     "t": "\"Tem mais! Próxima: melhor em campo!\"",
+     "res": "O grito de guerra fica ainda mais alto.",
+     "fx": {
+      "pop": 2
+     },
+     "promise": {
+      "who": "fans",
+      "m": "par_craque",
+      "t": "ser o melhor em campo"
+     }
+    },
+    {
+     "t": "Dar a camisa a uma criança na grade.",
+     "res": "Um momento que ninguém esquece.",
+     "fx": {
+      "pop": 2,
+      "rep": 1
+     }
+    },
+    {
+     "t": "Agradecer com um vídeo nas redes.",
+     "res": "Milhares de curtidas em minutos.",
+     "fx": {
+      "pop": 2
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "fans",
+    "need": "kept"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_pat_reuniao",
+   "sp": "sponsor",
+   "nm": "Reunião com o patrocinador",
+   "ex": "pensativo",
+   "cond": {
+    "sp": 1
+   },
+   "t": "O gerente de marketing da {patro} quer saber: \"Como você vai dar visibilidade à nossa marca nas próximas semanas?\"",
+   "o": [
+    {
+     "t": "\"Grandes jogos. A marca vai aparecer em campo.\"",
+     "res": "\"Perfeito. Nosso time vai acompanhar as notas.\"",
+     "fx": {
+      "rep": 1
+     },
+     "promise": {
+      "who": "sponsor",
+      "m": "pat_vitrine",
+      "t": "manter nota alta em 3 partidas"
+     }
+    },
+    {
+     "t": "\"Vou crescer nas redes com a campanha de vocês.\"",
+     "res": "\"Então vamos começar a gravar amanhã.\"",
+     "fx": {
+      "pop": 1
+     },
+     "promise": {
+      "who": "sponsor",
+      "m": "pat_redes",
+      "t": "subir 5 de popularidade"
+     }
+    },
+    {
+     "t": "\"Meu foco é o futebol, não a propaganda.\"",
+     "res": "\"Entendemos. Mas o contrato tem metas.\"",
+     "fx": {
+      "conf": 1,
+      "rep": -1
+     }
+    },
+    {
+     "t": "Pedir um aumento no contrato.",
+     "res": "\"Primeiro mostre resultado.\" A reunião termina fria.",
+     "fx": {
+      "conf": 1
+     }
+    }
+   ],
+   "dlg": true,
+   "need_m": [
+    "pat_vitrine",
+    "pat_redes"
+   ],
+   "tv": {
+    "broken": "O gerente da {patro} abre a reunião sem sorrir: \"Você prometeu {ultima}. Não aconteceu. O bônus ficou congelado.\"",
+    "kept": "\"Você cumpriu: {ultima}. As vendas subiram\", diz o gerente da {patro}. \"Vamos fazer mais?\""
+   }
+  },
+  {
+   "id": "dlg_pat_lembrete",
+   "sp": "sponsor",
+   "nm": "E-mail do patrocinador",
+   "ex": "pensativo",
+   "cond": {
+    "sp": 1
+   },
+   "t": "E-mail da {patro}: \"Lembrete amigável sobre o combinado: {promessa}. O relatório fecha em poucos dias.\"",
+   "o": [
+    {
+     "t": "\"Recebido. Vai ser entregue.\"",
+     "res": "Resposta curta e profissional.",
+     "fx": {
+      "rep": 1
+     }
+    },
+    {
+     "t": "Gravar um vídeo extra para a campanha.",
+     "res": "A agência adora o material.",
+     "fx": {
+      "pop": 1,
+      "en": -2
+     }
+    },
+    {
+     "t": "\"Não vou conseguir cumprir. Desculpem.\"",
+     "res": "A resposta chega fria: \"Vamos registrar.\"",
+     "fx": {
+      "rep": -1
+     },
+     "give_up": true
+    },
+    {
+     "t": "Deixar o e-mail sem resposta.",
+     "res": "O silêncio não pega bem no departamento de marketing.",
+     "fx": {}
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "sponsor",
+    "need": "due"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_pat_quebrou",
+   "sp": "sponsor",
+   "nm": "O patrocinador reclama",
+   "ex": "irritado",
+   "cond": {
+    "sp": 1
+   },
+   "t": "\"A {patro} investiu em você e a promessa ({ultima}) não saiu do papel. Precisamos rever a parceria.\"",
+   "o": [
+    {
+     "t": "\"Vou compensar na próxima campanha.\"",
+     "res": "\"Vamos dar mais uma chance.\"",
+     "fx": {
+      "rep": 1
+     },
+     "promise": {
+      "who": "sponsor",
+      "m": "pat_redes",
+      "t": "subir 5 de popularidade"
+     }
+    },
+    {
+     "t": "Oferecer uma ação gratuita com torcedores.",
+     "res": "A ação é um sucesso e acalma a marca.",
+     "fx": {
+      "pop": 2,
+      "en": -3
+     }
+    },
+    {
+     "t": "\"O contrato não fala em metas.\"",
+     "res": "O jurídico da marca discorda. Clima pesado.",
+     "fx": {
+      "rep": -2,
+      "conf": 1
+     }
+    },
+    {
+     "t": "Pedir desculpas pessoalmente.",
+     "res": "O gerente agradece a atitude.",
+     "fx": {
+      "rep": 1
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "sponsor",
+    "need": "broken"
+   },
+   "follow": true
+  },
+  {
+   "id": "dlg_pat_cumpriu",
+   "sp": "sponsor",
+   "nm": "O patrocinador comemora",
+   "ex": "feliz",
+   "cond": {
+    "sp": 1
+   },
+   "t": "A {patro} manda um presente e um bilhete: \"Você cumpriu: {ultima}. O bônus já está na sua conta.\"",
+   "o": [
+    {
+     "t": "Postar o agradecimento com a marca.",
+     "res": "A publicação vira a mais curtida da campanha.",
+     "fx": {
+      "pop": 2
+     }
+    },
+    {
+     "t": "\"Quero ser embaixador da marca.\"",
+     "res": "\"Vamos conversar sobre isso.\" Um passo grande.",
+     "fx": {
+      "rep": 2
+     }
+    },
+    {
+     "t": "\"Próximo desafio: notas altas em campo.\"",
+     "res": "\"Fechado.\" O gerente aperta sua mão.",
+     "fx": {
+      "conf": 1
+     },
+     "promise": {
+      "who": "sponsor",
+      "m": "pat_vitrine",
+      "t": "manter nota alta em 3 partidas"
+     }
+    },
+    {
+     "t": "Dividir o presente com o elenco.",
+     "res": "O vestiário aprova o gesto.",
+     "fx": {},
+     "life": {
+      "team": 3
+     }
+    }
+   ],
+   "dlg": true,
+   "mem": {
+    "who": "sponsor",
+    "need": "kept"
+   },
+   "follow": true
   }
  ]
 }

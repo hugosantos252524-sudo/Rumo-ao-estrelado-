@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_211",
+   "version": "21.1",
+   "type": "update",
+   "title": "Atualização 21.1: gols com artilheiro, intervalo no vestiário e novas conversas",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "Novidades na partida e na carreira:\n\n• GOLS COM ARTILHEIRO: nos gols narrados, um jogador de verdade conduz a bola, prepara o chute e finaliza. Depois corre para a bandeirinha de escanteio e o time inteiro vai abraçar. No gol sofrido, quem comemora é o adversário.\n• CONDUÇÃO: no jogo corrido, quem está com a bola dá toques para a frente e alcança a bola, como na vida real.\n• CHUTE EM TRÊS TEMPOS: preparação com o pé atrás, contato embaixo da bola e acompanhamento, nos passes, nos chutes e nos pênaltis do herói.\n• INTERVALO NO VESTIÁRIO: cena nova com o técnico desenhando a jogada na prancheta. A fala e a jogada mudam se você está na frente, empatado ou atrás.\n• NOVAS CONVERSAS COM MEMÓRIA: o rival, a diretoria, a torcida e o patrocinador lembram das suas promessas. Cumprir rende moral, confiança da diretoria e até bônus do patrocinador. Quebrar tem cobrança."
+  },
+  {
    "id": "update_210",
    "version": "21.0",
    "type": "update",
    "title": "Atualização 21.0: vitrine do herói e jogadores que correm de verdade",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "Novidades no visual:\n\n• VITRINE NA CRIAÇÃO: ao criar o jogador, seu herói aparece num campinho de treino fazendo a jogada do estilo escolhido. Finalizador chuta no gol, Velocista arranca levantando poeira, Armador acerta a argola com um passe, Driblador passa entre os cones, Defensor chega de carrinho e Físico sobe de cabeça. Troque o estilo e a jogada muda na hora.\n• JOGADORES DO CAMPO: na partida, quem corre de lado inclina o corpo para a frente, balança os braços com o cotovelo dobrado e levanta o calcanhar na passada.\n• COMEMORAÇÕES: depois do gol, os jogadores comemoram de jeitos diferentes: braços para cima, aviãozinho e soco no ar.\n\nSprites novos em pixel art: cone de treino, argola e poeira."
   },
   {

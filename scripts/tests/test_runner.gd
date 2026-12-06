@@ -982,7 +982,7 @@ func _v202_tests() -> void:
 	ok(keys_ok, "missões: todos os objetivos têm modo válido")
 	var cats := {}
 	for d in MissionSys.defs(): cats[d.cat] = true
-	ok(cats.size() == MissionSys.CAT_NAME.size(), "missões: as 9 categorias do pedido existem", str(cats.keys()))
+	ok(cats.size() == MissionSys.CAT_NAME.size(), "missões: as %d categorias existem" % MissionSys.CAT_NAME.size(), str(cats.keys()))
 	var bad_txt := false
 	for d in MissionSys.defs():
 		for ch in (String(d.t) + String(d.d)):
@@ -1865,7 +1865,7 @@ func _motion_tests(main: Node) -> void:
 
 func _ready() -> void:
 	# trava de segurança: se algo travar, encerra com erro em vez de ficar parado
-	get_tree().create_timer(200).timeout.connect(func():
+	get_tree().create_timer(320).timeout.connect(func():
 		_p("TEMPO ESGOTADO: teste travou")
 		get_tree().quit(2))
 	await get_tree().process_frame
@@ -2476,6 +2476,10 @@ func _ready() -> void:
 	_v209_tests()
 	_p("== Vitrine do herói e jogadores do campo (v21.0)")
 	await _v210_tests(main)
+	_p("== Conversas com memória, segunda leva (v21.1)")
+	_v211_dialog_tests()
+	_p("== Polimento da partida: artilheiro, condução, chute e intervalo (v21.1)")
+	await _v211_match_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -3208,4 +3212,196 @@ func _v210_tests(main: Node) -> void:
 		"corrida inclinada: desloca o tronco e a cabeça, as pernas ficam no lugar")
 	var cel: Array = load("res://scripts/ui/pitch_view.gd").CEL_ARMS
 	ok(cel.has(1) and cel.has(5) and cel.has(6), "comemoração no campo varia (braços para cima, aviãozinho, soco no ar)")
+	await get_tree().process_frame
+
+## v21.1 (Fase 9): rival, diretoria, torcida e patrocinador também lembram das promessas.
+func _v211_dialog_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	var keep_slot := GameManager.slot
+	var news4 := ["rival", "board", "fans", "sponsor"]
+	var convs: Array = Data.events.random.filter(func(x): return x.get("dlg", false) and DialogueSys.who_of(x) in news4)
+	var by := {}
+	for cv in convs: by[String(cv.id)] = cv
+	var per := {}
+	for cv in convs: per[DialogueSys.who_of(cv)] = int(per.get(DialogueSys.who_of(cv), 0)) + 1
+	ok(convs.size() == 16 and news4.all(func(w): return int(per.get(w, 0)) == 4), "16 conversas novas: 4 do rival, 4 da diretoria, 4 da torcida, 4 do patrocinador", str(per))
+	var bad := []
+	for cv in convs:
+		if (cv.o as Array).size() != 4: bad.append(String(cv.id) + ":opções")
+		if cv.has("mem") and not DialogueSys.WHO.has(String(cv.mem.who)): bad.append(String(cv.id) + ":mem")
+		for mid in cv.get("need_m", []):
+			if MissionSys.def(String(mid)).is_empty(): bad.append(String(cv.id) + ":" + String(mid))
+		for o in cv.o:
+			if o.has("promise"):
+				if MissionSys.def(String(o.promise.m)).is_empty(): bad.append(String(cv.id) + ":" + String(o.promise.m))
+				if String(o.promise.who) != DialogueSys.who_of(cv): bad.append(String(cv.id) + ":who")
+	ok(bad.is_empty(), "conversas novas: 4 respostas, promessas para missões que existem e para quem fala", str(bad))
+	var emo := false
+	for cv in convs:
+		var all_t := String(cv.t) + " ".join(cv.get("tv", {}).values())
+		for o in cv.o: all_t += String(o.t) + String(o.res)
+		for ch in all_t: if ch.unicode_at(0) > 0x2FFF: emo = true
+	ok(not emo, "conversas novas sem emoji")
+	ok(MissionSys.CAT_NAME.has("rival") and not MissionSys.def("riv_resposta").is_empty() and not MissionSys.def("riv_assist").is_empty(), "missões do rival existem na categoria Rival")
+	SaveManager.delete_slot(3)
+	GameManager.new_career({"hero": "M01", "slot": 3, "seed": 2110})
+	var s: Dictionary = GameManager.s
+	# condições novas
+	s.rv = {}
+	ok(not EventSys._cond(s, {"rv": 1}) and not MissionSys.eligible(s, MissionSys.def("riv_resposta")), "sem rival: nem conversa nem missão do rival")
+	s.rv = {"id": "teste", "n": "Rival Teste", "titulo": "", "pos": "ATA", "c": "Clube Teste", "g": 0, "heat": 20, "met": 0}
+	s.sp = [{"n": "Marca Teste A", "weekly": 900}, {"n": "Marca Teste B", "weekly": 1500}]
+	s.stage = "pro"
+	s.gm = 8
+	s.board = {"conf": 50.0}
+	ok(EventSys._cond(s, {"rv": 1, "heat_gte": 20, "sp": 1, "pro": 1, "board_gte": 50}) and not EventSys._cond(s, {"board_lt": 50}) and not EventSys._cond(s, {"heat_gte": 21}),
+		"condições novas: rival, calor da rivalidade, patrocinador, profissional e confiança da diretoria")
+	var filled := EventSys.fill(s, "{clube}|{patro}|{rival}")
+	ok(filled == "%s|Marca Teste B|Rival Teste" % String(s.club), "texto preenche clube, maior patrocinador e rival", filled)
+	# rival: promessa quebrada
+	ok(DialogueSys.available(s, by.dlg_riv_provoca), "provocação do rival disponível")
+	EventSys.apply(s, by.dlg_riv_provoca, 0)
+	ok(MissionSys.ensure(s).on.get("riv_resposta", {}).get("st", "") == "ativa" and not DialogueSys.promise_for(s, "riv_resposta").is_empty(), "responder ao rival abre a missão do rival")
+	var conf0 := float(s.conf)
+	var heat0 := int(s.rv.heat)
+	MissionSys.fail(s, "riv_resposta")
+	ok(int(s.rv.heat) == heat0 + 3 and float(s.conf) < conf0 and int(DialogueSys.peek(s, "rival").broken) == 1, "promessa ao rival quebrada: ele provoca, a rivalidade esquenta e a confiança cai")
+	ok(DialogueSys.available(s, by.dlg_riv_quebrou) and not DialogueSys.available(s, by.dlg_riv_cumpriu), "a próxima conversa do rival lembra a promessa quebrada")
+	ok(DialogueSys.text(s, by.dlg_riv_quebrou).contains("Rival Teste"), "o rival aparece pelo nome", DialogueSys.text(s, by.dlg_riv_quebrou))
+	# diretoria: promessa cumprida
+	ok(DialogueSys.available(s, by.dlg_dir_reuniao), "reunião com a diretoria disponível (profissional)")
+	EventSys.apply(s, by.dlg_dir_reuniao, 0)
+	var bmid := String(by.dlg_dir_reuniao.o[0].promise.m)
+	ok(not DialogueSys.promise_for(s, bmid).is_empty(), "promessa à diretoria registrada", bmid)
+	MissionSys._finish(s, bmid, "concluida", {})
+	ok(is_equal_approx(float(s.board.conf), 56.0) and DialogueSys.mood(s, "board") == "feliz", "promessa à diretoria cumprida: confiança +6 e humor feliz", str(s.board.conf))
+	ok(DialogueSys.available(s, by.dlg_dir_cumpriu), "a diretoria comenta a promessa cumprida")
+	# torcida: promessa quebrada
+	s.pop = 40.0
+	ok(DialogueSys.available(s, by.dlg_tor_faixa), "faixa da torcida disponível")
+	EventSys.apply(s, by.dlg_tor_faixa, 0)
+	var fmid := String(by.dlg_tor_faixa.o[0].promise.m)
+	var pop0 := float(s.pop)
+	MissionSys.fail(s, fmid)
+	ok(float(s.pop) <= pop0 - 4.0 + 0.01 and DialogueSys.mood(s, "fans") == "irritado", "promessa à torcida quebrada: popularidade cai e a torcida fica irritada", "%.1f -> %.1f" % [pop0, float(s.pop)])
+	ok(DialogueSys.available(s, by.dlg_tor_quebrou), "a torcida cobra a promessa quebrada")
+	# patrocinador: promessa cumprida rende bônus no extrato
+	EventSys.apply(s, by.dlg_pat_reuniao, 0)
+	var pmid := String(by.dlg_pat_reuniao.o[0].promise.m)
+	var money0 := float(s.money)
+	MissionSys._finish(s, pmid, "concluida", {})
+	var led: Array = s.get("ledger", [])
+	ok(is_equal_approx(float(s.money) - money0, 3000.0) and not led.is_empty() and is_equal_approx(float(led[0].v), 3000.0) and String(led[0].t).contains("Marca Teste B"),
+		"promessa ao patrocinador cumprida: bônus de duas semanas do maior contrato no extrato", "%.0f" % (float(s.money) - money0))
+	ok(DialogueSys.available(s, by.dlg_pat_cumpriu) and DialogueSys.text(s, by.dlg_pat_cumpriu).contains("Marca Teste B"), "o patrocinador comemora pelo nome da marca")
+	# transferência: diretoria e torcida recomeçam; rival e patrocinador lembram
+	EventSys.apply(s, by.dlg_dir_reuniao, 1)
+	var bmid2 := String(by.dlg_dir_reuniao.o[1].promise.m)
+	var open_b := not DialogueSys.promise_for(s, bmid2).is_empty()
+	s.club = "Outro Clube Teste"
+	DialogueSys.sync_club(s)
+	ok(open_b and DialogueSys.promise_for(s, bmid2).is_empty(), "mudar de clube anula a promessa à diretoria antiga")
+	ok(DialogueSys.peek(s, "board").is_empty() and DialogueSys.peek(s, "fans").is_empty(), "diretoria e torcida do clube novo começam sem memória")
+	ok(int(DialogueSys.peek(s, "rival").get("broken", 0)) == 1 and int(DialogueSys.peek(s, "sponsor").get("kept", 0)) == 1, "o rival e o patrocinador continuam lembrando depois da troca")
+	# save antigo (sem memória nova, sem rival, sem diretoria): nada quebra
+	var old := s.duplicate(true)
+	old.erase("dlg")
+	old.erase("rv")
+	old.erase("board")
+	old.erase("sp")
+	var crash := false
+	for cv in convs:
+		var _a := DialogueSys.available(old, cv)
+		var _c := EventSys._cond(old, cv.get("cond", {}))
+		if DialogueSys.text(old, cv) == "": crash = true
+	for w in news4:
+		if not DialogueSys.mood(old, w) in ["feliz", "neutro", "irritado"]: crash = true
+	ok(not crash and not EventSys._cond(old, {"rv": 1}) and not EventSys._cond(old, {"sp": 1}), "save antigo sem rival, diretoria e patrocinador: as conversas novas só ficam de fora")
+	SaveManager.delete_slot(3)
+	GameManager.s = keep
+	GameManager.slot = keep_slot
+
+## v21.1: polimento da partida.
+func _v211_match_tests(main: Node) -> void:
+	# chute em três tempos: preparação (pé atrás e alto), contato (embaixo) e acompanhamento (à frente e alto)
+	var wind := FigArt.kick_foot(0.3)
+	var hit := FigArt.kick_foot(0.4)
+	var fol := FigArt.kick_foot(0.65)
+	ok(wind.y < -0.5 and hit.y > -0.2 and fol.x > hit.x and fol.y < -0.5 and FigArt.kick_foot(-1.0) == FigArt.kick_foot(0.0) and FigArt.kick_foot(3.0) == FigArt.kick_foot(1.0),
+		"chute em três tempos: preparação, contato e acompanhamento", "%s %s %s" % [wind, hit, fol])
+	# condução: a bola se afasta do pé a cada toque e volta (goleiro segura na mão)
+	var pv := PitchView.new()
+	var lo := 9.0
+	var hi := -9.0
+	for i in 60:
+		var r := pv.dribble_reach(3, float(i) * 0.02)
+		lo = minf(lo, r)
+		hi = maxf(hi, r)
+	ok(lo < 0.1 and hi > 0.9 and pv.dribble_reach(-2, 0.3) == 0.0, "condução: cada toque empurra a bola à frente e o jogador alcança", "%.2f..%.2f" % [lo, hi])
+	pv.free()
+	# intervalo: fala e prancheta mudam com o placar
+	ok(HalftimeScene.state([2, 1]) == "frente" and HalftimeScene.state([0, 0]) == "empate" and HalftimeScene.state([0, 3]) == "atras", "intervalo: lê o placar (na frente, empatado, atrás)")
+	var lines := {}
+	for st in ["frente", "empate", "atras"]:
+		var pl := HalftimeScene.plan(st)
+		lines[String(pl.line)] = true
+		if (pl.arrows as Array).size() < 3: lines["poucas"] = true
+	ok(lines.size() == 3 and not lines.has("poucas"), "intervalo: três falas do técnico e três jogadas na prancheta")
+	# a cena do intervalo roda, pula com toque e não deixa nada para trás
+	var keep_anim: String = String(SaveManager.settings.get("anim", "full"))
+	SaveManager.settings.anim = "full"
+	var base: int = main.overlay.get_child_count()
+	var done := [false]
+	var run_ht := func():
+		await HalftimeScene.run(main.overlay, {"sc": [1, 1], "club": "Clube", "opp": "Rival"})
+		done[0] = true
+	get_tree().create_timer(0.01).timeout.connect(run_ht)
+	await get_tree().create_timer(0.5).timeout
+	var hs: Node = main.overlay.get_node_or_null("HalftimeScene")
+	ok(hs != null and hs.find_children("*", "Control", true, false).size() > 5, "cena do intervalo aparece (vestiário, prancheta, técnico)")
+	if hs: hs._skip = true
+	var t0 := Time.get_ticks_msec()
+	while not done[0] and Time.get_ticks_msec() - t0 < 3000: await get_tree().process_frame
+	await get_tree().process_frame
+	ok(done[0] and main.overlay.get_child_count() == base, "um toque pula a cena do intervalo sem deixar nada na tela")
+	SaveManager.settings.anim = "reduced"
+	var t1 := Time.get_ticks_msec()
+	await HalftimeScene.run(main.overlay, {"sc": [0, 1]})
+	ok(Time.get_ticks_msec() - t1 < 100 and main.overlay.get_child_count() == base, "com animações reduzidas a cena do intervalo não roda")
+	SaveManager.settings.anim = keep_anim
+	# gol narrado: artilheiro conduz, finaliza e corre para a bandeirinha; o time vai junto
+	var p2 := PitchView.new()
+	p2.size = Vector2(680, 1000)
+	main.overlay.add_child(p2)
+	await get_tree().process_frame
+	p2.live_start("Atacante", [Color("#c4182c"), Color("#0b0709")], [Color("#f2f2f2"), Color("#2f6fd6")], 0.55)
+	p2.kickoff(0)
+	p2.free_play = true
+	await get_tree().create_timer(0.4).timeout
+	p2.goal_anim(0)
+	await get_tree().process_frame
+	var scorer: int = p2._run_idx
+	ok(p2._run_team == 0 and scorer >= 0 and not p2._run_shot, "gol do seu time: um companheiro de verdade conduz a bola", str(scorer))
+	await get_tree().create_timer(0.5).timeout
+	var gap: float = (p2.hp[scorer] as Vector2).distance_to(p2.ball)
+	ok(gap < 0.08, "o artilheiro vai colado na bola durante a condução", "%.3f" % gap)
+	await get_tree().create_timer(1.1).timeout
+	ok(p2._run_shot and p2._cel_team == 0 and p2.celebrate > 0.0 and p2._cel_at.y < 0.2, "depois do chute: gol, e ele corre para a bandeirinha de escanteio", str(p2._cel_at))
+	var d0: float = (p2.hp[scorer] as Vector2).distance_to(p2._cel_at)
+	await get_tree().create_timer(0.9).timeout
+	var near := 0
+	for i in p2.hp.size():
+		if i != scorer and (p2.hp[i] as Vector2).distance_to(p2.hp[scorer]) < 0.2: near += 1
+	ok((p2.hp[scorer] as Vector2).distance_to(p2._cel_at) < d0 and near >= 3, "comemoração: o artilheiro chega na bandeirinha e os companheiros vão abraçar", "%d perto" % near)
+	await get_tree().create_timer(0.9).timeout
+	ok(p2._run_team == -1 and p2._cel_team == 0 and p2.free_play and not (p2._anim_tw != null and p2._anim_tw.is_valid()), "saída de bola depois do gol: tudo volta ao jogo corrido",
+		"run=%d cel=%d free=%s ball=%s tw=%s" % [p2._run_team, p2._cel_team, str(p2.free_play), str(p2.ball), str(p2._anim_tw != null and p2._anim_tw.is_valid())])
+	# gol sofrido: quem comemora é o adversário
+	p2.goal_anim(1)
+	await get_tree().create_timer(1.7).timeout
+	ok(p2._run_team == 1 and p2._cel_team == 1 and p2._cel_at.y > 1.8, "gol sofrido: o atacante adversário finaliza e o time dele comemora")
+	# um lance de decisão no meio da comemoração encerra tudo
+	p2.setup("shot", true)
+	ok(p2._run_team == -1 and p2._cel_team == 0 and p2.celebrate == 0.0, "lance de decisão no meio da comemoração: ninguém fica preso nela")
+	p2.queue_free()
 	await get_tree().process_frame

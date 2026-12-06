@@ -1803,6 +1803,18 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 73. Versão 21.1 (conversas da segunda leva e polimento da partida)
+
+- `DialogueSys`: `WHO`, `WHO_TO` e `SP_WHO` ganham `rival`, `board`, `fans` e `sponsor`; `CLUB_WHO` passa a ser `coach`, `team`, `board` e `fans`. `on_mission_end` trata os quatro: rival (`_rival_end`: `rv.heat` +6 ou +3, confiança e popularidade, manchete própria), diretoria (`board.conf` ±, o mesmo número do `BoardSys`), torcida (`pop`, moral) e patrocinador (`_sponsor_end`: bônus de 2× o `weekly` do maior contrato em `s.money` e no `ledger`). `mood` lê a confiança da diretoria, a popularidade e o calor da rivalidade.
+- `EventSys._ok`: chaves novas `rv`, `heat_gte`, `sp`, `pro`, `board_lt`, `board_gte`. `fill` troca `{clube}` e `{patro}` (`EventSys.sponsor_name`).
+- `MissionSys.eligible`: `req.rival` exige rival. Categoria nova `rival` (cor e ícone na tela de missões). Duas missões novas em `data/missions/missions.json` (`riv_resposta`, `riv_assist`), por objetivos que já existiam (gols e assistências), sem contador novo.
+- `data/dialogues/conversations.json`: 16 conversas novas (32 no total).
+- `DayPanel.speaker_img`: diretoria usa o retrato do presidente (`Assets.npc("pres", ...)`) com a expressão da conversa ou o humor do `BoardSys`; patrocinador usa o fundo `contrato`.
+- `PitchView`: gol narrado com artilheiro (`_run_team`, `_run_idx`, `_run_shot`, `_run_follow`), comemoração em volta dele (`_cel_at`, `_cel_team`; o herói também vai) e `_end_run` em `kickoff`, `setup` e `resume`. `_wind_up` e `_strike` marcam o gesto e tocam `kick`. Condução: `dribble_reach(holder, clock)` empurra a bola de 0,016 a 0,036 à frente do pé. Gesto do chute com início (`_kick_from`) e progresso `kp` passado ao `FigArt`.
+- `FigArt.fig` ganha `kp` (padrão −1 mantém a pose antiga para os outros usos). `FigArt.kick_foot(kp)` interpola os quadros-chave `KICK_KEYS`.
+- Nova `HalftimeScene` (`scripts/ui/halftime_scene.gd`, estende `GoalScene`), com a prancheta como classe interna `Board` (desenho em código). `match_screen._halftime` chama a cena uma vez por partida (`_ht_scene_done`) antes das opções.
+- Save: nada muda de formato. Saves antigos sem `dlg`, `rv`, `board` ou `sp` só deixam as conversas novas de fora.
+
 ## 72. Versão 21.0 (vitrine do herói e jogadores do campo)
 
 - Nova `HeroShowcase` (`scripts/ui/hero_showcase.gd`): `Control` com o campinho (classe interna `Pitch`, desenho em código), o herói `HeroAnim` (`px` 1.0, pés em `foot = (0,0)`) e os objetos de treino do estilo. Cada ciclo é um único tween do próprio nó (`_tw`), recriado no fim por `call_deferred`; se a tela for trocada, o tween morre junto com o nó. A bola é um `TextureRect` (`bola_px`) que só aparece fora dos quadros que já a desenham (conduzir, e os quadros de contato de `chutar`, `passe`, `cabeceio` e `carrinho`). Os pontos de contato foram medidos na folha: chute (41,-21) no quadro 8, passe (63,-44) no quadro 6, cabeceio (19,-87) do quadro 2 ao 5, carrinho (70,-19) no quadro 2.

@@ -10,17 +10,22 @@ extends RefCounted
 ##
 ## Save: s.dlg = {"v", "seq", "prom": [promessas], "mem": {quem: {"kept", "broken", "last", "lt", "at", "ack", "club"}}}
 ## Promessas e memória do técnico e do elenco valem só no clube em que foram feitas (sync_club).
+## v21.1 (Fase 9): rival, diretoria, torcida e patrocinador também lembram. Diretoria e torcida
+## são do clube (recomeçam na transferência); o rival e o patrocinador acompanham a carreira.
 
 const VERSION := 1
 const PROM_MAX := 30
 const DUE_DAYS := 7          # lembrete quando faltam até 7 dias
 const MOOD_DAYS := 60        # quanto tempo uma promessa recente pesa no humor
-const WHO := {"coach": "técnico", "agent": "empresário", "press": "imprensa", "family": "família", "team": "elenco"}
+const WHO := {"coach": "técnico", "agent": "empresário", "press": "imprensa", "family": "família", "team": "elenco",
+	"rival": "rival", "board": "diretoria", "fans": "torcida", "sponsor": "patrocinador"}
 ## Com o artigo certo ("à imprensa", "ao técnico").
-const WHO_TO := {"coach": "ao técnico", "agent": "ao empresário", "press": "à imprensa", "family": "à família", "team": "ao elenco"}
+const WHO_TO := {"coach": "ao técnico", "agent": "ao empresário", "press": "à imprensa", "family": "à família", "team": "ao elenco",
+	"rival": "ao rival", "board": "à diretoria", "fans": "à torcida", "sponsor": "ao patrocinador"}
 ## Promessas e memória que pertencem ao clube atual (o técnico e o elenco mudam com a transferência).
-const CLUB_WHO := ["coach", "team"]
-const SP_WHO := {"coach": "coach", "agent": "agent", "press": "press", "family": "family", "captain": "team", "team": "team"}
+const CLUB_WHO := ["coach", "team", "board", "fans"]
+const SP_WHO := {"coach": "coach", "agent": "agent", "press": "press", "family": "family", "captain": "team", "team": "team",
+	"rival": "rival", "board": "board", "fans": "fans", "sponsor": "sponsor"}
 
 static func ensure(s: Dictionary) -> Dictionary:
 	if not s.has("dlg") or not (s.dlg is Dictionary):
@@ -158,10 +163,48 @@ static func on_mission_end(s: Dictionary, mid: String, st: String, reason: Strin
 			RelationshipSys.change(s, "team", 3 if kept else -4, ctx)
 			RelationshipSys.change(s, "captain", 2 * k, ctx)
 		"press": PlayerLogic.ch(s, {"pop": 2 if kept else -3, "rep": k}, "")
+		"rival": _rival_end(s, kept, String(p.t))
+		"board":
+			# a confiança da diretoria é o mesmo número da avaliação da temporada (BoardSys)
+			if s.has("board"): s.board.conf = clampf(float(s.board.conf) + (6.0 if kept else -8.0), 0, 100)
+			PlayerLogic.ch(s, {"rep": k}, "")
+		"fans":
+			RelationshipSys.change(s, "pop", 3 if kept else -4, ctx)
+			PlayerLogic.ch(s, {"mor": 2 * k}, "")
+		"sponsor": _sponsor_end(s, kept, String(p.t))
+	if who == "rival": return   # o rival tem manchete própria
 	if kept:
 		NewsSys.add(s, "%s cumpre o que prometeu %s: %s." % [s.n, WHO_TO[who], p.t], "carreira")
 	else:
 		NewsSys.add(s, "%s não cumpre a promessa feita %s (%s). A cobrança aumenta." % [s.n, WHO_TO[who], p.t], "carreira")
+
+## Promessa ao rival: cumprida, a rivalidade esquenta e você ganha moral; quebrada, ele provoca.
+static func _rival_end(s: Dictionary, kept: bool, t: String) -> void:
+	if not s.has("rv") or (s.rv as Dictionary).is_empty(): return
+	var rv: Dictionary = s.rv
+	rv.heat = mini(100, int(rv.get("heat", 10)) + (6 if kept else 3))
+	if kept:
+		PlayerLogic.ch(s, {"conf": 2, "pop": 1}, "")
+		NewsSys.add(s, "%s responde %s em campo: %s. A rivalidade esquenta." % [s.n, rv.n, t], "rival")
+	else:
+		PlayerLogic.ch(s, {"conf": -2, "pop": -2}, "")
+		NewsSys.add(s, "%s provoca nas redes: \"Prometeu %s e não fez.\" A torcida rival se diverte." % [rv.n, t], "rival")
+
+## Promessa ao patrocinador: cumprida, bônus de duas semanas do maior contrato (lançado no extrato);
+## quebrada, o bônus fica congelado e a imagem sofre.
+static func _sponsor_end(s: Dictionary, kept: bool, t: String) -> void:
+	var best := {}
+	for sp in s.get("sp", []):
+		if best.is_empty() or int(sp.weekly) > int(best.weekly): best = sp
+	if kept:
+		if not best.is_empty():
+			var bonus := float(int(best.weekly) * 2)
+			s.money = float(s.money) + bonus
+			FinanceSys.record(s, bonus, "Bônus de %s: %s" % [best.n, t])
+			GameManager.toast("BÔNUS DO PATROCINADOR: € %d" % int(bonus), "ok")
+		PlayerLogic.ch(s, {"rep": 1}, "")
+	else:
+		PlayerLogic.ch(s, {"pop": -1, "rep": -1}, "")
 
 ## A pessoa duvida da sua palavra (mais promessas quebradas que cumpridas com ela).
 static func doubt(s: Dictionary, who: String) -> bool:
@@ -177,8 +220,11 @@ static func mood(s: Dictionary, who: String) -> String:
 	var v := 50.0
 	match who:
 		"coach": v = float(s.get("coach", 50))
-		"press": v = 50.0
+		"press", "sponsor": v = 50.0
 		"team": v = float(s.get("rel", {}).get("team", 50))
+		"board": v = float(s.get("board", {}).get("conf", 50))
+		"fans": v = 50.0 + (float(s.get("pop", 0)) - 30.0) * 0.6
+		"rival": v = 50.0 if int(s.get("rv", {}).get("heat", 10)) < 70 else 25.0
 		_: v = float(s.get("rel", {}).get(who, 50))
 	if v < 30: return "irritado"
 	if v >= 75: return "feliz"
