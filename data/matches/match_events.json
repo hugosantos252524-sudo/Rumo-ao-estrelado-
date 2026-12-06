@@ -4830,7 +4830,9 @@
   "Um grito de 'olé' ecoa a cada passe do seu time.",
   "A transmissão mostra o placar de outro jogo que interessa na tabela.",
   "O preparador físico chama dois reservas para aquecer.",
-  "Fotógrafos se posicionam atrás do gol esperando o lance."
+  "Fotógrafos se posicionam atrás do gol esperando o lance.",
+  "A bandeira sobe: o atacante do adversário estava impedido.",
+  "Linha de impedimento bem armada: a defesa sai junta e deixa o atacante para trás."
  ],
  "slots": [
   10,
@@ -5538,6 +5540,308 @@
       "hold",
       "for",
       0.8
+     ]
+    ]
+   ]
+  ],
+  "corner": [
+   [
+    "Escanteio para o seu time. A bola vai para a área e você se posiciona.",
+    [
+     [
+      "Subir de cabeça na primeira trave",
+      "shot",
+      "for",
+      0.24
+     ],
+     [
+      "Atacar a segunda trave",
+      "shot",
+      "fin",
+      0.2
+     ],
+     [
+      "Ficar na entrada da área para a sobra",
+      "pass",
+      "vis",
+      0.55
+     ],
+     [
+      "Proteger a saída do contra-ataque",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Escanteio fechado, a bola vem com efeito na direção do gol.",
+    [
+     [
+      "Desviar de cabeça no primeiro pau",
+      "shot",
+      "for",
+      0.22
+     ],
+     [
+      "Bloquear o goleiro e deixar passar",
+      "hold",
+      "dec",
+      0.82
+     ],
+     [
+      "Esperar a segunda bola",
+      "pass",
+      "pas",
+      0.52
+     ],
+     [
+      "Cabecear para o meio da área",
+      "pass",
+      "vis",
+      0.46
+     ]
+    ]
+   ],
+   [
+    "Cobrança curta no escanteio: a bola chega em você perto da bandeirinha.",
+    [
+     [
+      "Cruzar de primeira",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Partir para o drible na linha de fundo",
+      "dribble",
+      "dri",
+      0.36
+     ],
+     [
+      "Chutar fechado para o gol",
+      "shot",
+      "fin",
+      0.1
+     ],
+     [
+      "Tocar de volta e reorganizar",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ]
+  ],
+  "freekick": [
+   [
+    "Falta na entrada da área! A barreira se arma e a bola é sua.",
+    [
+     [
+      "Bater por cima da barreira, no ângulo",
+      "shot",
+      "fin",
+      0.17
+     ],
+     [
+      "Bater forte, rasteiro, por baixo da barreira",
+      "shot",
+      "for",
+      0.14
+     ],
+     [
+      "Levantar na área",
+      "pass",
+      "pas",
+      0.48
+     ],
+     [
+      "Rolar para o companheiro chutar",
+      "pass",
+      "vis",
+      0.52
+     ]
+    ]
+   ],
+   [
+    "Falta frontal, a 25 metros do gol. O goleiro arruma a barreira.",
+    [
+     [
+      "Chute colocado, com curva",
+      "shot",
+      "fin",
+      0.15
+     ],
+     [
+      "Bomba no canto do goleiro",
+      "shot",
+      "for",
+      0.13
+     ],
+     [
+      "Cobrança ensaiada com o companheiro",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Cruzar no segundo pau",
+      "pass",
+      "pas",
+      0.46
+     ]
+    ]
+   ],
+   [
+    "Falta pela lateral da área. Ótima chance de bola parada.",
+    [
+     [
+      "Cruzar fechado, com efeito",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Bater direto no canto curto",
+      "shot",
+      "fin",
+      0.11
+     ],
+     [
+      "Cobrar curto e tabelar",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Recuar e manter a posse",
+      "hold",
+      "dec",
+      0.86
+     ]
+    ]
+   ]
+  ],
+  "provoke": [
+   [
+    "O marcador te provoca o jogo inteiro e agora dá uma entrada por trás.",
+    [
+     [
+      "Revidar",
+      "def",
+      "for",
+      0.5,
+      "revide"
+     ],
+     [
+      "Não cair na provocação",
+      "hold",
+      "dec",
+      0.8
+     ],
+     [
+      "Responder com futebol: pedir a bola",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Reclamar com o árbitro",
+      "hold",
+      "dec",
+      0.66,
+      "reclama"
+     ]
+    ]
+   ],
+   [
+    "Depois de um lance duro, o adversário te empurra e fala na sua cara.",
+    [
+     [
+      "Empurrar de volta",
+      "def",
+      "for",
+      0.48,
+      "revide"
+     ],
+     [
+      "Virar as costas e voltar para a posição",
+      "hold",
+      "dec",
+      0.82
+     ],
+     [
+      "Chamar o capitão para conversar com o árbitro",
+      "hold",
+      "dec",
+      0.7,
+      "reclama"
+     ],
+     [
+      "Usar a raiva no próximo lance",
+      "dribble",
+      "dri",
+      0.36
+     ]
+    ]
+   ]
+  ],
+  "extra_time": [
+   [
+    "Prorrogação, pernas pesadas dos dois lados. A bola chega em você na intermediária.",
+    [
+     [
+      "Arriscar de longe",
+      "shot",
+      "fin",
+      0.14
+     ],
+     [
+      "Conduzir e procurar a falta",
+      "dribble",
+      "dri",
+      0.36
+     ],
+     [
+      "Lançar o companheiro nas costas da defesa",
+      "pass",
+      "vis",
+      0.42
+     ],
+     [
+      "Segurar e levar para os pênaltis",
+      "hold",
+      "dec",
+      0.84
+     ]
+    ]
+   ],
+   [
+    "Último lance da prorrogação! Escanteio para o seu time.",
+    [
+     [
+      "Subir de cabeça",
+      "shot",
+      "for",
+      0.2
+     ],
+     [
+      "Atacar a segunda trave",
+      "shot",
+      "fin",
+      0.18
+     ],
+     [
+      "Ficar para a sobra",
+      "pass",
+      "pas",
+      0.48
+     ],
+     [
+      "Guardar a posição para os pênaltis",
+      "hold",
+      "dec",
+      0.86
      ]
     ]
    ]

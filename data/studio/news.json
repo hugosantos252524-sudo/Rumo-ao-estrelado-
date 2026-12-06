@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_205",
+   "version": "20.5",
+   "type": "update",
+   "title": "Atualização 20.5: partidas mais completas",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "As partidas ganharam os momentos que todo jogo de verdade tem:\n\n• BOLA PARADA: escanteios e faltas perigosas viram lances seus. Quem é meia ou atacante bate mais faltas.\n• IMPEDIMENTO: a bandeira sobe. Atacante que vive na última linha cai mais, e gol em impedimento é anulado.\n• ACRÉSCIMOS: o quarto árbitro mostra a placa, e o último lance pode sair aos 90+4.\n• PRORROGAÇÃO: mata-mata empatado agora tem 2 tempos de 15 minutos antes dos pênaltis, com um lance decisivo para você.\n• TEMPERAMENTO: o marcador provoca. Revidar ou reclamar pode dar cartão, e jogador temperamental com moral baixa corre mais risco. Cabeça fria ajuda.\n• O ADVERSÁRIO TAMBÉM ERRA: às vezes ele fica com um a menos."
+  },
+  {
    "id": "update_204",
    "version": "20.4",
    "type": "update",
    "title": "Atualização 20.4: motor novo",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "O jogo agora roda no Godot 4.7.2, a versão mais nova do motor:\n\n• MESMO JOGO: carreira, clube, missões, conversas, inventário e saves continuam iguais. Nada foi apagado.\n• ANDROID ATUALIZADO: pronto para os celulares novos (Android 15 e 16) e para as regras atuais da loja.\n• ATENÇÃO: a partir desta versão o jogo precisa de Android 7.0 ou mais novo."
   },
   {

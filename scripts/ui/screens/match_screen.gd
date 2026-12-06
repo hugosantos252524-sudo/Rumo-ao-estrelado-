@@ -354,13 +354,15 @@ func _live() -> void:
 	var pill := PanelContainer.new()
 	pill.add_theme_stylebox_override("panel", UI.glow(UI.sb(UI.RED, Color("#ff8a96"), 1, 10, 8), UI.RED, 8))
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	min_lbl = UI.disp("%d'" % ms.minute, 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_et_on = ms.et
+	GoalScene.extra_time = _et_on
+	min_lbl = UI.disp(MatchEngine.mlabel({"m": ms.minute, "mt": ms.minute_txt}) + "'", 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	pill.add_child(min_lbl)
 	mid.add_child(pill)
 	sh.add_child(mid)
 	sh.add_child(_side(ms.opp, Assets.crest(ms.opp)))
 	sv.add_child(sh)
-	time_bar = UI.bar(ms.minute, 90, UI.RED, 6)
+	time_bar = UI.bar(ms.minute, 120 if _et_on else 90, UI.RED, 6)
 	sv.add_child(time_bar)
 	_mom_bar = _pressure_bar(s)
 	sv.add_child(_mom_bar)
@@ -456,7 +458,7 @@ func _sync_score() -> void:
 ## Relógio correndo até o minuto m (o ponteiro avança, não pula).
 func _tick_to(m: int, dur: float = 0.4) -> void:
 	if min_lbl == null or not is_instance_valid(min_lbl): return
-	m = clampi(m, 0, 90)
+	m = clampi(m, 0, 120 if _et_on else 99)
 	if m <= _shown_min:
 		_set_min(maxi(m, _shown_min))
 		return
@@ -464,9 +466,19 @@ func _tick_to(m: int, dur: float = 0.4) -> void:
 	_clock_tw = create_tween()
 	_clock_tw.tween_method(func(v: float): _set_min(int(v)), float(_shown_min), float(m), maxf(0.05, dur))
 
+## v20.5: minuto como o jogador lê na TV: "90+3" nos acréscimos; 91 a 120 na prorrogação.
+var _et_on := false
+func _mlab(m: int) -> String:
+	GoalScene.extra_time = _et_on
+	return GoalScene.mtxt(m)
+
+## Rótulo de um item da narração (usa o "mt" do motor quando existe).
+func _ilab(it: Dictionary) -> String:
+	return String(it.mt) if it.has("mt") else _mlab(int(it.get("m", _shown_min)))
+
 func _set_min(m: int) -> void:
 	_shown_min = m
-	if min_lbl and is_instance_valid(min_lbl): min_lbl.text = "%d'" % m
+	if min_lbl and is_instance_valid(min_lbl): min_lbl.text = _mlab(m) + "'"
 	if time_bar and is_instance_valid(time_bar): time_bar.value = float(m)
 
 ## Jogo corrido entre os lances: o relógio corre até o próximo minuto importante enquanto a bola
@@ -602,7 +614,7 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 	var fx: String = it.get("fx", "")
 	if fx != "" and ResourceLoader.exists("res://assets/fx/%s.webp" % fx):
 		h.add_child(UI.tex(Assets.fx(fx), Vector2(48, 48)))
-	h.add_child(UI.label("%d'  %s" % [it.m, it.t], UI.FS - 3, col, it.has("goal")))
+	h.add_child(UI.label("%s'  %s" % [_ilab(it), it.t], UI.FS - 3, col, it.has("goal")))
 	feed.add_child(h)
 	while feed.get_child_count() > 3:
 		var c := feed.get_child(0)
@@ -611,6 +623,17 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 	if not animate: return
 	h.modulate.a = 0
 	create_tween().tween_property(h, "modulate:a", 1.0, 0.2)
+	if fx == "prorrogacao" and not _et_on:
+		# v20.5: o relógio volta para 90 e passa a contar até 120
+		_et_on = true
+		GoalScene.extra_time = true
+		if _clock_tw and _clock_tw.is_valid(): _clock_tw.kill()
+		if time_bar and is_instance_valid(time_bar): time_bar.max_value = 120
+		_set_min(90)
+		FX.faixa(self, "tempo_extra", size.y * 0.3, 1.1)
+		AudioManager.sfx("whistle")
+	elif fx == "acrescimos":
+		FX.faixa(self, "acrescimos", size.y * 0.3, 0.9, 0.9)
 	_tick_to(int(it.get("m", _shown_min)), speed * 0.8 / _spd())
 	if it.has("chance") and is_instance_valid(pitch):
 		# quase-gol narrado: a jogada aparece no campo (trave/defesa) e mexe na pressão
@@ -634,7 +657,7 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 		AudioManager.sfx("bad")
 		FX.flash(self, UI.RED, 0.28)
 		FX.shake(score_lbl.get_parent().get_parent(), 10)
-		_lt("GOL · %d'" % int(it.get("m", _shown_min)), String(ms.opp), UI.RED, Assets.crest(ms.opp), 1.5)
+		_lt("GOL · %s'" % _ilab(it), String(ms.opp), UI.RED, Assets.crest(ms.opp), 1.5)
 
 ## Vitória: flashes dos fotógrafos à beira do campo (clarões + som de câmera).
 func _photo_flashes() -> void:
@@ -662,7 +685,7 @@ func _goal_fx(t: String, sub: String = "", mine: bool = false, net_fx: bool = tr
 		if score_lbl and score_lbl.is_inside_tree():
 			Motion.ring(self, score_lbl.global_position - global_position + score_lbl.size / 2, UI.GREEN, 360)
 		var mm0: int = minute if minute >= 0 else (_shown_min if _shown_min > 0 else (int(ms.minute) if ms else 0))
-		_lt("GOL · %d'" % mm0, sub, UI.GREEN, Assets.icon("bola"), 1.7)
+		_lt("GOL · %s'" % _mlab(mm0), sub, UI.GREEN, Assets.icon("bola"), 1.7)
 		return
 	AudioManager.sfx("goal")
 	if is_instance_valid(crowd): crowd.cheer()
@@ -681,11 +704,12 @@ func _goal_fx(t: String, sub: String = "", mine: bool = false, net_fx: bool = tr
 	var mm: int = minute if minute >= 0 else (_shown_min if _shown_min > 0 else (int(ms.minute) if ms else 0))
 	# a tarja entra quando a faixa GOOOL! sai (as duas juntas se sobrepunham no meio da tela)
 	var lt_sub: String = sub if sub != "" else String(S().club)
+	var mtx: String = _mlab(mm)
 	var me: WeakRef = weakref(self)
 	get_tree().create_timer(1.35).timeout.connect(func():
 		var scr = me.get_ref()
 		if scr and scr.is_inside_tree() and GameManager.match_session != null:
-			scr._lt("GOL · %d'" % mm, lt_sub, UI.GREEN, Assets.icon("bola"), 1.7))
+			scr._lt("GOL · %s'" % mtx, lt_sub, UI.GREEN, Assets.icon("bola"), 1.7))
 
 func _flash(c: Color) -> void:
 	var r := ColorRect.new()
@@ -758,6 +782,8 @@ func _status_row() -> Control:
 	h.add_child(sv)
 	return h
 
+## v20.5: título da decisão nas bolas paradas e na provocação.
+const SP_TITLE := {"escanteio": "ESCANTEIO", "falta": "FALTA PERIGOSA", "provocacao": "PROVOCAÇÃO"}
 const KIND_ICON := {"shot": "chute", "dribble": "drible", "pass": "assist", "def": "defesa", "pen": "penalti", "hold": "falta"}
 
 ## Card de decisão (v16.1): ícone do tipo de jogada, título, atributo + etiquetas e, à direita,
@@ -808,9 +834,12 @@ func _opt_card(o: Dictionary, cb: Callable, col: Color) -> Button:
 func _decision(r: Dictionary) -> void:
 	if not is_instance_valid(action_box): return
 	var s := S()
-	var c := UI.section(action_box, "%d' · SUA DECISÃO%s" % [r.m, " · ÚLTIMO LANCE!" if r.get("last", false) else ""], UI.GOLD)
+	var c := UI.section(action_box, "%s' · %s%s" % [_ilab(r), SP_TITLE.get(String(r.get("sp", "")), "SUA DECISÃO"), " · ÚLTIMO LANCE!" if r.get("last", false) else ""], UI.GOLD)
 	FX.pop_in(c.get_parent(), 0.0, 0.9)
 	if pitch and r.opts.size() > 0: pitch.setup(r.opts[0].kind)
+	var spk := String(r.get("sp", ""))
+	if spk == "escanteio" or spk == "falta":
+		FX.faixa(self, spk, size.y * 0.3, 0.9, 0.9)
 	if r.opts.size() > 0 and String(r.opts[0].kind) == "pen":
 		FX.faixa(self, "penalti", size.y * 0.3, 1.0)
 		Motion.tension(self, 2.6)
@@ -924,6 +953,7 @@ func _choose(i: int) -> void:
 		"vermelho": fk = "cartao_vermelho"
 		"defesa": fk = "desarme" if res.ok else ""
 		"drible": fk = "drible" if res.ok else ""
+	if res.get("off", false): fk = "impedimento"
 	if fk != "": FX.faixa(self, fk, size.y * 0.16, 1.1, 1.1 if fk in ["gol", "assistencia"] else 0.95)
 	if res.fx == "gol":
 		_goal_fx("GOOOL!", "%s marca!" % String(s.nick).to_upper(), true)
@@ -936,14 +966,14 @@ func _choose(i: int) -> void:
 		FX.shake(self, 8)
 		AudioManager.sfx("whistle")
 		var red: bool = res.fx == "vermelho"
-		_lt(("CARTÃO VERMELHO · %d'" if red else "CARTÃO AMARELO · %d'") % int(res.m), String(s.nick), UI.RED if red else UI.GOLD, Assets.fx(res.fx), 1.5)
+		_lt(("CARTÃO VERMELHO · %s'" if red else "CARTÃO AMARELO · %s'") % _ilab(res), String(s.nick), UI.RED if red else UI.GOLD, Assets.fx(res.fx), 1.5)
 	elif res.ok:
 		AudioManager.sfx("ok")
 		FX.sparkle(self, fpos, UI.GREEN)
 		Motion.ring(self, fpos, UI.GREEN, 220, 0.45)
 		FX.float_text(self, "BOA!", fpos, UI.GREEN)
 		if res.fx in ["drible", "defesa"]:
-			_lt(("DRIBLE · %d'" if res.fx == "drible" else "DESARME · %d'") % int(res.m), String(s.nick), UI.GREEN, Assets.fx(res.fx), 1.3)
+			_lt(("DRIBLE · %s'" if res.fx == "drible" else "DESARME · %s'") % _ilab(res), String(s.nick), UI.GREEN, Assets.fx(res.fx), 1.3)
 	else:
 		AudioManager.sfx("bad")
 		FX.float_text(self, "ERROU", fpos, Color("#ff6a78"))
@@ -997,7 +1027,7 @@ func _finish() -> void:
 	FX.faixa(main.overlay, "fim", main.size.y * 0.16, 1.0)
 	var narr: Array = []
 	for it in GameManager.match_session.narr:
-		narr.append("%d' %s" % [it.m, it.t])
+		narr.append("%s' %s" % [MatchEngine.mlabel(it), it.t])
 	# mata-mata empatado e jogado até o fim: disputa de pênaltis ao vivo (v16.5)
 	var pen := {}
 	var msx: MatchEngine = GameManager.match_session
@@ -1224,7 +1254,7 @@ func _replay(hl: Array) -> void:
 	for i in hl.size():
 		if stop[0] or not is_instance_valid(pv): break
 		var h: Dictionary = hl[i]
-		cap.text = "%d'  %s" % [int(h.m), h.t]
+		cap.text = "%s'  %s" % [MatchEngine.mlabel(h), h.t]
 		cnt.text = "Lance %d de %d" % [i + 1, hl.size()]
 		var conc: bool = h.get("conceded", false)
 		await pv.play("def" if conc else String(h.kind), false if conc else bool(h.ok), bool(h.scored) and not conc, conc)

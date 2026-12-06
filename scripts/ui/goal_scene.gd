@@ -503,6 +503,11 @@ class BallFly extends Control:
 		if shadow: draw_circle(a.lerp(b, t) + Vector2(6, r * 0.9), r * (1.0 - t * 0.5), Color(0, 0, 0, 0.3 * (1.0 - t)))
 		BallArt.draw(self, p, r * (1.0 - shrink * t), t * 16.0, (b - a).angle())
 
+## v20.5: a tela da partida avisa quando começa a prorrogação (91 a 120 em vez de "90+X").
+static var extra_time := false
+static func mtxt(m: int) -> String:
+	return ("90+%d" % (m - 90)) if (m > 90 and not extra_time) else str(m)
+
 ## Roda a cena sobre `host` (normalmente o overlay da tela principal). Devolve quando termina.
 ## mode: "gol" (close na rede) ou "assist" (prancheta do passe e título ASSISTÊNCIA!).
 static func play(host: Control, hero: String, minute: int, title: String = "GOOOL!", sub: String = "", team_cols: Array = [], mode: String = "gol") -> void:
@@ -799,7 +804,7 @@ func _stage(hero: String, minute: int, title: String, sub: String, c0: Color, c1
 	var lst := UI.sb(Color(0, 0, 0, 0.8), UI.GOLD, 0, 10, 16)
 	lst.border_width_left = 8
 	lt.add_theme_stylebox_override("panel", lst)
-	lt.add_child(UI.disp("%d'  ·  %s" % [minute, sub], 40, UI.GOLD))
+	lt.add_child(UI.disp("%s'  ·  %s" % [mtxt(minute), sub], 40, UI.GOLD))
 	lt.position = Vector2(-vp.x, vp.y * 0.78)
 	stage.add_child(lt)
 	lt.create_tween().tween_property(lt, "position:x", 24.0, 0.3).set_delay(0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -1262,7 +1267,7 @@ func _moment(kind: String, hero: String, minute: int, nick: String, team_cols: A
 	var lst := UI.sb(Color(0, 0, 0, 0.8), UI.GOLD, 0, 10, 16)
 	lst.border_width_left = 8
 	lt.add_theme_stylebox_override("panel", lst)
-	lt.add_child(UI.disp("%d'  ·  %s" % [minute, nick.to_upper()], 38, UI.GOLD))
+	lt.add_child(UI.disp("%s'  ·  %s" % [mtxt(minute), nick.to_upper()], 38, UI.GOLD))
 	lt.position = Vector2(-vp.x, vp.y * 0.81)
 	lt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(lt)

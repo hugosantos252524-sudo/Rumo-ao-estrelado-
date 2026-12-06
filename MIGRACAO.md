@@ -1744,3 +1744,20 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Android: minSdk 24, targetSdk 36, páginas de 16 KB. Mesmo certificado de assinatura.
 - CI e `tools/preparar_ambiente.sh` com o 4.7.2.
 - Registro completo: `MIGRACAO_GODOT_4_7_2.md`, `COMPATIBILIDADE_GODOT_4_7_2.md`, `TESTES_POS_MIGRACAO.md`, `CHANGELOG_GODOT_4_7_2.md`.
+
+## 67. Versão 20.5 (Fase 6 do Prompt Mestre 2.0: partidas)
+
+- `MatchEngine`:
+  - novos campos: `add1`, `add2`, `et`, `opp_red`, `minute_txt`, `st.off`;
+  - todo item da narração e toda decisão levam `mt` (minuto para mostrar: "45+2", "90+3", "105"); `MatchEngine.mlabel(it)` devolve esse rótulo e aceita os itens antigos sem `mt`;
+  - bola parada: os lances `special.corner` e `special.freekick` (`data/matches/match_events.json`) substituem um lance comum do meio do jogo e marcam `sp` ("escanteio" ou "falta");
+  - provocação: `special.provoke`, com o 5º campo da opção "revide" ou "reclama"; revidar é do tipo `def`, mas nunca dá gol ao adversário;
+  - impedimento: `_offside_ch()` por posição em chutes e passes errados (fora da bola parada) e 5% dos gols anulados nos dois lados (λ dos gols ×1,05);
+  - acréscimos: intervalo "45+X", placa aos 90 (`fx` "acrescimos"), último lance em 90+1 até 90+`add2` (antes era 88 a 90); apito final em 90+`add2`;
+  - prorrogação: `_start_extra_time()` só em copa ou continental empatadas; 2 × 15 com gols de λ 0,32 e 0,3 (ajustados pela força), troca de lado aos 105, um lance de `special.extra_time` entre 98 e 117, fôlego −8; fim aos 120 e depois os pênaltis, como antes;
+  - cartões: `temper_mult()` multiplica o risco (revide 45%, reclamação errada 50%, desarme errado 22%) e o vermelho direto (revide 6%, desarme errado 1,2%; suspensão de 2 jogos, técnico −5 e notícia);
+  - adversário expulso (6%): força −5 a partir do minuto;
+  - estatísticas: cartões incluem os vermelhos; nova linha "Impedimentos".
+- Tela da partida: relógio e linhas com `mt`; o relógio vai até 120 na prorrogação; faixas `acrescimos`, `tempo_extra`, `escanteio`, `falta` e `impedimento` (arte que já existia em `assets/fx/faixas/`); título da decisão por tipo de lance. `GoalScene.mtxt()` mostra o minuto dos acréscimos na cena do gol.
+- Testes: `_v205_tests` (20 verificações). O teste antigo de rebote passou a variar o dia de cada partida: com a mesma data, as 120 partidas usavam a mesma semente. Cena nova `scenes/tests/match_shots.tscn` (capturas de escanteio, acréscimos e prorrogação).
+- O save não muda: os campos novos ficam só na partida em andamento.

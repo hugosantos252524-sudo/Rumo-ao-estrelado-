@@ -2,6 +2,19 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 20.5 (06/12/2026): partidas mais completas (Fase 6)
+
+Godot 4.7.2, branch `migration/godot-4.7.2`.
+
+- **Bola parada:** escanteio (35% das partidas) e falta perigosa como lances próprios, com título na decisão ("ESCANTEIO", "FALTA PERIGOSA"), faixa na tela e textos próprios de gol e de erro. Meias e atacantes batem mais faltas.
+- **Impedimento:** a bandeira sobe em chutes e passes errados (Atacante 18%, Meia 8%, Volante 3%, Zagueiro 2%), e 5% dos gols do jogo são anulados (dos dois lados; a média de gols sobe 5% para compensar). Estatística "Impedimentos" no fim do jogo.
+- **Acréscimos:** "45+X" no intervalo, placa do quarto árbitro aos 90 e último lance entre 90+1 e 90+placa. O relógio mostra "90+3'".
+- **Prorrogação:** mata-mata empatado tem 2 tempos de 15 minutos antes dos pênaltis, com gols mais raros, fôlego menor e um lance decisivo para o jogador (se ainda estiver em campo).
+- **Temperamento e cartões:** o marcador pode provocar (40% para Temperamental, 10% para os outros, +25% no clássico pessoal). Revidar ou reclamar arrisca cartão. O risco segue os traços e a moral: Temperamental até ×1,8, Disciplinado ×0,6, Frio ×0,8. Vermelho direto suspende por 2 jogos.
+- **Adversário com um a menos** em cerca de 6% das partidas: a força dele cai 5 pontos.
+- Cena de gol e tarjas mostram o minuto dos acréscimos.
+- Testes: 20 verificações novas (`_v205_tests`) e a cena `match_shots` de capturas da partida.
+
 ## 20.4 (06/12/2026): Godot 4.7.2
 
 Branch `migration/godot-4.7.2`. A branch principal continua na 20.3 com o Godot 4.3.

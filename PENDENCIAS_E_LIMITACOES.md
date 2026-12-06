@@ -1,6 +1,6 @@
 # Pendências e limitações
 
-Atualizado em 06/12/2026 (v20.4, branch `migration/godot-4.7.2`).
+Atualizado em 06/12/2026 (v20.5, branch `migration/godot-4.7.2`).
 
 ## Decisões que dependem de você
 

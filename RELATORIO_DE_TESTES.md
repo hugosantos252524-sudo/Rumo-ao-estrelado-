@@ -1,6 +1,6 @@
 # Relatório de testes
 
-Atualizado em 06/12/2026 (v20.4, Godot 4.7.2, branch `migration/godot-4.7.2`). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
+Atualizado em 06/12/2026 (v20.5, Godot 4.7.2, branch `migration/godot-4.7.2`). O histórico por versão está em `TESTES_EVOLUCAO_2.md`.
 
 ## Como a bateria roda
 
@@ -15,8 +15,20 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 | `monkey` | Robô que toca em botões ao acaso por vários minutos |
 | `stress` | 10 carreiras completas simuladas (cerca de 20 temporadas cada), com conferência de integridade todo dia |
 | `screenshots` | 99 capturas de tela, revisadas a olho nas telas novas |
+| `match_shots` | Capturas da partida em escanteio, acréscimos e prorrogação (v20.5) |
 
 **Regra:** os testes do Godot rodam um de cada vez. Dois ao mesmo tempo disputam a pasta `user://` e geram erros falsos de leitura de JSON.
+
+## Resultado da v20.5 (Fase 6: partidas)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 606 OK, 0 falhas |
+| `nav_audit`, `layout_audit`, `touch_audit`, `monkey` | rc=0 |
+| `stress` | rc=0, 0 problemas |
+| Capturas | 99 + 4 da partida (`match_shots`) |
+
+Calibragem dos gols: `TESTES_EVOLUCAO_2.md`.
 
 ## Resultado da v20.4 (Godot 4.7.2)
 

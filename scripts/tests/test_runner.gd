@@ -933,7 +933,10 @@ func _v200_tests() -> void:
 	var bad := 0
 	var rebs := 0
 	for j in 120:
-		var mk := MatchEngine.new(s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 1 + j % 9})
+		# v20.5: dias diferentes (a semente da partida vem da data; com o mesmo dia, as 120 sorteavam igual)
+		var sk: Dictionary = s.duplicate(true)
+		sk.day = int(sk.day) + j
+		var mk := MatchEngine.new(sk, {"t": "PARTIDA", "comp": "liga", "round": 1 + j % 9})
 		# robô finalizador: sempre que puder, chuta (para provocar defesas e rebotes)
 		var follow_ok := true
 		var expect_reb := false
@@ -2034,7 +2037,7 @@ func _ready() -> void:
 	ok(p_chuva < p_sol, "chuva atrapalha o drible", "%.2f < %.2f" % [p_chuva, p_sol])
 	var sm := GameManager.finish_match()
 	ok(sm.has("weather") and sm.weather in ["sol", "nublado", "chuva", "calor"], "clima registrado na partida", sm.weather)
-	ok(sm.has("stats") and sm.stats.size() == 6 and int(sm.stats["Posse de bola"][0]) + int(sm.stats["Posse de bola"][1]) == 100, "estatísticas da partida", str(sm.stats.get("Posse de bola", [])))
+	ok(sm.has("stats") and sm.stats.size() == 7 and sm.stats.has("Impedimentos") and int(sm.stats["Posse de bola"][0]) + int(sm.stats["Posse de bola"][1]) == 100, "estatísticas da partida", str(sm.stats.get("Posse de bola", [])))
 	ok(sm.stats["Chutes no gol"][0] >= sm.sc[0] and sm.stats["Finalizações"][0] >= sm.stats["Chutes no gol"][0], "estatísticas coerentes com o placar")
 	ok(sm.has("highlights"), "melhores momentos registrados", "%d lances" % sm.highlights.size())
 	ok(sm.has("team") and sm.team.size() == 11 and sm.team.any(func(t): return t.get("me", false)), "notas dos 11 titulares", str(sm.team.size()))
@@ -2458,9 +2461,134 @@ func _ready() -> void:
 	_v202_tests()
 	_p("== Diálogos com memória (v20.3)")
 	_v203_tests()
+	_p("== Partidas: bola parada, acréscimos e prorrogação (v20.5)")
+	_v205_tests()
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
 	var out := FileAccess.open("user://test_report.txt", FileAccess.WRITE)
 	out.store_string("\n".join(log_lines))
 	get_tree().quit(1 if fails > 0 else 0)
+
+## v20.5 (Fase 6): bola parada, impedimento, acréscimos, prorrogação, cartões e temperamento.
+func _v205_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	GameManager.new_career({"hero": "M02", "slot": 1, "seed": 204})
+	var s: Dictionary = GameManager.s.duplicate(true)
+	GameManager.s = keep
+	var spc: Dictionary = Data.match_events.special
+	var keys: Array = Data.attributes.keys
+	var bad := 0
+	for k in ["corner", "freekick", "provoke", "extra_time"]:
+		if not spc.has(k) or (spc[k] as Array).size() < 2: bad += 1; continue
+		for d in spc[k]:
+			for o in d[1]:
+				if not (String(o[1]) in ["shot", "pass", "dribble", "hold", "def"]) or not (String(o[2]) in keys) or float(o[3]) <= 0.0 or float(o[3]) >= 1.0: bad += 1
+				if o.size() > 4 and not (String(o[4]) in ["revide", "reclama", "pen"]): bad += 1
+	ok(bad == 0, "bola parada, provocação e prorrogação: lances com tipo, atributo e chance válidos", str(bad))
+	ok(MatchEngine.mlabel({"m": 93, "mt": "90+3"}) == "90+3" and MatchEngine.mlabel({"m": 12}) == "12", "rótulo do minuto: \"90+3\" nos acréscimos e o número no resto")
+	# acréscimos: placa aos 90, intervalo com "45+X" e último lance depois dos 90
+	var m := MatchEngine.new(s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 1})
+	var board := m.ev.filter(func(e): return int(e.m) == 90 and String(e.get("fx", "")) == "acrescimos")
+	var ht := m.ev.filter(func(e): return e.get("ht", false))
+	ok(board.size() == 1 and m.add2 >= 2 and m.add2 <= 6 and ("%d minutos" % m.add2) in String(board[0].t), "acréscimos: o quarto árbitro mostra a placa aos 90", "+%d" % m.add2)
+	ok(ht.size() == 1 and String(ht[0].mt) == "45+%d" % m.add1, "intervalo marcado como 45+%d" % m.add1)
+	var lasts := 0
+	var last_ok := true
+	var sp_n := {"escanteio": 0, "falta": 0, "provocacao": 0}
+	var red_n := 0
+	for j in 120:
+		var sj: Dictionary = s.duplicate(true)
+		sj.day = int(sj.day) + j
+		var mj := MatchEngine.new(sj, {"t": "PARTIDA", "comp": "liga", "round": 1 + j % 9})
+		for e in mj.ev:
+			if e.get("last", false):
+				lasts += 1
+				if int(e.m) <= 90 or int(e.m) > 90 + mj.add2 or String(e.mt) != "90+%d" % (int(e.m) - 90): last_ok = false
+			if e.has("sp"): sp_n[String(e.sp)] += 1
+			if e.get("opp_red", false): red_n += 1
+	ok(lasts > 0 and last_ok, "último lance cai dentro dos acréscimos (90+1 até 90+placa)", "%d lances" % lasts)
+	ok(sp_n.escanteio > 10 and sp_n.falta > 5, "escanteios e faltas aparecem como lances próprios", str(sp_n))
+	ok(red_n > 0 and red_n < 20, "o adversário às vezes fica com um a menos (cerca de 6%)", "%d em 120" % red_n)
+	# prorrogação: só no mata-mata empatado
+	var mk := MatchEngine.new(s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 2})
+	mk.i = mk.ev.size()
+	mk.sc = [1, 1]
+	ok(not mk._start_extra_time() and not mk.et, "liga empatada não tem prorrogação")
+	mk.comp = "copa"
+	mk.sc = [2, 1]
+	ok(not mk._start_extra_time(), "copa com vencedor não tem prorrogação")
+	mk.sc = [1, 1]
+	var n0 := mk.ev.size()
+	ok(mk._start_extra_time() and mk.et and not mk._start_extra_time(), "copa empatada: prorrogação uma vez só")
+	var added := mk.ev.slice(n0)
+	ok(added.all(func(e): return int(e.m) >= 91 and int(e.m) <= 119) and added.any(func(e): return String(e.get("fx", "")) == "prorrogacao"), "prorrogação: lances entre 91 e 119, com aviso no início")
+	var mf := MatchEngine.new(s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 3})
+	mf.comp = "continental"
+	mf.i = mf.ev.size()
+	mf.sc = [0, 0]
+	var guard := 0
+	var et_dec := {}
+	while guard < 20:
+		guard += 1
+		var r := mf.advance()
+		if r.kind == "end": break
+		if r.kind == "decision":
+			if et_dec.is_empty(): et_dec = r
+			mf.choose(3)
+	ok(not et_dec.is_empty() and int(et_dec.m) >= 98 and et_dec.has("mt") and et_dec.has("sp"), "prorrogação: um lance decisivo para o jogador em campo", str(et_dec.get("m", -1)))
+	var endl: Dictionary = mf.narr[mf.narr.size() - 1]
+	ok(mf.et and int(endl.m) == 120 and "prorrogação" in String(endl.t), "a prorrogação termina aos 120")
+	var ml := MatchEngine.new(s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 4})
+	ml.simulate_rest()
+	var endn: Dictionary = ml.narr[ml.narr.size() - 1]
+	ok(not ml.et and String(endn.mt) == "90+%d" % ml.add2 and "Fim de jogo" in String(endn.t), "liga: apito final depois dos acréscimos", String(endn.mt))
+	ok(ml.narr.all(func(it): return it.has("mt")), "toda linha da narração tem o minuto pronto para mostrar")
+	ok(ml.match_stats().has("Impedimentos"), "estatísticas mostram impedimentos")
+	# temperamento
+	var st0: Dictionary = s.duplicate(true)
+	st0.traits = ["Temperamental"]; st0.mor = 40
+	var mt1 := MatchEngine.new(st0, {"t": "PARTIDA", "comp": "liga", "round": 1})
+	var sd: Dictionary = s.duplicate(true)
+	sd.traits = ["Disciplinado"]; sd.mor = 70
+	var mt2 := MatchEngine.new(sd, {"t": "PARTIDA", "comp": "liga", "round": 1})
+	ok(mt1.temper_mult() > 1.7 and mt2.temper_mult() < 0.7, "temperamental com moral baixa leva mais cartão; disciplinado, menos", "%.2f x %.2f" % [mt1.temper_mult(), mt2.temper_mult()])
+	# revidar nunca vale gol contra; arrisca cartão
+	var prov: Array = spc.provoke[0]
+	var rv_i := -1
+	for q in (prov[1] as Array).size():
+		if (prov[1][q] as Array).size() > 4 and String(prov[1][q][4]) == "revide": rv_i = q
+	var conceded := 0
+	var cards := 0
+	var reds := 0
+	for j in 200:
+		var sj: Dictionary = st0.duplicate(true)
+		sj.day = int(sj.day) + j
+		var mr := MatchEngine.new(sj, {"t": "PARTIDA", "comp": "liga", "round": 1})
+		mr.minute = 50
+		mr.cur = {"m": 50, "dec": prov, "sp": "provocacao"}
+		var b1: int = mr.sc[1]
+		var rr := mr.choose(rv_i)
+		if mr.sc[1] > b1: conceded += 1
+		if String(rr.fx) in ["amarelo", "vermelho"]: cards += 1
+		if String(rr.fx) == "vermelho": reds += 1
+	ok(rv_i >= 0 and conceded == 0, "revidar a provocação não dá gol ao adversário", "%d gols" % conceded)
+	ok(cards > 60 and reds > 0, "revidar com temperamento quente costuma dar cartão", "%d cartões, %d vermelhos em 200" % [cards, reds])
+	# impedimento: atacante cai mais que zagueiro; impedimento nunca é gol
+	var offs := {"Atacante": 0, "Zagueiro": 0}
+	var off_goal := 0
+	var shot_d: Array = ["Teste", [["Chutar", "shot", "fin", 0.05]]]
+	for pos in offs:
+		for j in 300:
+			var sj: Dictionary = s.duplicate(true)
+			sj.pos = pos
+			sj.day = int(sj.day) + j
+			var mo := MatchEngine.new(sj, {"t": "PARTIDA", "comp": "liga", "round": 1})
+			mo.minute = 30
+			mo.cur = {"m": 30, "dec": shot_d}
+			var g0: int = mo.sc[0]
+			var ro := mo.choose(0)
+			if ro.get("off", false):
+				offs[pos] += 1
+				if mo.sc[0] > g0: off_goal += 1
+	ok(offs.Atacante > offs.Zagueiro * 2 and offs.Atacante > 20 and off_goal == 0, "impedimento: atacante cai mais que zagueiro e nunca vale gol", str(offs))

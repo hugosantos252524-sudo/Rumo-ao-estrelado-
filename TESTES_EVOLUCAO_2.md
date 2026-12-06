@@ -11,6 +11,30 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 | 06/12 | Parse | `gdparse scripts/ui/shootout.gd` | OK |
 | 06/12 | Servidor MCP de Godot | `npx @coding-solo/godot-mcp` | **Não executado**: bloqueado pela proteção de permissões da sessão |
 
+## Jogo (versão 20.5: partidas, Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 606 OK, 0 falhas (20 verificações novas em `_v205_tests`) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` (robô) | rc=0 |
+| `stress` | rc=0, 0 problemas (10 carreiras, 20.695 dias, 4.194 partidas) |
+| Capturas | 99 telas + 4 da cena nova `match_shots` (escanteio, acréscimos, prorrogação) |
+| Erros de lambda e de script | 0 |
+
+Calibragem: o mesmo robô (sempre a opção mais provável) jogou partidas com o motor da v20.3 e com o da v20.5, com as mesmas carreiras.
+
+| Posição | Gols por jogo (v20.3 → v20.5) | Placar médio do time |
+|---|---|---|
+| Atacante (2 × 5.000 partidas) | 0,163 → 0,156 e 0,156 → 0,149 (−4%); assistências +10% | igual (1,45 x 1,20) |
+| Meia (1.500) | 0,094 → 0,109 | igual |
+| Volante (1.500) | 0,049 → 0,060 | igual |
+| Zagueiro (1.500) | 0,026 → 0,037 | igual |
+
+Parte dos lances de chute do atacante virou escanteio ou falta. Meias, volantes e zagueiros ganharam chances nas bolas paradas. No stress (robô que escolhe ao acaso): Atacante 0,63 e 0,70, Meia 0,40 a 0,53, Volante 0,19 e 0,22, Zagueiro 0,18 e 0,19.
+
+Achado: o teste de rebote usava a mesma data nas 120 partidas, e por isso a mesma semente. Qualquer mudança na ordem dos sorteios zerava o resultado. Agora cada partida tem um dia diferente (52 rebotes em 120).
+
 ## Jogo (versão 20.1)
 
 | Teste | Resultado |
