@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_198",
+   "version": "19.8",
+   "type": "update",
+   "title": "Atualização 19.8: Pênaltis, treino e médico com o seu jogador em pixel art",
+   "date": "2026-12-05",
+   "featured": true,
+   "body": "O seu jogador animado aparece em mais lugares:\n\n• DISPUTA DE PÊNALTIS: o goleiro agora é o boneco pixel art que mergulha de braços esticados, e quem bate é visto de costas, com o rosto e o uniforme certos. O cobrador ginga na corrida e se inclina sobre a bola no chute.\n• TREINO: no canto do campo, o seu jogador faz o exercício a cada repetição certa: chuta na finalização, conduz a bola no drible, dá o passe, entra de carrinho na marcação. No perfeito ele ainda comemora.\n• DEPARTAMENTO MÉDICO: lesionado, ele aparece deitado na maca; perto de voltar, faz fisioterapia andando. Liberado, sai correndo.\n• DERROTA: em vez de só um retrato, o seu jogador atravessa o gramado na chuva, a caminho do vestiário.\n\nSeu progresso foi mantido."
+  },
+  {
    "id": "update_197",
    "version": "19.7",
    "type": "update",
    "title": "Atualização 19.7: Partidas mais fluidas e sprites corrigidos",
    "date": "2026-12-05",
-   "featured": true,
+   "featured": false,
    "body": "Esta versão junta o polimento da 19.6 com novidades na partida:\n\n• PASSADAS DE VERDADE: na partida ao vivo cada jogador corre no ritmo da própria velocidade. Quem está parado respira, quem dispara abre a passada.\n• POSE DE CHUTE: quem toca a bola faz o movimento do chute e levanta grama (na chuva, respingos).\n• NÚMERO DA CAMISA: o \"10\" dourado só aparece para quem veste a 10. Os outros jogam com a camisa lisa.\n• GOLEIRO PIXEL ART: na cena do gol, o goleiro é um boneco animado que mergulha de braços esticados.\n• GOL DE CABEÇA e ASSISTÊNCIA COM PASSE: novas cenas animadas do seu jogador.\n• VITÓRIA E TÍTULO: o herói entra correndo e comemora, com fogos animados na conquista.\n• INVENTÁRIO: caneleiras desenhadas com a arte do item e selo do equipamento de treino.\n• TELAS: a torcida não cobre mais o título do treino, e o aviso de gol mostra o minuto certo.\n\nSeu progresso foi mantido."
   },
   {

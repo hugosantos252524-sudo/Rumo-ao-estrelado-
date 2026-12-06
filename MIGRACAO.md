@@ -1618,3 +1618,26 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
   não cobre mais o título do treino nem vaza para fora do quadro.
 - `_goal_fx(..., minute)`: o aviso de gol de companheiro mostra o minuto do evento, não o relógio da tela.
 - Saves não mudam.
+
+## 60. Versão 19.8 (Pênaltis, derrota, treino e médico em pixel art)
+
+- `Shootout`: com a folha de sprites, goleiro e cobrador são `HeroAnim` (nós filhos), em camadas:
+  fundo e rede (o próprio nó) > goleiro > `_mid` (traves e bola, `_front(ci)`) > cobrador > `_hud_l`
+  (barra de força, legenda, flash, `_hud(ci)`). Sem a folha, o desenho vetorial antigo continua.
+- Goleiro: "frente" em pé; no salto, quadro 1 de "comemorar" parado e girado `keeper_dive * 80°`; a cor
+  do uniforme acompanha `keeper_col` (`set_kit` só quando muda).
+- Cobrador: quadro "costas" com o rosto do herói (`GameManager.s.hero`) ou de um dos rostos da folha
+  (pelo `hid`); corrida com quique e ginga, chute inclinado sobre a bola. Não espelha (o número das
+  costas inverteria). Número só para o herói que veste a 10; o rótulo de texto saiu (fica na camisa).
+- `GoalScene._defeat`: o herói atravessa o gramado andando devagar, na chuva e com luz fria; placar,
+  "DERROTA" e a frase sobem um pouco para abrir espaço. Sem a folha ou com animações reduzidas, igual antes.
+- Treino (`TrainDrill.hero_inset/hero_rep`, usado no minigame e no treino simulado do `DayPanel`): o herói
+  em pixel art no canto de baixo do campo faz o movimento do atributo (`HERO_MOVE`: chutar, passe,
+  conduzir, correr, carrinho, braços) a cada acerto; no perfeito ainda comemora; no erro fica em pé e balança.
+- Departamento médico (`_med_hero`): liberado, o herói corre ao lado de "100% LIBERADO"; lesionado, na
+  primeira metade da recuperação ele está deitado ("lesao", último quadro) numa maca desenhada em pixel art
+  (`_draw_maca`, nó próprio atrás do herói, porque o shader do herói pintaria a maca); na segunda metade,
+  faz fisioterapia andando de um lado para o outro (`_med_place`, refeito quando a faixa muda de largura).
+- Testes: `_v198_tests` (bonecos dos pênaltis, mergulho, cobrança completa, derrota com o herói andando,
+  herói do treino e movimentos de todos os atributos).
+- Saves não mudam.

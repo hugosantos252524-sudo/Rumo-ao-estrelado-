@@ -48,6 +48,15 @@ var kick_t := 0.0             # 0 parado longe · até 0,85 correndo · 1 chutan
 var hit_p := Vector2(-1, -1)  # onde a bola bateu na rede (a onda sai daqui)
 static var _crowd: Texture2D
 static var _glow: Texture2D
+# v19.8: goleiro e cobrador em pixel art (os mesmos bonecos da cena do gol), em camadas:
+# fundo (este nó) > goleiro > traves e bola > cobrador > barra, legenda e flash
+var _kp: HeroAnim
+var _tk: HeroAnim
+var _mid: Control
+var _hud_l: Control
+var _kp_col := Color(0, 0, 0, 0)
+var taker_hero := "M01"
+var taker_is_hero := false
 
 func _init() -> void:
 	custom_minimum_size = Vector2(W, H)
@@ -57,6 +66,30 @@ func _ready() -> void:
 	set_process(true)
 	if _crowd == null: _crowd = Assets.tex("res://assets/fx/crowd_strip.webp")
 	if _glow == null: _glow = Assets.tex("res://assets/fx/p/flare.webp")
+	if HeroAnim.available():
+		_kp = HeroAnim.make("M03", [keeper_col, Color("#151515")], "frente", 1.0)
+		_mid = _layer(func(): _front(_mid))
+		_tk = HeroAnim.make(taker_hero, [taker_col, taker_edge], "costas", 1.0)
+		_hud_l = _layer(func(): _hud(_hud_l))
+		for n in [_kp, _tk]:
+			var h := n as HeroAnim
+			h.set_anchors_preset(Control.PRESET_FULL_RECT)
+			h.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			h.set_number(false)
+		_tk.shadow = false
+		_kp.shadow = false
+		add_child(_kp)
+		move_child(_kp, _mid.get_index())
+		add_child(_tk)
+		move_child(_tk, _hud_l.get_index())
+
+func _layer(cb: Callable) -> Control:
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(cb)
+	add_child(c)
+	return c
 
 func _process(dt: float) -> void:
 	if net_shake > 0.0: net_shake = maxf(0.0, net_shake - dt * 2.0)
@@ -66,6 +99,9 @@ func _process(dt: float) -> void:
 		if mark >= 1.0: mark = 1.0; dirx = -1.0
 		elif mark <= 0.0: mark = 0.0; dirx = 1.0
 	queue_redraw()
+	if _mid:
+		_mid.queue_redraw()
+		_hud_l.queue_redraw()
 
 # ------------------------------------------------------------------ regras (puras, testáveis)
 ## A disputa já está decidida? ga/gb gols, ta/tb cobranças batidas (5 + alternadas).
@@ -205,20 +241,37 @@ func _draw() -> void:
 				draw_rect(zr.grow(-4), Color(UI.GOLD, 0.14))
 	# goleiro (de frente, se jogando)
 	_keeper(g)
-	# traves da frente com sombra e luz
+	if _kp == null:
+		_front(self)
+		_taker(self)
+		_hud(self)
+
+## Traves da frente e bola: por cima do goleiro.
+func _front(ci: CanvasItem) -> void:
+	var g := _goal_rect()
+	var base_y := g.end.y
 	var pl := PackedVector2Array([Vector2(g.position.x, base_y), g.position, Vector2(g.end.x, g.position.y), Vector2(g.end.x, base_y)])
-	draw_polyline(pl, Color(0, 0, 0, 0.35), 12.0, true)
-	draw_polyline(pl, Color("#f2f2f2"), 8.0, true)
-	draw_line(g.position + Vector2(2, 4), Vector2(g.position.x + 2, base_y), Color(0.7, 0.7, 0.74), 2.5)
-	draw_line(Vector2(g.end.x + 2, g.position.y + 4), Vector2(g.end.x + 2, base_y), Color(0.7, 0.7, 0.74), 2.5)
+	ci.draw_polyline(pl, Color(0, 0, 0, 0.35), 12.0, true)
+	ci.draw_polyline(pl, Color("#f2f2f2"), 8.0, true)
+	ci.draw_line(g.position + Vector2(2, 4), Vector2(g.position.x + 2, base_y), Color(0.7, 0.7, 0.74), 2.5)
+	ci.draw_line(Vector2(g.end.x + 2, g.position.y + 4), Vector2(g.end.x + 2, base_y), Color(0.7, 0.7, 0.74), 2.5)
 	# bola (sombra + bola que diminui)
 	if ball_vis:
 		var bp := Vector2(ball.x * size.x, ball.y * size.y)
-		BallArt.shadow(self, Vector2(bp.x, maxf(bp.y, size.y * 0.66)) + Vector2(0, ball_r * 0.5), ball_r, maxf(0.0, size.y * 0.66 - bp.y) * 0.3)
-		BallArt.draw(self, bp, ball_r, (0.95 - ball.y) * 14.0, -PI / 2.0 + (ball.x - 0.5) * 1.2)
-	# cobrador (de costas, em primeiro plano): corre até a bola e chuta
-	_taker()
-	# barra de força
+		BallArt.shadow(ci, Vector2(bp.x, maxf(bp.y, size.y * 0.66)) + Vector2(0, ball_r * 0.5), ball_r, maxf(0.0, size.y * 0.66 - bp.y) * 0.3)
+		BallArt.draw(ci, bp, ball_r, (0.95 - ball.y) * 14.0, -PI / 2.0 + (ball.x - 0.5) * 1.2)
+	if _tk: _taker(ci)
+
+## Número do cobrador, barra de força, legenda e flash: por cima de tudo.
+func _hud(ci: CanvasItem) -> void:
+	var f := UI.bold()
+	if taker_num != "" and _tk == null:   # com o boneco pixel art, o número já está na camisa
+		var u := size.y * 0.105
+		var p := _taker_pos()
+		var fs := int(maxf(10.0, u * 0.6))
+		var fnt := UI.display()
+		var w := fnt.get_string_size(taker_num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		ci.draw_string(fnt, p + Vector2(-w / 2.0, -u * 1.42), taker_num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, taker_edge if taker_edge.v < 0.9 else Color.WHITE)
 	if bar_state != "":
 		var x0 := 50.0
 		var w := size.x - 100.0
@@ -226,22 +279,24 @@ func _draw() -> void:
 		var tr := StyleBoxFlat.new()
 		tr.bg_color = Color(0, 0, 0, 0.65)
 		tr.set_corner_radius_all(12)
-		draw_style_box(tr, Rect2(x0, y - 13, w, 26))
+		ci.draw_style_box(tr, Rect2(x0, y - 13, w, 26))
 		var zb := StyleBoxFlat.new()
 		zb.bg_color = Color("#3ddc7a", 0.8)
 		zb.set_corner_radius_all(8)
-		draw_style_box(zb, Rect2(x0 + z0 * w, y - 13, zone * w, 26))
+		ci.draw_style_box(zb, Rect2(x0 + z0 * w, y - 13, zone * w, 26))
 		var core := zone * 0.35
-		draw_rect(Rect2(x0 + (z0 + zone / 2.0 - core / 2.0) * w, y - 13, core * w, 26), Color("#f5c542", 0.95))
+		ci.draw_rect(Rect2(x0 + (z0 + zone / 2.0 - core / 2.0) * w, y - 13, core * w, 26), Color("#f5c542", 0.95))
 		var mx := x0 + mark * w
-		draw_rect(Rect2(mx - 4, y - 22, 8, 44), Color.WHITE)
-		draw_string(f, Vector2(x0, y - 20), "FORÇA", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.7))
+		ci.draw_rect(Rect2(mx - 4, y - 22, 8, 44), Color.WHITE)
+		ci.draw_string(f, Vector2(x0, y - 20), "FORÇA", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.7))
 	if caption != "":
-		draw_string(UI.display(), Vector2(0, size.y * 0.2 + 48), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, Color.WHITE)
+		ci.draw_string(UI.display(), Vector2(0, size.y * 0.2 + 48), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, Color.WHITE)
 	if flash > 0.0:
-		var fb := bg.duplicate()
+		var fb := StyleBoxFlat.new()
+		fb.set_corner_radius_all(18)
+		fb.anti_aliasing = true
 		fb.bg_color = Color(flash_col, 0.25 * flash)
-		draw_style_box(fb, r)
+		ci.draw_style_box(fb, Rect2(Vector2.ZERO, size))
 
 ## Ponto da rede do fundo; depois do gol (net_shake > 0) ondula em anéis a partir de hit_p.
 func _np(B0: Vector2, B1: Vector2, u: float, v: float) -> Vector2:
@@ -252,23 +307,33 @@ func _np(B0: Vector2, B1: Vector2, u: float, v: float) -> Vector2:
 	var rip := sin(d * 12.0 - (1.0 - net_shake) * 18.0) * net_shake * maxf(0.0, 1.0 - d) * 5.0
 	return p.lerp(hit_p, k * 0.25) + Vector2(0, -k * 8.0 + rip)
 
-## Cobrador (v19.4): visto de costas, corre da esquerda até a bola e chuta (perna lançada).
-func _taker() -> void:
-	var u := size.y * 0.105
+## Onde estão os pés do cobrador: corre da esquerda até a bola.
+func _taker_pos() -> Vector2:
 	var bx := size.x * 0.5
 	var run := clampf(kick_t / 0.85, 0.0, 1.0)
-	var p := Vector2(bx - size.x * 0.21, size.y * 1.1).lerp(Vector2(bx - size.x * 0.075, size.y * 1.0), run)
+	return Vector2(bx - size.x * 0.21, size.y * 1.1).lerp(Vector2(bx - size.x * 0.075, size.y * 1.0), run)
+
+## Cobrador (v19.4): visto de costas, corre da esquerda até a bola e chuta (perna lançada).
+## v19.8: com a folha de sprites, é o boneco pixel art de costas; a passada ginga de lado com um
+## quique, e no chute ele se inclina e avança sobre a bola.
+func _taker(ci: CanvasItem) -> void:
+	var u := size.y * 0.105
+	var p := _taker_pos()
 	var kicking := kick_t >= 0.85
-	FigArt.ellipse(self, p + Vector2(u * 0.2, 0), u * 0.8, u * 0.24, 0.0, Color(0, 0, 0, 0.3))
-	draw_set_transform(p, 0.06 if kicking else 0.0, Vector2(u, u))
-	FigArt.fig(self, taker_col, taker_edge, Color("#141414") if taker_col.v > 0.5 else Color("#f2f2f2"), taker_edge if taker_edge.v < 0.85 else taker_col.darkened(0.3),
+	FigArt.ellipse(ci, p + Vector2(u * 0.2, 0), u * 0.8, u * 0.24, 0.0, Color(0, 0, 0, 0.3))
+	if _tk:
+		var running := kick_t > 0.0 and not kicking
+		var step := kick_t * 16.0
+		_tk.px = size.y * 0.4 / 112.0
+		# ginga de um lado para o outro a cada passo (sem espelhar: o número das costas não inverte)
+		_tk.rot = 0.16 if kicking else (0.09 * sin(step) if running else 0.0)
+		var bob := absf(sin(step)) * u * 0.18 if running else 0.0
+		_tk.foot = p + Vector2(u * 0.35 if kicking else 0.0, -bob - (u * 0.12 if kicking else 0.0))
+		return
+	ci.draw_set_transform(p, 0.06 if kicking else 0.0, Vector2(u, u))
+	FigArt.fig(ci, taker_col, taker_edge, Color("#141414") if taker_col.v > 0.5 else Color("#f2f2f2"), taker_edge if taker_edge.v < 0.85 else taker_col.darkened(0.3),
 		taker_skin, taker_hair, taker_hid, 0.25, true, kick_t * 16.0, 1.0 if (kick_t > 0.0 and not kicking) else 0.0, 0, 4 if kicking else 0, false, kicking)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if taker_num != "":
-		var fs := int(maxf(10.0, u * 0.6))
-		var fnt := UI.display()
-		var w := fnt.get_string_size(taker_num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(fnt, p + Vector2(-w / 2.0, -u * 1.42), taker_num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, taker_edge if taker_edge.v < 0.9 else Color.WHITE)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## Goleiro (v19.4: o mesmo boneco do campo): base de espera com luvas à frente e ginga; no salto o
 ## corpo tomba até ~82° para o lado da bola, sobe do chão e deixa rastro.
@@ -285,6 +350,27 @@ func _keeper(g: Rect2) -> void:
 			var k := float(i + 1)
 			FigArt.ellipse(self, Vector2(cx - lean * u * 0.45 * k, fy - u * (1.0 + keeper_up)), u * 1.2, u * 0.45, 0.0, Color(keeper_col, 0.1 * (4.0 - k) * al))
 	FigArt.ellipse(self, Vector2(cx + lean * u * 1.1 + sway, fy + 2), u * (0.8 + 1.0 * al), u * 0.22, 0.0, Color(0, 0, 0, 0.32 - 0.1 * keeper_up))
+	if _kp:
+		# v19.8: boneco pixel art; no salto, o quadro de braços esticados (comemorar 1) tomba para o lado
+		if _kp_col != keeper_col:
+			_kp_col = keeper_col
+			_kp.set_kit([keeper_col, Color("#151515")])
+		var kp := g.size.y * 0.8 / 112.0
+		var rot := lean * deg_to_rad(80.0)
+		var dive := al > 0.15
+		if dive and _kp.anim != "comemorar":
+			_kp.play("comemorar")
+			_kp.speed = 0.0
+			_kp.t = 1.5 / 8.0
+		elif not dive and _kp.anim != "frente":
+			_kp.play("frente")
+			_kp.speed = 1.0
+		_kp.px = kp
+		_kp.rot = rot
+		var half := 112.0 * kp * float(HeroAnim.meta().anims[_kp.anim].get("k", 1.0)) * 0.5
+		var c := Vector2(cx + sway + lean * u * 0.6, fy - keeper_up * u * 0.9 - half - al * u * 0.2)
+		_kp.foot = c + Vector2(0, half).rotated(rot)
+		return
 	draw_set_transform(Vector2(cx + sway, fy - keeper_up * u * 0.9 - al * u * 0.35), lean * deg_to_rad(82.0), Vector2(u, u))
 	FigArt.fig(self, keeper_col, keeper_col.lightened(0.35), Color("#151515"), keeper_col.darkened(0.3), Color("#c98a5e"), Color("#2a1810"), 1, 0.0, false, t * 5.0, 0.2 * (1.0 - al), 3, 3 if al > 0.15 else 2, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -298,6 +384,18 @@ func set_taker(cols: Array, num: String, hid: int, hero: bool) -> void:
 	taker_skin = Color("#c99066") if hero else PitchView.SKINS[(hid * 7 + 3) % PitchView.SKINS.size()]
 	taker_hair = Color("#2b1b12") if hero else PitchView.HAIRS[(hid * 5 + 1) % PitchView.HAIRS.size()]
 	kick_t = 0.0
+	# v19.8: o boneco pixel art do cobrador: o seu herói ou um dos rostos da folha
+	taker_is_hero = hero
+	var hs: Array = HeroAnim.meta().get("heroes", {}).keys() if HeroAnim.available() else []
+	if hero:
+		var gm = get_node_or_null("/root/GameManager")
+		taker_hero = String(gm.s.get("hero", "M01")) if gm != null and gm.s is Dictionary else "M01"
+	elif not hs.is_empty():
+		taker_hero = String(hs[hid % hs.size()])
+	if _tk:
+		_tk.setup(taker_hero, [taker_col, taker_edge])
+		_tk.set_number(hero and HeroAnim.hero_wears_ten())
+		_tk.play("costas")
 
 # ------------------------------------------------------------------ animação de uma cobrança
 ## Anima a cobrança: bola até a zona alvo, goleiro se joga para `dive`. scored decide o fim.

@@ -1007,15 +1007,31 @@ func _defeat(d: Dictionary) -> void:
 	stage.add_child(face)
 	face.create_tween().tween_property(face, "modulate:a", 1.0, 0.6)
 	var sc: Array = d.get("sc", [0, 1])
-	_big_text(stage, "%d  x  %d" % [int(sc[0]), int(sc[1])], vp.y * 0.5, Color(0.85, 0.88, 0.95), Color.BLACK, 100, 0.4)
-	_big_text(stage, "DERROTA", vp.y * 0.62, Color("#ff6a78"), Color.BLACK, 90, 0.6)
+	var walk: bool = HeroAnim.available() and not Motion.reduced() and d.has("hero")
+	var up := 0.085 if walk else 0.0   # abre espaço para o herói que passa embaixo
+	_big_text(stage, "%d  x  %d" % [int(sc[0]), int(sc[1])], vp.y * (0.5 - up), Color(0.85, 0.88, 0.95), Color.BLACK, 100, 0.4)
+	_big_text(stage, "DERROTA", vp.y * (0.62 - up), Color("#ff6a78"), Color.BLACK, 90, 0.6)
 	var line := UI.label("\"Cabeça erguida. O próximo jogo é a resposta.\"", UI.FS, Color(1, 1, 1, 0.75), false, HORIZONTAL_ALIGNMENT_CENTER)
 	line.size = Vector2(vp.x - 60, 60)
-	line.position = Vector2(30, vp.y * 0.76)
+	line.position = Vector2(30, vp.y * (0.64 if walk else 0.76))
 	line.modulate.a = 0.0
 	stage.add_child(line)
 	line.create_tween().tween_property(line, "modulate:a", 1.0, 0.5).set_delay(0.9)
 	AudioManager.sfx("ooh")
+	# v19.8: o herói atravessa o gramado devagar, na chuva, a caminho do vestiário (luz fria)
+	if walk:
+		var cols: Array = d.get("cols", [])
+		var me := HeroAnim.make(String(d.get("hero", "M01")), [Color(cols[0]), Color(cols[1])] if cols.size() >= 2 else [], "andar", vp.y * 0.16 / 115.0)
+		me.set_anchors_preset(Control.PRESET_FULL_RECT)
+		me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		me.set_number(HeroAnim.hero_wears_ten())
+		me.speed = 0.75
+		me.modulate = Color(0.72, 0.78, 0.95, 0.0)
+		me.foot = Vector2(vp.x * 0.2, vp.y * 0.89)
+		stage.add_child(me)
+		var tw := me.create_tween().set_parallel(true)
+		tw.tween_property(me, "modulate:a", 1.0, 0.5)
+		tw.tween_property(me, "foot:x", vp.x * 0.74, 3.0)
 	if not await _wait(2.2): return _out()
 	await _out()
 

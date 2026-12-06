@@ -787,7 +787,13 @@ func _medical() -> void:
 	var inj := int(s.get("inj_days", 0))
 	if inj <= 0:
 		var ok := UI.section(box, "SITUAÇÃO", UI.GREEN)
-		ok.add_child(UI.disp("100% LIBERADO", 56, UI.GREEN))
+		var okh := UI.hbox(10)
+		var okt := UI.disp("100% LIBERADO", 56, UI.GREEN)
+		okt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		okh.add_child(okt)
+		var run := _med_hero(s, "correr", 120.0)   # v19.8: o herói em pixel art, correndo de novo
+		if run: okh.add_child(run)
+		ok.add_child(okh)
 		ok.add_child(UI.small("Sem lesões. Cuidado com treinos intensos com energia baixa." + ("  ATENÇÃO: você voltou antes do tempo, o risco no próximo jogo está maior." if s.get("rush", false) else "")))
 		return
 	var info := MedicalSys.info(s)
@@ -801,6 +807,29 @@ func _medical() -> void:
 	c.add_child(h)
 	var total := maxi(int(info.get("total", inj)), inj)
 	var done := total - inj
+	# v19.8: o herói em pixel art numa faixa própria: caído com a mão na coxa na primeira metade da
+	# recuperação; na fase final, fisioterapia (anda de um lado para o outro devagar)
+	var lying := done * 2 < total
+	var mh := _med_hero(s, "lesao" if lying else "andar", 150.0 if lying else 130.0)
+	if mh:
+		mh.custom_minimum_size = Vector2(0, 130)
+		mh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mh.px = 1.7 if lying else 0.9
+		if lying:
+			# a maca fica num nó próprio, atrás do herói (o shader do herói não pode pintar a maca)
+			var row := Control.new()
+			row.custom_minimum_size = Vector2(0, 140)
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.draw.connect(func(): _draw_maca(row))
+			mh.custom_minimum_size = Vector2.ZERO
+			mh.shadow = false
+			mh.set_anchors_preset(Control.PRESET_FULL_RECT)
+			row.add_child(mh)
+			c.add_child(row)
+		else:
+			c.add_child(mh)
+		mh.resized.connect(func(): _med_place(mh, lying))
 	c.add_child(UI.label("Recuperação: %d de %d dias" % [done, total], UI.FS - 3, UI.GOLD, true))
 	var tl := UI.hbox(3)
 	for i in total:
@@ -826,6 +855,61 @@ func _medical() -> void:
 				main.result(r, refresh), UI.RED if id == "voltar" else UI.GREEN)
 			ob.disabled = float(s.money) < float(o[3])
 			tv.add_child(ob)
+
+## v19.8: maca em pixel art: colchão branco com lençol azul-claro, travesseiro (à direita, na cabeça),
+## estrutura cinza com pés, rodinhas e a cruz vermelha na lateral.
+func _draw_maca(ci: CanvasItem) -> void:
+	var w: float = (ci as Control).size.x
+	var cx := w * 0.5
+	var x0 := cx - 136.0
+	var top := 104.0
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	ci.draw_rect(Rect2(x0 + 8, top + 30, 256, 6), Color(0, 0, 0, 0.35))                # sombra no chão
+	for lx in [x0 + 20, x0 + 244]:
+		ci.draw_rect(Rect2(lx, top + 14, 8, 16), Color("#6d7480"))                       # pés
+		ci.draw_rect(Rect2(lx - 4, top + 28, 16, 8), Color("#2b2f36"))                   # rodinha
+		ci.draw_rect(Rect2(lx, top + 30, 8, 4), Color("#4a505a"))
+	ci.draw_rect(Rect2(x0, top + 8, 272, 8), Color("#9aa3ae"))                           # estrutura
+	ci.draw_rect(Rect2(x0, top + 14, 272, 2), Color("#5d646e"))
+	ci.draw_rect(Rect2(x0 + 4, top - 4, 264, 12), Color("#f2f4f7"))                      # colchão
+	ci.draw_rect(Rect2(x0 + 4, top + 4, 264, 4), Color("#c9d3de"))
+	ci.draw_rect(Rect2(x0 + 4, top - 4, 224, 8), Color("#a9d6f5"))                       # lençol
+	ci.draw_rect(Rect2(x0 + 4, top + 2, 224, 2), Color("#7fb3d9"))
+	ci.draw_rect(Rect2(x0 + 224, top - 12, 40, 10), Color("#ffffff"))                    # travesseiro (cabeça à direita)
+	ci.draw_rect(Rect2(x0 + 224, top - 4, 40, 2), Color("#d5dce4"))
+	var rc := Vector2(cx, top + 12)
+	ci.draw_rect(Rect2(rc.x - 6, rc.y - 6, 12, 12), Color("#ffffff"))                     # cruz vermelha
+	ci.draw_rect(Rect2(rc.x - 2, rc.y - 5, 4, 10), Color("#e0283c"))
+	ci.draw_rect(Rect2(rc.x - 5, rc.y - 2, 10, 4), Color("#e0283c"))
+
+## Posiciona o herói do médico quando a faixa ganha largura (e refaz a caminhada se ela mudar).
+func _med_place(mh: HeroAnim, lying: bool) -> void:
+	var w := mh.size.x
+	if w <= 0.0: return
+	if lying:
+		mh.foot = Vector2(w * 0.5 + 62.0, 105.0)   # deitado em cima da maca, a cabeça no travesseiro
+		return
+	mh.speed = 0.6
+	if mh.has_meta("walk"): (mh.get_meta("walk") as Tween).kill()
+	mh.foot = Vector2(w * 0.25, 126.0)
+	mh.flip = false
+	var tw := mh.create_tween().set_loops()
+	tw.tween_property(mh, "foot:x", w * 0.75, 3.2)
+	tw.tween_callback(func(): mh.flip = true)
+	tw.tween_property(mh, "foot:x", w * 0.25, 3.2)
+	tw.tween_callback(func(): mh.flip = false)
+	mh.set_meta("walk", tw)
+
+## v19.8: herói da folha de sprites para o departamento médico (null sem a folha ou com animação reduzida).
+func _med_hero(s: Dictionary, anim: String, h: float) -> HeroAnim:
+	if not HeroAnim.available() or Motion.reduced(): return null
+	var cols: Array = Data.team_colors(String(s.get("club", "")))
+	var me := HeroAnim.make(String(s.get("hero", "M01")), cols if cols.size() >= 2 else [], anim, h * 0.8 / 112.0)
+	me.custom_minimum_size = Vector2(h * 1.15, h)
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	me.set_number(HeroAnim.hero_wears_ten())
+	me.size_flags_vertical = Control.SIZE_SHRINK_END
+	return me
 
 # ---------- Central de Notificações (v19.0) ----------
 var notif_tab := "todas"

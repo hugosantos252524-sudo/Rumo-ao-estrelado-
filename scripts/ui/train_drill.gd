@@ -272,6 +272,49 @@ static func _ignore_mouse(n: Node) -> void:
 	for ch in n.get_children(): _ignore_mouse(ch)
 
 ## Roda as 3 repetições e devolve a nota (0..3) ou -1 se o jogador pulou.
+## v19.8: o herói em pixel art no canto do campo do treino, fazendo o movimento do exercício.
+const HERO_MOVE := {"fin": "chutar", "pas": "passe", "vis": "passe", "dri": "conduzir", "vel": "correr",
+	"mar": "carrinho", "for": "carrinho", "dec": "bracos", "res": "correr"}
+
+static func hero_inset(pv: Control, h_px: float) -> HeroAnim:
+	if not HeroAnim.available() or Motion.reduced(): return null
+	var s: Dictionary = GameManager.s
+	var cols: Array = Data.team_colors(String(s.get("club", "")))
+	var me := HeroAnim.make(String(s.get("hero", "M01")), cols if cols.size() >= 2 else [], "frente", h_px * 0.8 / 112.0)
+	me.name = "HeroInset"
+	me.set_number(HeroAnim.hero_wears_ten())
+	me.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	me.offset_left = 8
+	me.offset_right = 8 + h_px * 0.62
+	me.offset_top = -h_px
+	me.offset_bottom = -6
+	me.modulate.a = 0.0
+	pv.add_child(me)
+	me.create_tween().tween_property(me, "modulate:a", 1.0, 0.25)
+	return me
+
+## Uma repetição: acerto faz o movimento (perfeito ainda comemora); erro fica em pé e balança.
+static func hero_rep(me: HeroAnim, k: String, hit: int) -> void:
+	if me == null or not is_instance_valid(me): return
+	var mv := String(HERO_MOVE.get(k, "correr"))
+	if hit <= 0:
+		me.play("frente")
+		var x0 := me.position.x
+		var tw := me.create_tween()
+		for i in 3:
+			tw.tween_property(me, "position:x", x0 + (6.0 if i % 2 == 0 else -6.0), 0.06)
+		tw.tween_property(me, "position:x", x0, 0.06)
+		return
+	me.play(mv)
+	var dur := HeroAnim.length_of(mv) if not bool(HeroAnim.meta().anims[mv].loop) else 0.9
+	await me.get_tree().create_timer(dur).timeout
+	if not is_instance_valid(me): return
+	if hit == 2 and HeroAnim.has_anim("comemorar"):
+		me.play("comemorar")
+		await me.get_tree().create_timer(HeroAnim.length_of("comemorar") + 0.15).timeout
+		if not is_instance_valid(me): return
+	me.play("frente")
+
 static func run(main: Node, k: String, ints: int) -> int:
 	var s := GameManager.s
 	var kd := TrainingSys.drill_kind(k)
@@ -311,6 +354,7 @@ static func run(main: Node, k: String, ints: int) -> int:
 	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pv.set_colors(Data.team_colors(String(s.club)), [Color("#ff9a1f"), Color("#3a2200")])
 	v.add_child(pv)
+	var hero := hero_inset(pv, 250.0)
 	var dots := UI.hbox(10)
 	dots.alignment = BoxContainer.ALIGNMENT_CENTER
 	dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -367,6 +411,7 @@ static func run(main: Node, k: String, ints: int) -> int:
 				Motion.burst(main.overlay, at, UI.GOLD, 12)
 		else:
 			AudioManager.sfx("ooh")
+		hero_rep(hero, k, hit)
 		if is_instance_valid(pv):
 			await pv.play(String(anim[0]), hit > 0, hit > 0 and String(anim[0]) in ["shot", "pass"])
 	if skipped[0]:

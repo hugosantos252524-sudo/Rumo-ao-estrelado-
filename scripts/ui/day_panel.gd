@@ -277,6 +277,7 @@ static func drill(main: Node, k: String, gained: bool) -> void:
 	# treino no CT: companheiros com a camisa do clube, marcadores de colete laranja
 	pv.set_colors(Data.team_colors(String(GameManager.s.club)), [Color("#ff9a1f"), Color("#3a2200")])
 	v.add_child(pv)
+	var hero := TrainDrill.hero_inset(pv, 300.0)   # v19.8: o herói faz o exercício no canto
 	var rep := UI.label("Repetição 1 de 3", UI.FS - 2, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
 	v.add_child(rep)
 	center.add_child(c)
@@ -288,6 +289,7 @@ static func drill(main: Node, k: String, gained: bool) -> void:
 		if not is_instance_valid(pv): return
 		rep.text = "Repetição %d de 3" % (i + 1)
 		var ok := (i < 2 and GameManager.rng.randf() < 0.6) or (i == 2 and gained)
+		TrainDrill.hero_rep(hero, k, (2 if (i == 2 and gained) else 1) if ok else 0)
 		await pv.play(d[0], ok, ok and d[0] in ["shot", "pass"] and i == 2)
 	if gained:
 		FX.sparkle(main.overlay, Vector2(main.size.x / 2, main.size.y * 0.45), UI.GREEN)

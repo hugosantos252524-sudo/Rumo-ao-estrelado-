@@ -824,6 +824,43 @@ func _v196_tests(main: Node) -> void:
 	ok(kf.slot_at(Vector2(240, 20)) == "training" and kf.slot_at(Vector2(125, 20)) == "acc1", "selo do equipamento de treino abre o espaço de treino")
 	kf.queue_free()
 
+func _v198_tests(main: Node) -> void:
+	var v := Shootout.new()
+	v.size = Vector2(640, 380)
+	main.overlay.add_child(v)
+	await get_tree().process_frame
+	ok(v._kp is HeroAnim and v._tk is HeroAnim, "pênaltis: goleiro e cobrador em pixel art")
+	v.set_taker([Color.RED, Color.BLACK], "10", 99, true)
+	ok(v._tk.anim == "costas" and v.taker_hero == String(GameManager.s.get("hero", "M01")), "cobrador de costas com o rosto do herói")
+	v.set_taker([Color.WHITE, Color.BLUE], "", 33, false)
+	ok(float((v._tk.material as ShaderMaterial).get_shader_parameter("show_num")) == 0.0, "cobrador adversário sem o 10")
+	v.keeper_dive = 1.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(v._kp.anim == "comemorar" and v._kp.rot > 1.0, "goleiro dos pênaltis mergulha girado", "%s %.2f" % [v._kp.anim, v._kp.rot])
+	v.keeper_dive = 0.0
+	await v.animate(1, 0, true, false)
+	ok(v.net_shake > 0.0 or v.flash >= 0.0, "cobrança com os bonecos pixel art termina")
+	v.queue_free()
+	var tc := [Color("#c41e3a"), Color.BLACK]
+	GoalScene.play_end(main.overlay, "derrota", {"club": "Lobos FC", "opp": "Tigres", "sc": [0, 2], "hero": "M01", "cols": tc})
+	await get_tree().create_timer(0.8).timeout
+	var walker: Array = main.overlay.find_children("*", "HeroAnim", true, false)
+	ok(walker.size() > 0 and (walker[0] as HeroAnim).anim == "andar", "derrota: o herói atravessa o campo andando")
+	while not _gone(main.overlay, "EndScene"): await get_tree().process_frame
+	ok(true, "derrota com o herói termina")
+	var pvh := Control.new()
+	pvh.size = Vector2(620, 250)
+	main.overlay.add_child(pvh)
+	var hi := TrainDrill.hero_inset(pvh, 250.0)
+	ok(hi is HeroAnim and hi.get_parent() == pvh, "treino: herói pixel art no canto do campo")
+	TrainDrill.hero_rep(hi, "dri", 1)
+	ok(hi.anim == "conduzir", "treino de drible: o herói conduz a bola", hi.anim)
+	TrainDrill.hero_rep(hi, "fin", 0)
+	ok(hi.anim == "frente", "erro no treino: o herói fica em pé")
+	ok(TrainDrill.HERO_MOVE.keys().all(func(k): return HeroAnim.has_anim(String(TrainDrill.HERO_MOVE[k]))), "todo atributo de treino tem um movimento na folha")
+	pvh.queue_free()
+
 func _equip_tests(main: Node) -> void:
 	var keep: Dictionary = GameManager.s
 	var cat := EquipSys.catalog()
@@ -1834,6 +1871,7 @@ func _ready() -> void:
 	await _equip_tests(main)
 	await _v193_tests(main)
 	await _v196_tests(main)
+	await _v198_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
