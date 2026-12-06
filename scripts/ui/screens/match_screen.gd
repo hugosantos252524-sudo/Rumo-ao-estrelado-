@@ -216,19 +216,34 @@ func _pre_kickoff() -> void:
 		flow.end("LINEUP_PRESENTATION")
 		if not is_inside_tree(): return
 	var big := _big_match()
+	var entered := false
 	if not big.is_empty() and HeroAnim.available() and not Motion.reduced() and not turbo and flow.begin("PLAYER_ENTRANCE"):
 		var mine: String = s.club if String(big.comp) != "selecao" else "Seleção"
-		await GoalScene.play_entrance(main.overlay, String(s.hero), Data.team_colors(mine), String(big.title), "%s x %s" % [mine, big.opp])
+		await GoalScene.play_entrance(main.overlay, String(s.hero), Data.team_colors(mine), String(big.title), "%s x %s" % [mine, big.opp], Data.team_colors(String(big.opp)))
 		flow.end("PLAYER_ENTRANCE")
+		entered = true
 		if not is_inside_tree(): return
-	if is_instance_valid(pitch) and pitch.live and not Motion.reduced() and not turbo and flow.begin("TEAM_ALIGNMENT"):
+	# v21.3: entrada em campo em todos os jogos. Jogo comum: versão curta no próprio campo (arbitragem
+	# e os dois times saem do túnel em fila). Jogo grande: a cena de cinema acima já foi a entrada,
+	# então o campo começa direto do alinhamento.
+	var walked := entered
+	var cine := "TEAM_ALIGNMENT" if walked else "PLAYER_ENTRANCE"
+	if is_instance_valid(pitch) and pitch.live and not Motion.reduced() and not turbo and flow.begin(cine):
 		_scroll_to_pitch()
 		_skip_live = false
 		var caps := [-99, -99]
 		if not _lineup_data.is_empty():
 			caps = [_cap_slot(_lineup_data.mine.lineup), _cap_slot(_lineup_data.opp.lineup)]
-		await pitch.ceremony(caps, func() -> bool: return _skip_live, _spd())
+		var on_phase := func(ph: int) -> void:
+			if ph == 1 and flow.current_cine() == "PLAYER_ENTRANCE":
+				flow.end("PLAYER_ENTRANCE")
+				flow.begin("TEAM_ALIGNMENT")
+		pitch.cer_phase_changed.connect(on_phase)
+		await pitch.ceremony(caps, func() -> bool: return _skip_live, _spd(), not walked)
+		if is_instance_valid(pitch) and pitch.cer_phase_changed.is_connected(on_phase):
+			pitch.cer_phase_changed.disconnect(on_phase)
 		_skip_live = false
+		flow.end("PLAYER_ENTRANCE")
 		flow.end("TEAM_ALIGNMENT")
 		if not is_inside_tree(): return
 	flow.mark("KICKOFF")

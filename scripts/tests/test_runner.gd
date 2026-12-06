@@ -2292,21 +2292,31 @@ func _ready() -> void:
 		if is_instance_valid(ls): ls._close()
 	var tce := Time.get_ticks_msec()
 	while not (msc.pitch != null and msc.pitch.cer_on) and Time.get_ticks_msec() - tce < 15000: await get_tree().process_frame
-	ok(msc.pitch != null and msc.pitch.cer_on and msc.flow.stage == "TEAM_ALIGNMENT" and ms0.i == 0, "v21.2: cerimônia no meio-campo antes do apito (relógio parado)", msc.flow.stage)
+	ok(msc.pitch != null and msc.pitch.cer_on and msc.flow.stage in ["PLAYER_ENTRANCE", "TEAM_ALIGNMENT"] and ms0.i == 0, "v21.2: cerimônia no meio-campo antes do apito (relógio parado)", msc.flow.stage)
 	if msc.pitch != null and msc.pitch.cer_on:
-		await get_tree().create_timer(2.2).timeout
 		var pvc: PitchView = msc.pitch
+		if pvc._cer_phase == 0:
+			ok(msc.flow.stage == "PLAYER_ENTRANCE" and pvc.me.x < 0.0, "v21.3: jogo comum: entrada em campo pelo túnel (etapa PLAYER_ENTRANCE)", "%s me %s" % [msc.flow.stage, pvc.me])
+		var tph := Time.get_ticks_msec()
+		while pvc.cer_on and pvc._cer_phase != 2 and Time.get_ticks_msec() - tph < 7000: await get_tree().process_frame
+		ok(msc.flow.stage == "TEAM_ALIGNMENT", "v21.3: depois da entrada, o alinhamento (TEAM_ALIGNMENT)", msc.flow.stage)
+		await get_tree().create_timer(1.2).timeout
 		var capd := 9.0
 		if int(pvc._cer_caps[0]) != -99: capd = pvc._pos(0, int(pvc._cer_caps[0])).distance_to(pvc.ref)
 		ok(pvc._cer_phase == 2 and capd < 0.12 and pvc.ball.distance_to(pvc.ref) < 0.05, "v21.2: capitães com o árbitro e a bola no centro", "fase %d dist %.2f" % [pvc._cer_phase, capd])
 		var tcw := Time.get_ticks_msec()
 		while pvc.cer_on and Time.get_ticks_msec() - tcw < 4000: await get_tree().process_frame
 		ok(not pvc.cer_on and pvc.free_play, "v21.2: fim da cerimônia: saída de bola e jogo corrido")
+		var all_in := pvc.me.x >= 0.0 and pvc.ref.x >= 0.0
+		for v in pvc.hp: all_in = all_in and (v as Vector2).x >= 0.0
+		for v in pvc.ap: all_in = all_in and (v as Vector2).x >= 0.0
+		ok(all_in, "v21.3: ninguém fica preso no túnel depois do apito")
 	ok(msc.flow.follows(["PRE_MATCH_INTRO", "LINEUP_PRESENTATION", "TEAM_ALIGNMENT", "KICKOFF"]), "v21.2: etapas na ordem da transmissão", str(msc.flow.history))
+	ok(not "PLAYER_ENTRANCE" in msc.flow.history or msc.flow.follows(["LINEUP_PRESENTATION", "PLAYER_ENTRANCE", "TEAM_ALIGNMENT"]), "v21.3: a entrada em campo vem entre as escalações e o alinhamento", str(msc.flow.history))
 	# espera a primeira decisão aparecer (o minuto dela varia de jogo para jogo)
 	var opts: Array = []
 	var tw0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - tw0 < 32000:   # v21.2: abertura + escalações + cerimônia antes do apito
+	while Time.get_ticks_msec() - tw0 < 36000:   # v21.3: abertura + escalações + entrada + cerimônia antes do apito
 		await get_tree().create_timer(0.25).timeout
 		opts = main.current.action_box.find_children("*", "Button", true, false).filter(func(b): return not String(b.text).begins_with("SIMULAR"))
 		if opts.size() >= 3: break
@@ -2520,6 +2530,7 @@ func _ready() -> void:
 	await _v211_match_tests(main)
 	_p("== Confronto, escalações dos dois times e cerimônia (v21.2)")
 	await _v212_tests(main)
+	await _v213_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -3432,7 +3443,8 @@ func _v211_match_tests(main: Node) -> void:
 	var near := 0
 	for i in p2.hp.size():
 		if i != scorer and (p2.hp[i] as Vector2).distance_to(p2.hp[scorer]) < 0.2: near += 1
-	ok((p2.hp[scorer] as Vector2).distance_to(p2._cel_at) < d0 and near >= 3, "comemoração: o artilheiro chega na bandeirinha e os companheiros vão abraçar", "%d perto" % near)
+	var d1: float = (p2.hp[scorer] as Vector2).distance_to(p2._cel_at)
+	ok((d1 < d0 or d1 < 0.02) and near >= 3, "comemoração: o artilheiro chega na bandeirinha e os companheiros vão abraçar", "%d perto, %.3f > %.3f" % [near, d0, d1])
 	await get_tree().create_timer(0.9).timeout
 	ok(p2._run_team == -1 and p2._cel_team == 0 and p2.free_play and not (p2._anim_tw != null and p2._anim_tw.is_valid()), "saída de bola depois do gol: tudo volta ao jogo corrido",
 		"run=%d cel=%d free=%s ball=%s tw=%s" % [p2._run_team, p2._cel_team, str(p2.free_play), str(p2.ball), str(p2._anim_tw != null and p2._anim_tw.is_valid())])
@@ -3573,13 +3585,48 @@ func _v212_tests(main: Node) -> void:
 	get_tree().create_timer(0.01).timeout.connect(func():
 		await p2.ceremony([6, 3], func() -> bool: return skip[0])
 		cdone[0] = true)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(0.2).timeout
+	var in_tun := p2.me.x < 0.0 and (p2.hp[p2.hp.size() - 1] as Vector2).x < 0.0 and (p2.ap[p2.ap.size() - 1] as Vector2).x < 0.0
+	ok(p2.cer_on and p2._cer_phase == 0 and in_tun and p2.ref.x > -0.1, "entrada: todos saem do túnel, a arbitragem primeiro", "ref %s me %s" % [p2.ref, p2.me])
+	await get_tree().create_timer(0.8).timeout
+	var walking := (p2.hp[0] as Vector2).x >= 0.0 and (p2.ap[0] as Vector2).x >= 0.0 and (p2.ap[p2.ap.size() - 1] as Vector2).x < 0.0
+	ok(walking and p2.ref.distance_to(Vector2(0.5, 1.0)) < 0.1, "entrada em fila: os primeiros já no campo, os últimos ainda saindo, árbitro no centro", "ap0 %s apN %s" % [p2.ap[0], p2.ap[p2.ap.size() - 1]])
+	var tph2 := Time.get_ticks_msec()
+	while p2._cer_phase != 1 and Time.get_ticks_msec() - tph2 < 4000: await get_tree().process_frame
+	await get_tree().create_timer(0.5).timeout
 	var row_ok := absf(p2.me.y - 1.1) < 0.08 and absf((p2.ap[0] as Vector2).y - 0.9) < 0.08 and p2.ref.distance_to(Vector2(0.5, 1.0)) < 0.08
 	ok(p2.cer_on and row_ok and not p2.free_play, "cerimônia: os dois times em fila no meio-campo com a arbitragem", "me %s ref %s" % [p2.me, p2.ref])
 	skip[0] = true
 	var tc := Time.get_ticks_msec()
 	while not cdone[0] and Time.get_ticks_msec() - tc < 500: await get_tree().process_frame
 	ok(cdone[0] and not p2.cer_on and p2.free_play and p2.ball.distance_to(Vector2(0.5, 1.0)) < 0.06, "tocar no campo pula a cerimônia: saída de bola no centro")
+	# pular no meio da entrada: quem ainda estava no túnel aparece direto no lugar
+	skip[0] = false
+	cdone[0] = false
+	get_tree().create_timer(0.01).timeout.connect(func():
+		await p2.ceremony([6, 3], func() -> bool: return skip[0])
+		cdone[0] = true)
+	await get_tree().create_timer(0.4).timeout
+	skip[0] = true
+	tc = Time.get_ticks_msec()
+	while not cdone[0] and Time.get_ticks_msec() - tc < 500: await get_tree().process_frame
+	var out_ok := p2.me.x >= 0.0 and p2.ref.x >= 0.0 and p2.keeper.x >= 0.0 and p2.gk2.x >= 0.0
+	for v in p2.hp: out_ok = out_ok and (v as Vector2).x >= 0.0
+	for v in p2.ap: out_ok = out_ok and (v as Vector2).x >= 0.0
+	ok(cdone[0] and out_ok and p2.free_play, "pular no meio da entrada: ninguém fica no túnel")
+	# jogo grande: a entrada já foi a cena de cinema, o campo começa no alinhamento
+	skip[0] = false
+	cdone[0] = false
+	var phs: Array = []
+	var rec := func(ph: int) -> void: phs.append(ph)
+	p2.cer_phase_changed.connect(rec)
+	get_tree().create_timer(0.01).timeout.connect(func():
+		await p2.ceremony([6, 3], func() -> bool: return skip[0], 2.0, false)
+		cdone[0] = true)
+	tc = Time.get_ticks_msec()
+	while not cdone[0] and Time.get_ticks_msec() - tc < 3000: await get_tree().process_frame
+	p2.cer_phase_changed.disconnect(rec)
+	ok(cdone[0] and phs == [1, 2, -1], "sem entrada (jogo grande): alinhamento, capitães e apito", str(phs))
 	p2.queue_free()
 	await get_tree().process_frame
 	# controlador de etapas: uma cena por vez, ordem registrada, trava não fica presa
@@ -3598,5 +3645,102 @@ func _v212_tests(main: Node) -> void:
 	ok(MatchFlow.STAGES.size() == 13, "as 13 etapas do prompt existem")
 
 ## Filhos que continuam na tela (ignora o que já está saindo).
+## v21.3: aceleração e freada, desarmes e dribles no jogo corrido, entrada dos jogos grandes.
+func _v213_tests(main: Node) -> void:
+	var pv := PitchView.new()
+	pv.size = Vector2(680, 1000)
+	main.overlay.add_child(pv)
+	await get_tree().process_frame
+	pv.live_start("Meia", [Color("#c4182c"), Color("#0b0709")], [Color("#f2f2f2"), Color("#2f6fd6")], 0.5, "4-4-2")
+	# aceleração: parado, ninguém chega à velocidade máxima de uma vez
+	var p0 := Vector2(0.2, 1.0)
+	var far := Vector2(3.0, 1.0)
+	var c := pv._steer(500, p0, far, 1.0 / 60.0, PitchView.V_RUN)
+	ok(pv.speed_of(500) > 0.0 and pv.speed_of(500) < PitchView.V_RUN * 0.2, "parado, o jogador acelera aos poucos", "%.3f" % pv.speed_of(500))
+	for i in 90: c = pv._steer(500, c, far, 1.0 / 60.0, PitchView.V_RUN)
+	ok(absf(pv.speed_of(500) - PitchView.V_RUN) < 0.02, "depois de acelerar, corre na velocidade máxima", "%.3f" % pv.speed_of(500))
+	var vmax_seen := 0.0
+	c = p0
+	for i in 300:
+		c = pv._steer(504, c, Vector2(0.8, 1.0), 1.0 / 60.0, PitchView.V_RUN)
+		vmax_seen = maxf(vmax_seen, pv.speed_of(504))
+	ok(c.distance_to(Vector2(0.8, 1.0)) < 0.01 and pv.speed_of(504) < 0.03 and vmax_seen <= PitchView.V_RUN + 0.001, "freia ao chegar: para no lugar sem passar do ponto", "dist %.3f v %.3f" % [c.distance_to(Vector2(0.8, 1.0)), pv.speed_of(504)])
+	# freada antes de passar: posição nunca ultrapassa o alvo
+	var c2 := Vector2(0.5, 0.5)
+	var over := false
+	for i in 300:
+		c2 = pv._steer(501, c2, Vector2(0.5, 0.9), 1.0 / 60.0, PitchView.V_PRESS)
+		if c2.y > 0.905: over = true
+	ok(not over and c2.distance_to(Vector2(0.5, 0.9)) < 0.01, "quem pressiona corre mais e mesmo assim não passa do ponto", "%.3f" % c2.y)
+	# comemoração: arranca forte e para em cima do alvo
+	var c3 := Vector2(0.5, 1.0)
+	var over3 := false
+	for i in 180:
+		c3 = pv._steer(505, c3, Vector2(0.95, 0.05), 1.0 / 60.0, PitchView.V_FEST)
+		if c3.y < 0.045: over3 = true
+	ok(not over3 and c3.distance_to(Vector2(0.95, 0.05)) < 0.01, "na comemoração, corre a toda e para na bandeirinha", "%s" % c3)
+	pv._beaten_id = 502
+	pv._beaten_t = 0.5
+	ok(pv._vmax(502, true, false) < 0.2 and pv._vmax(503, true, false) == PitchView.V_PRESS, "quem levou o drible perde o passo por um instante")
+	pv._beaten_t = 0.0
+	# duelos: o marcador encosta no dono da bola, 200 vezes (resultado sorteado pelo campo)
+	pv.kickoff(0)
+	pv.free_play = true
+	var tk0 := pv.tackles
+	var dr0 := pv.dribbles
+	var swaps_ok := true
+	for trial in 200:
+		pv.poss = 0
+		pv.holder = 3
+		pv._pass_on = false
+		pv._feed = ""
+		pv._duel_cd = 0.0
+		pv.ball = pv.hp[3]
+		pv.ap[5] = (pv.hp[3] as Vector2) + Vector2(0.03, -0.01)
+		var tk_before := pv.tackles
+		pv._duel_step(1.0 / 60.0)
+		if pv.tackles > tk_before and not (pv.poss == 1 and pv.holder >= 0): swaps_ok = false
+	ok(pv.tackles - tk0 > 20 and pv.dribbles - dr0 > 20 and swaps_ok, "duelos: desarme (a bola muda de dono) e drible", "desarmes %d dribles %d em 200" % [pv.tackles - tk0, pv.dribbles - dr0])
+	var tk1 := pv.tackles
+	for trial in 200:
+		pv.poss = 0
+		pv.holder = -1
+		pv._duel_cd = 0.0
+		pv.ball = pv.me
+		pv.ap[5] = pv.me + Vector2(0.03, -0.01)
+		pv._duel_step(1.0 / 60.0)
+	ok(pv.tackles == tk1 and pv.poss == 0 and pv.holder == -1, "o herói não perde a bola no jogo corrido (isso é das decisões)")
+	# jogo corrido de verdade por alguns segundos: duelos acontecem e nada para
+	pv.kickoff(0)
+	pv.free_play = true
+	var before := pv.tackles + pv.dribbles
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 14000 and pv.tackles + pv.dribbles == before: await get_tree().process_frame
+	ok(pv.tackles + pv.dribbles > before, "no jogo corrido, o marcador chega e sai duelo", "desarmes %d dribles %d" % [pv.tackles, pv.dribbles])
+	ok(pv.free_play and not pv.in_scene and pv.ball.x > -0.1 and pv.ball.x < 1.1 and pv.ball.y > -0.1 and pv.ball.y < 2.1, "duelos são só visuais: o jogo corrido segue, bola em campo, sem cena de gol")
+	pv.queue_free()
+	await get_tree().process_frame
+	# jogo grande: a entrada de cinema agora tem o adversário e o árbitro
+	if HeroAnim.available():
+		var keep_anim := String(SaveManager.settings.get("anim", "full"))
+		SaveManager.settings.anim = "full"
+		var edone := [false]
+		get_tree().create_timer(0.01).timeout.connect(func():
+			await GoalScene.play_entrance(main.overlay, "M01", [Color("#c4182c"), Color("#0b0709")], "CLÁSSICO", "Time A x Time B", [Color("#f2f2f2"), Color("#2f6fd6")])
+			edone[0] = true)
+		await get_tree().create_timer(2.6).timeout
+		var es: Node = main.overlay.get_node_or_null("EntranceScene")
+		var ref_on := false
+		var opp_on := 0
+		if es:
+			for n in es.find_children("*", "HeroAnim", true, false):
+				if n.name == "Arbitro" and n.visible: ref_on = true
+				if String(n.name).begins_with("Adv") and n.visible: opp_on += 1
+		ok(es != null and int(es.get_meta("back_file", 0)) == 5 and ref_on and opp_on >= 2, "jogo grande: o adversário entra junto, com o árbitro na frente", "adv %d árbitro %s" % [opp_on, ref_on])
+		var te := Time.get_ticks_msec()
+		while not edone[0] and Time.get_ticks_msec() - te < 9000: await get_tree().process_frame
+		ok(edone[0] and main.overlay.get_node_or_null("EntranceScene") == null, "a entrada do jogo grande termina sozinha")
+		SaveManager.settings.anim = keep_anim
+
 func _live_kids(n: Node) -> int:
 	return n.get_children().filter(func(c): return not c.is_queued_for_deletion()).size()

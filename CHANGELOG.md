@@ -2,6 +2,28 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 21.3 (06/12/2026): entrada em campo em todos os jogos, desarmes e dribles
+
+Godot 4.7.2, branch `migration/godot-4.7.2`. Etapas 4 e 6 do prompt mestre da partida.
+
+- **Entrada em campo em todos os jogos:**
+  - Nos jogos comuns, a versão curta acontece no próprio campo. Todo mundo começa no túnel (na lateral, na altura do meio-campo). A arbitragem sai primeiro, com o árbitro levando a bola. Depois saem os dois times lado a lado, um par por vez, até a fila no meio-campo.
+  - Em seguida vêm o alinhamento, os capitães com o árbitro e o apito (como na 21.2).
+  - Pular no meio da entrada coloca quem ainda estava no túnel direto no lugar.
+- **Jogos grandes:** a cena de cinema da entrada agora mostra, ao fundo, a fila do adversário com o uniforme dele e o árbitro na frente. Como a entrada já aconteceu nela, o campo começa direto do alinhamento.
+- **Movimento com aceleração e freada:**
+  - Cada jogador de linha tem velocidade própria: acelera até o máximo e freia ao chegar, sem passar do ponto.
+  - Quem pressiona a bola corre mais. Na comemoração, todo mundo arranca para abraçar quem marcou.
+  - Os goleiros seguem o movimento antigo.
+- **Desarmes e dribles no jogo corrido:** quando o marcador chega no dono da bola, sai um de três desfechos.
+  - **Desarme:** a bola muda de dono, com o gesto do carrinho, a poeira e o som.
+  - **Drible:** o dono corta para o lado, e o marcador perde o passo por um instante.
+  - **Passe rápido:** o dono solta a bola logo.
+  - A chance de desarme segue o domínio do jogo.
+  - Os duelos são só visuais: o placar continua sendo do motor da partida. Você não perde a bola fora das decisões.
+- Etapas da partida: nos jogos comuns, a entrada fica registrada como `PLAYER_ENTRANCE`, e o alinhamento como `TEAM_ALIGNMENT`.
+- Testes: `_v213_tests` mais trechos novos nos testes da cerimônia e da partida ao vivo. A captura `lineup_shots` ganhou o túnel, a fila e a entrada do jogo grande.
+
 ## 21.2 (06/12/2026): confronto, escalações dos dois times e cerimônia
 
 Godot 4.7.2, branch `migration/godot-4.7.2`. Etapas 2, 3 e 5 do prompt mestre da partida.

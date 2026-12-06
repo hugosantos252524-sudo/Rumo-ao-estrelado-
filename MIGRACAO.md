@@ -1803,6 +1803,29 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 75. Versão 21.3 (entrada em campo em todos os jogos, desarmes e dribles)
+
+- `PitchView.ceremony(caps, skip, spd, entrance := true)`:
+  - Com `entrance`, todos os jogadores, os goleiros e a arbitragem começam em `TUNNEL` (-0,12; 1,0) e a fase 0 dura `ENTRANCE_T` = 2,7 s.
+  - Depois vêm as fases 1 (alinhados, 0,8 s) e 2 (capitães, 1,4 s).
+  - O sinal novo `cer_phase_changed(fase)` emite 0, 1, 2 e, no fim, -1.
+  - Ao terminar (ou ao pular), quem ainda tem x < 0 vai para a posição base.
+  - `_cer_step` usa o novo `_cer_move`. Na fase 0, o j-ésimo da fila sai em 0,35 + 0,1·j s e anda a `V_WALK` = 0,8 até a fila. A arbitragem sai antes: árbitro, depois os bandeirinhas em 0,08 s e 0,16 s.
+- `PitchView` (movimento):
+  - Os jogadores de linha dos dois times e o herói passam por `_steer(id, cur, alvo, dt, vmax)`. A velocidade (`_vel`) vai `move_toward` a velocidade desejada, com aceleração `ACC` = 1,5 e freada `BRAKE` = 2,6 (as duas ×3 na comemoração). A velocidade desejada é `min(vmax, √(2·freada·0,8·d))`: a maior que ainda para no alvo, então ninguém passa do ponto.
+  - `_vmax` escolhe entre `V_RUN` 0,42, `V_PRESS` 0,62, `V_FEST` 1,1 e 0,1 para quem levou drible. `speed_of(id)` devolve a velocidade atual.
+  - Os goleiros continuam com `lerp`.
+- `PitchView._duel_step` (chamado depois de `_ball_step` no jogo corrido):
+  - Dispara quando o adversário mais próximo fica a até 0,065 do dono da bola, com intervalo de 1,6 a 2,6 s.
+  - Desarme com probabilidade `clamp(0,38 - (domínio - 0,5)·0,5; 0,2; 0,55)`, zero quando o dono da bola é o herói. Troca `poss` e `holder`, faz o gesto do chute, a poeira e o som `kick`.
+  - Drible com probabilidade 0,42: `_cut` de 0,11 para o lado por 0,5 s, e `_beaten` por 0,8 s. Caso contrário, encurta o `_hold`.
+  - Contadores `tackles` e `dribbles` e o campo `last_duel` existem para os testes. Usa o `_rng` visual do campo e não toca no `MatchEngine`.
+- `GoalScene.play_entrance(..., opp_cols := [])`: com as cores do adversário, desenha uma fila ao fundo (escala 0,72 e mais escura) com o árbitro (`Arbitro`) na frente e quatro adversários (`Adv1`..`Adv4`). Os adversários param à esquerda, o árbitro no meio e o seu time na metade direita (espaçamento 0,10 em vez de 0,16; o adversário a cada 0,09 a partir de 0,37). Guarda `back_file` = 5 em meta.
+- `MatchScreen._pre_kickoff`:
+  - Os jogos grandes passam as cores do adversário para a entrada e marcam `entered`. Com `entered`, a cerimônia roda sem entrada e como `TEAM_ALIGNMENT`.
+  - Nos jogos comuns, a cerimônia começa como `PLAYER_ENTRANCE` e troca para `TEAM_ALIGNMENT` na fase 1, pelo sinal.
+- Save: nada muda.
+
 ## 74. Versão 21.2 (confronto, escalações dos dois times e cerimônia)
 
 - Novo `Lineups` (`scripts/match/lineups.gd`): `FORMS` (5 formações em `[posição, x, profundidade]`, na ordem das vagas do campo ao vivo), `form_for(club)` (formação fixa por hash do nome), `live_slots(f, away)`, `opp_squad(s, club, base)` (elenco fictício fixo em `s.opp_sq`, criado por `_make` com `RandomNumberGenerator` próprio de semente `hash("sq:clube:nome do herói")`, sem tocar no `GameManager.rng`; reescala o overall quando a força muda 4 ou mais; guarda no máximo `CACHE_MAX` = 24 pelo campo `at`), `mine(s, sq, benched)` (seu 4-3-3 com o herói na vaga `HERO_SLOT`, ou no banco), `captain`, `keeper`, `short`. Cada titular de `mine` leva `sl` (vaga) e `slot_pos`.

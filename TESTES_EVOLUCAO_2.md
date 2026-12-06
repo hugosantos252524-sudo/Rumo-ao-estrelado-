@@ -11,6 +11,40 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 | 06/12 | Parse | `gdparse scripts/ui/shootout.gd` | OK |
 | 06/12 | Servidor MCP de Godot | `npx @coding-solo/godot-mcp` | **Não executado**: bloqueado pela proteção de permissões da sessão |
 
+## Jogo (versão 21.3: entrada em campo em todos os jogos, desarmes e dribles, Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 780 OK, 0 falhas (20 verificações novas em `_v213_tests` e nos testes da cerimônia e da partida ao vivo) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` (robô) | rc=0, 0 erros de script |
+| `stress` | rc=0, 0 problemas (10 carreiras, 19.960 dias, 4.023 partidas, 293 transferências) |
+| Capturas | 107 telas + 10 da partida + 18 das cenas da vida + 12 da abertura + 16 da vitrine + 3 folhas de poses + 13 do polimento + 12 do pré-jogo (`lineup_shots`: túnel, fila e entrada do jogo grande) |
+| Erros de lambda e de script | 0 |
+
+**Verificações novas:**
+- **Entrada em campo:**
+  - Todos começam no túnel e a arbitragem sai primeiro.
+  - A saída é em fila: os primeiros já estão no campo enquanto os últimos ainda saem, e o árbitro chega ao centro.
+  - Pular no meio da entrada não deixa ninguém no túnel.
+  - Sem entrada (jogo grande), as fases são alinhamento, capitães e apito.
+  - Na partida de verdade: jogo comum com `PLAYER_ENTRANCE` e depois `TEAM_ALIGNMENT`, ninguém preso no túnel depois do apito, e a entrada fica entre as escalações e o alinhamento.
+  - Jogo grande: o adversário e o árbitro entram junto, e a cena termina sozinha.
+- **Movimento:**
+  - Parado, o jogador acelera aos poucos e chega à velocidade máxima.
+  - Freia ao chegar sem passar do ponto, inclusive correndo a toda (quem pressiona e a comemoração).
+  - Quem leva drible perde o passo.
+- **Duelos:**
+  - Em 200 encostadas, saem desarmes (a bola muda de dono) e dribles.
+  - O herói nunca perde a bola no jogo corrido.
+  - No jogo corrido de verdade, o marcador chega e sai duelo, sem parar o jogo e sem cena de gol.
+
+**Achados durante a fase:**
+- **Freada linear passava do alvo.** Com a aceleração limitada, a primeira versão da freada (proporcional à distância) fazia quem pressiona e quem comemora passar do ponto. Trocada por uma freada física: a velocidade é limitada para ainda parar no alvo, e o freio é mais forte que a aceleração.
+- **Artilheiro se afastava da bandeirinha.** Na comemoração, o artilheiro era empurrado para longe da bandeirinha: além do lance dele, ele também seguia o alvo "abraçar o artilheiro", que era ele mesmo. Agora só o lance move o artilheiro enquanto está ativo.
+- **Teste de duelos dependia da sorte.** Ele contava desarmes em 14 s de jogo corrido, e numa rodada deu 0. Trocado por 200 encostadas controladas, mais uma conferência no jogo corrido de verdade.
+- **Adversário escondido na entrada do jogo grande.** Na captura, a fila do adversário ficava escondida atrás do nosso time. As filas foram separadas: o adversário à esquerda, o árbitro no meio e o nosso time à direita. Depois disso, `lineup_shots` e `test_runner` rodaram de novo (12 capturas; 780 OK).
+
 ## Jogo (versão 21.2: confronto, escalações dos dois times e cerimônia, Godot 4.7.2)
 
 | Teste | Resultado |

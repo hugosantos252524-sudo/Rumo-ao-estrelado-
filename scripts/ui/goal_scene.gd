@@ -1357,16 +1357,16 @@ class WalkOut extends Control:
 			draw_circle(Vector2(tx + tw * (0.2 + k * 0.2), ty + h * 0.012), 4.0, Color(1, 1, 0.85, 0.9))
 
 ## Entrada em campo antes de um jogo grande. title: "ESTREIA!", "FINAL!"... sub: "Clube x Rival".
-static func play_entrance(host: Control, hero: String, cols: Array, title: String, sub: String) -> void:
+static func play_entrance(host: Control, hero: String, cols: Array, title: String, sub: String, opp_cols: Array = []) -> void:
 	var sc := GoalScene.new()
 	sc.name = "EntranceScene"
 	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sc.mouse_filter = Control.MOUSE_FILTER_STOP
 	host.add_child(sc)
-	await sc._entrance(hero, cols, title, sub)
+	await sc._entrance(hero, cols, title, sub, opp_cols)
 	if is_instance_valid(sc): sc.queue_free()
 
-func _entrance(hero: String, cols: Array, title: String, sub: String) -> void:
+func _entrance(hero: String, cols: Array, title: String, sub: String, opp_cols: Array = []) -> void:
 	var vp := get_viewport_rect().size
 	var c0: Color = cols[0] if cols.size() > 0 else UI.RED
 	var c1: Color = cols[1] if cols.size() > 1 else Color.BLACK
@@ -1393,6 +1393,31 @@ func _entrance(hero: String, cols: Array, title: String, sub: String) -> void:
 	var gy := vp.y * 0.86
 	var mates: Array = ["M02", "M03", "M04", "M05", "M01"].filter(func(x): return x != hero)
 	var walkers: Array = []
+	# v21.3: ao fundo (menor e mais escura), a fila do adversário com o árbitro na frente, saindo
+	# do túnel junto com a nossa. Param à esquerda, o árbitro entre os dois times.
+	# Corpos genéricos da mesma folha, só com o uniforme do outro time.
+	var ox := vp.x * 0.13
+	if opp_cols.size() >= 2:
+		var back: Array = [["REF", [Color("#17181c"), Color("#26272c")]]]
+		for k in 4: back.append(["M0%d" % (k + 2), opp_cols])
+		for k in back.size():
+			var b := HeroAnim.make(String(back[k][0]) if k > 0 else "M03", back[k][1], "andar", px * 0.72)
+			b.name = "Arbitro" if k == 0 else "Adv%d" % k
+			b.set_anchors_preset(Control.PRESET_FULL_RECT)
+			b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			b.foot = Vector2(ox, gy - vp.y * 0.07)
+			b.modulate = Color(0.46, 0.47, 0.55) if k > 0 else Color(0.62, 0.62, 0.66)
+			b.set_number(false)
+			b.visible = false
+			b.t = randf() * 0.5
+			stage.add_child(b)
+			var bx: float = vp.x * (0.37 - k * 0.09)   # árbitro no meio, o adversário à esquerda
+			var btw := b.create_tween()
+			btw.tween_interval(0.05 + k * (vp.x * 0.15) / (vp.x * 0.4))
+			btw.tween_callback(func(): b.visible = true)
+			btw.tween_property(b, "foot:x", bx, (bx - ox) / (vp.x * 0.4))
+			btw.tween_callback(func(): b.play("frente"))
+		set_meta("back_file", back.size())
 	# fila: um companheiro na frente, o herói, e mais três atrás. Saem do túnel em fila e chegam juntos.
 	var order: Array = [mates[0], hero, mates[1], mates[2], mates[3]]
 	var tx := vp.x * 0.13
@@ -1414,8 +1439,10 @@ func _entrance(hero: String, cols: Array, title: String, sub: String) -> void:
 	for i in walkers.size():
 		var a: HeroAnim = walkers[i]
 		var tw := a.create_tween()
-		var stop_x: float = vp.x * (0.88 - i * 0.16)
-		tw.tween_interval(0.15 + i * (vp.x * 0.16) / walk_v)
+		# com o adversário em campo, o seu time fica na metade direita (o herói continua em destaque)
+		var gap := 0.1 if opp_cols.size() >= 2 else 0.16
+		var stop_x: float = vp.x * ((0.95 if opp_cols.size() >= 2 else 0.88) - i * gap)
+		tw.tween_interval(0.15 + i * (vp.x * gap) / walk_v)
 		tw.tween_callback(func(): a.visible = true)
 		tw.tween_property(a, "foot:x", stop_x, (stop_x - tx) / walk_v)
 		if i == 1:

@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_213",
+   "version": "21.3",
+   "type": "update",
+   "title": "Atualização 21.3: entrada em campo em todos os jogos, desarmes e dribles",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "O jogo corrido ficou mais vivo:\n\n• ENTRADA EM CAMPO EM TODOS OS JOGOS: a arbitragem sai do túnel na frente e os dois times vêm atrás, em fila, até o meio-campo. Depois vem o alinhamento, os capitães com o árbitro e o apito.\n• JOGOS GRANDES: a cena de entrada agora mostra também o time adversário, com o árbitro na frente.\n• MOVIMENTO: os jogadores aceleram, correm e freiam ao chegar, em vez de deslizar sempre no mesmo ritmo. Quem pressiona a bola corre mais.\n• DESARMES E DRIBLES: no jogo corrido, quando o marcador chega, sai um desarme (a bola muda de dono), um drible (o dono corta para o lado e o marcador fica para trás) ou um passe rápido. É só visual: o placar continua sendo decidido pela partida, e você não perde a bola fora das decisões.\n\nUm toque no campo continua pulando a cerimônia. Seus saves continuam intactos."
+  },
+  {
    "id": "update_212",
    "version": "21.2",
    "type": "update",
    "title": "Atualização 21.2: escalações dos dois times e cerimônia antes do apito",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "A partida agora começa como uma transmissão de verdade:\n\n• ABERTURA DO CONFRONTO: o mandante à esquerda e o visitante à direita, com competição, rodada, estádio, horário e clima.\n• ESCALAÇÕES DOS DOIS TIMES: campo tático com os 11 titulares (número, posição e overall), capitão com a braçadeira, goleiro em destaque, você em dourado e o banco de reservas. Toque nas abas para alternar entre os clubes. Também dá para ver antes do jogo, no botão VER ESCALAÇÕES.\n• ELENCOS DOS ADVERSÁRIOS: cada clube tem um elenco fictício fixo e uma formação própria (4-4-2, 4-3-3, 4-2-3-1, 3-5-2 ou 4-1-4-1), guardados na sua carreira. O adversário joga no campo com essa formação.\n• CERIMÔNIA: os times se alinham no meio-campo com a arbitragem, os capitães vão até o árbitro, todos correm para as posições e o juiz apita.\n• Tudo pula com um toque. Na velocidade Turbo, só a abertura aparece; com animações reduzidas, as escalações aparecem sem animação e sem cerimônia.\n\nSeu progresso e seus saves continuam iguais."
   },
   {

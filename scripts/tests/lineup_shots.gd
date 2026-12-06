@@ -64,11 +64,23 @@ func _ready() -> void:
 		await _shot("e6_visitante", 2.0)
 	t0 = Time.get_ticks_msec()
 	while not (msc.pitch != null and msc.pitch.cer_on) and Time.get_ticks_msec() - t0 < 12000: await get_tree().process_frame
-	await _shot("e7_alinhados", 1.0)
+	await _shot("e7a_tunel", 0.55)
+	await _shot("e7b_fila", 0.75)
+	while msc.pitch != null and msc.pitch.cer_on and msc.pitch._cer_phase != 1: await get_tree().process_frame
+	await _shot("e7_alinhados", 0.5)
+	while msc.pitch != null and msc.pitch.cer_on and msc.pitch._cer_phase != 2: await get_tree().process_frame
 	await _shot("e8_capitaes", 0.9)
 	while msc.pitch != null and msc.pitch.cer_on: await get_tree().process_frame
 	await _shot("e9_apito", 0.9)
 	print("LINEUP etapas %s" % str(msc.flow.history))
+	# 3) v21.3: entrada dos jogos grandes com o adversário e o árbitro
+	if HeroAnim.available():
+		SaveManager.settings.anim = "full"
+		var host: Control = main.overlay
+		get_tree().create_timer(0.01).timeout.connect(func():
+			await GoalScene.play_entrance(host, String(GameManager.s.hero), Data.team_colors(String(GameManager.s.club)), "CLÁSSICO", "%s x %s" % [GameManager.s.club, msc.ms.opp], Data.team_colors(String(msc.ms.opp))))
+		await _shot("e10_entrada_grande", 2.9)
+		await get_tree().create_timer(2.5).timeout
 	print("LINEUP ok %d" % n)
 	get_tree().quit()
 

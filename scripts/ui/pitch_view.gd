@@ -112,7 +112,7 @@ var _cel_at := Vector2(-1, -1)   # para onde o artilheiro corre (bandeirinha de 
 var _cel_team := 0           # qual time comemora (0 = o seu, 1 = adversário)
 # v21.2: cerimônia antes do apito (times alinhados no meio-campo, capitães com o árbitro)
 var cer_on := false
-var _cer_phase := 0          # 1 = alinhados · 2 = capitães no centro
+var _cer_phase := 0          # 0 = entrada pelo túnel · 1 = alinhados · 2 = capitães no centro
 var _cer_caps := [-99, -99]  # capitães no campo ao vivo (seu time: -1 herói, -2 goleiro, 0.. linha; adversário: -2 goleiro, 0.. linha)
 var _hero_slot := 5
 var away_form_now := "4-4-2"
@@ -221,6 +221,7 @@ func lineup(squad: Array, my_name: String, my_pos: String) -> void:
 func live_start(my_pos: String, home_cols: Array, away_cols: Array, home_share: float = 0.5, away_form: String = "4-4-2") -> void:
 	live = true
 	cer_on = false
+	_vel.clear()
 	lineup_mode = false
 	clip_contents = true
 	set_colors(home_cols, away_cols)
@@ -259,6 +260,9 @@ func set_share(v: float) -> void:
 ## Saída de bola no meio-campo.
 func kickoff(team: int) -> void:
 	_end_run()
+	_cut_t = 0.0
+	_beaten_t = 0.0
+	_duel_cd = 1.2
 	_pass_on = false
 	trail.clear()
 	ball = Vector2(0.5, 1.0)
@@ -337,22 +341,26 @@ func _process(dt: float) -> void:
 		var t: Vector2 = (home_base[i] as Vector2) + Vector2(sx, shift + push_h) + _wob(i, 0)
 		if i == press_h: t = ball + Vector2(0.0, 0.05)
 		if free_play and poss == 0 and holder == i and not _pass_on: t = (hp[i] as Vector2) + Vector2(0.0, -0.03)
+		if free_play and poss == 0 and holder == i and not _pass_on and _cut_t > 0.0: t += _cut
 		if celebrate > 0.0 and _cel_team == 0: t = cel_c + Vector2(cos(i * 0.9), sin(i * 0.9)) * (0.05 + 0.012 * (i % 3))
-		hp[i] = (hp[i] as Vector2).lerp(_clampw(t), k)
-		if _run_team == 0 and i == _run_idx: hp[i] = _run_follow(hp[i] as Vector2, 0, dt)
+		if _run_owns(0, i): hp[i] = _run_move(i, hp[i] as Vector2, 0, dt)
+		else: hp[i] = _steer(i, hp[i] as Vector2, _clampw(t), dt, _vmax(i, i == press_h, _cel_team == 0))
 	for i in ap.size():
 		if hidden_a.has(i): continue
 		var t2: Vector2 = (away_base[i] as Vector2) + Vector2(sx, shift + push_a) + _wob(i, 1)
 		if i == press_a: t2 = ball + Vector2(0.0, -0.05)
 		if free_play and poss == 1 and holder == i and not _pass_on: t2 = (ap[i] as Vector2) + Vector2(0.0, 0.03)
+		if free_play and poss == 1 and holder == i and not _pass_on and _cut_t > 0.0: t2 += _cut
 		if celebrate > 0.0 and _cel_team == 1: t2 = cel_c + Vector2(cos(i * 0.9), sin(i * 0.9)) * (0.05 + 0.012 * (i % 3))
-		ap[i] = (ap[i] as Vector2).lerp(_clampw(t2), k)
-		if _run_team == 1 and i == _run_idx: ap[i] = _run_follow(ap[i] as Vector2, 1, dt)
+		if _run_owns(1, i): ap[i] = _run_move(20 + i, ap[i] as Vector2, 1, dt)
+		else: ap[i] = _steer(20 + i, ap[i] as Vector2, _clampw(t2), dt, _vmax(20 + i, i == press_a, _cel_team == 1))
 	if not in_scene:
 		var th := hero_base + Vector2(sx, shift + push_h) + _wob(11, 0)
-		if free_play and poss == 0 and holder == -1 and not _pass_on: th = me + Vector2(0.0, -0.03)
+		if free_play and poss == 0 and holder == -1 and not _pass_on:
+			th = me + Vector2(0.0, -0.03)
+			if _cut_t > 0.0: th += _cut
 		if celebrate > 0.0 and _cel_team == 0 and _run_team == 0: th = cel_c + Vector2(0.0, 0.07)   # o herói também vai abraçar
-		me = me.lerp(_clampw(th), k)
+		me = _steer(99, me, _clampw(th), dt, _vmax(99, false, _cel_team == 0))
 		keeper = keeper.lerp(Vector2(0.5 + (ball.x - 0.5) * 0.35, 0.05), k)
 	gk2 = gk2.lerp(Vector2(0.5 + (ball.x - 0.5) * 0.35, 1.95), k)
 	# arbitragem: o juiz fica na diagonal do lance (sem atrapalhar a bola); cada bandeirinha corre
@@ -361,10 +369,105 @@ func _process(dt: float) -> void:
 	ref = ref.lerp(_clampw(ball + Vector2(0.16 * rside, 0.13)), clampf(dt * 1.6, 0.0, 1.0))
 	ast1 = ast1.lerp(Vector2(-0.025, clampf(ball.y, 0.1, 1.0)), clampf(dt * 2.0, 0.0, 1.0))
 	ast2 = ast2.lerp(Vector2(1.025, clampf(ball.y, 1.0, 1.9)), clampf(dt * 2.0, 0.0, 1.0))
-	if free_play: _ball_step(dt)
+	if free_play:
+		_ball_step(dt)
+		_duel_step(dt)
 	var tc := _cam_target if _cam_target >= 0.0 else clampf(ball.y - 0.55, 0.0, cam_max())
 	cam_y = lerpf(cam_y, tc, clampf(dt * 3.0, 0.0, 1.0))
 	queue_redraw()
+
+## v21.3: movimento com aceleração e freada. Cada jogador tem velocidade própria: acelera até a
+## velocidade máxima e freia ao chegar (a tempo de parar no alvo), em vez de deslizar sempre na mesma
+## proporção. A passada do boneco já acompanha a velocidade real (v19.7).
+const ACC := 1.5           # aceleração (unidades do campo por segundo²)
+const V_RUN := 0.42        # trote da forma do time
+const V_PRESS := 0.62      # quem pressiona a bola corre mais
+const V_FEST := 1.1        # todo mundo corre para abraçar quem marcou
+const BRAKE := 2.6         # freada (mais forte que a aceleração): perto do alvo, corre só o que dá para parar
+var _vel := {}             # id -> velocidade (Vector2)
+
+func _vmax(id: int, press: bool, fest_team: bool) -> float:
+	if celebrate > 0.0 and fest_team: return V_FEST
+	if _beaten_id == id and _beaten_t > 0.0: return 0.1   # levou o drible: perde o passo
+	return V_PRESS if press else V_RUN
+
+func _steer(id: int, cur: Vector2, tgt: Vector2, dt: float, vmax: float) -> Vector2:
+	var v: Vector2 = _vel.get(id, Vector2.ZERO)
+	var to := tgt - cur
+	var d := to.length()
+	var fest := 3.0 if vmax >= V_FEST else 1.0
+	var brake := BRAKE * fest
+	var want := Vector2.ZERO
+	# chegada: a maior velocidade que ainda dá para frear antes do alvo (com folga de 20%)
+	if d > 0.002: want = to / d * minf(vmax, sqrt(2.0 * brake * 0.8 * d))
+	var rate := ACC * fest if want.length() >= v.length() else brake
+	v = v.move_toward(want, rate * dt)
+	_vel[id] = v
+	return cur + v * dt
+
+## Velocidade atual de um jogador (testes e passada).
+func speed_of(id: int) -> float:
+	return (_vel.get(id, Vector2.ZERO) as Vector2).length()
+
+# ---------- v21.3: duelos no jogo corrido (só visual: ninguém marca gol, nada muda no placar) ----------
+var tackles := 0           # desarmes que rolaram no jogo corrido (testes)
+var dribbles := 0          # dribles que rolaram no jogo corrido (testes)
+var _duel_cd := 1.0        # tempo até o próximo duelo poder acontecer
+var _cut := Vector2.ZERO   # drible: o dono da bola corta para o lado
+var _cut_t := 0.0
+var _beaten_id := -999     # quem levou o drible (fica para trás por um instante)
+var _beaten_t := 0.0
+var last_duel := ""        # "desarme" | "drible" | "" (testes)
+
+## Quando o marcador chega no dono da bola, sai um duelo: desarme (a posse troca), drible (o dono
+## corta para o lado e o marcador fica para trás) ou nada (o dono solta a bola logo).
+## O herói não perde a bola no jogo corrido (perder a bola é coisa das decisões).
+func _duel_step(dt: float) -> void:
+	_duel_cd -= dt
+	_cut_t = maxf(0.0, _cut_t - dt)
+	_beaten_t = maxf(0.0, _beaten_t - dt)
+	if _pass_on or _feed != "" or holder == -2 or celebrate > 0.0 or _run_team >= 0 or in_scene or _duel_cd > 0.0: return
+	var foe := _nearest(1 - poss, ball)
+	if foe < 0: return
+	var hpos := _pos(poss, holder)
+	var fpos := _pos(1 - poss, foe)
+	if hpos.distance_to(fpos) > 0.065: return
+	_duel_cd = _rng.randf_range(1.6, 2.6)
+	var team_share := share if poss == 0 else 1.0 - share
+	var r := _rng.randf()
+	var p_tk := clampf(0.38 - (team_share - 0.5) * 0.5, 0.2, 0.55)
+	if holder == -1: p_tk = 0.0
+	if r < p_tk:
+		# desarme: o marcador entra na bola, ela muda de dono e o desarmado cai para trás
+		last_duel = "desarme"
+		tackles += 1
+		_beaten_id = holder + (20 if poss == 1 else 0) if holder >= 0 else 99
+		_beaten_t = 0.7
+		_kick_id = foe + (20 if poss == 0 else 0)
+		_kick_from = _t() - 0.11
+		_kick_until = _kick_from + 0.3
+		poss = 1 - poss
+		holder = foe
+		_hold = _rng.randf_range(0.5, 0.9)
+		if is_inside_tree() and size.x > 0.0:
+			_puff(P(ball))
+			AudioManager.sfx("kick")
+	elif r < p_tk + 0.42:
+		# drible: o dono da bola corta para o lado (para longe do marcador) e passa
+		last_duel = "drible"
+		dribbles += 1
+		var side := 1.0 if hpos.x >= fpos.x else -1.0
+		if hpos.x > 0.85: side = -1.0
+		elif hpos.x < 0.15: side = 1.0
+		_cut = Vector2(0.11 * side, -0.05 if poss == 0 else 0.05)
+		_cut_t = 0.5
+		_beaten_id = foe + (20 if poss == 0 else 0)
+		_beaten_t = 0.8
+		_hold = maxf(_hold, 0.55)
+		if is_inside_tree() and size.x > 0.0: _puff(P(fpos))
+	else:
+		last_duel = ""
+		_hold = minf(_hold, 0.2)   # apertado: solta a bola
 
 ## v21.2: índice do jogador no campo ao vivo a partir da vaga na escalação (0 = goleiro, 1..10 = vagas da formação).
 func live_idx(team: int, xi_idx: int) -> int:
@@ -378,37 +481,72 @@ func live_idx(team: int, xi_idx: int) -> int:
 ## capitães vão até o árbitro (com a bola), todo mundo corre para a formação e a bola vai ao centro.
 ## Não mexe no relógio nem no placar. skip(): devolve true para encerrar na hora.
 ## caps: [vaga do capitão do seu time, vaga do capitão adversário] (índices da escalação).
-func ceremony(caps: Array, skip: Callable = Callable(), spd: float = 1.0) -> void:
+func ceremony(caps: Array, skip: Callable = Callable(), spd: float = 1.0, entrance: bool = true) -> void:
 	if not live: return
 	_end_run()
 	free_play = false
 	_pass_on = false
 	trail.clear()
+	_vel.clear()
 	_cer_caps = [live_idx(0, int(caps[0])) if caps.size() > 0 else -99, live_idx(1, int(caps[1])) if caps.size() > 1 else -99]
 	cer_on = true
-	_cer_phase = 1
+	_cer_t = 0.0
+	_cer_spd = maxf(spd, 0.5)
 	_cam_target = clampf(0.5, 0.0, cam_max())
+	var steps := []   # [duração, fase]
+	if entrance:
+		# v21.3: todo mundo começa dentro do túnel (fora da tela, na altura do meio-campo)
+		for i in hp.size(): hp[i] = TUNNEL
+		for i in ap.size(): ap[i] = TUNNEL
+		me = TUNNEL
+		gk2 = TUNNEL
+		keeper = TUNNEL
+		ref = TUNNEL
+		ast1 = TUNNEL
+		ast2 = TUNNEL
+		steps.append([ENTRANCE_T, 0])
+	steps.append([0.8, 1])
+	steps.append([1.4, 2])
 	var tk := _anim_token
-	var steps := [[1.3, 2], [1.4, 0]]   # [duração, próxima fase]
 	for st in steps:
+		_cer_phase = int(st[1])
+		cer_phase_changed.emit(_cer_phase)
+		if _cer_phase == 0: AudioManager.sfx("crowd_roar")
+		if _cer_phase == 2: AudioManager.sfx("ok")
 		var t0 := Time.get_ticks_msec()
-		while Time.get_ticks_msec() - t0 < int(float(st[0]) * 1000.0 / maxf(spd, 0.5)):
+		while Time.get_ticks_msec() - t0 < int(float(st[0]) * 1000.0 / _cer_spd):
 			if not is_inside_tree() or not cer_on or tk != _anim_token: break
 			if skip.is_valid() and bool(skip.call()): break
 			await get_tree().process_frame
 		if not is_inside_tree() or (skip.is_valid() and bool(skip.call())): break
-		if int(st[1]) == 2:
-			_cer_phase = 2
-			AudioManager.sfx("ok")
 	cer_on = false
 	_cer_phase = 0
 	_cam_target = -1.0
+	# quem ainda estava no túnel (pulou no meio da entrada) aparece direto na fila
+	for i in hp.size(): if (hp[i] as Vector2).x < 0.0: hp[i] = home_base[i]
+	for i in ap.size(): if (ap[i] as Vector2).x < 0.0: ap[i] = away_base[i]
+	if me.x < 0.0: me = hero_base
+	if gk2.x < 0.0: gk2 = Vector2(0.5, 1.95)
+	if keeper.x < 0.0: keeper = Vector2(0.5, 0.05)
+	if ref.x < 0.0: ref = Vector2(0.62, 1.1)
+	if ast1.x < 0.0 or ast1.y < 0.0: ast1 = Vector2(-0.025, 0.6)
+	if ast2.x < 0.5: ast2 = Vector2(1.025, 1.4)
 	kickoff(0)
 	free_play = true
+	cer_phase_changed.emit(-1)
 	if is_inside_tree(): AudioManager.sfx("whistle")
 
-## Alvos da cerimônia (quadro a quadro).
+signal cer_phase_changed(phase: int)   # 0 entrada · 1 alinhados · 2 capitães · -1 fim
+const TUNNEL := Vector2(-0.12, 1.0)   # boca do túnel: lateral esquerda, na linha do meio-campo
+const ENTRANCE_T := 2.7
+const V_WALK := 0.8
+var _cer_t := 0.0
+var _cer_spd := 1.0
+
+## Alvos da cerimônia (quadro a quadro). Fase 0: entrada em fila pelo túnel, a arbitragem na
+## frente e os dois times lado a lado, um par por vez. Fases 1 e 2: alinhados; capitães no centro.
 func _cer_step(dt: float) -> void:
+	_cer_t += dt * _cer_spd
 	var k := clampf(dt * 2.6, 0.0, 1.0)
 	var hid: Array = [-2]
 	for i in hp.size(): hid.append(i)
@@ -416,31 +554,41 @@ func _cer_step(dt: float) -> void:
 	for j in hid.size():
 		var id: int = hid[j]
 		var t := Vector2(0.08 + 0.84 * float(j) / float(maxi(1, hid.size() - 1)), 1.1)
-		var kk := k
-		if _cer_phase >= 2 and id == int(_cer_caps[0]):
-			t = Vector2(0.46, 1.035)
-			kk = clampf(dt * 5.0, 0.0, 1.0)   # o capitão vai até o árbitro mais depressa
-		if id == -1: me = me.lerp(t, kk)
-		elif id == -2: gk2 = gk2.lerp(t, kk)
-		elif not hidden_h.has(id): hp[id] = (hp[id] as Vector2).lerp(t, kk)
+		var cur: Vector2 = me if id == -1 else (gk2 if id == -2 else hp[id])
+		var nxt := _cer_move(cur, t, j, dt, k, _cer_phase >= 2 and id == int(_cer_caps[0]), Vector2(0.46, 1.035))
+		if id == -1: me = nxt
+		elif id == -2: gk2 = nxt
+		elif not hidden_h.has(id): hp[id] = nxt
 	var aid: Array = [-2]
 	for i in ap.size(): aid.append(i)
 	for j in aid.size():
 		var id2: int = aid[j]
 		var t2 := Vector2(0.08 + 0.84 * float(j) / float(maxi(1, aid.size() - 1)), 0.9)
-		var kk2 := k
-		if _cer_phase >= 2 and id2 == int(_cer_caps[1]):
-			t2 = Vector2(0.54, 0.965)
-			kk2 = clampf(dt * 5.0, 0.0, 1.0)
-		if id2 == -2: keeper = keeper.lerp(t2, kk2)
-		elif not hidden_a.has(id2): ap[id2] = (ap[id2] as Vector2).lerp(t2, kk2)
-	ref = ref.lerp(Vector2(0.5, 1.0), k)
-	ast1 = ast1.lerp(Vector2(0.41, 1.0), k)
-	ast2 = ast2.lerp(Vector2(0.59, 1.0), k)
+		var cur2: Vector2 = keeper if id2 == -2 else ap[id2]
+		var nxt2 := _cer_move(cur2, t2, j, dt, k, _cer_phase >= 2 and id2 == int(_cer_caps[1]), Vector2(0.54, 0.965))
+		if id2 == -2: keeper = nxt2
+		elif not hidden_a.has(id2): ap[id2] = nxt2
+	# arbitragem: sai primeiro do túnel, o árbitro com a bola
+	if _cer_phase == 0:
+		ref = ref.move_toward(Vector2(0.5, 1.0), V_WALK * dt * _cer_spd)
+		if _cer_t > 0.08: ast1 = ast1.move_toward(Vector2(0.41, 1.0), V_WALK * dt * _cer_spd)
+		if _cer_t > 0.16: ast2 = ast2.move_toward(Vector2(0.59, 1.0), V_WALK * dt * _cer_spd)
+	else:
+		ref = ref.lerp(Vector2(0.5, 1.0), k)
+		ast1 = ast1.lerp(Vector2(0.41, 1.0), k)
+		ast2 = ast2.lerp(Vector2(0.59, 1.0), k)
 	ball = ref + Vector2(0.018, 0.012)
 	ball_h = 0.0
 	var tc := _cam_target if _cam_target >= 0.0 else clampf(0.5, 0.0, cam_max())
 	cam_y = lerpf(cam_y, tc, clampf(dt * 3.0, 0.0, 1.0))
+
+## Um passo da cerimônia para um jogador (o j-ésimo da fila do time).
+func _cer_move(cur: Vector2, row: Vector2, j: int, dt: float, k: float, cap: bool, cap_at: Vector2) -> Vector2:
+	if _cer_phase == 0:
+		if _cer_t < 0.35 + float(j) * 0.1: return TUNNEL   # ainda no túnel, esperando a vez
+		return cur.move_toward(row, V_WALK * dt * _cer_spd)
+	if cap: return cur.lerp(cap_at, clampf(dt * 5.0, 0.0, 1.0))   # o capitão vai até o árbitro
+	return cur.lerp(row, k)
 
 ## v21.1: o artilheiro do gol narrado cola na bola enquanto conduz (atrás dela, do lado do
 ## próprio campo); depois do chute corre até a bandeirinha de escanteio para comemorar.
@@ -450,6 +598,19 @@ func _run_follow(cur: Vector2, team: int, dt: float) -> Vector2:
 		return _clampw(cur.lerp(ball + behind, clampf(dt * 14.0, 0.0, 1.0)))
 	if _cel_at.x < 0.0 or celebrate <= 0.0: return cur   # acabou a festa: volta para a forma do time
 	return _clampw(cur.move_toward(_cel_at, dt * 0.42))
+
+## v21.3: enquanto o lance do artilheiro está ativo (conduzindo ou correndo para a bandeirinha),
+## só o _run_follow move ele. Antes passava também pelo alvo do abraço (ele mesmo), o que o
+## empurrava para longe da bandeirinha com a corrida da comemoração.
+func _run_owns(team: int, i: int) -> bool:
+	if _run_team != team or i != _run_idx: return false
+	return not _run_shot or (_cel_at.x >= 0.0 and celebrate > 0.0)
+
+## Move o artilheiro pelo lance e guarda a velocidade dele (a freada continua de onde parou).
+func _run_move(id: int, cur: Vector2, team: int, dt: float) -> Vector2:
+	var nxt := _run_follow(cur, team, dt)
+	if dt > 0.0: _vel[id] = (nxt - cur) / dt
+	return nxt
 
 ## Fim do gol narrado (ou um lance interrompeu): todo mundo volta ao normal.
 func _end_run() -> void:
