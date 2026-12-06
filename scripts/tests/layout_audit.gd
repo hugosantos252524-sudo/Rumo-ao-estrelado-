@@ -4,7 +4,7 @@ extends Node
 
 const SCREENS := ["home", "player", "training", "match", "club", "more", "calendar", "settings", "transfers", "finances",
 	"life", "relationships", "news", "achievements", "hof", "social", "medical", "hugo", "studio",
-	"life:familia", "life:imoveis", "life:garagem", "life:invest", "life:financas", "inventory", "shop", "world"]
+	"life:familia", "life:imoveis", "life:garagem", "life:invest", "life:financas", "inventory", "shop", "world", "missions"]
 var fails := 0
 
 ## Dentro de um pai que recorta DE PROPÓSITO (clip_contents) e cabe na tela: o excesso não aparece.

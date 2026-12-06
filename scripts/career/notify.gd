@@ -9,6 +9,9 @@ static func items(s: Dictionary) -> Array:
 		out.append({"t": "%d proposta(s) de transferência" % s.offers.size(), "go": "transfers", "c": UI.BLUE})
 	if s.cc.st == "offer":
 		out.append({"t": "O treinador lançou um desafio", "go": "training", "c": UI.GOLD})
+	var mdisp := MissionSys.list(s, "disponivel").size()
+	if mdisp > 0:
+		out.append({"t": "%d missão(ões) esperando resposta" % mdisp, "go": "missions", "c": UI.GOLD})
 	if int(s.pts) > 0:
 		out.append({"t": "%d ponto(s) de atributo para distribuir" % s.pts, "go": "player", "c": UI.GREEN})
 	if int(s.get("tp", 0)) > int(s.get("tu", 0)) and int(s.get("tu", 0)) < 4:

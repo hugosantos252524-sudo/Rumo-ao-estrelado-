@@ -73,6 +73,8 @@ func new_career(opts: Dictionary) -> void:
 	s.ovr_hist = [PlayerLogic.base_ovr(s)]
 	EquipSys.ensure(s)
 	WeeklyGoals.make(s)
+	MissionSys.ensure(s)
+	MissionSys.refresh(s)
 	NewsSys.add(s, "%s, jovem %s de %d anos, chega à base do %s." % [s.n, String(pos).to_lower(), age, s.club], "carreira")
 	save_now()
 	changed()
@@ -84,7 +86,8 @@ func load_slot(n: int) -> bool:
 	slot = n
 	if s.has("rng"):
 		rng.state = String(s.rng).to_int()
-	EquipSys.ensure(s)   # v19.2: migração do inventário (saves antigos)
+	# migrações (inventário v19.2, missões v20.2) ficam todas em SaveManager.migrate()
+	MissionSys.refresh(s)
 	match_session = null
 	changed()
 	return true
@@ -100,7 +103,17 @@ func continue_last() -> bool:
 func save_now() -> bool:
 	if s.is_empty() or slot <= 0: return false
 	s.rng = str(rng.state)  # texto: 64 bits não cabem num número JSON
-	return SaveManager.save_slot(slot, s)
+	var ok := SaveManager.save_slot(slot, s)
+	if not ok: _warn_save_failed()
+	return ok
+
+## v20.2: falha de save aparece na tela (antes só ia para o log). No máximo um aviso a cada 20 s.
+var _last_save_warn := -100000
+func _warn_save_failed() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_save_warn < 20000: return
+	_last_save_warn = now
+	toast("Não foi possível salvar agora. O último save continua seguro; tente de novo ou libere espaço no aparelho.", "bad")
 
 func close_career() -> void:
 	save_now()
@@ -184,6 +197,7 @@ func do_action(id: String, p: Dictionary = {}) -> Dictionary:
 		"discurso_meta":
 			PlayerLogic.ch(s, {"conf": 5}, "")
 			PlayerLogic.ch(s, {"coach": -1}, "Prometeu demais na apresentação")
+			MissionSys.open(s, "pes_promessa")
 			r = {"title": "Apresentação", "text": "A imprensa adorou a ambição. O técnico, nem tanto.", "fx": {"conf": 5, "coach": -1}, "expr": "confiante"}
 		"discurso_trab":
 			PlayerLogic.ch(s, {"coach": 3}, "Postura humilde na apresentação")
@@ -193,7 +207,9 @@ func do_action(id: String, p: Dictionary = {}) -> Dictionary:
 			NewsSys.add(s, "Meio da temporada: %s lidera a liga." % LeagueSys.table(s)[0].n, "clube")
 			r = {"title": "Janela de transferências", "text": ("%d clube(s) fizeram proposta. Veja em CLUBE > Transferências." % n) if n > 0 else "Nenhuma proposta por enquanto. Continue jogando bem.", "fx": {}, "expr": "pensativo"}
 		"fim":
+			MissionSys.before_season_end(s)
 			var rec := SeasonSys.end_season(s)
+			MissionSys.after_season_end(s)
 			r = {"title": "Fim da temporada %d" % rec.seas, "text": _recap_text(rec), "fx": {}, "expr": "comemorando" if rec.champion else "confiante", "season": rec}
 			_after_day()
 			changed()
@@ -205,6 +221,7 @@ func do_action(id: String, p: Dictionary = {}) -> Dictionary:
 	e.done = true
 	e.res = r.get("title", "")
 	WeeklyGoals.check(s)
+	MissionSys.check(s)
 	AchievementSys.check(s)
 	save_now()
 	changed()
@@ -250,6 +267,7 @@ func resolve_event(i: int) -> Dictionary:
 	if e.is_empty(): return {}
 	s.pending_ev = ""
 	var r := EventSys.apply(s, e, i)
+	MissionSys.check(s)
 	save_now()
 	changed()
 	return r
@@ -299,6 +317,7 @@ func finish_match(pen: Dictionary = {}) -> Dictionary:
 	WeeklyGoals.note_rating(s, float(sm.r))
 	WeeklyGoals.check(s)
 	CoachChallenge.check(s)
+	MissionSys.after_match(s, float(sm.r))
 	AchievementSys.check(s)
 	save_now()
 	changed()
@@ -363,6 +382,7 @@ func end_day() -> Dictionary:
 			NewsSys.add(s, "%s está recuperado e volta a treinar." % s.n, "carreira")
 	s.day = int(s.day) + 1
 	_after_day()
+	MissionSys.daily(s)
 	if CalendarSys.weekday(int(s.day)) == 0 and CalendarSys.week_of(int(s.day)) >= 1:
 		info.week = true
 		info.fin = _weekly()

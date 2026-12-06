@@ -23,7 +23,7 @@ func _same(a: String, b: String, name: String) -> void:
 	ok(a == b, name, "" if a == b else "difere em %d: ...%s... vs ...%s..." % [i, a.substr(maxi(0, i - 60), 120), b.substr(maxi(0, i - 60), 120)])
 
 func main_screens_ok(go: String) -> bool:
-	return go in ["transfers", "training", "player", "home", "match", "news", "social", "medical", "life"]
+	return go in ["transfers", "training", "player", "home", "match", "news", "social", "medical", "life", "missions"]
 
 func _p(t: String) -> void:
 	print(t)
@@ -952,6 +952,215 @@ func _legacy_dive(r: RandomNumberGenerator) -> int:
 	var d := r.randi_range(0, 2) if r.randf() < 0.8 else 1
 	if d == 1 and r.randf() < 0.7: d = [0, 2][r.randi_range(0, 1)]
 	return d
+
+## v20.2: missões (concluir, falhar, cancelar, recusar, pré-requisitos, prazo, temporada,
+## troca de clube), migração de save antigo, persistência e itens de save S1-S4/S6.
+func _v202_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	var keep_slot := GameManager.slot
+	# catálogo
+	var ids := {}
+	var cats_ok := true
+	var keys_ok := true
+	for d in MissionSys.defs():
+		ids[d.id] = true
+		if not MissionSys.CAT_NAME.has(d.cat): cats_ok = false
+		for o in d.obj:
+			if not String(o.get("m", "d")) in ["d", "r", "s", "v"]: keys_ok = false
+	ok(MissionSys.defs().size() >= 20 and ids.size() == MissionSys.defs().size(), "missões: catálogo com IDs únicos", "%d missões" % ids.size())
+	ok(cats_ok, "missões: todas as categorias são conhecidas")
+	ok(keys_ok, "missões: todos os objetivos têm modo válido")
+	var cats := {}
+	for d in MissionSys.defs(): cats[d.cat] = true
+	ok(cats.size() == MissionSys.CAT_NAME.size(), "missões: as 9 categorias do pedido existem", str(cats.keys()))
+	var bad_txt := false
+	for d in MissionSys.defs():
+		for ch in (String(d.t) + String(d.d)):
+			if ch.unicode_at(0) > 0x2FFF: bad_txt = true
+	ok(not bad_txt, "missões: textos sem emoji")
+	# carreira nova: missão automática de nível aparece
+	SaveManager.delete_slot(3)
+	GameManager.new_career({"hero": "M01", "slot": 3, "seed": 909})
+	var s: Dictionary = GameManager.s
+	ok(s.has("missions") and int(s.v) == 2, "save novo nasce na versão 2 com missões")
+	ok(MissionSys.list(s, "ativa").any(func(e): return e.id == "pes_nivel5"), "carreira nova: missão Primeiros passos já ativa")
+	ok(MissionSys.list(s, "ativa").any(func(e): return e.id == "tem_artilheiro"), "atacante: missão de artilheiro da temporada ativa")
+	# leitura dos contadores existentes (sem contador duplicado)
+	var e0: Dictionary = s.missions.on["tem_artilheiro"]
+	s.season_stats.g = 9
+	ok(int(MissionSys.obj_progress(s, e0, 0)) == 9 and not MissionSys.all_done(s, e0), "progresso lido de season_stats (9 de 10)")
+	var xp0 := int(s.xp) + int(s.lvl) * 1000
+	var money0 := float(s.money)
+	s.season_stats.g = 10
+	ok(MissionSys.check(s) >= 1 and not s.missions.on.has("tem_artilheiro"), "concluir missão: sai das ativas")
+	ok(s.missions.hist[0].id == "tem_artilheiro" and s.missions.hist[0].st == "concluida", "concluída vai para o histórico")
+	ok(float(s.money) >= money0 + 600 - 0.01 and int(s.xp) + int(s.lvl) * 1000 > xp0, "recompensa aplicada (dinheiro e XP)")
+	ok(not MissionSys.can_open(s, MissionSys.def("tem_artilheiro")), "missão de temporada não repete na mesma temporada")
+	# pré-requisitos
+	ok(not MissionSys.eligible(s, MissionSys.def("tem_garcom")), "pré-requisito de posição (garçom é só para meia)")
+	ok(not MissionSys.eligible(s, MissionSys.def("pat_vitrine")), "pré-requisito: sem patrocinador, sem missão de patrocinador")
+	s.sp = [{"n": "Marca Teste", "weekly": 10}]
+	ok(MissionSys.eligible(s, MissionSys.def("pat_vitrine")), "com patrocinador a missão fica elegível")
+	s.sp = []
+	ok(not MissionSys.eligible(s, MissionSys.def("clu_taca")), "pré-requisito de categoria (título só no profissional)")
+	# oferta: aceitar, objetivo delta (treinos), concluir
+	ok(MissionSys.open(s, "tre_rotina") and s.missions.on.tre_rotina.st == "disponivel", "oferta entra como Disponível")
+	ok(MissionSys.accept(s, "tre_rotina") and s.missions.on.tre_rotina.st == "ativa", "aceitar: vira Ativa")
+	var et: Dictionary = s.missions.on.tre_rotina
+	ok(int(et.left) == 14, "prazo em dias do calendário (14)")
+	s.trc = int(s.trc) + 7
+	MissionSys.check(s)
+	ok(s.missions.on.has("tre_rotina") and int(MissionSys.obj_progress(s, et, 0)) == 7, "treinos contados a partir do aceite (7 de 8)")
+	s.trc = int(s.trc) + 1
+	MissionSys.check(s)
+	ok(not s.missions.on.has("tre_rotina"), "8 treinos: missão cumprida")
+	# falhar por prazo
+	MissionSys.ensure(s).ended.erase("par_vitrine")
+	MissionSys.open(s, "par_vitrine", true)
+	var ev: Dictionary = s.missions.on.par_vitrine
+	var conf0 := float(s.conf)
+	for i in 22:
+		s.missions.gap = 99   # sem ofertas novas durante o teste
+		MissionSys.daily(s)
+	ok(not s.missions.on.has("par_vitrine") and s.missions.hist[0].id == "par_vitrine" and s.missions.hist[0].st == "falhou", "prazo vencido: missão falha")
+	ok(float(s.conf) == conf0, "falha sem consequência definida não mexe na confiança")
+	# falha com consequência
+	MissionSys.open(s, "tec_confianca", true)
+	s.missions.on.tec_confianca.left = 0
+	var mor0 := float(s.mor)
+	s.missions.gap = 99
+	MissionSys.daily(s)
+	ok(not s.missions.on.has("tec_confianca") and float(s.mor) < mor0, "falhar aplica a consequência (moral cai)")
+	# cancelar (desistir)
+	s.missions.ended.erase("tec_titular5")
+	MissionSys.open(s, "tec_titular5", true)
+	var coach0 := float(s.coach)
+	ok(MissionSys.cancel(s, "tec_titular5") and s.missions.hist[0].st == "cancelada", "desistir: estado Cancelada")
+	ok(float(s.coach) < coach0, "desistir aplica a consequência definida (técnico -1)")
+	# recusar oferta: some e respeita o intervalo
+	s.missions.ended.erase("par_craque")
+	MissionSys.open(s, "par_craque")
+	ok(MissionSys.decline(s, "par_craque") and not s.missions.on.has("par_craque") and not MissionSys.can_open(s, MissionSys.def("par_craque")), "recusar: some e só volta depois do intervalo")
+	# sequência de titular derivada de jogos e jogos como titular
+	s.missions.ended.erase("tec_titular5")
+	MissionSys.open(s, "tec_titular5", true)
+	var es: Dictionary = s.missions.on.tec_titular5
+	for i in 3:
+		s.gm = int(s.gm) + 1; s.starts = int(s.starts) + 1
+		MissionSys.check(s)
+	ok(int(es.streak) == 3, "sequência de titular: 3")
+	s.gm = int(s.gm) + 1
+	MissionSys.check(s)
+	ok(int(es.streak) == 0, "começou no banco: sequência zera")
+	for i in 5:
+		s.gm = int(s.gm) + 1; s.starts = int(s.starts) + 1
+		MissionSys.check(s)
+	ok(not s.missions.on.has("tec_titular5"), "5 jogos seguidos como titular: cumprida")
+	# troca de clube cancela missão do clube/técnico sem penalidade
+	s.missions.ended.erase("tec_regular")
+	MissionSys.open(s, "tec_regular", true)
+	var coach1 := float(s.coach)
+	var club0: String = s.club
+	s.club = "Clube Teste Transferência"
+	MissionSys.check(s)
+	ok(not s.missions.on.has("tec_regular") and s.missions.hist[0].st == "cancelada" and float(s.coach) == coach1, "mudou de clube: missão do técnico cancelada sem penalidade")
+	s.club = club0
+	# nota média desde o aceite (lida de rs e gm)
+	s.missions.ended.erase("tec_regular")
+	MissionSys.open(s, "tec_regular", true)
+	var er: Dictionary = s.missions.on.tec_regular
+	for r in [7.0, 6.5, 7.2, 6.9]:
+		s.gm = int(s.gm) + 1; s.rs = float(s.rs) + r
+	ok(absf(MissionSys.obj_progress(s, er, 1) - 6.9) < 0.01, "nota média calculada dos contadores existentes", "%.2f" % MissionSys.obj_progress(s, er, 1))
+	MissionSys.check(s)
+	ok(not s.missions.on.has("tec_regular"), "4 jogos com média 6.9: cumprida")
+	# melhor nota via gancho da partida
+	s.missions.ended.erase("par_vitrine")
+	MissionSys.open(s, "par_vitrine", true)
+	MissionSys.after_match(s, 7.1)
+	ok(s.missions.on.has("par_vitrine"), "nota 7.1 não cumpre 'nota 7.5'")
+	MissionSys.after_match(s, 7.6)
+	ok(not s.missions.on.has("par_vitrine"), "nota 7.6 cumpre")
+	# promessa da apresentação (evento abre a missão)
+	ok(MissionSys.open(s, "pes_promessa") and s.missions.on.pes_promessa.st == "ativa", "promessa: evento abre a missão já ativa")
+	ok(not MissionSys.open(s, "pes_promessa"), "promessa: não abre duas vezes")
+	# limite de ofertas e de ativas
+	for id in s.missions.on.keys(): s.missions.on.erase(id)
+	s.missions.gap = 0
+	s.gm = maxi(int(s.gm), 3)
+	for i in 40:
+		s.missions.gap = 0
+		MissionSys.refresh(s)
+	ok(MissionSys.list(s, "disponivel").size() <= MissionSys.MAX_OFFERS, "no máximo %d ofertas ao mesmo tempo" % MissionSys.MAX_OFFERS)
+	for e in MissionSys.list(s, "disponivel"): MissionSys.accept(s, e.id)
+	ok(MissionSys.active_count(s) <= MissionSys.MAX_ACTIVE, "no máximo %d ativas" % MissionSys.MAX_ACTIVE)
+	# fim de temporada: o que tinha prazo 'temporada' e não foi cumprido falha
+	for id in s.missions.on.keys(): s.missions.on.erase(id)
+	s.missions.ended.erase("esp_hattrick")
+	MissionSys.open(s, "esp_hattrick", true)
+	MissionSys.before_season_end(s)
+	s.seas = int(s.seas) + 1
+	MissionSys.after_season_end(s)
+	ok(not s.missions.on.has("esp_hattrick") and s.missions.hist[0].id == "esp_hattrick" and s.missions.hist[0].st == "falhou", "fim da temporada: missão de temporada não cumprida falha")
+	ok(s.missions.on.has("tem_artilheiro"), "temporada nova: missão de artilheiro volta")
+	# missão de temporada que FALHA na virada também volta na temporada seguinte
+	s.season_stats.g = 0
+	MissionSys.before_season_end(s)
+	s.seas = int(s.seas) + 1
+	MissionSys.after_season_end(s)
+	ok(s.missions.hist[0].id == "tem_artilheiro" and s.missions.hist[0].st == "falhou" and s.missions.on.has("tem_artilheiro") and int(s.missions.on.tem_artilheiro.seas) == int(s.seas), "artilheiro não cumprido falha e reabre na temporada nova")
+	# persistência
+	GameManager.save_now()
+	var snap := JSON.stringify(SaveManager.fix_types(s.missions))
+	ok(GameManager.load_slot(3), "carregar carreira com missões")
+	ok(JSON.stringify(SaveManager.fix_types(GameManager.s.missions)) == snap, "missões persistem no save (estado, linhas de base e histórico)")
+	s = GameManager.s
+	# migração de save v1 (sem missões e sem inventário)
+	var old := s.duplicate(true)
+	old.erase("missions")
+	old.erase("inv")
+	old.v = 1
+	var before := old.duplicate(true)
+	SaveManager.migrate(old, 1)
+	ok(old.has("missions") and (old.missions.on as Dictionary).is_empty(), "save v1 ganha missões com valor padrão")
+	ok(old.has("inv"), "save v1 ganha o inventário dentro de migrate() (S3)")
+	var same := true
+	for k in before:
+		if k in ["inv", "eq"]: continue
+		if JSON.stringify(before[k]) != JSON.stringify(old[k]): same = false
+	ok(same, "migração não altera nada do que já existia")
+	var again := JSON.stringify(old)
+	SaveManager.migrate(old, 1)
+	ok(JSON.stringify(old) == again, "migração é idempotente")
+	# save real gravado como v1 no disco carrega
+	var doc := {"version": 1, "game": "20.1", "saved_at": 0, "meta": SaveManager.meta_of(before), "state": before}
+	var f := FileAccess.open(SaveManager.path(3), FileAccess.WRITE)
+	f.store_string(JSON.stringify(doc))
+	f.close()
+	ok(GameManager.load_slot(3) and GameManager.s.has("missions") and String(GameManager.s.club) == String(before.club) and int(GameManager.s.g) == int(before.g), "save v1 do disco carrega com tudo e ganha missões")
+	# S1: configurações com escrita atômica
+	ok(SaveManager.save_settings() and not FileAccess.file_exists(SaveManager.SETTINGS + ".tmp"), "configurações gravadas com escrita atômica (S1)")
+	# S4 e S6: falha de save é detectada e avisada
+	ok(SaveManager.save_slot(3, GameManager.s) and SaveManager.last_error == "", "save normal: sem erro")
+	# força a falha: um diretório no lugar do arquivo temporário impede a gravação
+	var tmpd := SaveManager.path(3) + ".tmp"
+	DirAccess.make_dir_recursive_absolute(tmpd)
+	var msgs: Array = []
+	var cb := func(tx, _k): msgs.append(String(tx))
+	GameManager.toast_requested.connect(cb)
+	var was_muted := GameManager.muted_signals
+	GameManager.muted_signals = false
+	GameManager._last_save_warn = -100000
+	var res := GameManager.save_now()
+	GameManager.muted_signals = was_muted
+	GameManager.toast_requested.disconnect(cb)
+	DirAccess.remove_absolute(tmpd)
+	ok(not res and SaveManager.last_error != "", "falha de save é detectada (S4)", SaveManager.last_error)
+	ok(msgs.any(func(x): return x.begins_with("Não foi possível salvar")), "falha de save aparece na tela (S6)")
+	ok(SaveManager.load_slot(3).has("missions"), "depois da falha o save anterior continua íntegro")
+	SaveManager.delete_slot(3)
+	GameManager.s = keep
+	GameManager.slot = keep_slot
 
 func _v201_tests() -> void:
 	var r := RandomNumberGenerator.new()
@@ -2045,6 +2254,8 @@ func _ready() -> void:
 	_v200_tests()
 	_p("== Pênaltis com goleiro (v20.1)")
 	_v201_tests()
+	_p("== Missões e saves (v20.2)")
+	_v202_tests()
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])

@@ -15,9 +15,9 @@ A auditoria completa do jogo está dividida em dois documentos, para não repeti
   - vida pessoal (namoro, família, imóveis, garagem, investimentos);
   - notificações no jogo;
   - banco de 3.476 clubes reais (CC0);
-  - saves com escrita atômica, backup e migração.
+  - saves com escrita atômica, backup, migração (versão 2) e aviso de falha;
+  - sistema único de missões (v20.2).
 - **Incompleto:**
-  - sistema único de missões (hoje há quatro sistemas simples separados);
   - minigame de falta;
   - diálogos com memória de promessas;
   - notificações nativas Android, que aguardam a sua decisão.

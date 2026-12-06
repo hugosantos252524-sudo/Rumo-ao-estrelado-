@@ -44,6 +44,8 @@ func build() -> void:
 	var alerts := []
 	if s.offers.size() > 0: alerts.append(["%d proposta(s) de transferência" % s.offers.size(), "transfers"])
 	if s.cc.st == "offer": alerts.append(["Desafio do treinador esperando resposta", "training"])
+	var mdisp := MissionSys.list(s, "disponivel").size()
+	if mdisp > 0: alerts.append(["%d missão(ões) disponível(is)" % mdisp, "missions"])
 	if int(s.pts) > 0: alerts.append(["%d ponto(s) de atributo para distribuir" % s.pts, "player"])
 	if int(s.get("tp", 0)) > int(s.get("tu", 0)) and int(s.tu) < 4: alerts.append(["Nova habilidade disponível", "player"])
 	for a in alerts:

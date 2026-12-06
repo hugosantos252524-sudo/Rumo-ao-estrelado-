@@ -72,7 +72,7 @@ func _ready() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	print("viewport ", vp, " janela ", DisplayServer.window_get_size())
 	var screens := ["home", "player", "training", "match", "club", "more", "calendar", "news", "achievements", "life",
-		"relationships", "transfers", "settings", "hugo", "hof", "social", "medical", "studio", "inventory", "shop"]
+		"relationships", "transfers", "settings", "hugo", "hof", "social", "medical", "studio", "inventory", "shop", "missions"]
 	var small := {}
 	for sc in screens:
 		main.go(sc)
@@ -152,7 +152,7 @@ func _ready() -> void:
 	main.close_modal()
 	# tempo para montar cada tela (resposta ao toque numa aba)
 	var times := {}
-	for sc in ["home", "player", "training", "match", "club", "more", "calendar", "news", "achievements", "life", "relationships", "transfers", "settings", "studio", "hugo", "hof", "social", "medical", "inventory", "shop"]:
+	for sc in ["home", "player", "training", "match", "club", "more", "calendar", "news", "achievements", "life", "relationships", "transfers", "settings", "studio", "hugo", "hof", "social", "medical", "inventory", "shop", "missions"]:
 		var t0 := Time.get_ticks_usec()
 		main.go(sc)
 		await get_tree().process_frame

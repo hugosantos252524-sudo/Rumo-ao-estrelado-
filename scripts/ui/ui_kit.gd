@@ -513,7 +513,7 @@ class Chev extends Control:
 
 ## Ícone por destino (notificações e avisos).
 const GO_ICON := {"transfers": "troca", "training": "alvo", "player": "setas_cima", "medical": "raio", "match": "calendario",
-	"home": "selo_estrela", "news": "jornal1", "life": "coracao", "social": "conversa", "club": "escudo_azul", "finances": "moedas"}
+	"home": "selo_estrela", "missions": "alvo", "news": "jornal1", "life": "coracao", "social": "conversa", "club": "escudo_azul", "finances": "moedas"}
 
 static func go_icon(go: String) -> Texture2D:
 	return Assets.lib_icon(String(GO_ICON.get(go, "selo_estrela")))

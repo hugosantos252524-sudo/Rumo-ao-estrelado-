@@ -33,6 +33,7 @@ Nenhum código, arte ou som foi copiado: só ideias, reimplementadas do zero em 
 | Projeto | Conceito usado | Onde | Autor | Link | Licença |
 |---|---|---|---|---|---|
 | CFM-1 | Goleiro com atributos derivados da força do time; defesa como evento próprio; rebote depois da defesa; curva de cansaço 0,62 + 0,38 × fôlego | `scripts/match/keeper.gd`, `scripts/match/match_engine.gd` | crystal-cpp | https://github.com/crystal-cpp/CFM-1 | MIT |
+| godot-save-system | Avisar o jogador quando o save falha (antes ficava só no log) | `scripts/save/save_manager.gd` (`last_error`), `scripts/core/game_manager.gd` (`_warn_save_failed`) | CodingQuests | https://github.com/CodingQuests/godot-save-system | MIT |
 
 ## Fontes
 

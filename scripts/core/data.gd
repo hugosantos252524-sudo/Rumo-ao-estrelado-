@@ -17,6 +17,7 @@ var girls: Array = []     # 12 personagens do namoro (data/life/girls.json)
 var life: Dictionary = {} # catálogos da vida: encontros, presentes, imóveis, veículos, investimentos...
 var talks: Array = []     # conversas com escolhas
 var studio: Dictionary = {} # Central Oficial (data/studio/news.json)
+var missions: Array = []  # missões (data/missions/missions.json, v20.2)
 
 func _ready() -> void:
 	reload()
@@ -38,6 +39,7 @@ func reload() -> void:
 	life = _load("life/life.json")
 	talks = _load("life/talks.json").get("talks", [])
 	studio = _load("studio/news.json")
+	missions = _load("missions/missions.json").get("missions", [])
 
 func _load(rel: String) -> Variant:
 	var path := "res://data/" + rel

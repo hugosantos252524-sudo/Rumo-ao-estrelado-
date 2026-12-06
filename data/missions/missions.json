@@ -1,0 +1,800 @@
+{
+ "version": 1,
+ "missions": [
+  {
+   "id": "pes_nivel5",
+   "cat": "pessoal",
+   "t": "Primeiros passos",
+   "d": "Chegue ao nível 5. Treine, jogue e cumpra metas para ganhar experiência.",
+   "kind": "auto",
+   "req": {
+    "max_lvl": 4
+   },
+   "obj": [
+    {
+     "k": "lvl",
+     "n": 5,
+     "t": "Nível",
+     "m": "r"
+    }
+   ],
+   "dl": 0,
+   "rw": {
+    "money": 300,
+    "fx": {
+     "conf": 3
+    }
+   }
+  },
+  {
+   "id": "pes_promessa",
+   "cat": "pessoal",
+   "t": "Promessa da apresentação",
+   "d": "Você disse que seria titular e artilheiro. Prove: participe de 5 gols (gols + assistências) em 35 dias.",
+   "kind": "event",
+   "req": {},
+   "obj": [
+    {
+     "k": "ga",
+     "n": 5,
+     "t": "Gols + assistências",
+     "m": "d"
+    }
+   ],
+   "dl": 35,
+   "rw": {
+    "xp": 60,
+    "fx": {
+     "coach": 4,
+     "rep": 2
+    }
+   },
+   "fail": {
+    "fx": {
+     "coach": -3,
+     "conf": -3,
+     "rep": -1
+    },
+    "news": "{n} prometeu muito na apresentação e ainda não entregou. A cobrança aumenta."
+   },
+   "cancel": {
+    "fx": {
+     "coach": -2
+    }
+   },
+   "giver": "coach"
+  },
+  {
+   "id": "pes_transferencia",
+   "cat": "pessoal",
+   "t": "O próximo passo",
+   "d": "Seu empresário acha que é hora de crescer. Feche uma transferência até o fim da temporada.",
+   "kind": "offer",
+   "req": {
+    "stage": [
+     "pro"
+    ],
+    "min_seas": 4,
+    "agent": true,
+    "min_rep": 30
+   },
+   "obj": [
+    {
+     "k": "transfers",
+     "n": 1,
+     "t": "Transferências",
+     "m": "d"
+    }
+   ],
+   "dl": "season",
+   "rw": {
+    "xp": 80,
+    "fx": {
+     "rep": 3
+    }
+   },
+   "fail": {
+    "fx": {
+     "mor": -2
+    }
+   },
+   "rep": {
+    "cd": 200
+   },
+   "giver": "agent"
+  },
+  {
+   "id": "tec_titular5",
+   "cat": "treinador",
+   "t": "Dono da posição",
+   "d": "Comece 5 partidas seguidas como titular.",
+   "kind": "offer",
+   "req": {
+    "min_gm": 2
+   },
+   "obj": [
+    {
+     "k": "streak",
+     "n": 5,
+     "t": "Jogos seguidos como titular",
+     "m": "s"
+    }
+   ],
+   "dl": 45,
+   "rw": {
+    "xp": 60,
+    "fx": {
+     "coach": 4,
+     "conf": 2
+    }
+   },
+   "fail": {
+    "fx": {
+     "coach": -2
+    }
+   },
+   "cancel": {
+    "fx": {
+     "coach": -1
+    }
+   },
+   "rep": {
+    "cd": 30
+   },
+   "giver": "coach"
+  },
+  {
+   "id": "tec_confianca",
+   "cat": "treinador",
+   "t": "Ganhar a confiança do técnico",
+   "d": "O técnico ainda tem dúvidas. Faça a confiança dele chegar a 65.",
+   "kind": "offer",
+   "req": {
+    "max_coach": 54,
+    "min_gm": 1
+   },
+   "obj": [
+    {
+     "k": "coach",
+     "n": 65,
+     "t": "Confiança do técnico",
+     "m": "r"
+    }
+   ],
+   "dl": 40,
+   "rw": {
+    "xp": 50,
+    "fx": {
+     "mor": 4,
+     "conf": 3
+    }
+   },
+   "fail": {
+    "fx": {
+     "mor": -3
+    }
+   },
+   "cancel": {
+    "fx": {
+     "coach": -1
+    }
+   },
+   "rep": {
+    "cd": 40
+   },
+   "giver": "coach"
+  },
+  {
+   "id": "tec_regular",
+   "cat": "treinador",
+   "t": "Regularidade",
+   "d": "Jogue 4 partidas com nota média de 6.8 ou mais.",
+   "kind": "offer",
+   "req": {
+    "min_gm": 3
+   },
+   "obj": [
+    {
+     "k": "gm",
+     "n": 4,
+     "t": "Partidas",
+     "m": "d"
+    },
+    {
+     "k": "avg_r",
+     "n": 6.8,
+     "t": "Nota média",
+     "m": "v",
+     "min_gm": 1
+    }
+   ],
+   "dl": 30,
+   "rw": {
+    "xp": 50,
+    "fx": {
+     "coach": 3
+    }
+   },
+   "fail": {
+    "fx": {
+     "coach": -1
+    }
+   },
+   "rep": {
+    "cd": 25
+   },
+   "giver": "coach"
+  },
+  {
+   "id": "tre_rotina",
+   "cat": "treino",
+   "t": "Rotina de atleta",
+   "d": "Treine 8 vezes em 14 dias.",
+   "kind": "offer",
+   "req": {},
+   "obj": [
+    {
+     "k": "trc",
+     "n": 8,
+     "t": "Treinos",
+     "m": "d"
+    }
+   ],
+   "dl": 14,
+   "rw": {
+    "xp": 40,
+    "fx": {
+     "mor": 2
+    }
+   },
+   "rep": {
+    "cd": 21
+   }
+  },
+  {
+   "id": "tre_principal",
+   "cat": "treino",
+   "t": "Lapidar o ponto forte",
+   "d": "Melhore em +3 o atributo principal da sua posição em 40 dias.",
+   "kind": "offer",
+   "req": {
+    "min_gm": 4
+   },
+   "obj": [
+    {
+     "k": "attr:main",
+     "n": 3,
+     "t": "Atributo principal",
+     "m": "d"
+    }
+   ],
+   "dl": 40,
+   "rw": {
+    "xp": 70,
+    "fx": {
+     "conf": 3
+    }
+   },
+   "fail": {
+    "fx": {
+     "conf": -1
+    }
+   },
+   "rep": {
+    "cd": 45
+   }
+  },
+  {
+   "id": "par_craque",
+   "cat": "partida",
+   "t": "Craque do jogo",
+   "d": "Seja o melhor em campo (nota 8.0 ou mais) numa partida em 30 dias.",
+   "kind": "offer",
+   "req": {
+    "min_gm": 3
+   },
+   "obj": [
+    {
+     "k": "motm",
+     "n": 1,
+     "t": "Melhor em campo",
+     "m": "d"
+    }
+   ],
+   "dl": 30,
+   "rw": {
+    "xp": 60,
+    "fx": {
+     "rep": 2,
+     "pop": 2
+    }
+   },
+   "rep": {
+    "cd": 30
+   }
+  },
+  {
+   "id": "par_vitrine",
+   "cat": "partida",
+   "t": "Noite de gala",
+   "d": "Faça uma partida com nota 7.5 ou mais em 21 dias.",
+   "kind": "offer",
+   "req": {
+    "min_gm": 1
+   },
+   "obj": [
+    {
+     "k": "best_r",
+     "n": 7.5,
+     "t": "Melhor nota",
+     "m": "v"
+    }
+   ],
+   "dl": 21,
+   "rw": {
+    "xp": 45,
+    "fx": {
+     "conf": 3
+    }
+   },
+   "rep": {
+    "cd": 20
+   }
+  },
+  {
+   "id": "tem_artilheiro",
+   "cat": "temporada",
+   "t": "Artilheiro da temporada",
+   "d": "Marque 10 gols nesta temporada.",
+   "kind": "auto",
+   "req": {
+    "pos": [
+     "Atacante"
+    ]
+   },
+   "obj": [
+    {
+     "k": "ss:g",
+     "n": 10,
+     "t": "Gols na temporada",
+     "m": "r"
+    }
+   ],
+   "dl": "season",
+   "rw": {
+    "xp": 120,
+    "money": 600,
+    "fx": {
+     "rep": 3,
+     "conf": 4
+    }
+   },
+   "fail": {
+    "fx": {
+     "conf": -2
+    }
+   },
+   "rep": {
+    "season": true
+   }
+  },
+  {
+   "id": "tem_garcom",
+   "cat": "temporada",
+   "t": "Garçom da temporada",
+   "d": "Dê 8 assistências nesta temporada.",
+   "kind": "auto",
+   "req": {
+    "pos": [
+     "Meia"
+    ]
+   },
+   "obj": [
+    {
+     "k": "ss:as",
+     "n": 8,
+     "t": "Assistências na temporada",
+     "m": "r"
+    }
+   ],
+   "dl": "season",
+   "rw": {
+    "xp": 120,
+    "money": 600,
+    "fx": {
+     "rep": 3,
+     "conf": 4
+    }
+   },
+   "fail": {
+    "fx": {
+     "conf": -2
+    }
+   },
+   "rep": {
+    "season": true
+   }
+  },
+  {
+   "id": "tem_muralha",
+   "cat": "temporada",
+   "t": "Pilar do time",
+   "d": "Termine a temporada com 8 jogos ou mais e nota média de 7.0 ou mais.",
+   "kind": "auto",
+   "req": {
+    "pos": [
+     "Volante",
+     "Zagueiro"
+    ]
+   },
+   "obj": [
+    {
+     "k": "ss:gm",
+     "n": 8,
+     "t": "Jogos na temporada",
+     "m": "r"
+    },
+    {
+     "k": "ss:avg",
+     "n": 7.0,
+     "t": "Nota média na temporada",
+     "m": "r"
+    }
+   ],
+   "dl": "season",
+   "rw": {
+    "xp": 120,
+    "money": 600,
+    "fx": {
+     "rep": 3,
+     "coach": 3
+    }
+   },
+   "fail": {
+    "fx": {
+     "conf": -2
+    }
+   },
+   "rep": {
+    "season": true
+   }
+  },
+  {
+   "id": "tem_presenca",
+   "cat": "temporada",
+   "t": "Presença constante",
+   "d": "Dispute 20 partidas nesta temporada.",
+   "kind": "offer",
+   "req": {
+    "stage": [
+     "pro"
+    ]
+   },
+   "obj": [
+    {
+     "k": "ss:gm",
+     "n": 20,
+     "t": "Jogos na temporada",
+     "m": "r"
+    }
+   ],
+   "dl": "season",
+   "rw": {
+    "xp": 90,
+    "fx": {
+     "coach": 3
+    }
+   },
+   "rep": {
+    "season": true
+   }
+  },
+  {
+   "id": "clu_diretoria",
+   "cat": "clube",
+   "t": "Agradar a diretoria",
+   "d": "A diretoria quer ver resultado. Faça a confiança dela chegar a 70 nesta temporada.",
+   "kind": "offer",
+   "req": {
+    "stage": [
+     "pro"
+    ],
+    "max_board": 64
+   },
+   "obj": [
+    {
+     "k": "board",
+     "n": 70,
+     "t": "Confiança da diretoria",
+     "m": "r"
+    }
+   ],
+   "dl": "season",
+   "rw": {
+    "money": 800,
+    "fx": {
+     "rep": 2
+    }
+   },
+   "fail": {
+    "fx": {
+     "mor": -2
+    }
+   },
+   "rep": {
+    "season": true
+   },
+   "giver": "board"
+  },
+  {
+   "id": "clu_taca",
+   "cat": "clube",
+   "t": "Levantar uma taça",
+   "d": "Conquiste um título nesta temporada (liga, copa ou continental).",
+   "kind": "offer",
+   "req": {
+    "stage": [
+     "pro"
+    ],
+    "min_gm": 2
+   },
+   "obj": [
+    {
+     "k": "titles",
+     "n": 1,
+     "t": "Títulos",
+     "m": "d"
+    }
+   ],
+   "dl": "season",
+   "rw": {
+    "xp": 150,
+    "money": 1500,
+    "fx": {
+     "rep": 5,
+     "pop": 5
+    }
+   },
+   "fail": {
+    "fx": {
+     "mor": -2
+    }
+   },
+   "rep": {
+    "season": true
+   },
+   "giver": "board"
+  },
+  {
+   "id": "rel_grupo",
+   "cat": "relacionamento",
+   "t": "Unir o grupo",
+   "d": "Melhore a relação com os companheiros até 70.",
+   "kind": "offer",
+   "req": {
+    "max_rel:team": 62
+   },
+   "obj": [
+    {
+     "k": "rel:team",
+     "n": 70,
+     "t": "Relação com o elenco",
+     "m": "r"
+    }
+   ],
+   "dl": 30,
+   "rw": {
+    "xp": 30,
+    "fx": {
+     "mor": 3
+    }
+   },
+   "rep": {
+    "cd": 30
+   }
+  },
+  {
+   "id": "rel_familia",
+   "cat": "relacionamento",
+   "t": "Perto de casa",
+   "d": "Dê atenção à família: relação com a família em 85 ou mais.",
+   "kind": "offer",
+   "req": {
+    "max_rel:family": 77
+   },
+   "obj": [
+    {
+     "k": "rel:family",
+     "n": 85,
+     "t": "Relação com a família",
+     "m": "r"
+    }
+   ],
+   "dl": 30,
+   "rw": {
+    "xp": 30,
+    "fx": {
+     "mor": 4
+    }
+   },
+   "rep": {
+    "cd": 40
+   }
+  },
+  {
+   "id": "rel_empresario",
+   "cat": "relacionamento",
+   "t": "Alinhado com o empresário",
+   "d": "Fortaleça a relação com o seu empresário até 70.",
+   "kind": "offer",
+   "req": {
+    "agent": true,
+    "max_rel:agent": 62
+   },
+   "obj": [
+    {
+     "k": "rel:agent",
+     "n": 70,
+     "t": "Relação com o empresário",
+     "m": "r"
+    }
+   ],
+   "dl": 30,
+   "rw": {
+    "xp": 30,
+    "fx": {
+     "rep": 1
+    }
+   },
+   "rep": {
+    "cd": 40
+   },
+   "giver": "agent"
+  },
+  {
+   "id": "pat_vitrine",
+   "cat": "patrocinador",
+   "t": "Vitrine do patrocinador",
+   "d": "O patrocinador quer o seu nome em alta: jogue 3 partidas com nota média de 7.0 ou mais em 21 dias.",
+   "kind": "offer",
+   "req": {
+    "sponsor": true
+   },
+   "obj": [
+    {
+     "k": "gm",
+     "n": 3,
+     "t": "Partidas",
+     "m": "d"
+    },
+    {
+     "k": "avg_r",
+     "n": 7.0,
+     "t": "Nota média",
+     "m": "v",
+     "min_gm": 1
+    }
+   ],
+   "dl": 21,
+   "rw": {
+    "money": 1000,
+    "fx": {
+     "pop": 3
+    }
+   },
+   "fail": {
+    "fx": {
+     "pop": -2,
+     "rep": -1
+    }
+   },
+   "cancel": {
+    "fx": {
+     "pop": -1
+    }
+   },
+   "rep": {
+    "cd": 30
+   }
+  },
+  {
+   "id": "pat_redes",
+   "cat": "patrocinador",
+   "t": "Campanha nas redes",
+   "d": "Aumente a sua popularidade em 5 pontos em 28 dias.",
+   "kind": "offer",
+   "req": {
+    "sponsor": true
+   },
+   "obj": [
+    {
+     "k": "pop",
+     "n": 5,
+     "t": "Popularidade",
+     "m": "d"
+    }
+   ],
+   "dl": 28,
+   "rw": {
+    "money": 700,
+    "fx": {
+     "rep": 1
+    }
+   },
+   "fail": {
+    "fx": {
+     "pop": -1
+    }
+   },
+   "rep": {
+    "cd": 35
+   }
+  },
+  {
+   "id": "esp_hattrick",
+   "cat": "especial",
+   "t": "Noite histórica",
+   "d": "Marque 3 gols numa mesma partida nesta temporada.",
+   "kind": "offer",
+   "req": {
+    "pos": [
+     "Atacante",
+     "Meia"
+    ],
+    "min_gm": 5
+   },
+   "obj": [
+    {
+     "k": "hat",
+     "n": 1,
+     "t": "Hat-tricks",
+     "m": "d"
+    }
+   ],
+   "dl": "season",
+   "rw": {
+    "xp": 100,
+    "money": 400,
+    "fx": {
+     "pop": 4,
+     "rep": 2
+    }
+   },
+   "rep": {
+    "season": true
+   }
+  },
+  {
+   "id": "esp_selecao",
+   "cat": "especial",
+   "t": "Vestir a camisa da seleção",
+   "d": "Seja convocado para a seleção nesta temporada.",
+   "kind": "offer",
+   "req": {
+    "stage": [
+     "pro"
+    ],
+    "min_rep": 35
+   },
+   "obj": [
+    {
+     "k": "nt.call",
+     "n": 1,
+     "t": "Convocações",
+     "m": "d"
+    }
+   ],
+   "dl": "season",
+   "rw": {
+    "xp": 100,
+    "fx": {
+     "rep": 4,
+     "pop": 4
+    }
+   },
+   "rep": {
+    "season": true
+   }
+  }
+ ]
+}

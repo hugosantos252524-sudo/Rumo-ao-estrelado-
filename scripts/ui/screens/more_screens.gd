@@ -29,7 +29,9 @@ func _more() -> void:
 	var s := S()
 	header("MAIS")
 	var su := Studio.unread()
+	var md := MissionSys.list(s, "disponivel").size()
 	var items := [["studio", "Central Oficial" + (" (%d nova%s)" % [su, "s" if su > 1 else ""] if su > 0 else ""), "Novidades da HUGO GAME STUDIO e comunidade", ""],
+		["missions", "Missões" + (" (%d nova%s)" % [md, "s" if md > 1 else ""] if md > 0 else ""), "%d ativa(s) · metas, desafio do treinador e diretoria" % MissionSys.list(s, "ativa").size(), "alvo"],
 		["calendar", "Calendário", "Todos os dias da temporada", "calendario"],
 		["news", "Notícias" + (" (%d novas)" % NewsSys.unread(s) if NewsSys.unread(s) else ""), "O que falam de você", "jornal1"],
 		["life", "Vida", "Namoro, família, casa, garagem e investimentos", "coracao"],
@@ -43,7 +45,7 @@ func _more() -> void:
 		["world", "Clubes do Mundo", "%d clubes reais de %d países" % [WorldDB.count(), WorldDB.countries().size()], "selo_estrela"],
 		["hugo", "Guia do Hugo", "Reveja qualquer explicação", ""],
 		["settings", "Configurações", "Volume, dicas e save", ""]]
-	var accent := {"studio": UI.RED, "calendar": UI.BLUE, "news": Color("#d8c8cc"), "life": Color("#ff5f7a"), "relationships": UI.GOLD,
+	var accent := {"studio": UI.RED, "missions": UI.GOLD, "calendar": UI.BLUE, "news": Color("#d8c8cc"), "life": Color("#ff5f7a"), "relationships": UI.GOLD,
 		"transfers": UI.BLUE, "finances": UI.GREEN, "social": Color("#ff5f7a"), "achievements": UI.GOLD, "hof": UI.GOLD, "world": UI.BLUE, "inventory": UI.GOLD,
 		"hugo": UI.RED, "settings": UI.MUTED}
 	for it in items:

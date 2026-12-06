@@ -14,11 +14,12 @@ const SCREENS := {
 	"hugo": "res://scenes/settings/hugo.tscn", "hof": "res://scenes/achievements/hof.tscn", "season": "res://scenes/career/season.tscn", "legacy": "res://scenes/career/legacy.tscn", "social": "res://scenes/life/social.tscn", "medical": "res://scenes/career/medical.tscn",
 	"studio": "res://scenes/studio/studio.tscn", "notifs": "res://scenes/notify/notifs.tscn", "world": "res://scenes/world/world.tscn",
 	"inventory": "res://scenes/equip/inventory.tscn", "shop": "res://scenes/equip/shop.tscn",
+	"missions": "res://scenes/career/missions.tscn",
 }
 const TABS := [["home", "INÍCIO", "estadio"], ["player", "JOGADOR", "medalha"], ["training", "TREINO", "chuteira"],
 	["match", "PARTIDA", "bola"], ["club", "CLUBE", "escudo"], ["more", "MAIS", "engrenagem"]]
 const PARENT := {"calendar": "more", "news": "more", "achievements": "more", "life": "more", "relationships": "more",
-	"transfers": "club", "finances": "club", "settings": "more", "hugo": "more", "hof": "more", "social": "more", "studio": "more", "notifs": "more", "world": "more", "inventory": "player", "shop": "inventory"}
+	"transfers": "club", "finances": "club", "settings": "more", "hugo": "more", "hof": "more", "social": "more", "studio": "more", "notifs": "more", "world": "more", "inventory": "player", "shop": "inventory", "missions": "more"}
 const TUTORIAL := {"home": "inicio", "player": "atributos", "training": "treino", "match": "partida", "club": "clube",
 	"calendar": "calendario", "news": "noticias", "life": "vida", "relationships": "relacionamentos", "transfers": "transferencias",
 	"finances": "financas", "achievements": "conquistas", "creation": "criacao", "studio": "central"}
@@ -29,7 +30,7 @@ const OUT_OF_CAREER := ["loading", "menu", "creation", "settings", "hugo", "stud
 const STATE_OF := {"loading": "LOADING", "menu": "MAIN_MENU", "creation": "CREATING_PLAYER", "home": "CAREER",
 	"match": "MATCH", "training": "TRAINING", "calendar": "CALENDAR", "club": "CLUB", "finances": "CLUB",
 	"transfers": "TRANSFERS", "player": "PLAYER", "life": "LIFE", "relationships": "LIFE", "social": "LIFE",
-	"settings": "SETTINGS", "hugo": "SETTINGS"}
+	"settings": "SETTINGS", "hugo": "SETTINGS", "missions": "CAREER"}
 const NAV_TIME := 0.26   # duração da transição; durante ela nenhum outro go() é aceito
 
 var root_box: VBoxContainer
@@ -82,7 +83,7 @@ const BG_OF := {"home": "menu_estadio", "player": "evolucao", "training": "ct", 
 	"more": "noticias", "calendar": "sala_treinador", "news": "noticias", "achievements": "trofeus", "hof": "trofeus",
 	"life": "casa_familia", "relationships": "vestiario", "social": "cidade", "transfers": "mercado", "finances": "contrato",
 	"season": "premiacoes", "legacy": "final", "medical": "medico", "creation": "vestiario", "studio": "coletiva",
-	"menu": "menu_estadio", "loading": "menu_estadio", "settings": "sede", "hugo": "sede"}
+	"menu": "menu_estadio", "loading": "menu_estadio", "settings": "sede", "hugo": "sede", "missions": "sala_treinador"}
 const BG_ALPHA := 0.26
 var bg_layers: Array = []   # [atual, anterior]
 var bg_key := ""

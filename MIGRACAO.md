@@ -1691,3 +1691,23 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - `animate()`: atraso de reação do goleiro (`keeper_delay`) e chute fraco encaixado nas luvas (`weak_shot`).
 - Testes: `_v201_tests` (11 verificações, incluindo conversão média igual à antiga em 12.000 cobranças).
 - Saves não mudam.
+
+## 64. Versão 20.2 (Fase 4 do Prompt Mestre 2.0: missões e saves)
+
+- **`MissionSys`** (`scripts/career/missions.gd`), novo, com o catálogo em `data/missions/missions.json` (23 missões, 9 categorias).
+  - Cada missão tem ID permanente, título, descrição, categoria, pré-requisitos (`req`), objetivos (`obj`), prazo (`dl`: dias ou "season"), recompensa (`rw`), consequência de falha (`fail`), consequência de desistência (`cancel`) e regra de repetição (`rep`).
+  - Estados: `disponivel`, `ativa`, `concluida`, `falhou`, `cancelada`.
+  - Tipos de entrada: `auto` (abre sozinha, ex.: artilheiro da temporada), `offer` (oferta que o jogador aceita ou recusa) e `event` (aberta por um acontecimento, ex.: a promessa da apresentação).
+  - **O progresso é lido dos contadores que já existem** (`g`, `as`, `gm`, `starts`, `trc`, `motm`, `hat`, `transfers`, `titles`, `nt.call`, `season_stats`, atributos, `coach`, relações, confiança da diretoria, popularidade). A missão guarda só a linha de base de cada objetivo. A sequência de titular sai de `gm` e `starts`; a nota média, de `rs` e `gm`. Nenhum contador novo foi criado.
+  - Prazos em dias são descontados na virada de dia do calendário central (`end_day`). Não existe segundo calendário.
+  - Limites: 4 ativas (as automáticas não contam), 2 ofertas, uma oferta nova a cada 4 dias no máximo, ofertas valem 10 dias. A escolha da oferta usa `hash(id + dia)`, sem tocar no sorteio do jogo.
+  - Mudar de clube cancela, sem penalidade, as missões do técnico e do clube.
+- **Ganchos no `GameManager`:** `new_career` (abre as automáticas), `finish_match` (`after_match` com a nota), ações do dia e eventos (`check`), `end_day` (`daily`), fim de temporada (`before_season_end` e `after_season_end`), discurso "Quero ser titular e artilheiro" (abre `pes_promessa`).
+- **Tela MISSÕES** (`scenes/career/missions.tscn`, `scripts/ui/screens/missions_screen.gd`), em MAIS > Missões, com as abas Ativas, Ofertas, Rotina e Arquivo. A aba Rotina mostra metas da semana, desafio do treinador (com aceitar e recusar), diretoria e objetivos da temporada, lidos dos sistemas de sempre, que não mudaram. Avisos novos no INÍCIO e na central de avisos quando há oferta.
+- **Saves (itens S1 a S4 e S6 da auditoria):**
+  - `SAVE_VERSION` = 2. Campo novo `s.missions` = `{"v", "on", "hist", "ended", "gap"}`, criado vazio em `migrate()` para saves antigos. As regras continuam por presença de campo (idempotentes).
+  - `EquipSys.ensure` passou para dentro de `migrate()` (S3).
+  - `save_slot` confere o retorno da troca do arquivo e guarda `last_error` (S4). O `.bak` é mantido.
+  - Falha de save mostra um aviso na tela, no máximo a cada 20 s (S6).
+  - `settings.json` com escrita atômica: `.tmp`, conferência e troca (S1).
+- Testes: `_v202_tests`. O robô do `stress` passou a aceitar, recusar e desistir de missões e confere a integridade a cada dia.

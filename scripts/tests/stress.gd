@@ -205,6 +205,7 @@ func _ready() -> void:
 				if GameManager.rng.randf() < 0.02:
 					for a in Data.economy.assets: FinanceSys.buy(s, a.id)
 				_life_actions(s)
+				_mission_actions(s, ctx)
 				check(s, ctx)
 				check_life(s, ctx)
 				if GameManager.today().get("ev", "") == "fim" and not GameManager.today().done:
@@ -221,6 +222,13 @@ func _ready() -> void:
 					if JSON.stringify(GameManager.s) != snap:
 						bad("save/load divergente", ctx + " campo " + _diff(JSON.parse_string(snap), JSON.parse_string(JSON.stringify(GameManager.s)), "s"))
 			if guard >= 3200: bad("carreira travada (não avança)", "%s T%d d%d %s" % [h.apelido, s.seas, s.day, GameManager.today()])
+			var mt := {}
+			for it in s.missions.ended:
+				mt.ok = int(mt.get("ok", 0)) + int(s.missions.ended[it].get("ok", 0))
+				mt.n = int(mt.get("n", 0)) + int(s.missions.ended[it].get("n", 0))
+			var mh := {}
+			for it in s.missions.hist: mh[it.st] = int(mh.get(it.st, 0)) + 1
+			print("   missões: %d cumpridas de %d encerradas · últimas 40: %s" % [int(mt.get("ok", 0)), int(mt.get("n", 0)), str(mh)])
 			var vw := VidaSys.wealth(s)
 			print("   vida: %s %s · filhos %d · imóveis %d · carros %d · investimentos %s · patrimônio %s" % [String(s.love.stage) if LoveSys.has_partner(s) else "solteiro", LoveSys.name_of(s, LoveSys.partner_id(s)) if LoveSys.has_partner(s) else "", (s.vida.kids as Array).size(), (s.vida.homes as Array).size(), (s.vida.cars as Array).size(), FinanceSys.fmt(VidaSys.total_inv(s)), FinanceSys.fmt(float(vw.net))])
 			print("%s #%d (%s, %s): %d temporadas, idade %d, OVR %d, %s, %d títulos (%d intern.)%s, %d jogos, %d gols (%.2f/jogo), legado %d %s" % [h.apelido, rep, s.pos, Difficulty.name_of(s), s.seas, s.age, PlayerLogic.ovr(s), s.club, s.titles.size(), int(s.get("intl_titles", 0)), " CAPITÃO" if s.get("captain", false) else "", s.gm, s.g, float(s.g) / maxf(1.0, float(s.gm)), LegacySys.score(s), LegacySys.tier(LegacySys.score(s))])
@@ -251,3 +259,23 @@ func _diff(a: Variant, b: Variant, path: String) -> String:
 			if d2 != "": return d2
 		return ""
 	return "" if str(a) == str(b) else "%s (%s vs %s)" % [path, str(a).left(40), str(b).left(40)]
+
+## v20.2: o robô aceita parte das missões, às vezes desiste, e confere a integridade.
+func _mission_actions(s: Dictionary, ctx: String) -> void:
+	if not s.has("missions"):
+		bad("save sem missões", ctx)
+		return
+	for e in MissionSys.list(s, "disponivel"):
+		if GameManager.rng.randf() < 0.6: MissionSys.accept(s, e.id)
+		elif GameManager.rng.randf() < 0.3: MissionSys.decline(s, e.id)
+	for e in MissionSys.list(s, "ativa"):
+		if GameManager.rng.randf() < 0.004: MissionSys.cancel(s, e.id)
+	if MissionSys.active_count(s) > MissionSys.MAX_ACTIVE: bad("missões: ativas acima do limite", ctx)
+	if MissionSys.list(s, "disponivel").size() > MissionSys.MAX_OFFERS: bad("missões: ofertas acima do limite", ctx)
+	for id in s.missions.on:
+		var e: Dictionary = s.missions.on[id]
+		if MissionSys.def(id).is_empty(): bad("missões: entrada sem definição", ctx + " " + str(id))
+		if not String(e.get("st", "")) in ["disponivel", "ativa"]: bad("missões: estado inválido em aberto", ctx + " " + str(e))
+		if e.get("st", "") == "ativa" and not e.has("b"): bad("missões: ativa sem linha de base", ctx + " " + str(id))
+	for it in s.missions.hist:
+		if not String(it.st) in ["concluida", "falhou", "cancelada"]: bad("missões: estado final inválido", ctx + " " + str(it))

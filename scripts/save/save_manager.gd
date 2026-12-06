@@ -5,7 +5,7 @@ extends Node
 ## - migração por versão (SAVE_VERSION) para saves antigos
 ## - configurações separadas em user://settings.json
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2   # v20.2: missões (s.missions). As regras de migração continuam por presença de campo.
 const DIR := "user://saves"
 const SETTINGS := "user://settings.json"
 const SLOTS := 3
@@ -21,6 +21,9 @@ func _ready() -> void:
 	load_settings()
 
 func path(slot: int) -> String: return "%s/slot_%d.json" % [DIR, slot]
+
+## Último erro de save ("" = tudo certo). O GameManager mostra um aviso na tela quando falha.
+var last_error := ""
 
 ## Números inválidos (NaN/infinito) viram JSON inválido e o save falharia: troca por 0 e avisa onde.
 var bad_numbers: Array = []
@@ -49,6 +52,7 @@ func save_slot(slot: int, state: Dictionary) -> bool:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		push_error("Save: não abriu " + tmp)
+		last_error = "open"
 		return false
 	f.store_string(txt)
 	f.close()
@@ -56,10 +60,17 @@ func save_slot(slot: int, state: Dictionary) -> bool:
 	var chk: Variant = JSON.parse_string(FileAccess.get_file_as_string(tmp))
 	if not (chk is Dictionary and chk.has("state")):
 		push_error("Save: verificação falhou")
+		last_error = "verify"
 		return false
 	if FileAccess.file_exists(p):
 		DirAccess.copy_absolute(p, p + ".bak")
-	DirAccess.rename_absolute(tmp, p)
+	var err := DirAccess.rename_absolute(tmp, p)
+	if err != OK:
+		# v20.2: a troca falhou. O .bak tem a versão anterior; o .tmp íntegro fica para a próxima tentativa.
+		push_error("Save: troca do arquivo falhou (erro %d)" % err)
+		last_error = "rename:%d" % err
+		return false
+	last_error = ""
 	settings.last_slot = slot
 	save_settings()
 	return true
@@ -124,6 +135,10 @@ func migrate(s: Dictionary, from: int) -> Dictionary:
 		if not s.has("cc"): CoachChallenge.S(s)
 	# v14: vida pessoal (namoro com personagens, família, imóveis, garagem, investimentos).
 	# Nada é apagado: a namorada antiga vira personagem e casa/carro antigos viram bens reais.
+	# v19.2: inventário de equipamentos (antes ficava no GameManager.load_slot; idempotente)
+	if s.has("a"): EquipSys.ensure(s)
+	# v20.2 (SAVE_VERSION 2): missões. Campo novo com valor padrão; nada antigo muda.
+	if s.has("cal") and not s.has("missions"): MissionSys.ensure(s)
 	if s.has("life") and s.has("cal"):
 		RelationshipSys.ensure(s)
 		VidaSys.ensure(s)
@@ -139,6 +154,12 @@ func load_settings() -> void:
 		for k in v: settings[k] = v[k]
 	settings.last_slot = int(settings.last_slot)
 
-func save_settings() -> void:
-	var f := FileAccess.open(SETTINGS, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(settings))
+## v20.2: escrita atômica, igual à dos slots (grava em .tmp, confere e troca).
+func save_settings() -> bool:
+	var tmp := SETTINGS + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null: return false
+	f.store_string(JSON.stringify(settings))
+	f.close()
+	if not (JSON.parse_string(FileAccess.get_file_as_string(tmp)) is Dictionary): return false
+	return DirAccess.rename_absolute(tmp, SETTINGS) == OK

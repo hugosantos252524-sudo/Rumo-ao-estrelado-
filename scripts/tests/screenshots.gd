@@ -133,6 +133,18 @@ func _ready() -> void:
 	var sid := String(EquipSys.stock(es)[3].id)
 	main.current._detail(sid); await _shot_now("49_loja_item", 2.2)
 	if main.modal_open: main.close_modal()
+	# v20.2: missões (ativas com progresso, disponíveis e rotina)
+	var ms: Dictionary = GameManager.s
+	MissionSys.ensure(ms)
+	for mid in ["tre_rotina", "tec_regular"]:
+		ms.missions.ended.erase(mid)
+		MissionSys.open(ms, mid, true)
+	ms.trc = int(ms.trc) + 5
+	ms.missions.ended.erase("par_craque")
+	MissionSys.open(ms, "par_craque")
+	main.go("missions"); await get_tree().create_timer(1.0).timeout; await _shot("50_missoes")
+	main.current.tab = "disp"; main.current.refresh(); await _shot_now("50b_missoes_disponiveis", 0.8)
+	main.current.tab = "rotina"; main.current.refresh(); await _shot_now("50c_missoes_rotina", 0.8)
 	MedicalSys.injure(GameManager.s, 12, "Treino intenso de finalização")
 	GameManager.s.inj_days = 8
 	main.go("medical"); await _shot_now("36_medico", 1.3)

@@ -28,9 +28,46 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 |---|---|
 | Criar, carregar, salvar e migrar carreira antiga | `test_runner` (gameplay, saves e migrações das v14, v15.2 e v19.2) |
 | Equipar, desequipar, comprar e aplicar bônus | `test_runner` (`_equip_tests`) |
-| Concluir e falhar missão | **Ainda não existe.** Entra com a Fase 4. |
+| Concluir e falhar missão | `test_runner` (`_v202_tests`) e `stress` (robô aceita, recusa e desiste) |
 | Consequência de diálogo | Parcial: eventos e relações. Completo na Fase 5. |
 | Avançar calendário e simular partida | `test_runner`, `stress` e `policy_sim` |
 | Executar pênaltis | `test_runner` (disputa inteira jogada por robô e `_v201_tests`) |
 | Abrir e fechar telas e voltar ao menu | `nav_audit` e `monkey` |
 | **Executar no Android** | **Pendente**: precisa de um aparelho (não há celular conectado ao contêiner) |
+
+## Jogo (versão 20.2: missões e saves)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 538 OK, 0 falhas (55 verificações novas em `_v202_tests`) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0, 0 falhas. Rodados de novo com a tela de missões incluída nas listas de layout e toque |
+| `monkey` (robô) | rc=0, 0 erros |
+| `stress` (10 carreiras, 21.325 dias, 4.419 partidas) | rc=0, 0 problemas. O robô aceitou, recusou e desistiu de missões; a integridade foi conferida todo dia |
+| Capturas de tela | 98 telas (3 novas da tela de missões), 0 erros |
+| `gdparse` dos scripts novos | OK |
+
+O que `_v202_tests` cobre:
+
+- catálogo: IDs únicos, 9 categorias, modos de objetivo válidos e textos sem emoji;
+- carreira nova nasce com save versão 2 e com as missões automáticas;
+- progresso lido dos contadores existentes (`season_stats`, treinos, jogos, nota, sequência de titular);
+- concluir (recompensa aplicada), falhar por prazo (com e sem consequência), desistir (com consequência), recusar (respeita o intervalo);
+- pré-requisitos de posição, categoria e patrocinador;
+- limite de ofertas e de ativas;
+- troca de clube cancela a missão do técnico sem penalidade;
+- fim de temporada: a missão não cumprida falha e a de temporada reabre na temporada seguinte;
+- persistência no save; migração de save v1 (em memória e gravado no disco) sem alterar nada do que existia, e migração idempotente;
+- configurações com escrita atômica (S1); falha de save detectada (S4), aviso na tela (S6) e save anterior íntegro.
+
+Efeito no equilíbrio (stress, 10 carreiras no Normal, comparado com a v20.1):
+
+| Medida | v20.1 | v20.2 |
+|---|---|---|
+| Gols por jogo (Ata / Mei / Vol / Zag) | 0,75 / 0,45 / 0,20 / 0,15 | 0,74 / 0,49 / 0,17 / 0,16 |
+| Legado médio | 1.837 | 2.032 |
+| Legado por temporada | 90 | 95 |
+| Missões cumpridas por carreira | não existia | 148 a 200 (cerca de 8 por temporada) |
+
+As partidas não mudaram. O legado subiu cerca de 6% por temporada por causa das recompensas das missões (XP, dinheiro e reputação). Isso está dentro do esperado para um sistema de recompensas novo, mas com 10 carreiras a variação aleatória também é grande.
+
+Pendente: executar no Android (precisa de um aparelho).
