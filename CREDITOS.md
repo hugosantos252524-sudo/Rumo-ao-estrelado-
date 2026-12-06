@@ -26,6 +26,14 @@ Só entram recursos com licença identificável e compatível com uso comercial 
 |---|---|---|---|---|
 | Fireworks Effect Spritesheet (30 quadros) | `assets/fx/firework_sheet.webp` (fogos animados na cena de título): convertido para branco, para tingir com as cores do clube, e reduzido para 128 px por quadro | jellyfizh | https://opengameart.org/content/fireworks-effect-spritesheet | CC0 1.0 |
 
+## Conceitos de outros projetos (v20.0)
+
+Nenhum código, arte ou som foi copiado: só ideias, reimplementadas do zero em GDScript.
+
+| Projeto | Conceito usado | Onde | Autor | Link | Licença |
+|---|---|---|---|---|---|
+| CFM-1 | Goleiro com atributos derivados da força do time; defesa como evento próprio; rebote depois da defesa; curva de cansaço 0,62 + 0,38 × fôlego | `scripts/match/keeper.gd`, `scripts/match/match_engine.gd` | crystal-cpp | https://github.com/crystal-cpp/CFM-1 | MIT |
+
 ## Fontes
 
 Exo 2 e Teko — SIL Open Font License 1.1 (Google Fonts). Ver `assets/fonts/LICENCA.txt`.

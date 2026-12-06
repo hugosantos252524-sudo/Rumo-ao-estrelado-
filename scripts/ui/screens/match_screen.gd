@@ -418,6 +418,8 @@ func _live() -> void:
 			FX.faixa(self, "inicio", size.y * 0.3, 0.8)
 			# olheiros: o ponto fraco do adversário neste jogo
 			_add_line({"m": 0, "t": "Olheiros: o ponto fraco do %s hoje é %s." % [ms.opp, WEAK_TXT.get(ms.weak, "o meio-campo")], "fx": ""})
+			if not ms.gk.is_empty():
+				_add_line({"m": 0, "t": "Goleiro: reflexo %d · posicionamento %d · mergulho %d · saída %d." % [ms.gk.ref, ms.gk.pos, ms.gk.mer, ms.gk.sai], "fx": ""})
 		# tela remontada com uma decisão/intervalo esperando resposta: mostra de novo (não pula)
 		if not ms.pending.is_empty():
 			if ms.pending.kind == "decision": _decision(ms.pending)

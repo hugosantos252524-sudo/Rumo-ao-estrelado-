@@ -861,6 +861,91 @@ func _v198_tests(main: Node) -> void:
 	ok(TrainDrill.HERO_MOVE.keys().all(func(k): return HeroAnim.has_anim(String(TrainDrill.HERO_MOVE[k]))), "todo atributo de treino tem um movimento na folha")
 	pvh.queue_free()
 
+## v20.0 (Fase 4): goleiro adversário com atributos, rebote e curva de cansaço.
+func _v200_tests() -> void:
+	var k1 := KeeperSys.of("Tigres", 72.0)
+	ok(k1 == KeeperSys.of("Tigres", 72.0), "goleiro: mesmo clube e força dão sempre os mesmos atributos")
+	var names: Array = []
+	for tn in Data.teams.keys(): names.append(String(tn))
+	for j in 300: names.append("Clube Teste %d" % j)
+	var in_range := true
+	var mods_ok := true
+	var sum := 0.0
+	for nm in names:
+		for st_v in [40.0, 62.0, 85.0]:
+			var k := KeeperSys.of(nm, st_v)
+			for a in KeeperSys.ATTRS: if int(k[a]) < 30 or int(k[a]) > 97: in_range = false
+			if absf(KeeperSys.shot_mod(k)) > KeeperSys.MAX_SHOT_MOD + 0.0001 or absf(KeeperSys.pen_mod(k)) > KeeperSys.MAX_PEN_MOD + 0.0001: mods_ok = false
+			sum += KeeperSys.shot_mod(k)
+	var mean := sum / float(names.size() * 3)
+	ok(in_range, "goleiro: atributos sempre entre 30 e 97")
+	ok(mods_ok, "goleiro: efeito pequeno (chute ±4 pontos, pênalti ±3 pontos)")
+	ok(absf(mean) < 0.006, "goleiro: na média não muda a dificuldade calibrada", "média %.4f" % mean)
+	ok(KeeperSys.describe(k1).begins_with("um goleiro "), "goleiro: descrição para a narração", KeeperSys.describe(k1))
+	# partida: goleiro forte reduz a chance de chute; não mexe em passe
+	var keep: Dictionary = GameManager.s
+	GameManager.new_career({"hero": "M02", "slot": 1, "seed": 77})
+	var s: Dictionary = GameManager.s.duplicate(true)
+	GameManager.s = keep
+	var m := MatchEngine.new(s, {"t": "PARTIDA", "comp": "liga", "round": 1})
+	ok(not m.gk.is_empty() and String(m.gk.team) == m.opp, "partida: o adversário tem goleiro com atributos")
+	ok(m.ev.any(func(e): return e.has("t") and String(e.t).begins_with("No gol do ")), "partida: a narração apresenta o goleiro")
+	var shot: Array = ["Chutar", "shot", "fin", 0.3]
+	var pas: Array = ["Tocar", "pass", "pas", 0.3]
+	var b := float(m.O)
+	m.gk = {"team": m.opp, "base": b, "ref": b + 8, "pos": b + 8, "mer": b + 8, "sai": b}
+	var p_strong := m.prob(shot)
+	var q_strong := m.prob(pas)
+	m.gk = {"team": m.opp, "base": b, "ref": b - 8, "pos": b - 8, "mer": b - 8, "sai": b}
+	var p_weak := m.prob(shot)
+	ok(p_strong < p_weak and p_weak - p_strong <= 0.081, "goleiro forte pega mais, fraco pega menos (diferença pequena)", "%.3f x %.3f" % [p_strong, p_weak])
+	ok(is_equal_approx(q_strong, m.prob(pas)), "goleiro não altera a chance de passe")
+	# cansaço: curva 0,62 + 0,38 × fôlego, só pesa na reta final
+	ok(is_equal_approx(KeeperSys.fatigue_mult(100.0), 1.0) and KeeperSys.fatigue_mult(20.0) < KeeperSys.fatigue_mult(60.0), "cansaço: curva cresce com o fôlego e vale 1,0 com fôlego cheio")
+	m.minute = 30
+	m.fol = 25.0
+	var early := m.prob(pas)
+	m.minute = 80
+	m.sc = [0, 3]
+	var late := m.prob(pas)
+	ok(late < early, "cansaço pesa mais na reta final", "%.3f -> %.3f" % [early, late])
+	# rebote: no máximo um por partida e com lances válidos
+	var keys: Array = Data.attributes.keys
+	var reb: Array = Data.match_events.special.rebound
+	ok(reb.size() >= 3 and reb.all(func(d): return (d[1] as Array).all(func(o): return String(o[2]) in keys and String(o[1]) in ["shot", "pass", "dribble", "hold", "def"])), "rebote: lances com atributos e tipos válidos")
+	var got := 0
+	var twice := false
+	for j in 60:
+		var mj := MatchEngine.new(s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 1 + j % 5})
+		mj.minute = 40
+		mj.gk.pos = 30; mj.gk.ref = 30
+		if mj._try_rebound():
+			got += 1
+			if mj._try_rebound(): twice = true
+	ok(got > 0 and not twice, "rebote: acontece, mas só uma vez por partida", "%d de 60" % got)
+	var bad := 0
+	var rebs := 0
+	for j in 120:
+		var mk := MatchEngine.new(s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 1 + j % 9})
+		# robô finalizador: sempre que puder, chuta (para provocar defesas e rebotes)
+		var follow_ok := true
+		var expect_reb := false
+		while true:
+			var r := mk.advance()
+			if r.kind == "end": break
+			if r.kind == "halftime": mk.halftime(1); continue
+			if expect_reb and not mk.cur.get("rebound", false): follow_ok = false
+			var pick := 0
+			for jj in r.opts.size():
+				if String(r.opts[jj].kind) == "shot" and not r.opts[jj].get("special", false): pick = jj; break
+			var res := mk.choose(pick)
+			expect_reb = res.get("rebound", false)
+		var n := mk.ev.filter(func(e): return e.get("rebound", false)).size()
+		rebs += n
+		if n > 1 or mk.sc[0] < 0 or mk.sc[1] < 0 or not follow_ok: bad += 1
+	ok(bad == 0, "120 partidas com chutes: placar válido, no máximo 1 rebote e o rebote vem logo depois da defesa", "rebotes: %d" % rebs)
+	ok(rebs > 0, "rebote aparece em partidas reais", "%d em 120" % rebs)
+
 func _v199_tests(main: Node) -> void:
 	var tc := [Color("#c41e3a"), Color.BLACK]
 	GoalScene.play_end(main.overlay, "empate", {"club": "Lobos FC", "opp": "Tigres", "sc": [1, 1], "hero": "M01", "cols": tc})
@@ -1895,6 +1980,8 @@ func _ready() -> void:
 	await _v196_tests(main)
 	await _v198_tests(main)
 	await _v199_tests(main)
+	_p("== Partida e goleiros (v20.0)")
+	_v200_tests()
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])

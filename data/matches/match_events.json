@@ -5423,6 +5423,124 @@
      ]
     ]
    ]
+  ],
+  "rebound": [
+   [
+    "Rebote! O goleiro espalma e a bola fica viva na pequena área.",
+    [
+     [
+      "Empurrar para o gol",
+      "shot",
+      "fin",
+      0.34
+     ],
+     [
+      "Tocar para o companheiro entrar",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Proteger e girar",
+      "dribble",
+      "dri",
+      0.36
+     ],
+     [
+      "Recuar e reorganizar",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "A bola bate no goleiro e volta nos seus pés, de frente para o gol.",
+    [
+     [
+      "Bater de primeira",
+      "shot",
+      "fin",
+      0.3
+     ],
+     [
+      "Driblar o goleiro caído",
+      "dribble",
+      "dri",
+      0.34
+     ],
+     [
+      "Rolar para trás",
+      "pass",
+      "pas",
+      0.52
+     ],
+     [
+      "Segurar a posse",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Segunda bola! A zaga afasta mal e ela cai de novo para você na entrada da área.",
+    [
+     [
+      "Chutar colocado",
+      "shot",
+      "fin",
+      0.26
+     ],
+     [
+      "Cruzar rasteiro",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Limpar o marcador",
+      "dribble",
+      "dri",
+      0.4
+     ],
+     [
+      "Esperar o time subir",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "O goleiro solta a bola no meio da confusão na área.",
+    [
+     [
+      "Testar de cabeça",
+      "shot",
+      "for",
+      0.3
+     ],
+     [
+      "Bater de qualquer jeito",
+      "shot",
+      "fin",
+      0.28
+     ],
+     [
+      "Ajeitar para o companheiro",
+      "pass",
+      "pas",
+      0.48
+     ],
+     [
+      "Cavar o escanteio",
+      "hold",
+      "for",
+      0.8
+     ]
+    ]
+   ]
   ]
  },
  "flavor_home": [

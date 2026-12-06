@@ -39,6 +39,8 @@ var special := 0.0         # barra da jogada especial (0..100): cada acerto ench
 var special_used := false
 var moments := 0           # v19.3: cenas curtas de desarme/drible já mostradas nesta partida (máx. 2)
 var weak := ""             # ponto fraco do adversário neste jogo (um tipo de jogada rende mais)
+var gk: Dictionary = {}    # v20.0: goleiro adversário (KeeperSys): reflexo, posicionamento, mergulho, saída
+var rebound_used := false  # v20.0: no máximo um rebote por partida
 const FOL_COST := {"shot": 3.0, "dribble": 7.0, "pass": 2.0, "def": 6.0, "hold": 1.0, "pen": 2.0}
 const SPECIALS := {"Finalizador": ["Finalização de craque", "shot", "fin", 0.5], "Driblador": ["Elástico e arrancada", "dribble", "dri", 0.6],
 	"Armador": ["Passe de trivela no espaço", "pass", "vis", 0.72], "Velocista": ["Arrancada fulminante", "dribble", "vel", 0.6],
@@ -84,6 +86,7 @@ func _init(state: Dictionary, entry: Dictionary) -> void:
 	var wk: Array = {"Atacante": ["shot", "dribble", "dribble", "pass"], "Meia": ["pass", "dribble", "shot", "pass"],
 		"Volante": ["def", "pass", "def", "dribble"], "Zagueiro": ["def", "def", "pass", "pass"]}.get(String(s.pos), ["pass", "dribble", "shot", "def"])
 	weak = String(wk[rng.randi() % wk.size()])
+	gk = KeeperSys.of(opp, O)
 	_build()
 
 func R() -> float: return rng.randf()
@@ -98,6 +101,7 @@ func _build() -> void:
 	var wtxt := {"chuva": "Chuva forte: gramado pesado, a bola escorrega no drible e no passe.", "calor": "Calor intenso: o cansaço vai pesar mais hoje.",
 		"nublado": "Tempo nublado e gramado perfeito.", "sol": "Céu limpo e gramado impecável."}
 	ev.append({"m": 1, "t": ("Noite de refletores acesos. " if night else "") + String(wtxt[weather])})
+	ev.append({"m": 3, "t": "No gol do %s, %s." % [opp, KeeperSys.describe(gk)]})
 	ev.append({"m": 45, "ht": true, "t": "Intervalo. O técnico reúne o grupo no vestiário."})
 	for _k in _pois(l1): ev.append({"m": 2 + rng.randi_range(0, 86), "goal": 0})
 	for _k in _pois(l2): ev.append({"m": 2 + rng.randi_range(0, 86), "goal": 1})
@@ -286,9 +290,12 @@ func prob(o: Array) -> float:
 	if o.size() > 4 and String(o[4]) == "pen":
 		# pênalti: frieza e técnica contam; nunca é garantido (máx. 88%)
 		var cold := 0.04 if "Frio" in tr else 0.0
-		return clampf(float(o[3]) + (a - 55) * 0.006 + (float(s.conf) - 50) * 0.002 + cold - press * 0.5, 0.3, 0.88)
+		return clampf(float(o[3]) + (a - 55) * 0.006 + (float(s.conf) - 50) * 0.002 + cold - press * 0.5 + _gk_pen(), 0.3, 0.88)
 	# v16: ritmo, ponto fraco e defesa que já leu a jogada repetida valem DEPOIS do teto da
 	# dificuldade (antes, numa jogada já no teto, eles simplesmente não mudavam nada)
+	# v20.0: goleiro adversário (só no chute) e cansaço na reta final (curva 0,62 + 0,38 × fôlego)
+	if k == "shot" and not gk.is_empty(): base += KeeperSys.shot_mod(gk)
+	if minute >= 70: base -= (1.0 - KeeperSys.fatigue_mult(fol)) * 0.08
 	var adj := rhythm * 0.03 + (0.08 if k == weak else 0.0) - 0.06 * _reps(k)
 	var mult := Difficulty.k(s, "shot") if k == "shot" else 1.0
 	return clampf(clampf(base, 0.04, Difficulty.k(s, "cap")) + adj, 0.03, 0.96) * mult
@@ -339,6 +346,7 @@ func choose(idx: int) -> Dictionary:
 	var why := ""
 	var fx := ""
 	var expr := "feliz" if ok else "triste"
+	var rebound := false
 	match o[1]:
 		"shot":
 			if ok:
@@ -347,8 +355,12 @@ func choose(idx: int) -> Dictionary:
 				why = "Finalização afiada." if av >= 75 else ("Boa decisão de chute." if av >= 60 else "Sorte e posicionamento.")
 			else:
 				fx = "chute"
-				t = "O goleiro defende o pênalti!" if is_pen and R() < 0.6 else ("O pênalti vai para fora!" if is_pen else "A bola sai ou o goleiro defende.")
-				why = "Finalização fraca." if av < 55 else ("Cansaço prejudicou o chute." if en < 40 else "Goleiro bem posicionado.")
+				var saved: bool = KeeperSys.is_save(gk, R()) if not gk.is_empty() else R() < 0.6
+				if is_pen: t = "O goleiro defende o pênalti!" if saved else "O pênalti vai para fora!"
+				else: t = KeeperSys.save_text(gk) if saved else "A bola sai, por pouco."
+				why = "Finalização fraca." if av < 55 else ("Cansaço prejudicou o chute." if en < 40 else ("Grande goleiro." if saved else "Faltou pontaria."))
+				if saved and not is_pen: rebound = _try_rebound()
+				if rebound: t += " A bola sobra na área!"
 		"dribble":
 			fx = "drible"
 			if not ok:
@@ -423,13 +435,27 @@ func choose(idx: int) -> Dictionary:
 		special_used = true
 	elif ok and kk != "hold":
 		special = minf(100.0, special + 34.0)
-	var r := {"m": minute, "ok": ok, "t": t, "why": why, "fx": fx, "expr": expr, "choice": o[0], "p": p, "special": is_special, "rhythm": rhythm}
+	var r := {"m": minute, "ok": ok, "t": t, "why": why, "fx": fx, "expr": expr, "choice": o[0], "p": p, "special": is_special, "rhythm": rhythm, "rebound": rebound}
 	if fx in ["gol", "assist"] or (ok and o[1] in ["shot", "dribble"]) or "adversário marca" in t:
 		highlights.append({"m": minute, "kind": "pen" if is_pen else String(o[1]), "ok": ok, "scored": fx in ["gol", "assist"], "conceded": "adversário marca" in t,
 			"t": ("GOL de %s!" % s.nick) if fx == "gol" else (("Assistência de %s" % s.nick) if fx == "assist" else ("%s: %s" % [o[0], t.get_slice("!", 0).get_slice(".", 0)]))})
 	narr.append({"m": minute, "t": "%s → %s: %s (%s)" % [cur.dec[0], o[0], t, why], "fx": fx, "player": true})
 	cur = {}
 	return r
+
+## v20.0: ajuste do goleiro adversário no pênalti durante a partida.
+func _gk_pen() -> float:
+	return KeeperSys.pen_mod(gk) if not gk.is_empty() else 0.0
+
+## v20.0: depois de uma defesa, a bola pode sobrar: um lance curto de segunda bola entra
+## logo em seguida (no máximo um por partida, nunca nos acréscimos nem expulso).
+func _try_rebound() -> bool:
+	if rebound_used or out or minute > 88 or gk.is_empty(): return false
+	var pool: Array = (Data.match_events.get("special", {}) as Dictionary).get("rebound", [])
+	if pool.is_empty() or R() >= KeeperSys.rebound_chance(gk): return false
+	rebound_used = true
+	ev.insert(i, {"m": minute, "dec": PlayerLogic.pick(pool), "rebound": true})
+	return true
 
 ## Intervalo: escolha de postura para o 2º tempo.
 func halftime(idx: int) -> String:

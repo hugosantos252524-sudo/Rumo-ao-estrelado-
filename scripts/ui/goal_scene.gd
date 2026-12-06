@@ -843,6 +843,9 @@ func _out() -> void:
 ## kind: "vitoria" · "derrota" · "titulo" · "empate" · "apresentacao" (v19.9).
 ## d: {club, opp, sc:[a,b], hero, cols, trophy, name}
 static func play_end(host: Control, kind: String, d: Dictionary) -> void:
+	# uma cena anterior ainda saindo não pode "roubar" o nome (a nova ficaria com nome automático)
+	var old := host.get_node_or_null("EndScene")
+	if old: old.name = "EndSceneSaindo%d" % old.get_instance_id()
 	var sc := GoalScene.new()
 	sc.name = "EndScene"
 	sc.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_200",
+   "version": "20.0",
+   "type": "update",
+   "title": "Atualização 20.0: Goleiros com personalidade, rebote e cansaço no fim do jogo",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "As partidas ficaram mais vivas:\n\n• GOLEIROS: cada adversário agora tem um goleiro com reflexo, posicionamento, mergulho e saída do gol. Os olheiros mostram os números antes do jogo e a narração conta se ele é de reflexos rápidos ou inseguro nas saídas. Contra um goleiro fraco, o chute rende um pouco mais; contra um paredão, um pouco menos.\n• REBOTE: quando o goleiro defende, a bola pode sobrar na área e você ganha uma segunda chance na hora (no máximo uma por jogo).\n• CANSAÇO: com o fôlego baixo, a reta final pesa mais. Poupar energia passou a valer ainda mais.\n\nSeu progresso foi mantido."
+  },
+  {
    "id": "update_199",
    "version": "19.9",
    "type": "update",
    "title": "Atualização 19.9: Cena de empate, apresentação no clube novo e mais comemoração",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "Mais momentos da carreira ganharam cena com o seu jogador animado:\n\n• EMPATE: agora tem cena própria, com os dois escudos frente a frente, o placar e o seu jogador de mãos na cintura.\n• APRESENTAÇÃO: ao assinar com um clube novo, você é apresentado com o uniforme novo, entre os flashes dos fotógrafos, e ergue os braços para a torcida.\n• SUBIU DE NÍVEL: o seu jogador comemora na tela de nível.\n\nSeu progresso foi mantido."
   },
   {

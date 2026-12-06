@@ -1655,3 +1655,21 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - `FX.level_up`: o herói em pixel art ("LevelHero") comemora embaixo do nível, repetindo.
 - Capturas novas: 37g_cena_empate, 37h_cena_apresentacao. Testes: `_v199_tests`.
 - Saves não mudam.
+
+## 62. Versão 20.0 (Fase 4 do plano de evolução: goleiros, rebote e cansaço)
+
+- Novo módulo `KeeperSys` (`scripts/match/keeper.gd`). O goleiro adversário tem quatro atributos:
+  reflexo (`ref`), posicionamento (`pos`), mergulho (`mer`) e saída do gol (`sai`).
+  - Os atributos são fictícios e determinísticos: força do adversário mais uma variação fixa de ±8 pelo nome do clube.
+  - Na média, o goleiro tem a mesma força do time; o teste confere média próxima de 0.
+- `MatchEngine`:
+  - `gk` é criado em `_init`. A narração apresenta o goleiro no minuto 3 e a tela de partida mostra os números do goleiro junto com os olheiros.
+  - `prob()`: em chutes, `KeeperSys.shot_mod` dá no máximo ±4 pontos; no pênalti da partida, `pen_mod` dá no máximo ±3.
+  - Cansaço na reta final (minuto 70 ou mais): `-(1 - (0,62 + 0,38 × fôlego)) × 0,08`.
+  - Chute perdido: `is_save` decide entre defesa do goleiro (texto conforme o ponto forte dele) e bola para fora.
+  - Depois de uma defesa, `_try_rebound()` insere um lance de rebote logo em seguida (`special.rebound` em `match_events.json`, 4 lances novos). Limite de 1 por partida e nunca depois do minuto 88.
+  - O resultado de `choose()` ganhou `rebound`.
+- `GoalScene.play_end`: uma cena anterior que ainda está saindo é renomeada, para a cena nova manter o nome "EndScene".
+- Conceitos inspirados em CFM-1 (crystal-cpp, MIT); código escrito do zero. Registrado em `CREDITOS.md` e em `CHANGELOG_GITHUB_EVOLUTION.md`.
+- Testes: `_v200_tests` (15 verificações, incluindo 120 partidas com robô finalizador).
+- Saves não mudam: o goleiro é calculado na hora, e nenhum campo novo é gravado.
