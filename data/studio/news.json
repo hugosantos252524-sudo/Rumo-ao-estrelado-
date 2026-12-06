@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_209",
+   "version": "20.9",
+   "type": "update",
+   "title": "Atualização 20.9: abertura nova e brilhos consertados",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "O jogo agora abre como um jogo de verdade:\n\n• ABERTURA: o emblema da HUGO GAME STUDIO entra com clarão, brilhos e o nome do estúdio. Toque para pular.\n• LOGO: o logo do jogo bate na tela com tremor e um anel dourado.\n• CARREGAMENTO: a barra virou um gramado. Seu herói conduz a bola por ela e, aos 100%, chuta para o gol que fica no fim da barra e comemora.\n\nTambém consertamos um defeito antigo de luz: os brilhos que atravessam o menu, a faixa dos corredores, as cartas e outras telas terminavam numa faixa branca dura. Agora eles somem suaves nas duas pontas.\n\nSprites novos em pixel art: emblema do estúdio, gol, bola e brilho."
+  },
+  {
    "id": "update_208",
    "version": "20.8",
    "type": "update",
    "title": "Atualização 20.8: a vida pessoal ganha cenas",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "Os momentos da sua vida fora do campo agora têm cenas animadas, com sprites novos em pixel art:\n\n• CONVITE: o celular vibra e o envelope salta da tela com o compromisso e a data.\n• VOCÊ FOI: você chega ao compromisso e quem te convidou aparece feliz, com corações ou confete.\n• DISCUSSÃO: noite de chuva, nuvem com raio e o coração se parte ao meio.\n• PAZES FEITAS: as duas metades do coração voltam a se encaixar.\n\nNa partida, a discussão em aberto aparece como uma faixa SEM FOCO e uma nuvem de chuva passando pelo placar. No dia do compromisso, a opção de ir ganha ícone e brilho, e o dia pulsa no calendário.\n\nToque na tela para pular uma cena. Com animações reduzidas (Configurações), as cenas não aparecem."
   },
   {

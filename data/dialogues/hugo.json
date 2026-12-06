@@ -5,7 +5,7 @@
   "cat": "carreira",
   "expr": "feliz",
   "pages": [
-   "Fala, {n}! 👋 Eu sou o [b]Hugo[/b], seu guia no Rumo ao Estrelato.",
+   "Fala, {n}! Eu sou o [b]Hugo[/b], seu guia no Rumo ao Estrelato.",
    "Vou te acompanhar na carreira e mostrar como cada sistema funciona. Não vou jogar por você: [b]as decisões são suas[/b]. Meu trabalho é mostrar o caminho."
   ]
  },
@@ -236,7 +236,7 @@
   "cat": "transferencias",
   "expr": "surpreso",
   "pages": [
-   "Chegou proposta! 📨 Essa escolha pode mudar sua carreira.",
+   "Chegou proposta! Essa escolha pode mudar sua carreira.",
    "Vá em [b]MAIS › TRANSFERÊNCIAS[/b] e compare antes de decidir."
   ]
  },
@@ -357,7 +357,7 @@
   "cat": "conquistas",
   "expr": "animado",
   "pages": [
-   "Campeão! 🏆 Títulos ficam para sempre no seu [b]legado[/b] e no Hall da Fama.",
+   "Campeão! Títulos ficam para sempre no seu [b]legado[/b] e no Hall da Fama.",
    "Agora o desafio é manter o nível. Craque de verdade ganha de novo."
   ]
  },
@@ -385,7 +385,7 @@
   "cat": "carreira",
   "expr": "surpreso",
   "pages": [
-   "Convocado para a [b]seleção[/b]! 🇧🇷 Jogue a partida da seleção antes de avançar a semana.",
+   "Convocado para a [b]seleção[/b]! Jogue a partida da seleção antes de avançar a semana.",
    "Brilhar pela seleção vale muita reputação."
   ]
  },
@@ -485,7 +485,7 @@
   "cat": "carreira",
   "expr": "confiante",
   "pages": [
-   "Boa! Agora você já entendeu o básico. 😎",
+   "Boa! Agora você já entendeu o básico.",
    "Quando aparecer algo novo, eu explico na hora. E se quiser rever qualquer coisa, é só abrir [b]MAIS › GUIA DO HUGO[/b]."
   ]
  }

@@ -2205,8 +2205,11 @@ func _ready() -> void:
 	add_child(main)
 	await get_tree().process_frame
 	ok(main.current_name == "loading", "abre na tela de carregamento")
-	await get_tree().create_timer(3.4).timeout
-	ok(main.current_name == "menu", "carregamento leva ao menu sozinho")
+	var ld: Node = main.current
+	ok(ld.get_node_or_null("Abertura") != null or Motion.reduced(), "v20.9: carregamento começa com a abertura da HUGO GAME STUDIO")
+	ok(not HeroAnim.available() or (ld.get("hero") != null and String((ld.get("hero") as HeroAnim).anim) == "conduzir"), "v20.9: o herói conduz a bola no gramado da barra")
+	await get_tree().create_timer(4.2).timeout
+	ok(main.current_name == "menu", "carregamento (com a abertura do estúdio) leva ao menu sozinho")
 	ok(Assets.cached_count() > c_before + 40 and main._packed.size() >= 15, "pré-carregamento de artes e telas", "%d texturas, %d telas" % [Assets.cached_count(), main._packed.size()])
 	# ---- navegação: o menu principal não é porta para dentro da carreira ----
 	ok(main.current_game_state == "MAIN_MENU" and not main.has_active_career, "estado explícito MAIN_MENU no menu")
@@ -2469,6 +2472,8 @@ func _ready() -> void:
 	_v207_tests()
 	_p("== Cenas da vida pessoal e sprites novos (v20.8)")
 	await _v208_tests(main)
+	_p("== Abertura, carregamento e brilhos (v20.9)")
+	_v209_tests()
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -3084,4 +3089,54 @@ func _v208_tests(main: Node) -> void:
 	ok(m.ev.filter(func(e): return String(e.get("fx", "")) == "cabeca").size() == 1, "partida com discussão: lance narrado com o efeito «cabeça cheia»")
 	SaveManager.delete_slot(1)
 	GameManager.s = keep
+
+## v20.9: sprites da abertura, barra de progresso que não volta e o conserto dos brilhos.
+func _v209_tests() -> void:
+	var sizes := {"emblema_estudio": Vector2(272, 320), "gol_lado": Vector2(104, 120), "bola_px": Vector2(48, 48), "faisca": Vector2(36, 36)}
+	var bad := []
+	for k in sizes:
+		var tx: Texture2D = load("res://assets/fx/intro/%s.png" % k)
+		if tx == null or Vector2(tx.get_size()) != sizes[k]: bad.append(k)
+	ok(bad.is_empty(), "sprites novos da abertura (4, pixel art) carregam com o tamanho certo", ", ".join(bad))
+	# brilho do menu: as duas pontas transparentes (antes a ponta final ficava branca e opaca)
+	var ms: GDScript = load("res://scripts/ui/screens/menu_screen.gd")
+	var gt: GradientTexture2D = ms._grad(Color.WHITE, 0.45)
+	var g := gt.gradient
+	ok(g.sample(0.0).a < 0.01 and g.sample(1.0).a < 0.01 and absf(g.sample(0.5).a - 0.45) < 0.02,
+		"brilho que atravessa o menu some nas duas pontas (sem faixa branca dura)", "%.2f %.2f %.2f" % [g.sample(0.0).a, g.sample(0.5).a, g.sample(1.0).a])
+	# nenhum script volta a usar set_color(1, ...) depois de add_point (o Godot reordena os pontos)
+	var hits := []
+	for dir in ["res://scripts/ui", "res://scripts/ui/screens"]:
+		for f in DirAccess.get_files_at(dir):
+			if not f.ends_with(".gd"): continue
+			var src := FileAccess.get_file_as_string(dir + "/" + f).split("\n")
+			for i in src.size():
+				var ln := String(src[i]).strip_edges()
+				if ln.contains(".set_color(1,"):
+					var var_name := ln.get_slice(".", 0)
+					for j in range(maxi(0, i - 4), i):
+						if String(src[j]).contains(var_name + ".add_point("): hits.append("%s:%d" % [f, i + 1])
+	ok(hits.is_empty(), "gradientes: cor da ponta final aplicada no último ponto", ", ".join(hits))
+	# barra de progresso do carregamento nunca volta
+	var ls: Control = (load("res://scripts/ui/screens/loading_screen.gd") as GDScript).new()
+	ls.set("track", null)
+	ls.call("_set_progress", 0.6)
+	ls.call("_set_progress", 0.3)
+	ok(is_equal_approx(float(ls.get("_p")), 0.6), "barra do carregamento não volta para trás")
+	ls.free()
+	# textos do jogo sem emoji (as dicas do Hugo aparecem no carregamento)
+	var emo := []
+	var stack := ["res://data"]
+	while not stack.is_empty():
+		var d: String = stack.pop_back()
+		for sub in DirAccess.get_directories_at(d): stack.append(d + "/" + sub)
+		for f in DirAccess.get_files_at(d):
+			if not f.ends_with(".json"): continue
+			var txt := FileAccess.get_file_as_string(d + "/" + f)
+			for i in txt.length():
+				var cp := txt.unicode_at(i)
+				if (cp >= 0x1F300 and cp <= 0x1FAFF) or (cp >= 0x1F1E6 and cp <= 0x1F1FF) or (cp >= 0x2600 and cp <= 0x27BF):
+					emo.append(f)
+					break
+	ok(emo.is_empty(), "textos do jogo (data/*.json) sem emoji", ", ".join(emo))
 

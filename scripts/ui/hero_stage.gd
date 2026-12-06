@@ -104,7 +104,7 @@ func _motes() -> void:
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 0))
 	g.add_point(0.5, Color(1, 0.95, 0.85, 0.7))
-	g.set_color(1, Color(1, 1, 1, 0))
+	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))   # v20.9: add_point reordena os pontos
 	p.color_ramp = g
 	var am := CanvasItemMaterial.new()
 	am.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD

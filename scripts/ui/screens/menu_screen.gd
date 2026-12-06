@@ -355,7 +355,7 @@ static func _grad(c: Color, a: float) -> GradientTexture2D:
 	var g := Gradient.new()
 	g.set_color(0, Color(c, 0))
 	g.add_point(0.5, Color(c, a))
-	g.set_color(1, Color(c, 0))
+	g.set_color(g.get_point_count() - 1, Color(c, 0))   # v20.9: add_point reordena os pontos
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.width = 64

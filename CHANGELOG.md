@@ -2,6 +2,19 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 20.9 (06/12/2026): abertura do estúdio, carregamento novo e brilhos consertados
+
+Godot 4.7.2, branch `migration/godot-4.7.2`.
+
+- **Abertura da HUGO GAME STUDIO:** fundo preto, raios vermelhos, o emblema do estúdio (pixel art nova) entra com clarão e brilhos de 4 pontas, o nome do estúdio se abre letra por letra e aparece "apresenta". Toque pula. Com animações reduzidas, não aparece.
+- **Logo do jogo com impacto:** quando a cortina abre, o logo cai de 150% para o tamanho normal, com som de impacto, anel dourado e tremor; depois "respira" com brilho.
+- **Carregamento novo:** a barra de progresso virou um gramado listrado com linha de cal e frente dourada. Um dos 5 heróis (sorteado) conduz a bola por ele com a animação de sprite; aos 100%, chuta, a bola entra no gol de pixel art do fim da barra (som de rede, clarão, brilhos) e ele comemora. Saiu o quadro com o mascote recortado.
+- O pré-carregamento continua por baixo de tudo, agora com lote proporcional ao tempo do quadro (em aparelho lento carrega mais por quadro em vez de esticar a espera) e barra que nunca volta.
+- **Brilhos consertados:** um defeito antigo fazia os brilhos terminarem numa faixa branca dura (o Godot reordena os pontos do gradiente ao acrescentar um ponto, e a cor final caía no ponto do meio). Afetava o brilho da arte do menu, a luz da faixa dos corredores, as partículas de fundo, o palco do herói, as cartas e um efeito do `FX`. Agora somem suaves nas duas pontas.
+- **Textos sem emoji:** 5 falas do Hugo ainda tinham emoji (uma aparecia nas dicas do carregamento). Removidos, e um teste confere todos os textos em `data/`.
+- **Sprites novos em pixel art** (`assets/fx/intro/`, gerados por `tools/intro_fx_v209.py`): emblema do estúdio, gol de lado, bola e brilho.
+- Testes: `_v209_tests`, verificações da abertura e do herói no carregamento, cena `intro_shots` (capturas por etapa). Os roteiros de captura esperam o menu de verdade em vez de um tempo fixo.
+
 ## 20.8 (06/12/2026): cenas e sprites da vida pessoal
 
 Godot 4.7.2, branch `migration/godot-4.7.2`.

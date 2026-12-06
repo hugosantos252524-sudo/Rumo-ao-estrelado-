@@ -11,6 +11,25 @@ Só aparece aqui o que foi executado de verdade, com o resultado obtido.
 | 06/12 | Parse | `gdparse scripts/ui/shootout.gd` | OK |
 | 06/12 | Servidor MCP de Godot | `npx @coding-solo/godot-mcp` | **Não executado**: bloqueado pela proteção de permissões da sessão |
 
+## Jogo (versão 20.9: abertura, carregamento e brilhos, Godot 4.7.2)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 672 OK, 0 falhas (7 verificações novas) |
+| `nav_audit`, `layout_audit`, `touch_audit` | rc=0 |
+| `monkey` (robô) | rc=0, 0 erros de script |
+| `stress` | rc=0, 0 problemas (10 carreiras, 20.485 dias, 4.143 partidas) |
+| Capturas | 107 telas + 10 da partida + 18 quadros das cenas da vida + 12 quadros da abertura (`intro_shots`, nova) |
+| Erros de lambda e de script | 0 |
+
+Verificações novas: a abertura da HUGO GAME STUDIO aparece no carregamento; o herói conduz a bola na barra; o carregamento chega ao menu sozinho (com a abertura, cerca de 3,3 s sem placa de vídeo); os 4 sprites novos têm o tamanho certo; o brilho do menu some nas duas pontas; nenhum script volta a pintar a cor final no ponto errado do gradiente; a barra não volta para trás; nenhum texto em `data/` tem emoji.
+
+Achados durante a fase:
+- **Brilhos com faixa branca dura** (defeito antigo, visto na faixa dos corredores do menu): o Godot reordena os pontos do gradiente ao acrescentar um ponto, e `set_color(1, ...)` pintava o ponto do meio. A ponta final ficava branca e opaca. Confirmado num script do próprio Godot (antes: 0 → 0 → 1; depois: 0 → 0,45 → 0) e corrigido em 5 arquivos.
+- Com renderização por software (xvfb), a primeira versão do carregamento andava a 6 ms de carga por quadro e demorava. O lote agora acompanha o tempo do quadro.
+- 5 falas do Hugo ainda tinham emoji. Removidos.
+- Os roteiros de captura passaram a esperar o menu de verdade: a instabilidade de `match_shots` vista na v20.8 (5 de 10 telas numa rodada) não se repetiu.
+
 ## Jogo (versão 20.8: cenas e sprites da vida pessoal, Godot 4.7.2)
 
 | Teste | Resultado |

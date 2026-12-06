@@ -472,7 +472,7 @@ static func achievement(host: Control, name: String, hold: float = 2.0) -> void:
 		var g := Gradient.new()
 		g.set_color(0, Color(1, 1, 1, 0))
 		g.add_point(0.5, Color(1, 1, 1, 0.5))
-		g.set_color(1, Color(1, 1, 1, 0))
+		g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))   # v20.9: add_point reordena os pontos
 		var gt := GradientTexture2D.new()
 		gt.gradient = g
 		gt.width = 32

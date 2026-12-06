@@ -11,7 +11,11 @@ func _ready() -> void:
 	SaveManager.settings.hugo_tips = false
 	var main: Node = load("res://scenes/main/main.tscn").instantiate()
 	add_child(main)
-	await get_tree().create_timer(3.5).timeout
+	# v20.9: espera o menu de verdade (a abertura demora mais sem placa de vídeo)
+	var tw_menu := Time.get_ticks_msec()
+	while main.current_name != "menu" and Time.get_ticks_msec() - tw_menu < 20000:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.6).timeout
 	GameManager.new_career({"hero": "M01", "slot": 2, "seed": 9})
 	var s: Dictionary = GameManager.s
 	s.age = 22

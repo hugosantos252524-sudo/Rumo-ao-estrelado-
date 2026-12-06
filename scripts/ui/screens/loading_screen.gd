@@ -1,20 +1,54 @@
 extends Control
-## Tela de carregamento: pré-carrega telas, artes e sons em lotes (sem travar a animação),
-## mostrando o logo, o mascote correndo com a bola, a barra de progresso e dicas do Hugo.
+## Tela de carregamento (v20.9): abertura da HUGO GAME STUDIO, logo com impacto e o herói
+## conduzindo a bola num gramado que é a própria barra de progresso. Aos 100% ele chuta e a bola
+## entra no gol do fim da barra. O pré-carregamento (telas, artes e sons em lotes pequenos por
+## quadro) corre por baixo de tudo isso, sem travar a animação. Toque pula a abertura.
 
 var main: Node
 var queue: Array = []
 var total := 0
 var done := 0
-var bar_fill: ColorRect
-var bar_bg: Control
 var pct: Label
 var tip: Label
-var runner: TextureRect
-var frame := 0
+var track: Track
+var hero: HeroAnim
+var goal: TextureRect
+var logo: TextureRect
+var sting: Control
 var t_start := 0
-const MIN_TIME := 2.2   # tempo mínimo de marca (o carregamento real costuma ser mais rápido)
-const RUN_FRAMES := 5
+var _p := 0.0
+var _finishing := false
+const MIN_TIME := 2.1   # tempo mínimo de marca (o carregamento real costuma ser mais rápido)
+const STING_TIME := 1.15
+const TRACK_W := 560.0
+const TRACK_H := 58.0
+
+## Gramado da barra de progresso: listras de corte, faixa já percorrida mais clara, linha de cal.
+class Track extends Control:
+	var p := 0.0
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r.grow(4), Color("#0b0709"))
+		draw_rect(r.grow(2), Color("#5a1620"))
+		var n := 14
+		for i in n:
+			var x0 := w * i / n
+			var col := Color("#1a5a2e") if i % 2 == 0 else Color("#174f29")
+			draw_rect(Rect2(x0, 0, w / n + 1, h), col)
+		# parte percorrida: grama acesa
+		var fw := w * clampf(p, 0, 1)
+		for i in n:
+			var x0 := w * i / n
+			if x0 > fw: break
+			var col := Color("#2f9a4c") if i % 2 == 0 else Color("#2a8a44")
+			draw_rect(Rect2(x0, 0, minf(w / n + 1, fw - x0), h), col)
+		draw_rect(Rect2(0, h - 7, w, 3), Color(1, 1, 1, 0.75))   # linha de cal
+		draw_rect(Rect2(0, 0, w, 2), Color(1, 1, 1, 0.12))
+		if fw > 2:
+			draw_rect(Rect2(fw - 3, 0, 3, h), Color(1, 0.85, 0.4, 0.9))   # frente dourada
+			draw_rect(Rect2(fw - 14, 0, 11, h), Color(1, 0.85, 0.4, 0.18))
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -22,74 +56,180 @@ func _ready() -> void:
 	_build()
 	_fill_queue()
 	total = queue.size()
-	_tick_runner()
 	_next_tip()
+	if not Motion.reduced():
+		_sting()
 	_load_step()
 
 func _build() -> void:
-	var vg := TextureRect.new()
-	vg.texture = Assets.tex("res://assets/backgrounds/menu_estadio.webp")
-	vg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	vg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	vg.modulate = Color(0.6, 0.45, 0.5, 0.0)
-	vg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(vg)
-	create_tween().tween_property(vg, "modulate:a", 0.28, 1.2)
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 22)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(col)
-	# logo na mesma posição do splash (emenda sem corte) e depois "respira"
-	var logo := UI.tex(Assets.tex("res://assets/ui/logo_mobile.png"), Vector2(600, 252))
-	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(logo)
+	var vp := get_viewport_rect().size
+	var bg := TextureRect.new()
+	bg.texture = Assets.tex("res://assets/backgrounds/menu_estadio.webp")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.modulate = Color(0.62, 0.45, 0.5, 0.0)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	create_tween().tween_property(bg, "modulate:a", 0.32, 1.2)
+	if not Motion.reduced():
+		Motion.stadium_beams(self)
+	# logo na mesma posição do splash (emenda sem corte), depois "respira" com brilho
+	logo = UI.tex(Assets.tex("res://assets/ui/logo_mobile.png"), Vector2(600, 252))
+	logo.position = Vector2((vp.x - 600) / 2, vp.y * 0.2)
+	logo.size = Vector2(600, 252)
+	logo.pivot_offset = logo.size / 2
+	add_child(logo)
 	UI.when_ready(logo, func():
-		logo.pivot_offset = logo.size / 2
 		var tw := logo.create_tween().set_loops()
-		tw.tween_property(logo, "scale", Vector2(1.04, 1.04), 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tw.tween_property(logo, "scale", Vector2.ONE, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		_shine(logo))
-	# mascote correndo (quadros da arte de referência)
-	var frame_box := PanelContainer.new()
-	var st := UI.sb(Color("#1a0a0f"), UI.RED, 3, 22, 4)
-	UI.glow(st, UI.RED, 14, 0.4)
-	frame_box.add_theme_stylebox_override("panel", st)
-	frame_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	frame_box.clip_contents = true
-	runner = UI.tex(Assets.tex("res://assets/menu/corrida_0.webp"), Vector2(200, 214), true)
-	frame_box.add_child(runner)
-	col.add_child(frame_box)
-	# barra de progresso com brilho
-	var bwrap := CenterContainer.new()
-	col.add_child(bwrap)
-	bar_bg = Panel.new()
-	bar_bg.custom_minimum_size = Vector2(520, 22)
-	bar_bg.add_theme_stylebox_override("panel", UI.sb(Color("#2a141b"), Color("#5a1620"), 2, 11, 0))
-	bwrap.add_child(bar_bg)
-	bar_fill = ColorRect.new()
-	bar_fill.color = UI.RED
-	bar_fill.position = Vector2(3, 3)
-	bar_fill.size = Vector2(0, 16)
-	bar_bg.add_child(bar_fill)
-	pct = UI.disp("0%", 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	col.add_child(pct)
+		tw.tween_property(logo, "scale", Vector2(1.035, 1.035), 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(logo, "scale", Vector2.ONE, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		Motion.shine(logo, 2.6, 0.45))
+	# gramado-barra, herói e gol
+	var ty := vp.y * 0.6
+	track = Track.new()
+	track.position = Vector2((vp.x - TRACK_W) / 2, ty)
+	track.size = Vector2(TRACK_W, TRACK_H)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(track)
+	goal = TextureRect.new()
+	goal.texture = Assets.tex("res://assets/fx/intro/gol_lado.png")
+	goal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	goal.size = Vector2(104, 120)
+	goal.position = Vector2(track.position.x + TRACK_W - 70, ty + TRACK_H - 7 - 120)
+	goal.pivot_offset = Vector2(10, 120)
+	goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(goal)
+	if HeroAnim.available():
+		var ids: Array = []
+		for h in Data.hero_list(): ids.append(String(h.id))
+		var hid: String = String(ids[randi() % ids.size()]) if ids.size() > 0 else "M01"
+		hero = HeroAnim.make(hid, [], "conduzir", 0.95)
+		hero.set_number(true)
+		hero.size = Vector2(200, 180)
+		hero.foot = Vector2(0, 0)
+		hero.position = Vector2(track.position.x, ty + TRACK_H - 8)
+		add_child(hero)
+	pct = UI.disp("0%", 44, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	pct.position = Vector2(0, ty + TRACK_H + 18)
+	pct.size = Vector2(vp.x, 56)
+	add_child(pct)
+	# dica do Hugo num cartão de vidro
+	var card := PanelContainer.new()
+	var st := UI.sb(Color(0.06, 0.03, 0.05, 0.78), Color(1, 1, 1, 0.12), 2, 22, 16)
+	card.add_theme_stylebox_override("panel", st)
+	card.position = Vector2(40, vp.y * 0.78)
+	card.size = Vector2(vp.x - 80, 120)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(card)
 	var tipbox := HBoxContainer.new()
-	tipbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	tipbox.add_theme_constant_override("separation", 14)
-	tipbox.custom_minimum_size.x = 640
-	tipbox.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tipbox.add_theme_constant_override("separation", 16)
+	card.add_child(tipbox)
 	var hugo := UI.tex(Assets.hugo("explicando"), Vector2(84, 84))
-	hugo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	hugo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tipbox.add_child(hugo)
 	tip = UI.label("", 22, UI.MUTED)
-	tip.custom_minimum_size.x = 520
+	tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tipbox.add_child(tip)
-	col.add_child(tipbox)
 	var foot := UI.label("HUGO GAME STUDIO  ·  v" + String(ProjectSettings.get_setting("application/config/version", "")), 18, Color(1, 1, 1, 0.45), true, HORIZONTAL_ALIGNMENT_CENTER)
-	col.add_child(foot)
+	foot.position = Vector2(0, vp.y - 70)
+	foot.size = Vector2(vp.x, 30)
+	add_child(foot)
+
+## Abertura da HUGO GAME STUDIO: fundo preto, o emblema entra com clarão, o nome do estúdio
+## se abre letra por letra e "apresenta" aparece. Depois a cortina some e o logo do jogo bate.
+func _sting() -> void:
+	var vp := get_viewport_rect().size
+	sting = Control.new()
+	sting.name = "Abertura"
+	sting.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sting.mouse_filter = Control.MOUSE_FILTER_STOP
+	sting.gui_input.connect(func(e: InputEvent):
+		if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed): _end_sting(0.15))
+	add_child(sting)
+	var black := ColorRect.new()
+	black.color = Color("#07040a")
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sting.add_child(black)
+	var c := Vector2(vp.x / 2, vp.y * 0.42)
+	Motion.rays(sting, c, 640, UI.RED, STING_TIME + 0.3, 0.35, 14)
+	var em := TextureRect.new()
+	em.texture = Assets.tex("res://assets/fx/intro/emblema_estudio.png")
+	em.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	em.size = Vector2(272, 320)
+	em.position = c - em.size / 2
+	em.pivot_offset = em.size / 2
+	em.scale = Vector2(0.4, 0.4)
+	em.modulate.a = 0
+	em.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sting.add_child(em)
+	var name_l := UI.disp("HUGO GAME STUDIO", 50, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	name_l.position = Vector2(0, c.y + 180)
+	name_l.size = Vector2(vp.x, 60)
+	name_l.visible_ratio = 0.0
+	sting.add_child(name_l)
+	var sub := UI.label("apresenta", 24, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
+	sub.position = Vector2(0, c.y + 246)
+	sub.size = Vector2(vp.x, 34)
+	sub.modulate.a = 0
+	sting.add_child(sub)
+	var tw := em.create_tween()
+	tw.tween_interval(0.08)
+	tw.tween_callback(func():
+		AudioManager.sfx("stinger")
+		if is_instance_valid(sting): Motion.flare(sting, c, Color(1, 0.9, 0.8), 520, 0.45))
+	tw.tween_property(em, "modulate:a", 1.0, 0.12)
+	tw.parallel().tween_property(em, "scale", Vector2(1.08, 1.08), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(em, "scale", Vector2.ONE, 0.18)
+	var tn := name_l.create_tween()
+	tn.tween_interval(0.3)
+	tn.tween_property(name_l, "visible_ratio", 1.0, 0.35)
+	tn.tween_callback(func():
+		if is_instance_valid(sting): FX.sparkle(sting, Vector2(vp.x * 0.78, c.y + 196), UI.GOLD))
+	tn.tween_property(sub, "modulate:a", 1.0, 0.2)
+	# brilhos de 4 pontas (pixel art) piscando em volta do emblema
+	var fz: Texture2D = Assets.tex("res://assets/fx/intro/faisca.png")
+	var spots := [Vector2(-150, -120), Vector2(140, -150), Vector2(170, 60), Vector2(-165, 90)]
+	for i in spots.size():
+		var f := TextureRect.new()
+		f.texture = fz
+		f.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		f.size = Vector2(36, 36)
+		f.pivot_offset = f.size / 2
+		f.position = c + (spots[i] as Vector2) - f.size / 2
+		f.scale = Vector2.ZERO
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sting.add_child(f)
+		var ft := f.create_tween()
+		ft.tween_interval(0.35 + i * 0.12)
+		ft.tween_property(f, "scale", Vector2(1.2, 1.2), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		ft.parallel().tween_property(f, "rotation", PI / 4, 0.3)
+		ft.tween_property(f, "scale", Vector2.ZERO, 0.22).set_ease(Tween.EASE_IN)
+	var tend := sting.create_tween()
+	tend.tween_interval(STING_TIME)
+	tend.tween_callback(_end_sting.bind(0.3))
+
+func _end_sting(t: float) -> void:
+	if not is_instance_valid(sting) or sting.has_meta("ending"): return
+	sting.set_meta("ending", true)
+	sting.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tw := sting.create_tween()
+	tw.tween_property(sting, "modulate:a", 0.0, t)
+	tw.tween_callback(sting.queue_free)
+	# o logo do jogo "bate" quando a cortina abre
+	if is_instance_valid(logo):
+		logo.scale = Vector2(1.5, 1.5)
+		logo.modulate.a = 0.0
+		var lt := logo.create_tween().set_parallel(true)
+		lt.tween_property(logo, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(t * 0.5)
+		lt.tween_property(logo, "modulate:a", 1.0, 0.18).set_delay(t * 0.5)
+		lt.chain().tween_callback(func():
+			if not is_inside_tree(): return
+			AudioManager.sfx("impact")
+			Motion.ring(self, logo.position + logo.size / 2, UI.GOLD, 520, 0.5)
+			FX.shake(logo, 6.0, 0.2))
 
 ## Tudo o que as primeiras telas usam: cenas, artes principais, rostos, escudos e sons.
 func _fill_queue() -> void:
@@ -98,8 +238,6 @@ func _fill_queue() -> void:
 	for p in ["res://assets/menu/key_art.webp", "res://assets/menu/faixa_corrida.webp", "res://assets/ui/logo.webp",
 			"res://assets/news2/banner.webp", "res://assets/backgrounds/vestiario.webp", "res://assets/backgrounds/casa_familia.webp"]:
 		queue.append(["tex", p])
-	for i in RUN_FRAMES + 1:
-		queue.append(["tex", "res://assets/menu/corrida_%d.webp" % i])
 	for h in Data.hero_list():
 		queue.append(["body", h.id])
 		for e in ["neutro", "confiante", "feliz", "comemorando", "triste", "cansado"]:
@@ -124,9 +262,14 @@ func _load_one(it: Array) -> void:
 
 ## Carrega em lotes pequenos por quadro: a animação continua fluida.
 func _load_step() -> void:
+	var last := Time.get_ticks_usec()
 	while not queue.is_empty():
 		var t0 := Time.get_ticks_usec()
-		while not queue.is_empty() and Time.get_ticks_usec() - t0 < 6000:
+		# lote proporcional ao quadro: em aparelho lento cada quadro já demora, então carrega mais
+		# por quadro (até 40% dele) em vez de esticar o carregamento
+		var budget := clampi(int((t0 - last) * 0.4), 6000, 30000)
+		last = t0
+		while not queue.is_empty() and Time.get_ticks_usec() - t0 < budget:
 			_load_one(queue.pop_front())
 			done += 1
 		_set_progress(float(done) / maxf(1.0, float(total)) * 0.9)
@@ -135,32 +278,63 @@ func _load_step() -> void:
 	# completa a barra no tempo mínimo da marca
 	var left := MIN_TIME - (Time.get_ticks_msec() - t_start) / 1000.0
 	var tw := create_tween()
-	tw.tween_method(_set_progress, 0.9, 1.0, maxf(0.35, left)).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(_set_progress, _p, 1.0, maxf(0.35, left)).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 	if not is_inside_tree(): return
 	_finish()
 
 func _set_progress(p: float) -> void:
-	if bar_fill == null: return
-	bar_fill.size.x = (bar_bg.size.x - 6) * clampf(p, 0, 1)
-	pct.text = "%d%%" % int(round(p * 100))
+	# a barra nunca volta e anda suave mesmo quando um lote pesado chega de uma vez
+	_p = maxf(_p, clampf(p, 0, 1))
+	if track == null: return
+	track.p = _p
+	track.queue_redraw()
+	pct.text = "%d%%" % int(round(_p * 100))
+	if hero:
+		hero.position.x = track.position.x + 30 + (TRACK_W - 230) * _p
 
 func _finish() -> void:
-	if not is_inside_tree() or main.current_name != "loading": return
-	# o mascote comemora (último quadro) e a tela segue para o menu
-	runner.texture = Assets.tex("res://assets/menu/corrida_5.webp")
-	FX.punch(runner, 1.15)
-	AudioManager.sfx("ok")
-	await get_tree().create_timer(0.45).timeout
+	if _finishing or not is_inside_tree() or main.current_name != "loading": return
+	_finishing = true
+	if is_instance_valid(sting): _end_sting(0.12)
+	# o herói chuta e a bola entra no gol do fim da barra
+	if hero and not Motion.reduced():
+		hero.play("chutar")
+		AudioManager.sfx("kick")
+		var ball := TextureRect.new()
+		ball.texture = Assets.tex("res://assets/fx/intro/bola_px.png")
+		ball.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ball.size = Vector2(22, 22)
+		ball.pivot_offset = ball.size / 2
+		ball.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var from := hero.position + Vector2(36, -16)
+		var to := goal.position + Vector2(48, 74)
+		ball.position = from
+		ball.visible = false
+		add_child(ball)
+		var tw := create_tween()
+		tw.tween_interval(0.12)
+		tw.tween_callback(func(): ball.visible = true)
+		var fly := func(k: float):
+			ball.position = from.lerp(to, k) + Vector2(0, -34 * sin(k * PI)) - ball.size / 2
+			ball.rotation = k * 9.0
+		tw.tween_method(fly, 0.0, 1.0, 0.22)
+		tw.tween_callback(func():
+			if not is_inside_tree(): return
+			AudioManager.sfx("net")
+			Motion.flare(self, to, Color(1, 0.95, 0.8), 260, 0.35)
+			FX.sparkle(self, to + Vector2(0, -30), UI.GOLD)
+			var gt := goal.create_tween()
+			gt.tween_property(goal, "scale", Vector2(1.12, 0.94), 0.07)
+			gt.tween_property(goal, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK)
+			hero.play("comemorar"))
+		await tw.finished
+		await get_tree().create_timer(0.3).timeout
+	else:
+		AudioManager.sfx("ok")
+		await get_tree().create_timer(0.3).timeout
 	if is_inside_tree() and main.current_name == "loading":
 		main.show_menu()
-
-func _tick_runner() -> void:
-	while is_inside_tree() and done < total + 1:
-		runner.texture = Assets.tex("res://assets/menu/corrida_%d.webp" % (frame % RUN_FRAMES))
-		frame += 1
-		await get_tree().create_timer(0.11).timeout
-		if bar_fill and bar_fill.size.x >= bar_bg.size.x - 7: break
 
 func _next_tip() -> void:
 	var tips := []
@@ -173,25 +347,3 @@ func _next_tip() -> void:
 		tip.modulate.a = 0
 		create_tween().tween_property(tip, "modulate:a", 1.0, 0.3)
 		await get_tree().create_timer(2.4).timeout
-
-func _shine(n: Control) -> void:
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 0))
-	g.add_point(0.5, Color(1, 1, 1, 0.5))
-	g.set_color(1, Color(1, 1, 1, 0))
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.width = 64
-	gt.height = 4
-	var r := TextureRect.new()
-	r.texture = gt
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.size = Vector2(120, n.size.y * 1.5)
-	r.rotation = deg_to_rad(16)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	n.clip_contents = true
-	n.add_child(r)
-	var tw := r.create_tween().set_loops()
-	tw.tween_property(r, "position", Vector2(n.size.x + 60, -40), 1.1).from(Vector2(-200, -40)).set_trans(Tween.TRANS_SINE)
-	tw.tween_interval(0.9)

@@ -50,7 +50,7 @@ func _ready() -> void:
 	g.add_point(0.45, Color(1, 0.9, 1, 0.18))
 	g.add_point(0.5, Color(1, 1, 1, 0.42))
 	g.add_point(0.55, Color(0.8, 1, 1, 0.18))
-	g.set_color(1, Color(1, 1, 1, 0))
+	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))   # v20.9: add_point reordena os pontos
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.width = 64

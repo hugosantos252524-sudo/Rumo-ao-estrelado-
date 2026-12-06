@@ -1802,3 +1802,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Sprites: `tools/life_fx_v208.py` (grade de caracteres → PNG 8x). As metades do coração saem da mesma grade, cortadas por uma fenda em zigue-zague, e encaixam pixel a pixel.
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
+
+## 71. Versão 20.9 (abertura do estúdio e carregamento)
+
+- `loading_screen.gd` reescrito. A fila de pré-carregamento (`_fill_queue`, `_load_one`) é a mesma, sem os quadros `corrida_*` (não são mais usados aqui; continuam no projeto). O lote por quadro vai de 6 a 30 ms, 40% do tempo do último quadro.
+- Abertura: nó `Abertura` por cima de tudo, fechado por tween do próprio nó (não sobra timer chamando a tela depois de liberada). `_end_sting` também roda se o carregamento terminar antes.
+- Barra: classe interna `Track` (desenho em código). Herói: `HeroAnim.make(id, [], "conduzir", 0.95)`; no fim, `chutar` e `comemorar`. `_p` só cresce.
+- Tempo até o menu, sem placa de vídeo (headless): cerca de 3,3 s. O teste "carregamento leva ao menu" passou de 3,4 s para 4,2 s de espera.
+- Gradientes: `Gradient.add_point` reordena os pontos, então `set_color(1, ...)` depois dele pintava o ponto do meio. Trocado por `set_color(g.get_point_count() - 1, ...)` em `menu_screen`, `main`, `hero_stage`, `fx` e `player_card`. Um teste varre os scripts para o padrão não voltar.
+- Roteiros de captura (`screenshots`, `match_shots`, `life_shots`, `intro_shots`) esperam `current_name == "menu"` em vez de 3,5 s fixos.
+- Save: nada muda.
+

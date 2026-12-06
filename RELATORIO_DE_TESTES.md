@@ -8,7 +8,7 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 
 | Teste | O que faz |
 |---|---|
-| `test_runner` | Verificações de regras, saves, migração, interface e cenas (665 na v20.8) |
+| `test_runner` | Verificações de regras, saves, migração, interface e cenas (672 na v20.9) |
 | `nav_audit` | Abre todas as telas e confere que nenhuma fica vazia ou sem volta |
 | `layout_audit` | Procura textos cortados e elementos fora da tela |
 | `touch_audit` | Confere a área mínima de toque dos botões |
@@ -17,9 +17,21 @@ Tudo roda no Godot de verdade, sem editor gráfico: em modo headless, ou numa te
 | `screenshots` | 107 capturas de tela, revisadas a olho nas telas novas |
 | `match_shots` | Capturas da partida em escanteio, acréscimos e prorrogação (v20.5) e do minigame de falta (v20.6) |
 | `fk_calib` | Conversão do chute de falta com e sem o minigame, por posição e perfil de jogador (v20.6) |
+| `intro_shots` | Abertura da HUGO GAME STUDIO, barra do carregamento por etapa, chute ao gol e entrada no menu (v20.9) |
 | `life_shots` | Quadro a quadro das cenas da vida pessoal: convite, compromisso, discussão, pazes e o aviso "sem foco" na partida (v20.8) |
 
 **Regra:** os testes do Godot rodam um de cada vez. Dois ao mesmo tempo disputam a pasta `user://` e geram erros falsos de leitura de JSON.
+
+## Resultado da v20.9 (abertura, carregamento e brilhos)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 672 OK, 0 falhas |
+| `nav_audit`, `layout_audit`, `touch_audit`, `monkey` | rc=0 |
+| `stress` | rc=0, 0 problemas |
+| Capturas | 107 + 10 da partida + 18 das cenas da vida + 12 da abertura (`intro_shots`) |
+
+Detalhes e achados: `TESTES_EVOLUCAO_2.md`.
 
 ## Resultado da v20.8 (cenas e sprites da vida pessoal)
 

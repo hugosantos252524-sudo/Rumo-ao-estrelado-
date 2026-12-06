@@ -10,9 +10,11 @@ func _ready() -> void:
 	SaveManager.settings.hugo_tips = false
 	var main: Node = load("res://scenes/main/main.tscn").instantiate()
 	add_child(main)
-	await _shot_now("00a_carregando", 0.5)
-	await _shot_now("00b_carregando", 1.0)
-	await get_tree().create_timer(1.6).timeout
+	await _shot_now("00a_carregando", 0.6)   # v20.9: abertura HUGO GAME STUDIO
+	await _shot_now("00b_carregando", 1.6)   # gramado-barra com o herói conduzindo a bola
+	var tw_menu := Time.get_ticks_msec()
+	while main.current_name != "menu" and Time.get_ticks_msec() - tw_menu < 20000:
+		await get_tree().process_frame
 	await _shot_now("00c_menu_entrando", 0.6)
 	await get_tree().create_timer(1.8).timeout
 	await _shot("01_menu")
