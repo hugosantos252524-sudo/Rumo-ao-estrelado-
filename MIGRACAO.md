@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 77. Versão 21.5 (animações novas do herói, histórias com ramos e menos travamentos)
+
+- `HeroAnim`: segundo atlas (`TEX2`, `MASK2`); o 7o número do quadro diz o atlas. `_bind_atlas` troca a máscara, os tons de referência (`ref_hd`) e liga `soft` no shader (menos contraste, preto do uniforme mantido). Novos: `warm_hd()`, `hd_ready()`, `hit_time()`, `contact_point()`. Animações com `"hd": true`, `"hit"` (quadro do contato) e `"contact"` (ponto do contato, fração do quadro).
+- `GoalScene`: `SHOT_HD`, `MOMENT_HD`, `pick_hd()`, `_shot_hd()`, `_moment_hd()`; `_shot_anim` e `_moment_anim_name` fixam a animação nos testes. Sem o atlas novo, as cenas antigas continuam.
+- `LoadingScreen`: item `"hd"` na fila de carregamento (pré-carrega o atlas novo).
+- `EventSys`: condições `flag:x` e `noflag:x`; escolhas com `flag` e `unflag` (gravadas em `s.flags`, que nasce vazio em saves antigos); `CHAIN_SHARE` dá prioridade ao capítulo seguinte. `tools/events_v215.py` gera as 24 entradas `h215_*` em `data/events/events.json`.
+- Testes: `scenes/tests/hd_anim_shots.tscn` (17 verificações e 14 capturas) e o bloco v21.5 no `test_runner`.
+
 ## 76. Versão 21.4 (câmera no gol, comemorações animadas e biblioteca de assets segura)
 
 - `QUARENTENA_ASSETS/` (com `.gdignore` e regra no `.gitignore`): 57 arquivos de futebol americano e de outros esportes separados da biblioteca. Nenhum script, cena ou dado usa esses arquivos. Só o README da pasta vai para o repositório.

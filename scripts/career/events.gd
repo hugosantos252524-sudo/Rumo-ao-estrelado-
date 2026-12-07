@@ -14,10 +14,25 @@ static func eligible(s: Dictionary) -> Array:
 
 static func _cond(s: Dictionary, c: Dictionary) -> bool:
 	var L: Dictionary = s.life
+	var fl: Dictionary = s.get("flags", {})
 	for k in c:
+		# v21.5: histórias com ramos. "flag:x" exige a marca x (deixada por uma escolha anterior)
+		# e "noflag:x" exige que ela não exista.
+		if String(k).begins_with("flag:"):
+			if not fl.has(String(k).substr(5)): return false
+			continue
+		if String(k).begins_with("noflag:"):
+			if fl.has(String(k).substr(7)): return false
+			continue
 		if not _ok(s, L, k, float(c[k])):
 			return false
 	return true
+
+## v21.5: o evento continua uma história (tem condição "flag:")?
+static func is_chain(e: Dictionary) -> bool:
+	for k in e.get("cond", {}):
+		if String(k).begins_with("flag:"): return true
+	return false
 
 static func _ok(s: Dictionary, L: Dictionary, k: String, v: float) -> bool:
 	match k:
@@ -42,6 +57,7 @@ static func _ok(s: Dictionary, L: Dictionary, k: String, v: float) -> bool:
 
 const FOLLOW_SHARE := 0.75  # conversa de retorno de promessa
 const DLG_SHARE := 0.35     # conversa comum com memória
+const CHAIN_SHARE := 0.6    # v21.5: capítulo seguinte de uma história com ramos
 
 static func roll(s: Dictionary, chance: float = 0.6) -> Dictionary:
 	var el := eligible(s)
@@ -50,8 +66,10 @@ static func roll(s: Dictionary, chance: float = 0.6) -> Dictionary:
 	# as outras conversas têm uma fatia fixa, para não se perderem no meio dos eventos comuns.
 	var fol := el.filter(func(x): return x.get("follow", false))
 	var dlg := el.filter(func(x): return x.get("dlg", false))
+	var chain := el.filter(func(x): return is_chain(x))
 	var pool := el
 	if not fol.is_empty() and GameManager.rng.randf() < FOLLOW_SHARE: pool = fol
+	elif not chain.is_empty() and GameManager.rng.randf() < CHAIN_SHARE: pool = chain
 	elif not dlg.is_empty() and GameManager.rng.randf() < DLG_SHARE: pool = dlg
 	var e: Dictionary = PlayerLogic.pick(pool)
 	var seen: Array = s.get("seen", [])
@@ -87,6 +105,14 @@ static func apply(s: Dictionary, e: Dictionary, i: int) -> Dictionary:
 		FinanceSys.record(s, float(o.money), e.nm)
 	for k in o.get("attr", {}):
 		s.a[k] = mini(99, int(s.a[k]) + int(o.attr[k]))
+	# v21.5: a escolha marca a carreira (abre ou fecha o próximo capítulo da história)
+	if o.has("flag") or o.has("unflag"):
+		var fl: Dictionary = s.get("flags", {})
+		for f in (o.get("flag", []) if o.get("flag") is Array else [o.get("flag", "")]):
+			if String(f) != "": fl[String(f)] = int(s.get("day", 0))
+		for f in (o.get("unflag", []) if o.get("unflag") is Array else [o.get("unflag", "")]):
+			fl.erase(String(f))
+		s.flags = fl
 	var L: Dictionary = s.life
 	var lf: Dictionary = o.get("life", {})
 	for k in lf:

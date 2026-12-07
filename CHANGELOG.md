@@ -2,6 +2,20 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 21.5 (06/12/2026): animações novas do herói, histórias com ramos e menos travamentos
+
+Godot 4.7.2, branch `migration/godot-4.7.2`.
+
+- **15 folhas de animação enviadas pelo usuário** viraram o segundo atlas do herói (`heroi_anim2.png`, 108 quadros, 15 animações): cabeceio, cabeceio alto, peixinho, bicicleta, voleio, chute colocado, interceptação, carrinho, elástico, pedalada, proteção de bola, corrida de frente, corrida de costas, arrancada e a pose de corpo inteiro.
+  - Ferramenta `tools/hero_anim_v215.py`: tira o fundo preto ou branco, corta legendas e números, tira a grama, separa os 8 quadros por folha com a mesma linha do chão, deixa de fora o quadro do gol com goleiro e gera a máscara de cores.
+  - As folhas originais ficam em `tools/src_v215/` (fora do APK).
+- **Cena do gol:** o lance usa a animação nova conforme o tipo de gol (cabeça: cabeceio, cabeceio alto ou peixinho; chute: colocado, voleio ou bicicleta). No quadro do contato entram o som, o clarão, o anel e o tranco da tela, com um instante de câmera lenta.
+- **Desarme e drible:** carrinho e interceptação; elástico, pedalada e proteção de bola. O marcador de branco já vem na arte.
+- **Uniforme:** nas animações novas, o vermelho vira a cor principal do clube. O preto continua preto, porque a pintura da arte tem muito contraste e ficava manchada.
+- **Histórias com ramos:** 8 histórias em capítulos (24 eventos). A escolha do começo marca a carreira e decide o capítulo seguinte; a história fecha e não repete. Saves antigos começam sem marcas e recebem as histórias normalmente.
+- **Travamentos:** o atlas novo (5 MB) carrega na fila da tela de abertura, não no meio da partida.
+- Nenhum resultado muda por causa das animações: o motor da partida decide o lance antes da cena.
+
 ## 21.4 (06/12/2026): câmera no gol, comemorações animadas e biblioteca de assets segura
 
 Godot 4.7.2, branch `migration/godot-4.7.2`. Etapa 8 e parte da 9 do prompt mestre da partida, mais o prompt da biblioteca de assets.

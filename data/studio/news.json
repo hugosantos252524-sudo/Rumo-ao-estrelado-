@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_215",
+   "version": "21.5",
+   "type": "update",
+   "title": "Atualização 21.5: lances novos, histórias com escolhas e menos travamentos",
+   "date": "2026-12-06",
+   "featured": true,
+   "body": "As jogadas do seu craque ganharam arte nova:\n\n• GOLS: cabeceio, cabeceio no alto, peixinho, chute colocado, voleio e bicicleta, cada um com o clarão e o tranco da tela no momento do contato.\n• DESARMES E DRIBLES: carrinho, interceptação, elástico, pedalada e proteção de bola, com o marcador desenhado na cena.\n• UNIFORME DO CLUBE: as jogadas novas vestem a cor principal do seu clube.\n• HISTÓRIAS COM ESCOLHAS: 8 histórias novas em capítulos. O que você escolhe no começo decide o que acontece depois (o companheiro lesionado, o documentário, o torcedor mirim, o veterano, o bar do amigo, a provocação do rival, a antiga escola e a dieta).\n• MENOS TRAVAMENTOS: as artes novas carregam na tela de abertura, e a primeira cena de gol não engasga mais.\n\nSeu progresso continua salvo."
+  },
+  {
    "id": "update_214",
    "version": "21.4",
    "type": "update",
    "title": "Atualização 21.4: câmera no gol, comemorações animadas e escudos originais",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "O gol ficou mais bonito de ver:\n\n• CÂMERA NO GOL: no chute, a câmera aproxima, dá um zoom forte quando a bola estufa a rede e depois acompanha o artilheiro na comemoração, sempre sem sair do campo.\n• COMEMORAÇÕES ANIMADAS: a cena do gol agora mostra o seu jogador comemorando no gramado, de quatro jeitos: joelhada deslizando, salto com soco no ar, aviãozinho e dedo para o céu (a das assistências). Dois companheiros chegam correndo para abraçar.\n• ESCUDOS ORIGINAIS: o jogo ganhou um gerador próprio de escudos (formatos, campos, mascotes, símbolos, estrelas e bordas), com milhões de combinações e sem copiar nenhum escudo real.\n• BIBLIOTECA SEGURA: todos os recursos de terceiros passaram por uma auditoria de licença para a loja.\n\nCom animações reduzidas, a câmera não dá zoom e a comemoração fica parada. Um toque continua pulando as cenas. Seus saves continuam intactos."
   },
   {

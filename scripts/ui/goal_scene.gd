@@ -438,6 +438,38 @@ func _moment_anim(kind: String, hero: String, stage: Control, vp: Vector2, c0: C
 		mt.tween_property(me, "foot:x", vp.x * 0.74, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		mt.parallel().tween_property(me, "speed", 0.55, 0.9)
 
+## v21.5: desarme ou drible com as folhas novas (o marcador de branco já vem desenhado na arte).
+func _moment_hd(anim_name: String, kind: String, hero: String, stage: Control, vp: Vector2, c0: Color, c1: Color) -> void:
+	var px := vp.y * 0.4 / 115.0
+	var gy := vp.y * 0.64
+	var me := HeroAnim.make(hero, [c0, c1], anim_name, px)
+	me.set_number(HeroAnim.hero_wears_ten())
+	me.set_anchors_preset(Control.PRESET_FULL_RECT)
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	me.foot = Vector2(vp.x * 0.3, gy)
+	stage.add_child(me)
+	AudioManager.sfx("whoosh")
+	me.create_tween().tween_property(me, "foot:x", vp.x * 0.46, HeroAnim.length_of(anim_name) + 0.3).set_trans(Tween.TRANS_SINE)
+	var ht := HeroAnim.hit_time(anim_name)
+	if ht < 0.0: return
+	var tw := me.create_tween()
+	tw.tween_interval(ht)
+	tw.tween_callback(func():
+		if not is_instance_valid(stage) or not is_instance_valid(me): return
+		var cp := me.contact_point()
+		if kind == "desarme":
+			AudioManager.sfx("impact")
+			_dust(stage, cp, Vector2(1, -0.6))
+			Motion.flare(stage, cp, Color.WHITE, 360, 0.35)
+			Motion.ring(stage, cp, UI.GOLD, 300, 0.4)
+			FX.shake(stage, 12.0, 0.3)
+		else:
+			AudioManager.sfx("kick")
+			Motion.burst(stage, cp, UI.GOLD, 18)
+			Motion.ring(stage, cp, Color.WHITE, 240, 0.35)
+		me.speed = 0.5
+		me.create_tween().tween_property(me, "speed", 1.0, 0.4).set_delay(0.1))
+
 ## Terra/grama levantada num lance.
 func _dust(stage: Control, at: Vector2, dir: Vector2) -> void:
 	var dust := CPUParticles2D.new()
@@ -523,6 +555,27 @@ static func play(host: Control, hero: String, minute: int, title: String = "GOOO
 var _skip := false
 var _mode := "gol"
 var _shot_kind := ""        # v19.6: "" = sorteia (chute 70%, cabeceio 30%); testes fixam um
+var _shot_anim := ""        # v21.5: força a animação nova do lance (testes); "" = sorteia
+var _moment_anim_name := "" # v21.5: idem para o desarme/drible
+
+## v21.5: animações das folhas novas por tipo de lance. Só muda o que aparece na tela: o
+## resultado do lance já foi decidido pelo motor da partida antes da cena.
+const SHOT_HD := {
+	"cabeceio": ["cabeceio_hd", "cabeceio_alto", "peixinho"],
+	"chute": ["colocado", "colocado", "voleio", "voleio", "bicicleta"],
+}
+const MOMENT_HD := {
+	"desarme": ["carrinho_hd", "interceptar"],
+	"drible": ["elastico", "pedalada", "proteger"],
+}
+
+static func pick_hd(table: Dictionary, kind: String, forced: String = "") -> String:
+	if not HeroAnim.hd_ready(): return ""
+	if forced != "" and HeroAnim.has_anim(forced): return forced
+	var opts: Array = table.get(kind, [])
+	if opts.is_empty(): return ""
+	var n := String(opts[randi() % opts.size()])
+	return n if HeroAnim.has_anim(n) else ""
 
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed:
@@ -538,7 +591,7 @@ func _wait(t: float) -> bool:
 
 func _run(hero: String, minute: int, title: String, sub: String, team_cols: Array) -> void:
 	var vp := get_viewport_rect().size
-	size = vp
+	if is_equal_approx(anchor_left, anchor_right): size = vp
 	var c0: Color = team_cols[0] if team_cols.size() > 0 else UI.RED
 	var c1: Color = team_cols[1] if team_cols.size() > 1 else Color.WHITE
 	var bg := ColorRect.new()
@@ -577,7 +630,10 @@ func _run(hero: String, minute: int, title: String, sub: String, team_cols: Arra
 	var shot_done := false
 	if HeroAnim.available() and not Motion.reduced():
 		var kind := "cabeceio" if (_shot_kind == "cabeceio" or (_shot_kind == "" and randf() < 0.3)) else "chute"
-		if not await _shot(hero, vp, c0, c1, kind): return _out()
+		var hd := pick_hd(SHOT_HD, kind, _shot_anim)
+		if hd != "":
+			if not await _shot_hd(hero, vp, c0, c1, hd): return _out()
+		elif not await _shot(hero, vp, c0, c1, kind): return _out()
 		shot_done = true
 	# ---------------- plano 1: a rede
 	var net := NetShot.new()
@@ -607,6 +663,62 @@ func _run(hero: String, minute: int, title: String, sub: String, team_cols: Arra
 	if not await _wait(1.15): return _out()
 	net.queue_free()
 	await _stage(hero, minute, title, sub, c0, c1, vp, bars, "comemorando")
+
+## v21.5: plano 0 com as folhas novas. A bola já vem desenhada na arte; no quadro do contato
+## entram o som, o clarão, o anel e o tranco da tela. Devolve false se a cena foi pulada.
+func _shot_hd(hero: String, vp: Vector2, c0: Color, c1: Color, anim_name: String) -> bool:
+	var stage := Control.new()
+	stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(stage)
+	var st_img := UI.tex(Assets.bg("jogo"), vp, true)
+	st_img.set_anchors_preset(Control.PRESET_FULL_RECT)
+	st_img.modulate = Color(0.62, 0.55, 0.6)
+	stage.add_child(st_img)
+	st_img.pivot_offset = Vector2(vp.x * 0.6, vp.y * 0.6)
+	st_img.create_tween().tween_property(st_img, "scale", Vector2(1.16, 1.16), 1.6).from(Vector2(1.04, 1.04))
+	var tint := ColorRect.new()
+	tint.color = Color(c0.darkened(0.7), 0.42)
+	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(tint)
+	var px := vp.y * 0.42 / 115.0
+	var gy := vp.y * 0.84
+	var me := HeroAnim.make(hero, [c0, c1], anim_name, px)
+	me.set_number(HeroAnim.hero_wears_ten())
+	me.set_anchors_preset(Control.PRESET_FULL_RECT)
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# a arte já anda dentro do quadro; o corpo avança um pouco para dar velocidade
+	me.foot = Vector2(vp.x * 0.36, gy)
+	stage.add_child(me)
+	Motion.speedlines(stage, 1.2, Color.WHITE, 0.2)
+	for i in 3:
+		await get_tree().process_frame
+		if not is_inside_tree(): return false
+	me.t = 0.0
+	me.create_tween().tween_property(me, "foot:x", vp.x * 0.44, HeroAnim.length_of(anim_name)).set_trans(Tween.TRANS_SINE)
+	var ht := HeroAnim.hit_time(anim_name)
+	var hit_done := false
+	var guard := 0
+	var end_t := HeroAnim.length_of(anim_name) + 0.25
+	while me.t < end_t:
+		await get_tree().process_frame
+		guard += 1
+		if _skip or not is_inside_tree() or guard > 600:
+			if is_instance_valid(stage): stage.queue_free()
+			return false
+		if not hit_done and ht >= 0.0 and me.t >= ht:
+			hit_done = true
+			var cp := me.contact_point()
+			AudioManager.sfx("kick")
+			Motion.flare(stage, cp, Color.WHITE, 340, 0.3)
+			Motion.ring(stage, cp, UI.GOLD, 280, 0.38)
+			FX.shake(stage, 9.0, 0.22)
+			# um instante de câmera lenta no contato
+			me.speed = 0.45
+			me.create_tween().tween_property(me, "speed", 1.0, 0.35).set_delay(0.12)
+	if is_instance_valid(stage): stage.queue_free()
+	return true
 
 ## Plano 0 (v19.5): o herói corre e chuta, visto de lado; a bola sai do pé no quadro do contato.
 ## Devolve false se a cena foi pulada (toque) ou saiu da árvore.
@@ -1024,7 +1136,7 @@ static func play_end(host: Control, kind: String, d: Dictionary) -> void:
 
 func _base(img: String, tint: Color) -> Control:
 	var vp := get_viewport_rect().size
-	size = vp
+	if is_equal_approx(anchor_left, anchor_right): size = vp  # ancorado em tela cheia, o pai já define o tamanho
 	var bg := ColorRect.new()
 	bg.color = Color.BLACK
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1415,7 +1527,10 @@ func _moment(kind: String, hero: String, minute: int, nick: String, team_cols: A
 	for i in 2:
 		await get_tree().process_frame
 		if not is_inside_tree(): return
-	if HeroAnim.available():
+	var mhd := pick_hd(MOMENT_HD, kind, _moment_anim_name)
+	if mhd != "":
+		_moment_hd(mhd, kind, hero, stage, vp, c0, c1)
+	elif HeroAnim.available():
 		_moment_anim(kind, hero, stage, vp, c0, c1)
 	else:
 		_moment_static(kind, hero, stage, vp, c0, c1)

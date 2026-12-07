@@ -9,6 +9,7 @@ Só entram recursos com licença identificável e compatível com uso comercial 
 | Recurso | Arquivos no projeto | Origem |
 |---|---|---|
 | Folha de sprites do jogador (camisa 10: andar, correr, conduzir, chutar, passe, comemorar, carrinho, cabeceio, lesão) | `assets/players/anim/heroi_anim.png` (+ máscara `heroi_anim_mask.png`, gerada; v19.6: a máscara também marca o número da camisa) | Enviada pelo dono do jogo (v19.5). Recorte e máscara: `tools/hero_anim_v195.py` |
+| 15 folhas de animação do jogador (cabeceio, cabeceio alto, peixinho, bicicleta, voleio, chute colocado, interceptação, carrinho, elástico, pedalada, proteção de bola, corridas de frente e de costas, arrancada, pose) | `assets/players/anim/heroi_anim2.png` (+ máscara `heroi_anim2_mask.png`, gerada) | Enviadas pelo dono do jogo (v21.5). Originais em `tools/src_v215/` (fora do APK). Recorte e máscara: `tools/hero_anim_v215.py` |
 | Chuteiras (13 de 20) e caneleiras (18 de 20) | `assets/items/EQ-CHU-001..012, 014.webp`, `assets/items/EQ-CAN-001..018.webp` | Enviadas pelo dono do jogo (v19.5). Recorte: `tools/equip_art_v195.py`. As artes com marca registrada real (logotipo "swoosh" e as "três listras": 7 chuteiras e 2 caneleiras) NÃO foram usadas |
 | Demais sprites, ícones, troféus, fundos | `assets/**` | Enviados pelo dono do jogo em versões anteriores |
 

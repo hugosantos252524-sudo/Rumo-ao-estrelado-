@@ -248,6 +248,7 @@ func _fill_queue() -> void:
 		queue.append(["cal", t])
 	for e in ["feliz", "explicando", "confiante", "pensativo"]:
 		queue.append(["hugo", e])
+	queue.append(["hd"])
 
 func _load_one(it: Array) -> void:
 	match it[0]:
@@ -259,6 +260,7 @@ func _load_one(it: Array) -> void:
 		"face": Assets.hero_face(it[1], it[2])
 		"cal": Assets.cal_icon(it[1])
 		"hugo": Assets.hugo(it[1])
+		"hd": HeroAnim.warm_hd()
 
 ## Carrega em lotes pequenos por quadro: a animação continua fluida.
 func _load_step() -> void:

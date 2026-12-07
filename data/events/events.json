@@ -2383,6 +2383,965 @@
      "money": 1200
     }
    ]
+  },
+  {
+   "id": "h215_beto1",
+   "sp": "team",
+   "nm": "Companheiro lesionado",
+   "ex": "pensativo",
+   "cond": {
+    "noflag:beto_fim": 1,
+    "noflag:beto_amigo": 1,
+    "noflag:beto_rival": 1,
+    "gm_gte": 3
+   },
+   "t": "Beto, seu companheiro de posição, rompeu o ligamento do tornozelo no treino. Ele vai ficar semanas fora e está abatido no vestiário.",
+   "o": [
+    {
+     "t": "Visitar o Beto na fisioterapia e levar um lanche.",
+     "fx": {
+      "mor": 2
+     },
+     "res": "Ele dá risada pela primeira vez no dia. \"Volto logo, e você segura a vaga por nós dois.\"",
+     "life": {
+      "team": 5
+     },
+     "flag": "beto_amigo"
+    },
+    {
+     "t": "Focar em aproveitar a chance de titular.",
+     "fx": {
+      "coach": 3
+     },
+     "res": "Você treina dobrado. O treinador repara; o grupo também repara que você nem perguntou do Beto.",
+     "life": {
+      "team": -3
+     },
+     "flag": "beto_rival"
+    },
+    {
+     "t": "Mandar uma mensagem rápida e seguir a rotina.",
+     "fx": {},
+     "res": "Ele responde com um joinha. A vida segue.",
+     "flag": "beto_fim"
+    }
+   ]
+  },
+  {
+   "id": "h215_beto2a",
+   "sp": "team",
+   "nm": "A volta do Beto",
+   "ex": "feliz",
+   "cond": {
+    "flag:beto_amigo": 1,
+    "noflag:beto_fim": 1
+   },
+   "t": "Beto voltou a treinar. Depois do treino ele te chama: \"Fica mais meia hora? Quero te mostrar como eu bato cruzado.\"",
+   "o": [
+    {
+     "t": "Ficar e treinar finalização com ele.",
+     "fx": {
+      "en": -6,
+      "mor": 2
+     },
+     "res": "Meia hora vira uma hora. No fim, você acerta o canto cinco vezes seguidas.",
+     "attr": {
+      "fin": 1
+     },
+     "life": {
+      "team": 3
+     },
+     "flag": "beto_fim",
+     "unflag": "beto_amigo"
+    },
+    {
+     "t": "Agradecer e ir descansar.",
+     "fx": {
+      "en": 4
+     },
+     "res": "\"Fica para a próxima\", ele diz, sem se importar.",
+     "flag": "beto_fim",
+     "unflag": "beto_amigo"
+    }
+   ]
+  },
+  {
+   "id": "h215_beto2b",
+   "sp": "team",
+   "nm": "Clima frio no vestiário",
+   "ex": "irritado",
+   "cond": {
+    "flag:beto_rival": 1,
+    "noflag:beto_fim": 1
+   },
+   "t": "Beto voltou e mal te cumprimenta. No vestiário, comentam que você \"comemorou\" a lesão dele.",
+   "o": [
+    {
+     "t": "Chamar o Beto para conversar a sós.",
+     "fx": {
+      "mor": 2
+     },
+     "res": "A conversa é dura, mas termina num aperto de mão.",
+     "life": {
+      "team": 4,
+      "captain": 2
+     },
+     "flag": "beto_fim",
+     "unflag": "beto_rival"
+    },
+    {
+     "t": "Responder dentro de campo, nos treinos.",
+     "fx": {
+      "conf": 3
+     },
+     "res": "Você joga duro. A vaga continua sua, mas o clima não melhora.",
+     "life": {
+      "team": -2
+     },
+     "flag": "beto_fim",
+     "unflag": "beto_rival"
+    },
+    {
+     "t": "Reclamar com o treinador.",
+     "fx": {
+      "coach": -3
+     },
+     "res": "Ele não gosta de fofoca de vestiário e deixa isso claro.",
+     "life": {
+      "team": -5
+     },
+     "flag": "beto_fim",
+     "unflag": "beto_rival"
+    }
+   ]
+  },
+  {
+   "id": "h215_doc1",
+   "sp": "agent",
+   "nm": "Proposta de documentário",
+   "ex": "surpreso",
+   "cond": {
+    "noflag:doc_fim": 1,
+    "noflag:doc_on": 1,
+    "noflag:doc_treino": 1,
+    "pop_gte": 30
+   },
+   "t": "Uma produtora quer acompanhar sua rotina por um mês para uma série sobre jovens jogadores. Seu empresário acha uma boa vitrine.",
+   "o": [
+    {
+     "t": "Aceitar tudo: casa, família e clube.",
+     "fx": {
+      "pop": 4
+     },
+     "res": "As câmeras chegam na segunda-feira, às seis da manhã.",
+     "money": 3000,
+     "flag": "doc_on"
+    },
+    {
+     "t": "Só treinos e jogos, sem a vida pessoal.",
+     "fx": {
+      "pop": 2
+     },
+     "res": "A produtora aceita, meio a contragosto.",
+     "money": 1200,
+     "flag": "doc_treino"
+    },
+    {
+     "t": "Recusar: o foco é o futebol.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "Seu empresário suspira, mas respeita.",
+     "life": {
+      "agent": -2
+     },
+     "flag": "doc_fim"
+    }
+   ]
+  },
+  {
+   "id": "h215_doc2a",
+   "sp": "press",
+   "nm": "A cena da discussão",
+   "ex": "pensativo",
+   "cond": {
+    "flag:doc_on": 1,
+    "noflag:doc_fim": 1
+   },
+   "t": "A equipe filmou uma discussão sua com a família na cozinha. A diretora diz que é \"o melhor momento da série\".",
+   "o": [
+    {
+     "t": "Pedir para cortar a cena.",
+     "fx": {
+      "pop": -1
+     },
+     "res": "Ela corta, contrariada. Em casa, todos agradecem.",
+     "life": {
+      "family": 4
+     },
+     "flag": "doc_fim",
+     "unflag": "doc_on"
+    },
+    {
+     "t": "Deixar a cena ir ao ar.",
+     "fx": {
+      "pop": 8
+     },
+     "res": "O episódio bomba nas redes. Em casa, o clima pesa por dias.",
+     "life": {
+      "family": -6,
+      "stress": 8
+     },
+     "flag": "doc_fim",
+     "unflag": "doc_on"
+    }
+   ]
+  },
+  {
+   "id": "h215_doc2b",
+   "sp": "fans",
+   "nm": "Treino extra viraliza",
+   "ex": "feliz",
+   "cond": {
+    "flag:doc_treino": 1,
+    "noflag:doc_fim": 1
+   },
+   "t": "Um trecho da série mostra você treinando sozinho debaixo de chuva. O vídeo passou de um milhão de visualizações.",
+   "o": [
+    {
+     "t": "Agradecer nas redes.",
+     "fx": {
+      "pop": 5,
+      "mor": 2
+     },
+     "res": "A mensagem simples rende ainda mais carinho da torcida.",
+     "flag": "doc_fim",
+     "unflag": "doc_treino"
+    },
+    {
+     "t": "Fazer uma aula aberta para crianças do bairro.",
+     "fx": {
+      "rep": 4,
+      "en": -8
+     },
+     "res": "Cinquenta crianças aparecem. Você sai exausto e feliz.",
+     "life": {
+      "happy": 6
+     },
+     "flag": "doc_fim",
+     "unflag": "doc_treino"
+    }
+   ]
+  },
+  {
+   "id": "h215_kid1",
+   "sp": "fans",
+   "nm": "Pedido de um torcedor mirim",
+   "ex": "pensativo",
+   "cond": {
+    "noflag:kid_fim": 1,
+    "noflag:kid_promessa": 1,
+    "noflag:kid_visita": 1,
+    "pop_gte": 15
+   },
+   "t": "A mãe de um menino de 9 anos internado escreve: ele é seu fã e pergunta se você pode mandar um recado.",
+   "o": [
+    {
+     "t": "Gravar um vídeo prometendo um gol para ele.",
+     "fx": {
+      "conf": 2,
+      "mor": 2
+     },
+     "res": "O vídeo chega no hospital. A mãe manda uma foto dele sorrindo.",
+     "flag": "kid_promessa"
+    },
+    {
+     "t": "Ir visitar o menino no hospital.",
+     "fx": {
+      "en": -5,
+      "pop": 3
+     },
+     "res": "Você passa a tarde no hospital e sai de lá diferente.",
+     "life": {
+      "happy": 8
+     },
+     "flag": "kid_visita"
+    },
+    {
+     "t": "Mandar uma camisa autografada.",
+     "fx": {
+      "pop": 1
+     },
+     "res": "Ele dorme abraçado com a camisa, conta a mãe.",
+     "flag": "kid_fim"
+    }
+   ]
+  },
+  {
+   "id": "h215_kid2a",
+   "sp": "fans",
+   "nm": "A promessa do gol",
+   "ex": "determinado",
+   "cond": {
+    "flag:kid_promessa": 1,
+    "noflag:kid_fim": 1
+   },
+   "t": "A mãe do menino escreve de novo: ele assistiu todos os seus jogos no hospital e ainda espera o gol prometido.",
+   "o": [
+    {
+     "t": "Ir até o hospital levar a chuteira do último jogo.",
+     "fx": {
+      "pop": 4,
+      "en": -4
+     },
+     "res": "Gol ou não, ele grita seu nome pelo corredor.",
+     "life": {
+      "happy": 10
+     },
+     "flag": "kid_fim",
+     "unflag": "kid_promessa"
+    },
+    {
+     "t": "Prometer publicamente dedicar o próximo gol.",
+     "fx": {
+      "pop": 6,
+      "conf": 3
+     },
+     "res": "A torcida abraça a causa e canta o nome do menino na arquibancada.",
+     "flag": "kid_fim",
+     "unflag": "kid_promessa"
+    }
+   ]
+  },
+  {
+   "id": "h215_kid2b",
+   "sp": "fans",
+   "nm": "Faixa na arquibancada",
+   "ex": "feliz",
+   "cond": {
+    "flag:kid_visita": 1,
+    "noflag:kid_fim": 1
+   },
+   "t": "O menino teve alta e foi ao estádio com uma faixa: \"Obrigado por me visitar\". As câmeras da TV mostram.",
+   "o": [
+    {
+     "t": "Comemorar com ele no alambrado depois do jogo.",
+     "fx": {
+      "pop": 5,
+      "mor": 5
+     },
+     "res": "A foto de vocês dois vira capa do site do clube.",
+     "flag": "kid_fim",
+     "unflag": "kid_visita"
+    },
+    {
+     "t": "Levar ele ao vestiário para conhecer o elenco.",
+     "fx": {
+      "mor": 3
+     },
+     "res": "Os companheiros fazem festa. Até o treinador sorri.",
+     "life": {
+      "team": 3,
+      "happy": 8
+     },
+     "flag": "kid_fim",
+     "unflag": "kid_visita"
+    }
+   ]
+  },
+  {
+   "id": "h215_vet1",
+   "sp": "captain",
+   "nm": "Convite do veterano",
+   "ex": "determinado",
+   "cond": {
+    "noflag:vet_fim": 1,
+    "noflag:vet_treino": 1,
+    "noflag:vet_depois": 1,
+    "gm_gte": 2
+   },
+   "t": "O jogador mais velho do elenco te chama: \"Treino às seis da manhã, antes de todo mundo. Quer aprender ou não?\"",
+   "o": [
+    {
+     "t": "Topar na hora.",
+     "fx": {
+      "en": -4,
+      "coach": 1
+     },
+     "res": "Às 5h50 ele já está no campo, esperando.",
+     "life": {
+      "captain": 4
+     },
+     "flag": "vet_treino"
+    },
+    {
+     "t": "Pedir para começar depois da sequência de jogos.",
+     "fx": {},
+     "res": "\"O tempo passa rápido, garoto\", ele avisa.",
+     "life": {
+      "captain": 1
+     },
+     "flag": "vet_depois"
+    },
+    {
+     "t": "Agradecer e recusar.",
+     "fx": {
+      "en": 2
+     },
+     "res": "Ele dá de ombros e volta para o vestiário.",
+     "life": {
+      "captain": -2
+     },
+     "flag": "vet_fim"
+    }
+   ]
+  },
+  {
+   "id": "h215_vet2a",
+   "sp": "captain",
+   "nm": "A lição do veterano",
+   "ex": "confiante",
+   "cond": {
+    "flag:vet_treino": 1,
+    "noflag:vet_fim": 1
+   },
+   "t": "Depois de semanas de madrugada, o veterano diz que é hora de escolher uma coisa para dominar de verdade.",
+   "o": [
+    {
+     "t": "Finalização: bater cruzado sem olhar para o gol.",
+     "fx": {
+      "en": -5
+     },
+     "res": "Ele te faz chutar até as pernas tremerem.",
+     "attr": {
+      "fin": 1
+     },
+     "flag": "vet_fim",
+     "unflag": "vet_treino"
+    },
+    {
+     "t": "Posicionamento: chegar antes da bola.",
+     "fx": {
+      "en": -3
+     },
+     "res": "\"Quem pensa primeiro corre menos\", ele repete.",
+     "attr": {
+      "dec": 1
+     },
+     "flag": "vet_fim",
+     "unflag": "vet_treino"
+    },
+    {
+     "t": "Visão de jogo: levantar a cabeça.",
+     "fx": {
+      "en": -3
+     },
+     "res": "Ele cobre seus olhos e manda você descrever o campo.",
+     "attr": {
+      "vis": 1
+     },
+     "flag": "vet_fim",
+     "unflag": "vet_treino"
+    }
+   ]
+  },
+  {
+   "id": "h215_vet2b",
+   "sp": "captain",
+   "nm": "A despedida do veterano",
+   "ex": "pensativo",
+   "cond": {
+    "flag:vet_depois": 1,
+    "noflag:vet_fim": 1
+   },
+   "t": "O veterano anuncia que vai pendurar as chuteiras no fim do mês. Ele te procura: \"E aquele treino, ficou para quando?\"",
+   "o": [
+    {
+     "t": "Pedir desculpas e treinar com ele na última semana.",
+     "fx": {
+      "mor": 3,
+      "en": -4
+     },
+     "res": "Uma semana basta para ele te passar o que sabe.",
+     "attr": {
+      "dec": 1
+     },
+     "life": {
+      "captain": 3
+     },
+     "flag": "vet_fim",
+     "unflag": "vet_depois"
+    },
+    {
+     "t": "Organizar uma homenagem com o elenco.",
+     "fx": {
+      "mor": 4
+     },
+     "res": "O vestiário inteiro aplaude. Ele chora e finge que é suor.",
+     "life": {
+      "team": 5,
+      "captain": 5
+     },
+     "flag": "vet_fim",
+     "unflag": "vet_depois"
+    }
+   ]
+  },
+  {
+   "id": "h215_bar1",
+   "sp": "npc",
+   "nm": "O bar do amigo",
+   "ex": "surpreso",
+   "cond": {
+    "noflag:bar_fim": 1,
+    "noflag:bar_inv": 1,
+    "noflag:bar_emp": 1,
+    "money_gte": 5000
+   },
+   "t": "Seu amigo de infância quer abrir uma lanchonete perto do estádio e pede ajuda para começar.",
+   "o": [
+    {
+     "t": "Virar sócio e investir.",
+     "fx": {
+      "mor": 2
+     },
+     "res": "Vocês assinam o contrato num guardanapo e depois no cartório.",
+     "money": -3000,
+     "flag": "bar_inv"
+    },
+    {
+     "t": "Emprestar uma parte.",
+     "fx": {},
+     "res": "Ele promete devolver com juros.",
+     "money": -1000,
+     "flag": "bar_emp"
+    },
+    {
+     "t": "Recusar com sinceridade.",
+     "fx": {
+      "mor": -1
+     },
+     "res": "Ele entende, mas fica um silêncio estranho.",
+     "flag": "bar_fim"
+    }
+   ]
+  },
+  {
+   "id": "h215_bar2a",
+   "sp": "npc",
+   "nm": "Casa cheia",
+   "ex": "feliz",
+   "cond": {
+    "flag:bar_inv": 1,
+    "noflag:bar_fim": 1
+   },
+   "t": "A lanchonete lota em dia de jogo. Seu amigo quer fazer uma noite de inauguração oficial com você.",
+   "o": [
+    {
+     "t": "Ir à inauguração e tirar fotos com a torcida.",
+     "fx": {
+      "pop": 3
+     },
+     "res": "A fila dá a volta no quarteirão.",
+     "money": 4000,
+     "life": {
+      "happy": 6
+     },
+     "flag": "bar_fim",
+     "unflag": "bar_inv"
+    },
+    {
+     "t": "Pegar sua parte e ficar em casa descansando.",
+     "fx": {
+      "en": 4
+     },
+     "res": "Seu amigo manda a sua parte e uma foto da casa cheia.",
+     "money": 4000,
+     "flag": "bar_fim",
+     "unflag": "bar_inv"
+    }
+   ]
+  },
+  {
+   "id": "h215_bar2b",
+   "sp": "npc",
+   "nm": "Dívida paga",
+   "ex": "feliz",
+   "cond": {
+    "flag:bar_emp": 1,
+    "noflag:bar_fim": 1
+   },
+   "t": "Seu amigo aparece com um envelope: o empréstimo e mais um pouco. \"Sem você eu não teria começado.\"",
+   "o": [
+    {
+     "t": "Aceitar com os juros.",
+     "fx": {
+      "mor": 2
+     },
+     "res": "Negócio é negócio, e amizade também.",
+     "money": 1300,
+     "flag": "bar_fim",
+     "unflag": "bar_emp"
+    },
+    {
+     "t": "Aceitar só o empréstimo, sem juros.",
+     "fx": {
+      "mor": 3
+     },
+     "res": "Ele insiste, você insiste mais. Ele te abraça.",
+     "money": 1000,
+     "life": {
+      "happy": 4
+     },
+     "flag": "bar_fim",
+     "unflag": "bar_emp"
+    }
+   ]
+  },
+  {
+   "id": "h215_prov1",
+   "sp": "rival",
+   "nm": "Provocação nas redes",
+   "ex": "irritado",
+   "cond": {
+    "noflag:prov_fim": 1,
+    "noflag:prov_campo": 1,
+    "noflag:prov_rede": 1,
+    "rv": 1
+   },
+   "t": "{rival} publicou um vídeo imitando sua comemoração, com a legenda \"aproveita enquanto dura\".",
+   "o": [
+    {
+     "t": "Responder só dentro de campo.",
+     "fx": {
+      "conf": 2
+     },
+     "res": "Você salva o vídeo na galeria. Para lembrar.",
+     "flag": "prov_campo"
+    },
+    {
+     "t": "Responder com outro vídeo, rindo.",
+     "fx": {
+      "pop": 3
+     },
+     "res": "A internet adora. A diretoria, nem tanto.",
+     "life": {
+      "rival_heat": 10
+     },
+     "flag": "prov_rede"
+    },
+    {
+     "t": "Ignorar.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "O vídeo some da timeline em dois dias.",
+     "flag": "prov_fim"
+    }
+   ]
+  },
+  {
+   "id": "h215_prov2a",
+   "sp": "press",
+   "nm": "O clássico se aproxima",
+   "ex": "determinado",
+   "cond": {
+    "flag:prov_campo": 1,
+    "noflag:prov_fim": 1
+   },
+   "t": "Na coletiva antes do confronto, um repórter mostra o vídeo de {rival} e pergunta se você viu.",
+   "o": [
+    {
+     "t": "\"Vi. Domingo a gente conversa no campo.\"",
+     "fx": {
+      "conf": 4,
+      "pop": 3
+     },
+     "res": "A frase vira manchete. O clássico ganha mais um capítulo.",
+     "life": {
+      "rival_heat": 5
+     },
+     "flag": "prov_fim",
+     "unflag": "prov_campo"
+    },
+    {
+     "t": "\"Respeito ele. O foco é o meu time.\"",
+     "fx": {
+      "rep": 3,
+      "coach": 2
+     },
+     "res": "Os jornalistas elogiam a maturidade.",
+     "flag": "prov_fim",
+     "unflag": "prov_campo"
+    }
+   ]
+  },
+  {
+   "id": "h215_prov2b",
+   "sp": "coach",
+   "nm": "Advertência da diretoria",
+   "ex": "irritado",
+   "cond": {
+    "flag:prov_rede": 1,
+    "noflag:prov_fim": 1
+   },
+   "t": "A diretoria recebeu reclamação da federação pela troca de provocações. O treinador te chama.",
+   "o": [
+    {
+     "t": "Pedir desculpas publicamente.",
+     "fx": {
+      "rep": 3,
+      "coach": 2
+     },
+     "res": "A poeira baixa. {rival} fica sem resposta.",
+     "life": {
+      "rival_heat": -10
+     },
+     "flag": "prov_fim",
+     "unflag": "prov_rede"
+    },
+    {
+     "t": "Dizer que foi só brincadeira e manter.",
+     "fx": {
+      "pop": 5,
+      "coach": -4
+     },
+     "res": "A torcida ama, o treinador não.",
+     "life": {
+      "rival_heat": 10
+     },
+     "flag": "prov_fim",
+     "unflag": "prov_rede"
+    }
+   ]
+  },
+  {
+   "id": "h215_esc1",
+   "sp": "family",
+   "nm": "Convite da antiga escola",
+   "ex": "feliz",
+   "cond": {
+    "noflag:esc_fim": 1,
+    "noflag:esc_sim": 1,
+    "noflag:esc_video": 1,
+    "rep_gte": 10
+   },
+   "t": "Sua antiga escola quer que você fale com os alunos sobre sonho, estudo e futebol.",
+   "o": [
+    {
+     "t": "Ir pessoalmente.",
+     "fx": {
+      "mor": 3
+     },
+     "res": "A diretora chora quando você entra no pátio.",
+     "life": {
+      "happy": 5,
+      "family": 2
+     },
+     "flag": "esc_sim"
+    },
+    {
+     "t": "Mandar um vídeo.",
+     "fx": {
+      "pop": 1
+     },
+     "res": "O vídeo passa no telão da quadra.",
+     "flag": "esc_video"
+    },
+    {
+     "t": "Recusar por causa da agenda.",
+     "fx": {},
+     "res": "Eles entendem. Fica para outro ano.",
+     "flag": "esc_fim"
+    }
+   ]
+  },
+  {
+   "id": "h215_esc2a",
+   "sp": "npc",
+   "nm": "O aluno tímido",
+   "ex": "pensativo",
+   "cond": {
+    "flag:esc_sim": 1,
+    "noflag:esc_fim": 1
+   },
+   "t": "No fim da palestra, um menino tímido pergunta, quase sem voz, se alguém como ele pode virar jogador.",
+   "o": [
+    {
+     "t": "Dar a ele sua chuteira de jogo.",
+     "fx": {
+      "pop": 3
+     },
+     "res": "Ele sai segurando a chuteira como um troféu.",
+     "money": -300,
+     "life": {
+      "happy": 8
+     },
+     "flag": "esc_fim",
+     "unflag": "esc_sim"
+    },
+    {
+     "t": "Indicar o menino para a peneira da base.",
+     "fx": {
+      "rep": 2
+     },
+     "res": "Seu empresário anota o nome dele.",
+     "life": {
+      "agent": 2,
+      "happy": 5
+     },
+     "flag": "esc_fim",
+     "unflag": "esc_sim"
+    }
+   ]
+  },
+  {
+   "id": "h215_esc2b",
+   "sp": "family",
+   "nm": "A quadra com seu nome",
+   "ex": "surpreso",
+   "cond": {
+    "flag:esc_video": 1,
+    "noflag:esc_fim": 1
+   },
+   "t": "A escola quer reformar a quadra e dar o seu nome a ela. Pedem ajuda para a reforma.",
+   "o": [
+    {
+     "t": "Pagar a reforma.",
+     "fx": {
+      "rep": 4,
+      "pop": 3
+     },
+     "res": "Na inauguração, a quadra nova brilha.",
+     "money": -2500,
+     "life": {
+      "family": 4
+     },
+     "flag": "esc_fim",
+     "unflag": "esc_video"
+    },
+    {
+     "t": "Fazer uma campanha com a torcida.",
+     "fx": {
+      "pop": 4
+     },
+     "res": "Em uma semana, a torcida junta o dinheiro.",
+     "flag": "esc_fim",
+     "unflag": "esc_video"
+    }
+   ]
+  },
+  {
+   "id": "h215_die1",
+   "sp": "coach",
+   "nm": "Plano da nutricionista",
+   "ex": "determinado",
+   "cond": {
+    "noflag:die_fim": 1,
+    "noflag:die_sim": 1,
+    "noflag:die_meio": 1,
+    "gm_gte": 5
+   },
+   "t": "A nutricionista do clube monta um plano rígido para você: sem doce, sem refrigerante e cinco refeições por dia.",
+   "o": [
+    {
+     "t": "Seguir à risca.",
+     "fx": {
+      "coach": 2,
+      "mor": -1
+     },
+     "res": "A primeira semana é a mais difícil da sua vida.",
+     "flag": "die_sim"
+    },
+    {
+     "t": "Seguir durante a semana e relaxar no domingo.",
+     "fx": {},
+     "res": "Ela acha razoável.",
+     "flag": "die_meio"
+    },
+    {
+     "t": "Ignorar o plano.",
+     "fx": {
+      "coach": -2
+     },
+     "res": "Ela anota alguma coisa na prancheta.",
+     "flag": "die_fim"
+    }
+   ]
+  },
+  {
+   "id": "h215_die2a",
+   "sp": "coach",
+   "nm": "Mais leve em campo",
+   "ex": "confiante",
+   "cond": {
+    "flag:die_sim": 1,
+    "noflag:die_fim": 1
+   },
+   "t": "Duas semanas depois, os testes físicos mostram você mais rápido. A nutricionista pergunta se quer manter.",
+   "o": [
+    {
+     "t": "Manter o plano.",
+     "fx": {
+      "en": 6
+     },
+     "res": "Você corre como nunca e sente falta de brigadeiro.",
+     "attr": {
+      "vel": 1
+     },
+     "life": {
+      "happy": -3
+     },
+     "flag": "die_fim",
+     "unflag": "die_sim"
+    },
+    {
+     "t": "Afrouxar um pouco.",
+     "fx": {
+      "en": 3
+     },
+     "res": "Você mantém o ganho e recupera o bom humor.",
+     "life": {
+      "happy": 5
+     },
+     "flag": "die_fim",
+     "unflag": "die_sim"
+    }
+   ]
+  },
+  {
+   "id": "h215_die2b",
+   "sp": "coach",
+   "nm": "Resultado dos exames",
+   "ex": "pensativo",
+   "cond": {
+    "flag:die_meio": 1,
+    "noflag:die_fim": 1
+   },
+   "t": "Os exames vieram bons, mas a nutricionista diz que dá para melhorar a recuperação depois dos jogos.",
+   "o": [
+    {
+     "t": "Aceitar o reforço na recuperação.",
+     "fx": {
+      "en": 5
+     },
+     "res": "Você dorme melhor e acorda mais inteiro.",
+     "attr": {
+      "res": 1
+     },
+     "flag": "die_fim",
+     "unflag": "die_meio"
+    },
+    {
+     "t": "Deixar como está.",
+     "fx": {
+      "mor": 1
+     },
+     "res": "\"Você que sabe\", ela diz.",
+     "flag": "die_fim",
+     "unflag": "die_meio"
+    }
+   ]
   }
  ],
  "press": {

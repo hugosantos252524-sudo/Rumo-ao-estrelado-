@@ -131,7 +131,7 @@ class Board extends Control:
 func _ready() -> void:
 	auto = bool(data.get("auto", false))
 	var vp := get_viewport_rect().size
-	size = vp
+	if is_equal_approx(anchor_left, anchor_right): size = vp  # ancorado em tela cheia, o pai já define o tamanho
 	var bg := ColorRect.new()
 	bg.color = Color(0.02, 0.02, 0.03, 0.97)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)

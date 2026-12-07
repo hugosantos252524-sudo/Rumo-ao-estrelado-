@@ -13,6 +13,11 @@ signal finished(anim: String)
 const META := "res://data/players/hero_anim.json"
 const TEX := "res://assets/players/anim/heroi_anim.png"
 const MASK := "res://assets/players/anim/heroi_anim_mask.png"
+## v21.5: segundo atlas, com as 15 folhas de animação enviadas pelo usuário (cabeceio, peixinho,
+## bicicleta, voleio, chute colocado, interceptação, carrinho, elástico, pedalada, proteção de
+## bola, corridas de frente/costas, arrancada e a pose). Os quadros dele têm um 7o número (1).
+const TEX2 := "res://assets/players/anim/heroi_anim2.png"
+const MASK2 := "res://assets/players/anim/heroi_anim2_mask.png"
 
 const SHADER := """
 shader_type canvas_item;
@@ -30,6 +35,7 @@ uniform float use_skin = 0.0;
 uniform float use_hair = 0.0;
 uniform float flash = 0.0;
 uniform float show_num = 0.0;
+uniform float soft = 0.0;      // v21.5: arte pintada (atlas novo): menos contraste na troca de cor
 varying vec4 vcol;
 
 void vertex() { vcol = COLOR; }
@@ -38,6 +44,8 @@ float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 // mantém o claro/escuro do pixel original em volta do tom médio da classe
 vec3 tone(vec3 src, vec3 ref, vec3 target) {
 	float k = pow(clamp(luma(src) / max(luma(ref), 0.02), 0.0, 4.0), 0.8);
+	k = mix(k, 0.55 + 0.45 * k, soft);
+	k = mix(k, clamp(k, 0.6, 1.35), soft);
 	vec3 c = target * clamp(k, 0.22, 2.1);
 	// alvo muito escuro: os realces viram cinza em vez de sumir
 	c += vec3(max(k - 1.0, 0.0) * 0.12 * (1.0 - luma(target)));
@@ -57,7 +65,7 @@ void fragment() {
 		}
 	}
 	else if (m > 0.12 && m < 0.37) { if (use_kit > 0.5) c = tone(c, ref1.rgb, kit1.rgb); }
-	else if (m >= 0.37 && m < 0.62) { if (use_kit > 0.5) c = tone(c, ref2.rgb, kit2.rgb); }
+	else if (m >= 0.37 && m < 0.62) { if (use_kit > 0.5 && soft < 0.5) c = tone(c, ref2.rgb, kit2.rgb); }
 	else if (m >= 0.62 && m < 0.87) { if (use_skin > 0.5) c = tone(c, refs.rgb, skin.rgb); }
 	else if (m >= 0.87) { if (use_hair > 0.5) c = tone(c, refh.rgb, hair.rgb); }
 	c = mix(c, vec3(1.0), flash);
@@ -69,6 +77,8 @@ static var _meta: Dictionary = {}
 static var _tex: Texture2D
 static var _mask: Texture2D
 static var _shader: Shader
+static var _tex2: Texture2D
+static var _mask2: Texture2D
 
 var anim := "frente"
 var t := 0.0
@@ -82,6 +92,7 @@ var rot := 0.0                 # v19.6: giro em volta dos pés (mergulho do gole
 var lift := 0.0                # v21.4: altura do corpo acima do chão (salto), em px de tela; a sombra fica no chão
 var squash := Vector2.ONE      # v21.4: amassa/estica o corpo (decolagem e aterrissagem do salto)
 var _ended := false
+var _atlas := 0                 # atlas da máscara ligada no material agora
 
 static func meta() -> Dictionary:
 	if _meta.is_empty() and FileAccess.file_exists(META):
@@ -93,7 +104,19 @@ static func available() -> bool:
 	return not meta().is_empty() and ResourceLoader.exists(TEX) and ResourceLoader.exists(MASK)
 
 static func has_anim(n: String) -> bool:
-	return meta().get("anims", {}).has(n)
+	var a: Dictionary = meta().get("anims", {}).get(n, {})
+	if a.is_empty(): return false
+	return not bool(a.get("hd", false)) or ResourceLoader.exists(TEX2)
+
+## v21.5: as animações das folhas novas estão no jogo?
+static func hd_ready() -> bool:
+	return available() and has_anim("colocado") and has_anim("elastico")
+
+## Instante (s, velocidade 1) do contato com a bola, ou -1.
+static func hit_time(n: String) -> float:
+	var a: Dictionary = meta().get("anims", {}).get(n, {})
+	if not a.has("hit"): return -1.0
+	return (float(a.hit) + 0.35) / float(a.fps)
 
 ## Duração (s) de uma animação sem loop, na velocidade 1.
 static func length_of(n: String) -> float:
@@ -119,12 +142,8 @@ func setup(hero_id: String, cols: Array = []) -> void:
 		_shader.code = SHADER
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader
-	mat.set_shader_parameter("mask_tex", _mask)
-	var ref: Dictionary = _meta.get("ref", {})
-	mat.set_shader_parameter("ref1", Color(String(ref.get("kit1", "#880b06"))))
-	mat.set_shader_parameter("ref2", Color(String(ref.get("kit2", "#231715"))))
-	mat.set_shader_parameter("refs", Color(String(ref.get("skin", "#d88142"))))
-	mat.set_shader_parameter("refh", Color(String(ref.get("hair", "#472820"))))
+	_atlas = -1
+	_bind_atlas(0, mat)
 	set_kit(cols, mat)
 	var hc: Dictionary = _meta.get("heroes", {}).get(hero_id, {})
 	var sk := String(hc.get("skin", ""))
@@ -134,6 +153,38 @@ func setup(hero_id: String, cols: Array = []) -> void:
 	if sk != "": mat.set_shader_parameter("skin", Color(sk))
 	if hr != "": mat.set_shader_parameter("hair", Color(hr))
 	material = mat
+
+## v21.5: carrega o atlas novo (5 MB). A tela de carregamento chama isto na fila dela, para a
+## primeira cena de gol não travar; se ainda não carregou, o primeiro quadro novo carrega.
+static func warm_hd() -> void:
+	if _tex2 == null and ResourceLoader.exists(TEX2) and ResourceLoader.exists(MASK2):
+		_tex2 = load(TEX2)
+		_mask2 = load(MASK2)
+
+## Liga a máscara e os tons de referência do atlas (0 = folha da v19.5, 1 = folhas da v21.5).
+func _bind_atlas(i: int, mat: ShaderMaterial = null) -> void:
+	var m: ShaderMaterial = mat if mat != null else material as ShaderMaterial
+	if m == null or i == _atlas: return
+	_atlas = i
+	m.set_shader_parameter("mask_tex", _mask2 if i == 1 and _mask2 != null else _mask)
+	m.set_shader_parameter("soft", 1.0 if i == 1 else 0.0)
+	var ref: Dictionary = _meta.get("ref_hd" if i == 1 else "ref", {})
+	m.set_shader_parameter("ref1", Color(String(ref.get("kit1", "#880b06"))))
+	m.set_shader_parameter("ref2", Color(String(ref.get("kit2", "#231715"))))
+	m.set_shader_parameter("refs", Color(String(ref.get("skin", "#d88142"))))
+	m.set_shader_parameter("refh", Color(String(ref.get("hair", "#472820"))))
+
+## v21.5: onde fica (no controle) o contato com a bola da animação atual, no quadro do contato.
+func contact_point() -> Vector2:
+	var a: Dictionary = meta().get("anims", {}).get(anim, {})
+	var p := foot if foot.x >= 0.0 else Vector2(size.x * 0.5, size.y)
+	if not a.has("hit"): return p
+	var f: Array = meta().get("frames", {}).get(String((a.frames as Array)[int(a.hit)]), [])
+	if f.size() < 6: return p
+	var c: Array = a.get("contact", [0.8, 0.9])
+	var s := px * float(a.get("k", 1.0))
+	var loc := Vector2(float(f[2]) * float(c[0]) - float(f[4]), float(f[3]) * float(c[1]) - float(f[5]))
+	return p - Vector2(0, lift) + Vector2(loc.x * (-s if flip else s), loc.y * s)
 
 ## Troca o uniforme (cores do clube). Sem cores, fica o vermelho e preto original da folha.
 func set_kit(cols: Array, mat: ShaderMaterial = null) -> void:
@@ -212,6 +263,11 @@ func _draw() -> void:
 	var fk := frame_key()
 	var f: Array = meta().get("frames", {}).get(fk, [])
 	if f.size() < 6: return
+	var at := int(f[6]) if f.size() > 6 else 0
+	if at == 1 and _tex2 == null: warm_hd()
+	if at == 1 and _tex2 == null: return
+	var tex: Texture2D = _tex2 if at == 1 else _tex
+	_bind_atlas(at)
 	var p := foot if foot.x >= 0.0 else Vector2(size.x * 0.5, size.y)
 	# "k": a linha de frente/costas foi desenhada maior na folha; iguala ao tamanho das outras poses
 	var s := px * float(meta().get("anims", {}).get(anim, {}).get("k", 1.0))
@@ -226,5 +282,5 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, sw, Color(0, 0, 0, 0.28 * lk))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_set_transform(p - Vector2(0, lift), rot, Vector2((-s if flip else s) * squash.x, s * squash.y))
-	draw_texture_rect_region(_tex, Rect2(-anc, Vector2(w, h)), Rect2(float(f[0]), float(f[1]), w, h))
+	draw_texture_rect_region(tex, Rect2(-anc, Vector2(w, h)), Rect2(float(f[0]), float(f[1]), w, h))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

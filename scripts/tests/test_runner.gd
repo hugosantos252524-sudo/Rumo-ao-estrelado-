@@ -2532,6 +2532,8 @@ func _ready() -> void:
 	await _v212_tests(main)
 	await _v213_tests(main)
 	await _v214_tests(main)
+	_p("== Animações das folhas novas e histórias com ramos (v21.5)")
+	_v215_tests()
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -3866,3 +3868,56 @@ func _v214_tests(main: Node) -> void:
 
 func _live_kids(n: Node) -> int:
 	return n.get_children().filter(func(c): return not c.is_queued_for_deletion()).size()
+
+
+func _v215_tests() -> void:
+	# animações novas
+	ok(HeroAnim.hd_ready(), "atlas novo do herói (15 folhas) carregado")
+	ok(GoalScene.pick_hd(GoalScene.SHOT_HD, "cabeceio") in ["cabeceio_hd", "cabeceio_alto", "peixinho"], "gol de cabeça usa animação nova")
+	ok(GoalScene.pick_hd(GoalScene.MOMENT_HD, "drible") in ["elastico", "pedalada", "proteger"], "drible usa animação nova")
+	ok(GoalScene.pick_hd(GoalScene.SHOT_HD, "chute", "bicicleta") == "bicicleta", "teste pode fixar a bicicleta")
+	ok(HeroAnim.hit_time("voleio") > 0.2 and HeroAnim.hit_time("correr_frente") < 0.0, "quadro do contato só nos lances")
+	# histórias com ramos
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(3)
+	GameManager.new_career({"hero": "M01", "slot": 3, "seed": 215})
+	var base: Dictionary = GameManager.s.duplicate(true)
+	var s: Dictionary = base.duplicate(true)
+	s.erase("flags")
+	var by := {}
+	for e in Data.events.random: by[String(e.id)] = e
+	var stories := ["beto", "doc", "kid", "vet", "bar", "prov", "esc", "die"]
+	var n_ok := 0
+	for k in stories:
+		if by.has("h215_%s1" % k) and by.has("h215_%s2a" % k) and by.has("h215_%s2b" % k): n_ok += 1
+	ok(n_ok == 8, "8 histórias com ramos (24 eventos)", str(n_ok))
+	s.gm = 10
+	s.coach = 50
+	var b1: Dictionary = by["h215_beto1"]
+	ok(EventSys._cond(s, b1.cond), "começo da história disponível em save sem marcas (save antigo)")
+	ok(not EventSys._cond(s, by["h215_beto2a"].cond), "capítulo 2 fechado antes da escolha")
+	EventSys.apply(s, b1, 0)
+	ok(s.flags.has("beto_amigo") and EventSys._cond(s, by["h215_beto2a"].cond) and not EventSys._cond(s, by["h215_beto2b"].cond), "escolha abre o ramo certo")
+	ok(not EventSys._cond(s, b1.cond), "o começo não repete com a história em andamento")
+	var tries := 0
+	var got := false
+	while tries < 40 and not got:
+		var ev := EventSys.roll(s, 1.0)
+		if String(ev.get("id", "")) == "h215_beto2a": got = true
+		s.seen = []
+		tries += 1
+	ok(got, "capítulo seguinte aparece no sorteio", str(tries))
+	EventSys.apply(s, by["h215_beto2a"], 0)
+	ok(s.flags.has("beto_fim") and not s.flags.has("beto_amigo") and not EventSys._cond(s, b1.cond) and not EventSys._cond(s, by["h215_beto2a"].cond), "história fecha e não volta")
+	var s2: Dictionary = base.duplicate(true)
+	s2.gm = 10
+	EventSys.apply(s2, b1, 1)
+	ok(s2.flags.has("beto_rival") and EventSys._cond(s2, by["h215_beto2b"].cond), "outra escolha abre o outro ramo")
+	var txt_ok := true
+	for e in Data.events.random:
+		if not String(e.id).begins_with("h215_"): continue
+		for o in e.o:
+			if String(o.t).strip_edges() == "" or String(o.res).strip_edges() == "": txt_ok = false
+	ok(txt_ok, "textos das histórias completos")
+	GameManager.s = keep
+	SaveManager.delete_slot(3)

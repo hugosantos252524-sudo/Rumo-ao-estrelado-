@@ -175,3 +175,14 @@ As partidas não mudaram. As diferenças estão dentro da variação aleatória 
 ## Pendente
 
 - Executar num celular Android real (FPS, memória, bateria, toque físico). Depende de um aparelho conectado.
+
+## Versão 21.5
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 814 OK, 0 FALHAS |
+| `hd_anim_shots` | 17 verificações OK, 0 falhas, 14 capturas (folhas de contato, 6 gols e 5 lances) |
+| `celebration_shots` | 14 capturas |
+| `stress` (10 carreiras completas) | 20.170 dias, 4.083 partidas, 304 transferências, 0 problemas |
+| Navegação, layout, toque, robô, partidas e abertura | todos rc=0, 0 erros de script, layout com 0 falhas |
+| Aviso de âncora (`size` em controle de tela cheia) | corrigido em `goal_scene.gd` e `lineup_scene.gd`; 0 avisos em `match_shots` |
