@@ -139,9 +139,21 @@ def frame_cells(al, ncell=8, hard=False, split=False):
     solid = al > 100
     if hard:
         cw = W / float(ncell)
+        # divisas no vale de pixels perto de cada coluna: o marcador encostado no herói do quadro
+        # seguinte é separado onde os corpos se tocam, e não por uma reta no meio das costas
+        prof = solid.sum(0)
+        bounds = [0]
+        for kb in range(1, ncell):
+            bx = int(kb * cw)
+            lo, hi = max(1, bx - 70), min(W - 1, bx + 70)
+            seg = prof[lo:hi].astype(np.float64)
+            # entre vales iguais, o mais perto da coluna original
+            seg = seg + np.abs(np.arange(lo, hi) - bx) * 0.05
+            bounds.append(lo + int(np.argmin(seg)))
+        bounds.append(W)
         out = []
         for k in range(ncell):
-            x0, x1 = int(k * cw), int((k + 1) * cw)
+            x0, x1 = bounds[k], bounds[k + 1]
             c = np.zeros_like(solid)
             c[:, x0:x1] = solid[:, x0:x1]
             # lascas do quadro vizinho cortadas na borda da coluna saem
@@ -207,6 +219,192 @@ def opponent_mask(px, A):
     d_opp = ndimage.distance_transform_edt(~opp)
     d_me = ndimage.distance_transform_edt(~red) if red.any() else np.full(A.shape, 1e9)
     return A & (d_opp < d_me * 0.9)
+
+
+# centro do cabelo (fração da largura, da altura) nos quadros em que a cor do cabelo é igual à
+# da camisa e o corpo está deitado ou de ponta-cabeça
+HEADS = {
+    "h05_3": (0.50, 0.20), "h05_5": (0.51, 0.17), "h06_5": (0.12, 0.36),
+    "h04_4": (0.20, 0.52), "h04_3": (0.18, 0.36), "h03_7": (0.79, 0.11),
+    "h04_5": (0.20, 0.32), "h05_6": (0.90, 0.13), "h04_6": (0.57, 0.14), "h03_6": (0.73, 0.13),
+    "h03_4": (0.60, 0.15), "h09_4": (0.28, 0.10), "h11_4": (0.49, 0.17),
+}
+
+
+def classify_hd(px, band_px=2, head=None):
+    """Máscara para a arte pintada das folhas novas. Medido na pose: o vermelho do uniforme é
+    carmim (verde <= azul), o cabelo é castanho-alaranjado (verde > azul, escuro) e a pele é
+    clara e quente (verde bem acima do azul). O cabelo é só o bloco grande (a cabeça); manchas
+    quentes soltas perto da pele são pele (sombras), as outras (faíscas, efeitos) ficam como estão."""
+    from hero_anim_v195 import KIT1, KIT2, HAIR, SKIN
+    A = px[..., 3] > 100
+    r = px[..., 0].astype(np.int32); g = px[..., 1].astype(np.int32); b = px[..., 2].astype(np.int32)
+    mx = np.maximum(np.maximum(r, g), b); mn = np.minimum(np.minimum(r, g), b)
+    v = mx / 255.0
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1), 0)
+    warm = A & (r > g + 22) & (r > b + 22)
+    gr = g / np.maximum(r, 1).astype(np.float32)
+    # vermelho do uniforme: carmim (verde <= azul) ou sombra alaranjada com quase nada de verde;
+    # saturado, para o sombreado rosado das chuteiras brancas não entrar
+    kit1 = warm & (r > 70) & (sat > 0.5) & ((g - b <= 3) | (gr < 0.2))
+    # verde/vermelho: cabelo ~0,32, pele ~0,58 (medido na pose)
+    skin = warm & (gr >= 0.42) & (r > 110) & (g - b >= 15) & (sat < 0.85)
+    hairc = warm & ~kit1 & ~skin & (gr < 0.46) & (g - b > 3)
+    white = A & (sat < 0.18) & (v > 0.62)
+    # gomos da bola: o preto cercado de branco
+    ball = np.zeros(A.shape, bool)
+    wl_, wn_ = ndimage.label(ndimage.binary_closing(white, iterations=1))
+    yy, xx = np.mgrid[0:A.shape[0], 0:A.shape[1]]
+    for i, sl in enumerate(ndimage.find_objects(wl_), 1):
+        if sl is None: continue
+        hh_, ww_ = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if not (7 <= hh_ <= 52 and 7 <= ww_ <= 52 and 0.7 <= hh_ / float(ww_) <= 1.4): continue
+        cy, cx = (sl[0].start + sl[0].stop) / 2.0, (sl[1].start + sl[1].stop) / 2.0
+        rr = max(hh_, ww_) / 2.0 + 3
+        disc = ((yy - cy) ** 2 + (xx - cx) ** 2 <= rr * rr) & A
+        nd = float(max(1, disc.sum()))
+        # bola: muito branco, gomos escuros e quase nada quente (munhequeira e chuteira têm pele/vermelho)
+        if (white & disc).sum() / nd < 0.3 or ((mx < 80) & disc).sum() / nd < 0.1 or (warm & disc).sum() / nd > 0.45:
+            continue
+        ball |= disc
+    # quadro de ponta-cabeça (bicicleta): as chuteiras brancas ficam no alto
+    ya = np.where(A)[0]
+    yw = np.where(white & ~ball)[0]
+    inverted = len(yw) > 30 and len(ya) > 0 and yw.mean() < ya.mean() - A.shape[0] * 0.15
+    y_top, y_bot = (ya.min(), ya.max()) if len(ya) else (0, A.shape[0])
+    # cabelo x uniforme por região: os dois são separados por contorno e pele, então cada bloco
+    # quente ligado é um ou outro. Bloco com muito castanho é cabelo (inteiro, até os fios mais
+    # vermelhos); bloco com pouco castanho é uniforme (inteiro, até as sombras alaranjadas)
+    hair = np.zeros(A.shape, bool)
+    comb_all = kit1 | hairc
+    # a arte tem um contorno avermelhado em volta da figura inteira, que liga o cabelo à manga:
+    # a separação em blocos é feita sem a borda externa
+    band = (A & ~ndimage.binary_erosion(A, iterations=band_px)) if band_px > 0 else np.zeros(A.shape, bool)
+    comb = comb_all & ~band
+    lab, n = ndimage.label(comb)
+    if n:
+        idx = range(1, n + 1)
+        sz = ndimage.sum(comb, lab, idx)
+        frac = ndimage.sum(hairc, lab, idx) / np.maximum(sz, 1)
+        big = np.zeros(n + 1, bool)
+        # só pele de corpo (blocos grandes); poeira e faíscas claras não contam
+        sl_, sn_ = ndimage.label(skin, structure=np.ones((3, 3)))
+        if sn_:
+            ssz = ndimage.sum(skin, sl_, range(1, sn_ + 1))
+            sbig = np.zeros(sn_ + 1, bool)
+            sbig[1:] = ssz >= 60
+            body_skin = sbig[sl_]
+        else:
+            body_skin = skin
+        near_skin = ndimage.binary_dilation(body_skin, iterations=4)
+        cand = np.zeros(n + 1, bool)
+        cand[1:] = (frac >= 0.3) & (sz >= 80)
+        # o cabelo encosta na testa: blocos longe da pele são efeitos (seta, faíscas)
+        touch = np.zeros(n + 1, bool)
+        touch[1:] = ndimage.sum(near_skin, lab, idx) >= 6
+        top = np.zeros(n + 1, bool)
+        cys = ndimage.center_of_mass(comb, lab, idx)
+        top[1:] = np.array([c[0] < A.shape[0] * 0.4 for c in cys])
+        # altura relativa no corpo (0 = cabeça); no quadro invertido a cabeça fica embaixo
+        hh_f = float(max(1, y_bot - y_top))
+        rel = np.array([(c[0] - y_top) / hh_f for c in cys])
+        if inverted: rel = 1.0 - rel
+        upper = np.zeros(n + 1, bool)
+        upper[1:] = rel < 0.6
+        # o cabelo fica na metade de cima do corpo: sombra castanha de perna não serve
+        cand &= upper
+        ok = cand & (touch | top)
+        pool = ok if ok[1:].any() else cand
+        if not pool[1:].any():
+            # cabelo pintado no mesmo vermelho da camisa (folhas de ação): é o bloco quente que
+            # encosta na pele e fica mais no alto do corpo
+            elig = np.zeros(n + 1, bool)
+            elig[1:] = (sz >= 80) & touch[1:] & (rel < 0.45)
+            if elig[1:].any():
+                pool = np.zeros(n + 1, bool)
+                pool[1 + int(np.argmin(np.where(elig[1:], rel, 9)))] = True
+        if pool[1:].any():
+            # bloco principal (a cabeça) e só os pedaços perto dele (franja separada pela faixa,
+            # pela bola); sombras de joelho longe da cabeça não entram
+            # pontuação: tamanho x castanho, com bônus para quem encosta na pele ou está no alto
+            score = sz * np.maximum(frac, 0.3) * np.where(ok[1:], 1.5, 1.0)
+            if not ok[1:].any() and not cand[1:].any():
+                score = np.where(pool[1:], sz, 0)
+            else:
+                score = np.where(cand[1:] | pool[1:], score, 0)
+            ip = 1 + int(np.argmax(score))
+            near = ndimage.binary_dilation(lab == ip, iterations=14)
+            close = np.zeros(n + 1, bool)
+            close[1:] = ndimage.sum(near, lab, idx) > 0
+            # pedaços extras: bem castanhos e menores que a cabeça (a camisa não entra)
+            big[1:] = pool[1:] & close[1:] & (sz >= 40) & (frac >= 0.5) & (sz <= sz[ip - 1])
+            big[ip] = True
+        if head is not None:
+            # posição da cabeça indicada à mão (quadros em que a cor e a posição não bastam)
+            hy, hx = head[1] * A.shape[0], head[0] * A.shape[1]
+            R = 0.14 * max(A.shape)
+            yy2, xx2 = np.mgrid[0:A.shape[0], 0:A.shape[1]]
+            circ = (yy2 - hy) ** 2 + (xx2 - hx) ** 2 <= (R * 1.25) ** 2
+            inside = ndimage.sum(circ, lab, idx) / np.maximum(sz, 1)
+            big[:] = False
+            big[1:] = (inside >= 0.6) & (sz >= 15)
+        hair = big[lab]
+        if head is not None:
+            # cabelo grudado na camisa: os pixels quentes bem perto do ponto também são cabelo
+            core = (yy2 - hy) ** 2 + (xx2 - hx) ** 2 <= (0.1 * max(A.shape)) ** 2
+            hair = hair | (comb_all & core)
+        # cabelo castanho encostado no ombro vira um bloco só: o carmim longe dos fios castanhos
+        # (mais de 4 px) é a camisa e volta para o uniforme
+        brown_comp = np.zeros(n + 1, bool)
+        brown_comp[1:] = frac >= 0.3
+        if hairc.any():
+            dist = ndimage.distance_transform_edt(~hairc)
+            hair &= ~(brown_comp[lab] & kit1 & (dist > 4))
+        # franja: blocos pequenos de vermelho colados no cabelo (faixa na testa) viram cabelo
+        if hair.any():
+            nearh = ndimage.binary_dilation(hair, iterations=3)
+            adj = np.zeros(n + 1, bool)
+            adj[1:] = (ndimage.sum(nearh, lab, idx) >= np.minimum(sz, 6)) & (sz < max(60, hair.sum() * 0.25))
+            adj[0] = False
+            hair = hair | (adj[lab] & comb)
+        kit_comp = np.zeros(n + 1, bool)
+        kit_comp[1:] = frac < 0.3
+        kit1 = (kit1 & ~hair) | (comb & kit_comp[lab] & ~hair & (sat > 0.45))
+        # borda externa: só a parte colada no cabelo volta a ser cabelo
+        hair = hair | (comb_all & band & ndimage.binary_dilation(hair, iterations=2))
+        stray = hairc & ~hair & ~kit1
+        skin = skin | (stray & near_skin & (r > 90))
+        # brilhos claros dentro do cabelo continuam cabelo
+        zone = ndimage.binary_closing(hair, iterations=3) & A
+        hl = zone & skin & (ndimage.uniform_filter(hair.astype(np.float32), 7) > 0.45)
+        hair = hair | hl
+        skin = skin & ~hair
+    # preto do uniforme: escuro e neutro; olhos, sobrancelhas e gomos da bola ficam como estão
+    hz = ndimage.binary_fill_holes(ndimage.binary_closing(hair, iterations=3))
+    dark = A & (mx < 72) & (r - g < 18) & ~hz
+    skd = ndimage.uniform_filter(skin.astype(np.float32), 7)
+    white = A & (sat < 0.18) & (v > 0.62)
+    wd = ndimage.uniform_filter(white.astype(np.float32), 7)
+    dark = dark & ~(skd > 0.25) & ~(wd > 0.3) & ~ball
+    edge = A & ~ndimage.binary_erosion(A, iterations=2)
+    m = np.zeros(A.shape, np.uint8)
+    m[dark] = KIT2
+    m[kit1] = KIT1
+    m[hair] = HAIR
+    m[skin] = SKIN
+    m[edge & (v < 0.16)] = 0
+    m[ball] = 0
+    # pontos soltos de uniforme somem e buraquinhos dentro dele são preenchidos
+    for cls in (KIT1, KIT2):
+        c = m == cls
+        dens = ndimage.uniform_filter(c.astype(np.float32), 5)
+        lone = c & (dens < 0.3)
+        if cls == KIT1:
+            # vermelho bem saturado é uniforme mesmo isolado (fio de costura, sombra)
+            lone &= ~(warm & (sat > 0.7) & (gr < 0.25))
+        m[lone] = 0
+        m[(~c) & (dens > 0.7) & A & (m == 0)] = cls
+    return m
 
 
 def clean_mask(m, sub):
@@ -307,7 +505,13 @@ def build(src_dir, outd, dbg=None):
     for k, (sub, anc, duel) in crops.items():
         x, y, ww, hh = place[k]
         atlas[y:y + hh, x:x + ww] = sub
-        m = clean_mask(classify(sub), sub)
+        hd_hint = HEADS.get(k)
+        m = classify_hd(sub, 0 if hd_hint else 2, hd_hint)
+        # sem a borda o cabelo pequeno (quadros reduzidos) pode se partir: refaz com a borda
+        # (bem mais cabelo com a borda = o cabelo tinha se partido; só um pouco mais = manga junto)
+        if not hd_hint:
+            m2 = classify_hd(sub, 0)
+            if (m2 == 255).sum() > max(60, (m == 255).sum() * 1.6): m = m2
         if duel:
             m[opponent_mask(sub, sub[..., 3] > 100)] = KEEP
         mask[y:y + hh, x:x + ww, 0] = m

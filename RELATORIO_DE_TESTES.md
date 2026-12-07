@@ -186,3 +186,13 @@ As partidas não mudaram. As diferenças estão dentro da variação aleatória 
 | `stress` (10 carreiras completas) | 20.170 dias, 4.083 partidas, 304 transferências, 0 problemas |
 | Navegação, layout, toque, robô, partidas e abertura | todos rc=0, 0 erros de script, layout com 0 falhas |
 | Aviso de âncora (`size` em controle de tela cheia) | corrigido em `goal_scene.gd` e `lineup_scene.gd`; 0 avisos em `match_shots` |
+
+
+## Versão 21.6
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 814 OK, 0 falhas (275 s) |
+| `hd_anim_shots` | 17 OK, 0 falhas, 14 capturas; vermelho forte no carrinho: 307 no original, 114 com o uniforme azul |
+| `celebration_shots` | sem erro de script |
+| Navegação, layout, toque, robô, partidas e abertura | rc=0, sem erro de script; layout com 0 falhas |

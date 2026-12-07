@@ -2,6 +2,20 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 21.6 (07/12/2026): cores das animações novas do herói corrigidas
+
+Godot 4.7.2, branch `migration/godot-4.7.2`.
+
+- **Novo classificador de cores** em `tools/hero_anim_v215.py` (`classify_hd`). Ele refaz a máscara do atlas `heroi_anim2`.
+  - Cabelo e uniforme têm o mesmo matiz vermelho. Eles se separam pela relação verde/vermelho e pelo sinal de verde−azul, e o cabelo ainda precisa ser uma região no alto do corpo encostada na pele.
+  - A bola é achada antes (disco branco com manchas escuras) e fica de fora.
+  - A borda preta do contorno não junta o cabelo com a manga.
+  - Sombras alaranjadas e rosadas da camisa e da chuteira não viram cabelo nem uniforme.
+- **Dicas manuais de cabeça** (`HEADS`): 13 quadros em que o cabelo ruivo se confunde com o uniforme.
+- **Cortes dos duelos:** a divisa entre quadros cai no vale de pixels vazios mais próximo, não numa reta fixa.
+- **Resultado:** o cabelo mantém a cor do jogador; a pele escura fica uniforme; as chuteiras brancas e a bola não mudam de cor; a faixa na testa (interceptar) e os ombros vermelhos (elástico e proteger) sumiram.
+- Nenhuma regra do jogo mudou e os saves ficam como estavam.
+
 ## 21.5 (06/12/2026): animações novas do herói, histórias com ramos e menos travamentos
 
 Godot 4.7.2, branch `migration/godot-4.7.2`.

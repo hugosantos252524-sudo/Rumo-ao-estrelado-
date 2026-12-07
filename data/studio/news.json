@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_216",
+   "version": "21.6",
+   "type": "update",
+   "title": "Atualização 21.6: cores das jogadas novas corrigidas",
+   "date": "2026-12-07",
+   "featured": true,
+   "body": "Arrumamos as cores das animações novas do seu craque:\n\n• CABELO: o cabelo não pega mais a cor do uniforme. Ele fica com a cor escolhida para o seu jogador.\n• PELE: a pele morena não tem mais pontinhos amarelos.\n• CHUTEIRAS: as chuteiras brancas continuam brancas.\n• TESTA E OMBROS: sumiram a faixa na testa da interceptação e as partes vermelhas que sobravam na camisa do elástico e da proteção de bola.\n• DUELOS: o corte entre um quadro e outro passa no espaço vazio e não corta mais o braço do marcador.\n\nSeu progresso continua salvo."
+  },
+  {
    "id": "update_215",
    "version": "21.5",
    "type": "update",
    "title": "Atualização 21.5: lances novos, histórias com escolhas e menos travamentos",
    "date": "2026-12-06",
-   "featured": true,
+   "featured": false,
    "body": "As jogadas do seu craque ganharam arte nova:\n\n• GOLS: cabeceio, cabeceio no alto, peixinho, chute colocado, voleio e bicicleta, cada um com o clarão e o tranco da tela no momento do contato.\n• DESARMES E DRIBLES: carrinho, interceptação, elástico, pedalada e proteção de bola, com o marcador desenhado na cena.\n• UNIFORME DO CLUBE: as jogadas novas vestem a cor principal do seu clube.\n• HISTÓRIAS COM ESCOLHAS: 8 histórias novas em capítulos. O que você escolhe no começo decide o que acontece depois (o companheiro lesionado, o documentário, o torcedor mirim, o veterano, o bar do amigo, a provocação do rival, a antiga escola e a dieta).\n• MENOS TRAVAMENTOS: as artes novas carregam na tela de abertura, e a primeira cena de gol não engasga mais.\n\nSeu progresso continua salvo."
   },
   {

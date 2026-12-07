@@ -1803,6 +1803,11 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 78. Versão 21.6 (cores das animações novas)
+
+- `tools/hero_anim_v215.py`: `classify_hd(px, band_px, head)` substitui a classificação por cor pura; `HEADS` guarda os centros de cabeça manuais; em `frame_cells`, o corte duro procura o vale da coluna (±70 px). Ele regenera `assets/players/anim/heroi_anim2.png`, `heroi_anim2_mask.png` e as entradas HD de `data/players/hero_anim.json`.
+- Classes da máscara inalteradas (0 manter, 64 uniforme 1, 128 uniforme 2, 192 pele, 255 cabelo). Nenhum código do jogo mudou.
+
 ## 77. Versão 21.5 (animações novas do herói, histórias com ramos e menos travamentos)
 
 - `HeroAnim`: segundo atlas (`TEX2`, `MASK2`); o 7o número do quadro diz o atlas. `_bind_atlas` troca a máscara, os tons de referência (`ref_hd`) e liga `soft` no shader (menos contraste, preto do uniforme mantido). Novos: `warm_hd()`, `hd_ready()`, `hit_time()`, `contact_point()`. Animações com `"hd": true`, `"hit"` (quadro do contato) e `"contact"` (ponto do contato, fração do quadro).
