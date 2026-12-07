@@ -29,7 +29,8 @@ static func kick_foot(kp: float) -> Vector2:
 ## Corpo em unidades (pés em 0,0; cabeça em y≈-2.45). Desenhar com draw_set_transform na escala u.
 ## arms: 0 correndo · 1 comemorando (braços para cima) · 2 goleiro pronto (luvas à frente)
 ## · 3 goleiro voando (braços esticados acima da cabeça) · 4 braços abertos (equilíbrio no chute)
-## · 5 aviãozinho (comemoração, braços na horizontal) · 6 soco no ar (um braço em cima).
+## · 5 aviãozinho (comemoração, braços na horizontal) · 6 soco no ar (um braço em cima)
+## · 7 mãos na cabeça (perdeu a chance) · 8 mãos na cintura (levou o gol). v21.7.
 ## v21.0: na corrida de lado o tronco inclina para a frente (mais quanto mais rápido) e os braços
 ## balançam com o cotovelo dobrado, opostos às pernas.
 ## kick: pose do chute (perna lançada). v21.1: kp 0..1 anima o chute em três tempos (preparação
@@ -96,6 +97,8 @@ static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: C
 			4: hnd = Vector2(k * 0.9, -1.9 + k * 0.12)
 			5: hnd = Vector2(k * 1.12, -1.98 + k * 0.1 + sin(ph * 0.8) * 0.05)
 			6: hnd = Vector2(-0.5, -3.05 + absf(sin(ph)) * 0.18) if k < 0.0 else Vector2(0.52, -1.42)
+			7: hnd = Vector2(k * 0.3, -2.6)
+			8: hnd = Vector2(k * 0.4, -1.2)
 			_:
 				if dir != 0.0:
 					# de lado: o braço vai à frente e atrás, a mão sobe quando vem à frente
@@ -174,6 +177,8 @@ static func arm(ci: CanvasItem, s0: Vector2, hnd: Vector2, i: int, arms: int, di
 	var el := s0.lerp(hnd, 0.5) + Vector2((-1.0 if i == 0 else 1.0) * 0.06, 0)
 	if arms == 0 and dir != 0.0:
 		el = s0.lerp(hnd, 0.5) + Vector2(-dir * 0.12, 0.1)   # cotovelo dobrado na corrida
+	elif arms == 7 or arms == 8:
+		el = s0.lerp(hnd, 0.5) + Vector2((-1.0 if i == 0 else 1.0) * 0.34, -0.05 if arms == 7 else 0.0)   # cotovelos para fora
 	ci.draw_line(s0, el, ink, 0.26)
 	ci.draw_line(el, hnd, ink, 0.22)
 	ci.draw_line(s0, el, body, 0.19)

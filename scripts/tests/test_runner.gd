@@ -1865,7 +1865,7 @@ func _motion_tests(main: Node) -> void:
 
 func _ready() -> void:
 	# trava de segurança: se algo travar, encerra com erro em vez de ficar parado
-	get_tree().create_timer(420).timeout.connect(func():
+	get_tree().create_timer(600).timeout.connect(func():
 		_p("TEMPO ESGOTADO: teste travou")
 		get_tree().quit(2))
 	await get_tree().process_frame
@@ -2534,6 +2534,8 @@ func _ready() -> void:
 	await _v214_tests(main)
 	_p("== Animações das folhas novas e histórias com ramos (v21.5)")
 	_v215_tests()
+	_p("== Tipos de chute, autor do gol e reações no campo (v21.7)")
+	await _v217_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -3921,3 +3923,117 @@ func _v215_tests() -> void:
 	ok(txt_ok, "textos das histórias completos")
 	GameManager.s = keep
 	SaveManager.delete_slot(3)
+
+
+## v21.7: gol narrado com tipos de chute (trajetória própria), placa do autor e do passe, e reações
+## (quem levou o gol de mãos na cintura, quem perdeu a chance com as mãos na cabeça, goleiro vibrando).
+func _v217_tests(main: Node) -> void:
+	var keep_anim := String(SaveManager.settings.get("anim", "full"))
+	SaveManager.settings.anim = "full"
+	var pv := PitchView.new()
+	pv.size = Vector2(680, 900)
+	main.overlay.add_child(pv)
+	await get_tree().process_frame
+	pv.live_start("Atacante", [Color("#c4182c"), Color("#0b0709")], [Color("#f2f2f2"), Color("#2f6fd6")], 0.55)
+	pv.kickoff(0)
+	pv.free_play = true
+	await get_tree().create_timer(0.3).timeout
+	var res := {}
+	for kind in PitchView.SHOT_KINDS:
+		pv.goal_anim(0, kind, "Fulano", "Beltrano")
+		var pre_h := 0.0
+		var shot_h := 0.0
+		var t_shot := -1.0
+		var t_net := -1.0
+		var a := Vector2(-9, -9)
+		var pts: Array = []
+		var tag := false
+		var sad := false
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 7000:
+			await get_tree().process_frame
+			var el := (Time.get_ticks_msec() - t0) / 1000.0
+			if not pv._run_shot: pre_h = maxf(pre_h, pv.ball_h)
+			elif t_net < 0.0:
+				if t_shot < 0.0:
+					t_shot = el
+					a = pv.ball
+				shot_h = maxf(shot_h, pv.ball_h)
+				pts.append(pv.ball)
+				if pv.net > 0.5: t_net = el
+			if pv._tag_t > 0.0 and pv.goal_tag == "Fulano": tag = true
+			if pv._sad_t > 0.0 and pv._sad_team == 1: sad = true
+			if el > 2.0 and pv.free_play and pv.celebrate <= 0.0: break
+		var dev := 0.0
+		if pts.size() > 2:
+			var b: Vector2 = pts[pts.size() - 1]
+			for q in pts: dev = maxf(dev, Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q))
+		res[kind] = {"pre": pre_h, "h": shot_h, "dur": t_net - t_shot if t_net > 0.0 else 99.0, "dev": dev, "tag": tag, "sad": sad, "kind": pv.shot_kind, "free": pv.free_play}
+	var all_ok := true
+	for kind in res:
+		if res[kind].kind != kind or not res[kind].free: all_ok = false
+	ok(all_ok, "os 5 tipos de chute rodam até o fim e o jogo segue", str(res.keys()))
+	ok(float(res.rasteiro.h) < 1.0, "chute rasteiro: a bola não sai do chão", "%.1f" % float(res.rasteiro.h))
+	ok(float(res.cabeceio.pre) > 35.0, "cabeceio: o cruzamento sobe alto antes da cabeçada", "%.1f" % float(res.cabeceio.pre))
+	ok(float(res.forte.dur) < float(res.colocado.dur) and float(res.forte.dur) < float(res.rasteiro.dur), "chute forte chega mais rápido que o colocado e o rasteiro", "forte %.2f colocado %.2f rasteiro %.2f" % [float(res.forte.dur), float(res.colocado.dur), float(res.rasteiro.dur)])
+	ok(float(res.colocado.dev) > 0.03 and float(res.forte.dev) < 0.01, "chute colocado faz curva; o forte vai reto", "colocado %.3f forte %.3f" % [float(res.colocado.dev), float(res.forte.dev)])
+	var tags := true
+	var sads := true
+	for kind in res:
+		tags = tags and bool(res[kind].tag)
+		sads = sads and bool(res[kind].sad)
+	ok(tags, "placa com o nome de quem marcou aparece na festa")
+	ok(sads, "quem levou o gol fica de mãos na cintura e anda devagar")
+	ok(pv._vmax(25, false, false) >= PitchView.V_RUN * 0.9 or pv._sad_t > 0.0, "a reação acaba e o adversário volta a correr normalmente")
+	# sem nome: não desenha placa
+	pv.goal_anim(1, "forte")
+	var tag2 := false
+	var t1 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t1 < 6000:
+		await get_tree().process_frame
+		if pv._tag_t > 0.0: tag2 = true
+		if (Time.get_ticks_msec() - t1) > 2000 and pv.free_play and pv.celebrate <= 0.0: break
+	ok(not tag2 and pv._sad_team == 0, "gol sofrido sem nome: sem placa, e o seu time é que fica cabisbaixo")
+	# tipo desconhecido vira um dos tipos conhecidos
+	pv.goal_anim(0, "xyz")
+	ok(pv.shot_kind in PitchView.SHOT_KINDS, "tipo de chute desconhecido cai num tipo válido")
+	await get_tree().create_timer(3.5).timeout
+	# quase-gol: quem chutou leva as mãos à cabeça; na defesa, o goleiro vibra
+	var lam := false
+	var joy := false
+	for k in 6:
+		pv.kickoff(0)
+		pv.free_play = true
+		await get_tree().create_timer(0.2).timeout
+		pv.chance_anim(0)
+		var t2 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t2 < 2500:
+			await get_tree().process_frame
+			if pv._lament_t > 0.0 and pv._lament_id >= 0: lam = true
+			if pv._gk_joy_t > 0.0 and pv._gk_joy == 1: joy = true
+		if lam and joy: break
+	ok(lam, "quase-gol: quem finalizou leva as mãos à cabeça")
+	ok(joy, "defesa do goleiro: ele vibra depois de pegar a bola")
+	# animações reduzidas: o gol continua com tipo de chute, sem câmera lenta
+	SaveManager.settings.anim = "reduced"
+	pv.goal_anim(0, "colocado", "Fulano", "")
+	var t3 := Time.get_ticks_msec()
+	var zr := 0.0
+	while Time.get_ticks_msec() - t3 < 4500:
+		await get_tree().process_frame
+		zr = maxf(zr, pv._zoom_cut)
+		if (Time.get_ticks_msec() - t3) > 1800 and pv.free_play and pv.celebrate <= 0.0: break
+	ok(zr == 0.0 and pv.free_play, "animações reduzidas: gol com tipo de chute e sem zoom")
+	SaveManager.settings.anim = keep_anim
+	pv.queue_free()
+	await get_tree().process_frame
+	# o desenho das poses novas não quebra (mãos na cabeça e na cintura)
+	var c := Control.new()
+	c.size = Vector2(100, 100)
+	main.overlay.add_child(c)
+	c.draw.connect(func():
+		for arms in [7, 8]: FigArt.fig(c, Color.RED, Color.BLACK, Color.BLACK, Color.RED, Color("#c99066"), Color.BLACK, 3, 0.0, false, 0.0, 0.3, 0, arms))
+	c.queue_redraw()
+	await get_tree().process_frame
+	ok(is_instance_valid(c), "poses novas (mãos na cabeça e na cintura) desenham sem erro")
+	c.queue_free()

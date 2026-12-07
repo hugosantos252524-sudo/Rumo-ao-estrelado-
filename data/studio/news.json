@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_217",
+   "version": "21.7",
+   "type": "update",
+   "title": "Atualização 21.7: cada gol com o seu chute",
+   "date": "2026-12-07",
+   "featured": true,
+   "body": "Os gols da partida ficaram mais variados:\n\n• TIPOS DE CHUTE: colocado com curva no canto, chute forte no alto da rede, rasteiro sem tirar a bola do chão, de primeira depois do passe e cabeceio depois do cruzamento da ponta.\n• QUEM FEZ: na festa aparece uma placa com o nome de quem marcou e de quem deu o passe. Nos gols do adversário, o nome do autor aparece na tarja.\n• REAÇÕES: quem leva o gol fica de mãos na cintura; quem perde a chance leva as mãos à cabeça; o goleiro vibra depois de uma defesa.\n\nO resultado continua decidido pela simulação: as cenas só mostram o que aconteceu. Seu progresso continua salvo."
+  },
+  {
    "id": "update_216",
    "version": "21.6",
    "type": "update",
    "title": "Atualização 21.6: cores das jogadas novas corrigidas",
    "date": "2026-12-07",
-   "featured": true,
+   "featured": false,
    "body": "Arrumamos as cores das animações novas do seu craque:\n\n• CABELO: o cabelo não pega mais a cor do uniforme. Ele fica com a cor escolhida para o seu jogador.\n• PELE: a pele morena não tem mais pontinhos amarelos.\n• CHUTEIRAS: as chuteiras brancas continuam brancas.\n• TESTA E OMBROS: sumiram a faixa na testa da interceptação e as partes vermelhas que sobravam na camisa do elástico e da proteção de bola.\n• DUELOS: o corte entre um quadro e outro passa no espaço vazio e não corta mais o braço do marcador.\n\nSeu progresso continua salvo."
   },
   {

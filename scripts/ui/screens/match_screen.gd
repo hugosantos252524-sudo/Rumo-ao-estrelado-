@@ -759,10 +759,12 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 	elif "substituído" in String(it.t) or "entra no segundo tempo" in String(it.t):
 		FX.faixa(self, "substituicao", size.y * 0.3, 0.9, 0.9)
 	var g := int(it.get("goal", -1))
+	var gn: Array = ["", "", ""]
 	if g == 0 or g == 1:
 		_shown_sc[g] += 1
 		_update_board()
-		if is_instance_valid(pitch): pitch.goal_anim(g)
+		gn = _goal_names(g, it)
+		if is_instance_valid(pitch): pitch.goal_anim(g, String(gn[0]), String(gn[1]), String(gn[2]))
 		_push_mom(0.08 if g == 0 else -0.08)
 	if g == 0:
 		_goal_fx("GOOOL!", String(it.t).get_slice("!", 1).strip_edges().get_slice(".", 0), false, false, int(it.get("m", -1)))
@@ -770,7 +772,38 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 		AudioManager.sfx("bad")
 		FX.flash(self, UI.RED, 0.28)
 		FX.shake(score_lbl.get_parent().get_parent(), 10)
-		_lt("GOL · %s'" % _ilab(it), String(ms.opp), UI.RED, Assets.crest(ms.opp), 1.5)
+		_lt("GOL · %s'" % _ilab(it), String(ms.opp) + ((" · " + String(gn[1])) if String(gn[1]) != "" else ""), UI.RED, Assets.crest(ms.opp), 1.5)
+
+## v21.7: tipo de chute, autor e passe do gol narrado, só para o desenho. Escolhidos por um número
+## tirado do minuto e do texto do lance (não usa o sorteio do motor, então nenhum resultado muda).
+## Seu time: o autor vem da narração ("Fulano marca") e o passe de outro titular; adversário: dois
+## nomes do elenco fictício fixo do clube.
+func _goal_names(g: int, it: Dictionary) -> Array:
+	var hsh := absi(hash("%d|%s|%d" % [int(it.get("m", 0)), String(it.get("t", "")), g]))
+	var kinds: Array = PitchView.SHOT_KINDS
+	var kind := String(kinds[hsh % kinds.size()])
+	var who := ""
+	var ast := ""
+	var xi: Array = []
+	if _lineup_data.is_empty() and ms != null:
+		var entry := _today_entry(S())
+		if not entry.is_empty(): _lineup_data = _lineups(S(), entry, String(ms.opp), ms.home)
+	if not _lineup_data.is_empty():
+		xi = (_lineup_data.mine if g == 0 else _lineup_data.opp).lineup.get("xi", [])
+	var names: Array = []
+	for p in xi:
+		if String(p.get("pos", "")) == "Goleiro" or p.get("hero", false): continue
+		names.append(Lineups.short(p))
+	if g == 0:
+		var txt := String(it.get("t", ""))
+		if " marca" in txt: who = txt.get_slice("!", 1).strip_edges().get_slice(" marca", 0)
+	elif not names.is_empty():
+		who = String(names[hsh % names.size()])
+	names.erase(who)
+	if not names.is_empty() and (hsh / 7) % 4 != 0:   # um em cada quatro gols sai sem passe (jogada individual)
+		ast = String(names[(hsh / 3) % names.size()])
+	if ast == "" and kind == "cabeceio" and not names.is_empty(): ast = String(names[0])   # cabeceio sempre tem cruzamento
+	return [kind, who, ast]
 
 ## Vitória: flashes dos fotógrafos à beira do campo (clarões + som de câmera).
 func _photo_flashes() -> void:

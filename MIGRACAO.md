@@ -1803,6 +1803,13 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 79. Versão 21.7 (tipos de chute, autor do gol e reações)
+
+- `PitchView`: `SHOT_KINDS`, `goal_anim(side, kind = "", who = "", ast = "")` (os argumentos novos são opcionais, as chamadas antigas continuam valendo), `_fly()`, `_draw_tag()`, `_sad_of()`; estados `_tag_t`, `_sad_team`/`_sad_t`, `_lament_id`/`_lament_t`, `_gk_joy`/`_gk_joy_t`; `_strike(side, kind)`. O `chance_anim` usa o artilheiro (`_run_team`/`_run_idx`) e o solta no fim.
+- `FigArt.fig`: `arms` 7 (mãos na cabeça) e 8 (mãos na cintura).
+- `MatchScreen._goal_names(g, it)`: tipo de chute, autor e passe por hash (não consome o sorteio do motor).
+- Testes: `_v217_tests` no `test_runner`; trava de tempo do `test_runner` subiu de 420 s para 600 s.
+
 ## 78. Versão 21.6 (cores das animações novas)
 
 - `tools/hero_anim_v215.py`: `classify_hd(px, band_px, head)` substitui a classificação por cor pura; `HEADS` guarda os centros de cabeça manuais; em `frame_cells`, o corte duro procura o vale da coluna (±70 px). Ele regenera `assets/players/anim/heroi_anim2.png`, `heroi_anim2_mask.png` e as entradas HD de `data/players/hero_anim.json`.

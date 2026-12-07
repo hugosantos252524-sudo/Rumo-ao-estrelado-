@@ -2,6 +2,22 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 21.7 (07/12/2026): tipos de chute, autor do gol e reações no campo
+
+Godot 4.7.2, branch `migration/godot-4.7.2`. Etapas 7, 9 e 10 do plano da partida (`AUDITORIA_PARTIDA.md`).
+
+- **Tipos de chute no gol narrado** (`PitchView.goal_anim`), cada um com trajetória própria (`_fly`: altura, curva lateral e altura de chegada):
+  - colocado: curva para o canto oposto;
+  - forte: reto, rápido e no alto da rede, com mais tremor;
+  - rasteiro: a bola não sai do chão;
+  - de primeira: passe de um companheiro e chute sem dominar;
+  - cabeceio: a bola vai à ponta, sobe no cruzamento e o atacante cabeceia.
+- **Autor e passe:** placa sobre o artilheiro durante a festa ("RAFAEL / Passe: Diego"). Nos gols do adversário, o nome também aparece na tarja. O autor do seu time vem da narração; o passe e os gols do adversário usam o elenco fictício fixo (`Lineups`).
+- **Reações:** quem leva o gol fica de mãos na cintura e anda devagar; no quase-gol, quem finalizou leva as mãos à cabeça e o goleiro vibra depois da defesa. Poses novas em `FigArt` (7 e 8).
+- **Quase-gol:** o atacante mais perto conduz a bola até a finalização.
+- O tipo de chute e os nomes saem de um número tirado do minuto e do texto do lance, sem usar o sorteio do motor: nenhum resultado muda e os saves ficam iguais.
+- Testes: bloco v21.7 no `test_runner` (14 verificações) e a cena de capturas `scenes/tests/shot_kinds_shots.tscn`.
+
 ## 21.6 (07/12/2026): cores das animações novas do herói corrigidas
 
 Godot 4.7.2, branch `migration/godot-4.7.2`.

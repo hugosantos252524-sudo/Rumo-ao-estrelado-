@@ -122,6 +122,20 @@ var _cer_phase := 0          # 0 = entrada pelo túnel · 1 = alinhados · 2 = c
 var _cer_caps := [-99, -99]  # capitães no campo ao vivo (seu time: -1 herói, -2 goleiro, 0.. linha; adversário: -2 goleiro, 0.. linha)
 var _hero_slot := 5
 var away_form_now := "4-4-2"
+# v21.7: tipos de chute, placa do artilheiro e reações
+const SHOT_KINDS := ["colocado", "forte", "rasteiro", "primeira", "cabeceio"]
+var shot_kind := ""          # tipo do último gol narrado (testes)
+var goal_tag := ""           # nome de quem marcou (placa sobre ele durante a festa)
+var goal_sub := ""           # nome de quem deu o passe
+var _tag_t := 0.0
+var _sad_team := -1          # time que levou o gol: mãos na cintura e passo lento
+var _sad_t := 0.0
+var _lament_id := -999       # quem perdeu a chance: mãos na cabeça
+var _lament_t := 0.0
+var _gk_joy := 0             # goleiro que fez a defesa vibra: 1 o de cima, 2 o de baixo
+var _gk_joy_t := 0.0
+var _run_wait := Vector2(-1, -1)   # onde o artilheiro espera a bola (cabeceio e de primeira)
+var reactions := 0           # reações mostradas (testes)
 
 func _ready() -> void:
 	if custom_minimum_size.y < 1.0: custom_minimum_size = Vector2(0, 250)   # respeita a altura pedida (escalação/replay)
@@ -394,8 +408,15 @@ var _vel := {}             # id -> velocidade (Vector2)
 
 func _vmax(id: int, press: bool, fest_team: bool) -> float:
 	if celebrate > 0.0 and fest_team: return V_FEST
+	if _sad_t > 0.0 and _sad_of(id): return V_RUN * 0.35   # levou o gol: anda devagar
 	if _beaten_id == id and _beaten_t > 0.0: return 0.1   # levou o drible: perde o passo
 	return V_PRESS if press else V_RUN
+
+## v21.7: o jogador (id do desenho) é do time que acabou de levar o gol?
+func _sad_of(id: int) -> bool:
+	if _sad_team == 0: return (id >= 0 and id < 20) or id == 99
+	if _sad_team == 1: return id >= 20 and id < 40
+	return false
 
 func _steer(id: int, cur: Vector2, tgt: Vector2, dt: float, vmax: float) -> Vector2:
 	var v: Vector2 = _vel.get(id, Vector2.ZERO)
@@ -601,6 +622,9 @@ func _cer_move(cur: Vector2, row: Vector2, j: int, dt: float, k: float, cap: boo
 func _run_follow(cur: Vector2, team: int, dt: float) -> Vector2:
 	if not _run_shot:
 		var behind := Vector2(-0.008, 0.026) if team == 0 else Vector2(0.008, -0.026)
+		# v21.7: no cabeceio e no chute de primeira ele espera a bola na área, não corre atrás dela
+		if _run_wait.x >= 0.0 and ball.distance_to(_run_wait) > 0.05:
+			return _clampw(cur.move_toward(_run_wait + behind, dt * 0.6))
 		return _clampw(cur.lerp(ball + behind, clampf(dt * 14.0, 0.0, 1.0)))
 	if _cel_at.x < 0.0 or celebrate <= 0.0: return cur   # acabou a festa: volta para a forma do time
 	return _clampw(cur.move_toward(_cel_at, dt * 0.42))
@@ -621,6 +645,7 @@ func _run_move(id: int, cur: Vector2, team: int, dt: float) -> Vector2:
 ## Fim do gol narrado (ou um lance interrompeu): todo mundo volta ao normal.
 func _end_run() -> void:
 	_run_team = -1
+	_run_wait = Vector2(-1, -1)
 	_run_idx = -99
 	_run_shot = false
 	_cel_at = Vector2(-1, -1)
@@ -861,7 +886,12 @@ func resume(mode: String = "") -> void:
 ## jogador mais perto do lance conduz a bola com toques, prepara e finaliza (som do chute), e
 ## depois corre até a bandeirinha de escanteio com o time em volta; no gol sofrido quem comemora
 ## é o adversário.
-func goal_anim(side: int) -> void:
+## v21.7: cada gol tem um tipo de chute com trajetória própria (SHOT_KINDS): colocado (com curva,
+## no canto), forte (reto, rápido, no alto da rede), rasteiro (sem tirar a bola do chão), de primeira
+## (passe e chute sem dominar) e cabeceio (cruzamento alto da ponta). who/ast: nome de quem marcou e
+## de quem deu o passe, numa placa sobre o artilheiro durante a festa. Quem levou o gol fica
+## cabisbaixo. Nada disso mexe no placar: o gol já foi decidido pelo motor.
+func goal_anim(side: int, kind: String = "", who: String = "", ast: String = "") -> void:
 	if not live:
 		net_hit()
 		return
@@ -873,33 +903,66 @@ func goal_anim(side: int) -> void:
 	in_scene = false
 	free_play = false
 	_pass_on = false
+	if not kind in SHOT_KINDS: kind = SHOT_KINDS[_rng.randi() % SHOT_KINDS.size()]
+	shot_kind = kind
+	goal_tag = who
+	goal_sub = ast
+	_tag_t = 0.0
 	var top := side == 0
+	var fy := 1.0 if top else -1.0   # para onde o ataque vai (y diminui atacando para cima)
 	var start := Vector2(0.32 + _rng.randf() * 0.36, 0.24 if top else 1.76)
-	var goal := Vector2(0.45 + _rng.randf() * 0.1, -0.01 if top else 2.01)
-	var carry := start + Vector2((0.5 - start.x) * 0.25, 0.22 if top else -0.22)   # de onde ele arranca conduzindo
+	var gx := 0.45 + _rng.randf() * 0.1
+	if kind == "colocado": gx = 0.43 if start.x > 0.5 else 0.57   # no canto oposto ao lado de onde chuta
+	if kind == "cabeceio" or kind == "primeira": start = Vector2(0.42 + _rng.randf() * 0.16, 0.15 if top else 1.85)
+	var goal := Vector2(gx, -0.01 if top else 2.01)
+	var carry := start + Vector2((0.5 - start.x) * 0.25, 0.22 * fy)   # de onde ele arranca conduzindo
+	var wing := Vector2(0.07 if _rng.randf() < 0.5 else 0.93, 0.14 if top else 1.86)   # ponta do cruzamento
+	var passer_at := start + Vector2(0.22 if start.x < 0.5 else -0.22, 0.13 * fy)       # quem toca para o chute de primeira
 	_cam_target = 0.0 if top else cam_max()
 	_run_team = side
-	_run_idx = _nearest(side, carry)
+	_run_idx = _nearest(side, carry if kind in ["colocado", "forte", "rasteiro"] else start)
 	if _run_idx < 0: _run_team = -1
+	if kind == "cabeceio" or kind == "primeira": _run_wait = start
 	if _anim_tw and _anim_tw.is_valid(): _anim_tw.kill()
 	_anim_token += 1
 	var tok := _anim_token
 	var tw := create_tween()
 	_anim_tw = tw
-	_tw_vec(tw, "ball", ball, carry, 0.45, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
-	_arc(tw, 10.0, 0.45)
-	_tw_vec(tw, "ball", carry, start, 0.6, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
-	# preparação do chute: o pé vai atrás um instante antes do contato
-	tw.tween_callback(func(): _wind_up(side))
-	tw.tween_interval(0.14)
-	tw.tween_callback(func(): _strike(side))
-	# v21.4: câmera lenta no chute, com a câmera aproximando da boca do gol
 	var cine := not Motion.reduced()
-	var shot_t := 0.46 if cine else 0.34
+	var sl := 1.0 if cine else 0.75   # sem câmera lenta nas animações reduzidas
+	var from_h := 0.0
+	match kind:
+		"cabeceio":
+			# a bola vai até a ponta, sobe no cruzamento e chega alta na área
+			_tw_vec(tw, "ball", ball, wing, 0.5, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+			_arc(tw, 8.0, 0.5)
+			tw.tween_interval(0.08)
+			tw.tween_callback(func(): AudioManager.sfx("kick"))
+			_fly(tw, wing, start, 0.7 * sl, 42.0, 0.0, 0.0, 24.0, Tween.EASE_OUT)
+			from_h = 24.0
+		"primeira":
+			# passe rasteiro de um companheiro e o chute sem dominar
+			_tw_vec(tw, "ball", ball, passer_at, 0.5, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+			_arc(tw, 6.0, 0.5)
+			tw.tween_callback(func(): AudioManager.sfx("kick"))
+			_fly(tw, passer_at, start, 0.32 * sl, 2.0, 0.0, 0.0, 0.0, Tween.EASE_OUT)
+		_:
+			_tw_vec(tw, "ball", ball, carry, 0.45, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+			_arc(tw, 10.0, 0.45)
+			_tw_vec(tw, "ball", carry, start, 0.6, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT)
+	# preparação do chute: o pé vai atrás um instante antes do contato (no cabeceio, só o salto)
+	tw.tween_callback(func(): _wind_up(side))
+	tw.tween_interval(0.14 if kind != "primeira" else 0.05)
+	tw.tween_callback(func(): _strike(side, kind))
+	# v21.4: câmera lenta no chute, com a câmera aproximando da boca do gol
 	if cine:
 		tw.tween_callback(func(): goal_cam("chute", Vector2(goal.x, 0.08 if top else 1.92)))
-	_tw_vec(tw, "ball", start, goal, shot_t, Tween.TRANS_SINE, Tween.EASE_IN)
-	_arc(tw, 14.0, shot_t)
+	match kind:
+		"colocado": _fly(tw, start, goal, 0.62 * sl, 16.0, 0.07 * (1.0 if goal.x > start.x else -1.0) * fy, from_h, 6.0)
+		"forte": _fly(tw, start, goal, 0.3 * sl, 6.0, 0.0, from_h, 15.0)
+		"rasteiro": _fly(tw, start, goal, 0.5 * sl, 0.0, 0.015, from_h, 0.0)
+		"cabeceio": _fly(tw, start, goal, 0.4 * sl, 5.0, 0.0, from_h, 4.0)
+		_: _fly(tw, start, goal, 0.38 * sl, 9.0, 0.0, from_h, 8.0)
 	var gside := signf(goal.x - 0.5) if absf(goal.x - 0.5) > 0.01 else 1.0
 	tw.parallel().tween_callback(func(): _dive(top, gside * (0.85 if _rng.randf() < 0.6 else -0.85), 0.28)).set_delay(0.1)
 	await tw.finished
@@ -909,11 +972,16 @@ func goal_anim(side: int) -> void:
 	else: net2_hit()
 	_goal_burst(top, UI.GOLD if top else UI.RED)
 	_flash(UI.GREEN if top else UI.RED)
+	# quem levou o gol fica de mãos na cintura, devagar, enquanto o outro time comemora
+	_sad_team = 1 - side
+	_sad_t = 2.8
+	reactions += 1
 	if _run_team >= 0:
 		var sp := _pos(_run_team, _run_idx)
 		_cel_at = Vector2(0.06 if sp.x < 0.5 else 0.94, 0.07 if top else 1.93)
 		_cel_team = side
 		celebrate = 2.4
+		if goal_tag != "": _tag_t = 2.6
 	if cine:
 		goal_cam("rede", Vector2(goal.x, 0.03 if top else 1.97))
 		get_tree().create_timer(0.4).timeout.connect(func():
@@ -924,6 +992,17 @@ func goal_anim(side: int) -> void:
 	_cam_target = -1.0
 	kickoff(1 if top else 0)
 	free_play = true
+
+## v21.7: voo da bola de from até to. peak: altura no meio do caminho (px); bend: curva lateral
+## (unidades do campo, máxima no meio); from_h/end_h: altura no começo e no fim (cabeceio, bola na
+## parte de cima da rede). Usa a mesma sombra no chão de sempre (ball_h).
+func _fly(tw: Tween, from: Vector2, to: Vector2, dur: float, peak: float, bend: float, from_h: float = 0.0, end_h: float = 0.0, ease := Tween.EASE_IN) -> void:
+	var d := to - from
+	var nrm := Vector2(-d.y, d.x).normalized() if d.length() > 0.0001 else Vector2.ZERO
+	tw.tween_method(func(k: float):
+		ball = from + d * k + nrm * bend * sin(k * PI)
+		ball_h = from_h * (1.0 - k) + end_h * k + sin(k * PI) * peak
+		queue_redraw(), 0.0, 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(ease)
 
 ## v21.4: câmera de transmissão no gol. "chute": aproxima da boca do gol (câmera lenta);
 ## "rede": soco de zoom na rede estufando; "festa": acompanha o artilheiro até a bandeirinha;
@@ -956,9 +1035,13 @@ func _wind_up(side: int) -> void:
 	_kick_until = _kick_from + 0.45
 
 ## Contato: som, tufo de grama e tremor; a partir daqui o artilheiro solta a bola.
-func _strike(side: int) -> void:
+## v21.7: o chute forte treme mais; o cabeceio não levanta grama.
+func _strike(side: int, kind: String = "") -> void:
 	_run_shot = true
-	shake = maxf(shake, 3.0)
+	shake = maxf(shake, 7.0 if kind == "forte" else (2.0 if kind == "cabeceio" else 3.0))
+	if kind == "cabeceio":
+		AudioManager.sfx("kick")
+		return
 	AudioManager.sfx("kick")
 	if is_inside_tree() and size.x > 0.0: _puff(P(ball))
 
@@ -976,12 +1059,18 @@ func chance_anim(side: int) -> void:
 	var px := 0.42 if _rng.randf() < 0.5 else 0.58
 	var end := Vector2(px, 0.0 if top else 2.0) if post else ((keeper if top else gk2) + Vector2(0, 0.012 if top else -0.012))
 	_cam_target = 0.0 if top else cam_max()
+	# v21.7: o atacante mais perto conduz a bola até a finalização (como no gol narrado)
+	_run_team = side
+	_run_idx = _nearest(side, start)
+	if _run_idx < 0: _run_team = -1
 	_anim_token += 1
 	var tok := _anim_token
 	var tw := create_tween()
 	_anim_tw = tw
 	_tw_vec(tw, "ball", ball, start, 0.7, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
-	tw.tween_interval(0.1)
+	tw.tween_callback(func(): _wind_up(side))
+	tw.tween_interval(0.12)
+	tw.tween_callback(func(): _strike(side))
 	_tw_vec(tw, "ball", start, end, 0.32, Tween.TRANS_SINE, Tween.EASE_IN)
 	_arc(tw, 12.0, 0.32)
 	if not post:
@@ -994,6 +1083,16 @@ func chance_anim(side: int) -> void:
 	await tw.finished
 	if not is_inside_tree() or in_scene or tok != _anim_token: return
 	_flash(Color.WHITE if post else (UI.GOLD if top else UI.BLUE))
+	# v21.7: quem finalizou leva as mãos à cabeça; na defesa, o goleiro vibra
+	var shooter := _run_idx if _run_team == side else _nearest(side, start)
+	if shooter >= 0:
+		_lament_id = shooter + (20 if side == 1 else 0)
+		_lament_t = 1.8
+		reactions += 1
+	_end_run()   # o finalizador volta para a forma do time (de mãos na cabeça)
+	if not post:
+		_gk_joy = 1 if top else 2
+		_gk_joy_t = 1.8
 	await get_tree().create_timer(0.3).timeout
 	if not is_inside_tree() or in_scene or tok != _anim_token: return
 	_cam_target = -1.0
@@ -1130,6 +1229,10 @@ func _fx_step(dt: float) -> void:
 	shake = maxf(0.0, shake - dt * 26.0)
 	led_goal = maxf(0.0, led_goal - dt)
 	celebrate = maxf(0.0, celebrate - dt)
+	_tag_t = maxf(0.0, _tag_t - dt)
+	_sad_t = maxf(0.0, _sad_t - dt)
+	_lament_t = maxf(0.0, _lament_t - dt)
+	_gk_joy_t = maxf(0.0, _gk_joy_t - dt)
 	var zt := 1.1 if (live and in_scene) else 1.0
 	if _zoom_cut > 0.0: zt = _zoom_cut
 	zoom = lerpf(zoom, zt, clampf(dt * _zoom_rate, 0.0, 1.0))
@@ -1255,8 +1358,39 @@ func _draw() -> void:
 	_player(P(me), home_body.lightened(0.12), Color.WHITE, str(number), true, 0.0, 99)
 	_flush_figs()
 	_draw_ball()
+	if _tag_t > 0.0: _draw_tag()
 	if cer_on: _draw_cer()
 	if replay_on: _draw_replay()
+
+## v21.7: placa com o nome de quem marcou (e de quem deu o passe) sobre o artilheiro.
+func _draw_tag() -> void:
+	if _run_team < 0 or _run_idx == -99 or goal_tag == "": return
+	var a := clampf(_tag_t / 0.4, 0.0, 1.0) * clampf((2.6 - _tag_t) / 0.25, 0.0, 1.0)
+	var p := P(_pos(_run_team, _run_idx)) + Vector2(0, -58.0 * zoom)
+	var f := UI.display()
+	var fb := UI.body()
+	var fs := int(clampf(20.0 * zoom, 16.0, 30.0))
+	var fs2 := int(fs * 0.68)
+	var t1 := goal_tag.to_upper()
+	var t2 := ("Passe: %s" % goal_sub) if goal_sub != "" else ""
+	var w := maxf(f.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, fb.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x)
+	var h := float(fs) + (float(fs2) + 6.0 if t2 != "" else 0.0) + 12.0
+	p.x = clampf(p.x, w / 2.0 + 10.0, size.x - w / 2.0 - 10.0)
+	var rc := Rect2(p - Vector2(w / 2.0 + 10.0, h), Vector2(w + 20.0, h))
+	if rc.position.y < P(Vector2(0, 0)).y + 4.0 or rc.position.y < 4.0:
+		rc.position.y = p.y + 82.0 * zoom   # festa perto da linha de fundo de cima: a placa vai para baixo dele
+	rc.position.y = clampf(rc.position.y, 4.0, size.y - rc.size.y - 4.0)
+	var col := home_body if _run_team == 0 else away_body
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.05, 0.07, 0.82 * a)
+	sb.border_color = Color(UI.GOLD if _run_team == 0 else col.lightened(0.2), a)
+	sb.border_width_left = 5
+	sb.set_corner_radius_all(6)
+	sb.anti_aliasing = true
+	draw_style_box(sb, rc)
+	draw_string(f, Vector2(rc.position.x + 12.0, rc.position.y + 6.0 + fs * 0.85), t1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, a))
+	if t2 != "":
+		draw_string(fb, Vector2(rc.position.x + 12.0, rc.end.y - 8.0), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(0.85, 0.88, 0.92, a))
 
 ## v21.2: braçadeira "C" sobre os capitães durante a cerimônia.
 func _draw_cer() -> void:
@@ -1512,6 +1646,11 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 		ph = float(st[3])
 		run = clampf(float(st[2]) / 2.6, 0.14, 1.15)
 	if jump > 0.0: run = 0.25
+	var pose: int = int(CEL_ARMS[hid0(id, body, edge) % CEL_ARMS.size()]) if jump > 0.0 else 0
+	if jump <= 0.0 and _sad_t > 0.0 and _sad_of(id):
+		pose = 8   # mãos na cintura
+		run = minf(run, 0.3)
+	if _lament_t > 0.0 and id == _lament_id: pose = 7   # mãos na cabeça
 	var kicking := id == _kick_id and t < _kick_until
 	var kp := clampf((t - _kick_from) / maxf(_kick_until - _kick_from, 0.01), 0.0, 1.0) if kicking else -1.0
 	var hid := absi(id) if id >= 0 else int(absf(body.h * 97.0 + edge.v * 31.0))
@@ -1532,7 +1671,7 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 		_ellipse(p, u * 1.15, u * 0.46, 0.0, Color(1, 0.85, 0.3, 0.16 + 0.1 * pul))
 		_ring(p, u * 1.15, u * 0.46, Color(1, 0.85, 0.3, 0.95), 2.0)
 	draw_set_transform(p - Vector2(0, lift * u), 0.0, Vector2(u, u))
-	_fig(body, edge, shorts, sock, skin, hair, hid, fx, back, ph, run, _kit_pattern(body, edge), CEL_ARMS[hid % CEL_ARMS.size()] if jump > 0.0 else 0, false, kicking, kp)
+	_fig(body, edge, shorts, sock, skin, hair, hid, fx, back, ph, run, _kit_pattern(body, edge), pose, false, kicking, kp)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if hero:
 		var f := UI.display()
@@ -1553,6 +1692,9 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 		draw_string(f, pc + Vector2(-w / 2, 7 * zoom), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.GOLD if hero else Color.WHITE)
 
 ## Sombra no gramado (noite: quatro fracas, uma por refletor). Encolhe quando ele está no ar.
+func hid0(id: int, body: Color, edge: Color) -> int:
+	return absi(id) if id >= 0 else int(absf(body.h * 97.0 + edge.v * 31.0))
+
 func _fig_shadow(p: Vector2, u: float, lift: float) -> void:
 	var k := 1.0 - 0.3 * clampf(lift, 0.0, 1.0)
 	if night:
@@ -1617,7 +1759,7 @@ func _keeper_now(p: Vector2, body: Color, dive: float, top: bool, r0: float) -> 
 			_ellipse(c + Vector2(sg * u * (0.9 - 0.5 * k) * ad, -u * 0.7 * ad), u * (1.2 + 0.4 * ad), u * 0.45, 0.0, Color(body, 0.10 * (4.0 - k) * ad))
 	_ellipse(c + Vector2(sg * u * 1.2 * ad + u * 0.2, u * 0.05), u * (0.8 + 1.3 * ad), u * 0.3, 0.0, Color(0, 0, 0, 0.28 - 0.08 * ad))
 	draw_set_transform(c - Vector2(0, u * 0.75 * ad), sg * ad * PI * 0.47, Vector2(u, u))
-	_fig(body, body.lightened(0.3), Color("#1a1a1a"), body.darkened(0.3), Color("#c99066"), Color("#2b1b12"), 5, 0.0, not top, t * 6.5, 0.25 * (1.0 - ad), 3, 3 if ad >= 0.15 else 2, true)
+	_fig(body, body.lightened(0.3), Color("#1a1a1a"), body.darkened(0.3), Color("#c99066"), Color("#2b1b12"), 5, 0.0, not top, t * 6.5, 0.25 * (1.0 - ad), 3, 3 if ad >= 0.15 else (1 if _gk_joy_t > 0.0 and _gk_joy == (1 if top else 2) else 2), true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## Replay do gol em câmera lenta (v17.6): o lance roda de novo a 40% da velocidade, com selo

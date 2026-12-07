@@ -196,3 +196,12 @@ As partidas não mudaram. As diferenças estão dentro da variação aleatória 
 | `hd_anim_shots` | 17 OK, 0 falhas, 14 capturas; vermelho forte no carrinho: 307 no original, 114 com o uniforme azul |
 | `celebration_shots` | sem erro de script |
 | Navegação, layout, toque, robô, partidas e abertura | rc=0, sem erro de script; layout com 0 falhas |
+
+
+## Versão 21.7
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 828 OK, 0 falhas (310 s), com 14 verificações novas (tipos de chute, placa, reações, animações reduzidas) |
+| `shot_kinds_shots` | 13 capturas (voo e festa de cada chute, cruzamento, gol sofrido e quase-gol) |
+| Navegação, layout, toque, robô, partidas, abertura, comemorações e animações HD | ver o relatório da entrega |
