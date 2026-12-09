@@ -41,6 +41,7 @@ var moments := 0           # v19.3: cenas curtas de desarme/drible já mostradas
 var weak := ""             # ponto fraco do adversário neste jogo (um tipo de jogada rende mais)
 var gk: Dictionary = {}    # v20.0: goleiro adversário (KeeperSys): reflexo, posicionamento, mergulho, saída
 var rebound_used := false  # v20.0: no máximo um rebote por partida
+var added := 0             # v20.4: minutos de acréscimo anunciados pelo quarto árbitro
 const FOL_COST := {"shot": 3.0, "dribble": 7.0, "pass": 2.0, "def": 6.0, "hold": 1.0, "pen": 2.0}
 const SPECIALS := {"Finalizador": ["Finalização de craque", "shot", "fin", 0.5], "Driblador": ["Elástico e arrancada", "dribble", "dri", 0.6],
 	"Armador": ["Passe de trivela no espaço", "pass", "vis", 0.72], "Velocista": ["Arrancada fulminante", "dribble", "vel", 0.6],
@@ -156,6 +157,32 @@ func _build() -> void:
 		ev.append({"m": 55 + rng.randi_range(0, 15), "t": "Você sente o cansaço nas pernas. O físico começa a pesar."})
 	if RivalSys.is_rival_team(s, opp):
 		ev.append({"m": 5, "t": "%s, seu rival, te encara no túnel. Clássico pessoal." % s.rv.n})
+	# v20.4: bolas paradas como lances próprios (escanteio e falta perigosa) e impedimento narrado
+	var sp_d: Dictionary = me_d.get("setpieces", {})
+	if not sp_d.is_empty():
+		var sp_cf: Array = (sp_d.get("corner_for", []) as Array).duplicate()
+		if not sp_cf.is_empty() and R() < clampf(0.45 + (T - O) * 0.012, 0.25, 0.7):
+			ev.append({"m": rng.randi_range(10, 84), "dec": sp_cf.pop_at(rng.randi() % sp_cf.size()), "set": "escanteio"})
+		if not sp_cf.is_empty() and R() < 0.3:
+			ev.append({"m": rng.randi_range(10, 84), "dec": sp_cf.pop_at(rng.randi() % sp_cf.size()), "set": "escanteio"})
+		var sp_ca: Array = (sp_d.get("corner_against", []) as Array).duplicate()
+		if not sp_ca.is_empty() and R() < 0.3:
+			ev.append({"m": rng.randi_range(10, 84), "dec": sp_ca.pop_at(rng.randi() % sp_ca.size()), "set": "escanteio"})
+		var ff: Array = (sp_d.get("free_for", []) as Array).duplicate()
+		if not ff.is_empty() and R() < 0.4:
+			ev.append({"m": rng.randi_range(12, 82), "dec": ff.pop_at(rng.randi() % ff.size()), "set": "falta"})
+		var off: Array = (sp_d.get("offside", []) as Array).duplicate()
+		# quem lê o jogo (dec) cai menos em impedimento
+		if not off.is_empty() and R() < clampf(0.5 - (float(PlayerLogic.attr(s, "dec")) - 60) * 0.006, 0.15, 0.6):
+			ev.append({"m": rng.randi_range(6, 86), "t": String(off[rng.randi() % off.size()]), "fx": "impedimento"})
+	# v20.4: acréscimos anunciados e, às vezes, um susto no fim
+	added = rng.randi_range(2, 5)
+	ev.append({"m": 90, "t": "O quarto árbitro indica %d minuto%s de acréscimo." % [added, "" if added == 1 else "s"], "fx": "acrescimos"})
+	if R() < 0.35:
+		var for_us := R() < 0.6
+		var pool_late: Array = (me_d.get("chances_for" if for_us else "chances_against", []) as Array).duplicate()
+		if not pool_late.is_empty():
+			ev.append({"m": 90 + added - 1, "t": String(pool_late.pop_at(rng.randi() % pool_late.size())), "chance": 0 if for_us else 1})
 	# titularidade depende da confiança do técnico; energia baixa = substituição
 	if comp != "selecao":
 		if float(s.coach) < 35:
@@ -241,6 +268,8 @@ func _advance() -> Dictionary:
 				var p := prob(o)
 				var kd: String = "pen" if (o.size() > 4 and String(o[4]) == "pen") else String(o[1])
 				var tags := []
+				var setk := String(e.get("set", ""))
+				if setk != "": tags.append(setk.to_upper())
 				if kd == weak: tags.append("PONTO FRACO")
 				if _reps(kd) > 0: tags.append("DEFESA JÁ LEU")
 				opts.append({"t": o[0], "kind": kd, "attr": o[2], "p": p, "label": chance_label(p), "tags": tags})
@@ -248,9 +277,9 @@ func _advance() -> Dictionary:
 			if not sp.is_empty():
 				var spp := special_prob(sp)
 				opts.append({"t": "★ " + String(sp[0]), "kind": String(sp[1]), "attr": sp[2], "p": spp, "label": chance_label(spp), "tags": ["JOGADA ESPECIAL"], "special": true})
-			return {"kind": "decision", "m": minute, "t": _narrate(String(d[0])), "opts": opts, "last": e.get("last", false)}
-	_say({"m": 90, "t": "Fim de jogo. %s %d x %d %s." % [_us(), sc[0], sc[1], opp], "fx": "apito"})
-	return {"kind": "end"}
+			return {"kind": "decision", "m": minute, "t": _narrate(String(d[0])), "opts": opts, "last": e.get("last", false), "set": String(e.get("set", ""))}
+	_say({"m": 90 + added, "t": "Fim de jogo. %s %d x %d %s." % [_us(), sc[0], sc[1], opp], "fx": "apito"})
+	return {"kind": "end", "m": 90 + added}
 
 func _narrate(t: String) -> String:
 	return t.replace("o companheiro", LeagueSys.teammate(s)).replace("seu companheiro", LeagueSys.teammate(s))
@@ -407,7 +436,10 @@ func choose(idx: int) -> Dictionary:
 			expr = "confiante" if ok else "pensativo"
 			t = "Decisão segura, o time respira." if ok else "A posse é perdida, mas sem perigo."
 			why = "Leitura de jogo." if ok else "Pressão do adversário."
-	if o[1] == "def" and not ok and R() < 0.22:
+	# v20.4: cartões ligados ao temperamento (e ao moral baixo)
+	var trs: Array = s.get("traits", [])
+	var card_ch := 0.18 + (0.12 if "Temperamental" in trs else 0.0) - (0.06 if "Frio" in trs else 0.0) + (0.05 if float(s.mor) < 40 else 0.0)
+	if o[1] == "def" and not ok and R() < card_ch:
 		st.yc += 1
 		fx = "amarelo"; expr = "irritado"
 		t += " Cartão amarelo!"

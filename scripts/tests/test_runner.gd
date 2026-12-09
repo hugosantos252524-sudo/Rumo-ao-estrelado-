@@ -1899,7 +1899,8 @@ func _ready() -> void:
 		var me1 := MatchEngine.new(s, s.cal[lig_i])
 		var ds := []
 		for e in me1.ev:
-			if e.has("dec") and not e.get("last", false): ds.append(String(e.dec[0]))
+			# bolas paradas (v20.4) têm sorteio próprio e não entram na conta de repetição
+			if e.has("dec") and not e.get("last", false) and not e.has("set"): ds.append(String(e.dec[0]))
 		var uniq := {}
 		for t in ds: uniq[t] = true
 		dup_in += ds.size() - uniq.size()
@@ -1933,6 +1934,43 @@ func _ready() -> void:
 			var rr := me2._advance()
 			if rr.get("kind", "") == "decision" and (spc.late_losing as Array).any(func(x): return String(x[0]) == String(rr.t)): hits += 1
 		ok(hits >= 8, "perdendo na reta final, o lance vira pressão total (abafa)", "%d/20" % hits)
+
+	_p("== Bolas paradas e acréscimos (v20.4)")
+	var spd: Dictionary = Data.match_events.get("setpieces", {})
+	ok(not (spd.get("corner_for", []) as Array).is_empty() and not (spd.get("corner_against", []) as Array).is_empty()
+		and not (spd.get("free_for", []) as Array).is_empty() and (spd.get("offside", []) as Array).size() >= 3,
+		"escanteio a favor/contra, falta perigosa e impedimento cadastrados")
+	var sp_kinds := ["shot", "dribble", "pass", "def", "hold"]
+	var sp_bad := 0
+	for key in ["corner_for", "corner_against", "free_for"]:
+		for d in spd.get(key, []):
+			if String(d[0]) == "" or (d[1] as Array).size() < 3: sp_bad += 1
+			for o in d[1]:
+				if not (String(o[1]) in sp_kinds) or not Data.attr_keys().has(String(o[2])) or float(o[3]) <= 0.0 or float(o[3]) >= 1.0: sp_bad += 1
+	ok(sp_bad == 0, "toda bola parada tem texto e opções válidas", str(sp_bad))
+	var seen_set := {}
+	var stoppage := 0
+	for k in 12:
+		s.day = lig_i + k * 5
+		var msp := MatchEngine.new(s, s.cal[lig_i])
+		for e in msp.ev:
+			if e.has("set"): seen_set[String(e.set)] = true
+		if int(msp.added) >= 2: stoppage += 1
+	ok(seen_set.size() == 2 and stoppage == 12, "todo jogo tem acréscimos e as partidas trazem escanteio e falta como lances próprios", "%s · %d/12" % [str(seen_set.keys()), stoppage])
+	# o apito final acontece no fim dos acréscimos anunciados
+	s.day = lig_i
+	var mst := MatchEngine.new(s.duplicate(true), s.cal[lig_i])
+	var last_m := 0
+	var ended := false
+	for _g in 400:
+		var rr2 := mst.advance()
+		if String(rr2.get("kind", "")) == "end": ended = true; last_m = int(rr2.get("m", 0)); break
+		if String(rr2.get("kind", "")) == "halftime": mst.halftime(1); continue
+		var best2 := 0
+		for j2 in rr2.opts.size():
+			if rr2.opts[j2].p > rr2.opts[best2].p: best2 = j2
+		mst.choose(best2)
+	ok(ended and last_m > 90 and last_m == 90 + int(mst.added), "o apito final acontece no fim dos acréscimos", "%d'" % last_m)
 
 	_p("== Calendário")
 	ok(s.cal.size() == CalendarSys.season_length(), "temporada com %d dias" % s.cal.size())
