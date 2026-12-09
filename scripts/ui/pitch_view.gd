@@ -101,9 +101,13 @@ var ast2 := Vector2(1.025, 1.4)  # bandeirinha da direita (metade de baixo)
 var kd := 0.0                # salto do goleiro de cima (-1 esquerda .. +1 direita; 0 = em pé)
 var kd2 := 0.0               # salto do goleiro de baixo (o seu)
 var _feed := ""              # jogo corrido levando a bola até o herói ("def" = atacante vem nele)
-var _mv: Dictionary = {}     # v19.7: id -> [pos na tela, hora, velocidade suavizada, fase da passada, origem do campo]
+var _mv: Dictionary = {}     # v19.7: id -> [pos na tela, hora, velocidade suavizada, fase da passada, origem do campo, inclinação]
 var _kick_id := -999         # v19.7: quem está batendo na bola agora (pose de chute)
 var _kick_until := 0.0
+var _drib_ph := 0.0          # v20.4: fase dos toques do drible no jogo corrido
+var _drib_prev := 0.0
+var _ball_vy := 0.0          # v20.4: velocidade vertical da bola (a câmera olha à frente do lance)
+var _reduced := false        # v20.4: animações reduzidas (lido uma vez por quadro)
 
 func _ready() -> void:
 	if custom_minimum_size.y < 1.0: custom_minimum_size = Vector2(0, 250)   # respeita a altura pedida (escalação/replay)
@@ -314,6 +318,7 @@ func _process(dt: float) -> void:
 		if hidden_h.has(i): continue
 		var t: Vector2 = (home_base[i] as Vector2) + Vector2(sx, shift + push_h) + _wob(i, 0)
 		if i == press_h: t = ball + Vector2(0.0, 0.05)
+		if _pass_on and _pass_team == 0 and _pass_owner == i: t = t.lerp(ball, 0.3)   # v20.4: vai ao encontro da bola
 		if free_play and poss == 0 and holder == i and not _pass_on: t = (hp[i] as Vector2) + Vector2(0.0, -0.03)
 		if celebrate > 0.0: t = me + Vector2(cos(i * 0.9), sin(i * 0.9)) * (0.05 + 0.012 * (i % 3))
 		hp[i] = (hp[i] as Vector2).lerp(_clampw(t), k)
@@ -321,10 +326,12 @@ func _process(dt: float) -> void:
 		if hidden_a.has(i): continue
 		var t2: Vector2 = (away_base[i] as Vector2) + Vector2(sx, shift + push_a) + _wob(i, 1)
 		if i == press_a: t2 = ball + Vector2(0.0, -0.05)
+		if _pass_on and _pass_team == 1 and _pass_owner == i: t2 = t2.lerp(ball, 0.3)   # v20.4: vai ao encontro da bola
 		if free_play and poss == 1 and holder == i and not _pass_on: t2 = (ap[i] as Vector2) + Vector2(0.0, 0.03)
 		ap[i] = (ap[i] as Vector2).lerp(_clampw(t2), k)
 	if not in_scene:
 		var th := hero_base + Vector2(sx, shift + push_h) + _wob(11, 0)
+		if _pass_on and _pass_team == 0 and _pass_owner == -1: th = th.lerp(ball, 0.3)   # v20.4: vai ao encontro da bola
 		if free_play and poss == 0 and holder == -1 and not _pass_on: th = me + Vector2(0.0, -0.03)
 		me = me.lerp(_clampw(th), k)
 		keeper = keeper.lerp(Vector2(0.5 + (ball.x - 0.5) * 0.35, 0.05), k)
@@ -336,8 +343,9 @@ func _process(dt: float) -> void:
 	ast1 = ast1.lerp(Vector2(-0.025, clampf(ball.y, 0.1, 1.0)), clampf(dt * 2.0, 0.0, 1.0))
 	ast2 = ast2.lerp(Vector2(1.025, clampf(ball.y, 1.0, 1.9)), clampf(dt * 2.0, 0.0, 1.0))
 	if free_play: _ball_step(dt)
-	var tc := _cam_target if _cam_target >= 0.0 else clampf(ball.y - 0.55, 0.0, cam_max())
-	cam_y = lerpf(cam_y, tc, clampf(dt * 3.0, 0.0, 1.0))
+	# v20.4: a câmera antecipa o lance (olha para onde a bola vai) e corre mais quando está longe
+	var tc := _cam_target if _cam_target >= 0.0 else clampf(ball.y - 0.55 + clampf(_ball_vy * 6.0, -0.09, 0.09), 0.0, cam_max())
+	cam_y = lerpf(cam_y, tc, clampf(dt * (3.0 + absf(tc - cam_y) * 6.0), 0.0, 1.0))
 	queue_redraw()
 
 func _clampw(v: Vector2) -> Vector2:
@@ -355,11 +363,23 @@ func _ball_step(dt: float) -> void:
 			_pass_on = false
 			poss = _pass_team
 			holder = _pass_owner
+			_drib_ph = 0.0
+			_drib_prev = 0.0
+			_touch_ball(holder)   # v20.4: primeiro toque na chegada da bola
 			_hold = _rng.randf_range(0.75, 1.5) if _feed == "" else _rng.randf_range(0.45, 0.8)
 		return
 	ball_h = 0.0
 	var hold := _pos(poss, holder)
-	ball = hold + (Vector2(0.012, -0.022) if poss == 0 else Vector2(-0.012, 0.022))
+	var off := Vector2(0.012, -0.022) if poss == 0 else Vector2(-0.012, 0.022)
+	# v20.4: quem tem a bola conduz com toques (a bola sai do pé e volta) em vez de ficar colada
+	if holder != -2 and not _reduced:
+		_drib_ph += dt * 6.2
+		var s := sin(_drib_ph)
+		if s > 0.0 and s < _drib_prev: _touch_ball(holder)   # toque logo depois do pico
+		_drib_prev = s
+		var fwd := -1.0 if poss == 0 else 1.0
+		off += Vector2(sin(_drib_ph * 0.5) * 0.009, fwd * (0.012 + 0.026 * maxf(0.0, s)))
+	ball = hold + off
 	if _feed != "" and fed(): return   # a bola chegou: fica com quem tem que estar (o lance vai começar)
 	_hold -= dt
 	if _hold <= 0.0: _do_pass()
@@ -460,11 +480,20 @@ func _start_pass(team: int, idx: int) -> void:
 	_pass_k = 0.0
 	_pass_dur = clampf(ball.distance_to(_pos(team, idx)) * 1.35, 0.4, 1.1)   # v17.5: passes mais calmos
 	passes += 1
+	_drib_ph = 0.0
+	_drib_prev = 0.0
 	# v19.7: quem passa faz o gesto de chute e levanta um tufo de grama
 	if holder != -2:
 		_kick_id = 99 if (poss == 0 and holder == -1) else (holder + (20 if poss == 1 else 0))
 		_kick_until = _t() + 0.22
 	if is_inside_tree() and size.x > 0.0: _puff(P(ball))
+
+## v20.4: toque na bola (drible e domínio): tufo de grama e a pose de chute em quem tocou.
+func _touch_ball(id: int) -> void:
+	if is_inside_tree() and size.x > 0.0: _puff(P(ball))
+	if id == -2: return
+	_kick_id = 99 if id == -1 else (id + (20 if poss == 1 else 0))
+	_kick_until = _t() + 0.16
 
 ## Lance de decisão no ao vivo: os jogadores mais próximos de cada papel viram os protagonistas
 ## (sem duplicar ninguém: eles saem do "fundo"). anim: corre até as posições do lance.
@@ -738,6 +767,7 @@ func _t() -> float: return Time.get_ticks_msec() / 1000.0
 
 ## Efeitos que vivem quadro a quadro (também fora do jogo corrido: replay, treino, lances).
 func _fx_step(dt: float) -> void:
+	_reduced = Motion.reduced()
 	shake = maxf(0.0, shake - dt * 26.0)
 	led_goal = maxf(0.0, led_goal - dt)
 	celebrate = maxf(0.0, celebrate - dt)
@@ -747,6 +777,7 @@ func _fx_step(dt: float) -> void:
 	# rastro da bola (fita) e giro dos gomos
 	if _last_ball.x > -1.0:
 		var mv := ball.distance_to(_last_ball)
+		_ball_vy = lerpf(_ball_vy, ball.y - _last_ball.y, 0.35)
 		spin += mv * 60.0
 		# rolagem do sprite: distância na tela dividida pelo raio da bola
 		var dpx := P(ball) - P(_last_ball)
@@ -762,6 +793,7 @@ func _fx_step(dt: float) -> void:
 	if _prev_h > 5.0 and ball_h <= 0.5:
 		_land_t = 1.0
 		_land_p = ball
+		if is_inside_tree() and size.x > 0.0: _puff(P(ball))   # v20.4: grama levantando no quique
 	_prev_h = ball_h
 	_land_t = maxf(0.0, _land_t - dt * 2.6)
 	if _ghost_on: ghosts.append([me, 1.0])
@@ -1082,17 +1114,22 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 	var back := to.y < -6.0 * zoom
 	var ph := t * 10.0 + p.x * 0.05 + p.y * 0.031 + float(maxi(id, 0)) * 0.7
 	var run := 1.0 if live else 0.55
+	var lean := 0.0
 	# v19.7: passada pela velocidade de verdade (no campo, descontando a câmera): parado quase não
 	# mexe as pernas, quem dispara corre com passada larga e rápida. A fase anda com a distância.
 	if live and id >= 0:
 		var o := P(Vector2.ZERO)
 		var st: Array = _mv.get(id, [])
-		if st.is_empty(): st = [p, t, 0.0, float(id) * 1.3, o]
+		if st.is_empty(): st = [p, t, 0.0, float(id) * 1.3, o, 0.0]
 		var dtp: float = t - float(st[1])
 		if dtp > 0.0:
 			if dtp < 0.3:
-				var v: float = ((p - (st[0] as Vector2)) - (o - (st[4] as Vector2))).length() / dtp / maxf(u, 1.0)
+				var vv: Vector2 = ((p - (st[0] as Vector2)) - (o - (st[4] as Vector2))) / dtp
+				var v: float = vv.length() / maxf(u, 1.0)
 				st[2] = lerpf(float(st[2]), minf(v, 12.0), clampf(dtp * 7.0, 0.0, 1.0))
+				# v20.4: o corpo inclina para o lado da corrida
+				if not _reduced:
+					st[5] = lerpf(float(st[5]), clampf(vv.x / maxf(u, 1.0) * 0.025, -0.12, 0.12), clampf(dtp * 9.0, 0.0, 1.0))
 			st[3] = float(st[3]) + dtp * 10.0 * clampf(float(st[2]) / 3.5, 0.22, 1.45)
 		st[0] = p
 		st[1] = t
@@ -1100,6 +1137,7 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 		_mv[id] = st
 		ph = float(st[3])
 		run = clampf(float(st[2]) / 2.6, 0.14, 1.15)
+		lean = float(st[5])
 	if jump > 0.0: run = 0.25
 	var kicking := id == _kick_id and t < _kick_until
 	var hid := absi(id) if id >= 0 else int(absf(body.h * 97.0 + edge.v * 31.0))
@@ -1119,7 +1157,7 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 		var pul := 0.5 + 0.5 * sin(t * 4.0)
 		_ellipse(p, u * 1.15, u * 0.46, 0.0, Color(1, 0.85, 0.3, 0.16 + 0.1 * pul))
 		_ring(p, u * 1.15, u * 0.46, Color(1, 0.85, 0.3, 0.95), 2.0)
-	draw_set_transform(p - Vector2(0, lift * u), 0.0, Vector2(u, u))
+	draw_set_transform(p - Vector2(0, lift * u), lean, Vector2(u, u))
 	_fig(body, edge, shorts, sock, skin, hair, hid, fx, back, ph, run, _kit_pattern(body, edge), 1 if jump > 0.0 else 0, false, kicking)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if hero:
