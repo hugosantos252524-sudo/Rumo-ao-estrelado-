@@ -27,7 +27,7 @@ func build() -> void:
 # ---------- MAIS ----------
 func _more() -> void:
 	var s := S()
-	header("MAIS")
+	hero_header("menu_estadio", "Mais", "Clube, vida, notícias e ajustes")
 	var su := Studio.unread()
 	var md := MissionSys.list(s, "disponivel").size()
 	var items := [["studio", "Central Oficial" + (" (%d nova%s)" % [su, "s" if su > 1 else ""] if su > 0 else ""), "Novidades da HUGO GAME STUDIO e comunidade", ""],
@@ -148,7 +148,7 @@ func _news() -> void:
 func _achievements() -> void:
 	var s := S()
 	back_button("more")
-	header("CONQUISTAS", "%d de %d desbloqueadas" % [s.ach.size(), Data.achievements.size()])
+	hero_header("trofeus", "Conquistas", "%d de %d desbloqueadas" % [s.ach.size(), Data.achievements.size()])
 	var got := {}
 	for a in s.ach: got[a.id] = a
 	var g := GridContainer.new()
@@ -371,7 +371,7 @@ func _finances() -> void:
 func _settings() -> void:
 	var st: Dictionary = SaveManager.settings
 	back_button("more")
-	header("CONFIGURAÇÕES")
+	hero_header("sede", "Configurações", "Áudio, vídeo e acessibilidade")
 	var av := UI.section(box, "ÁUDIO")
 	for p in [["music", "Música"], ["sfx", "Efeitos"], ["voice", "Voz"], ["ambient", "Ambiente (torcida)"]]:
 		var key: String = p[0]
@@ -924,7 +924,7 @@ var notif_tab := "todas"
 func _notifs() -> void:
 	var s := S()
 	back_button("more")
-	header("Central de Notificações", "%d não lida(s)" % NotifCenter.unread(s), UI.GOLD)
+	hero_header("coletiva", "Central de Notificações", "%d não lida(s)" % NotifCenter.unread(s))
 	# pendências reais da carreira (propostas, pontos, desafio...): sempre no topo
 	var pend := NotifySys.items(s)
 	if not pend.is_empty():

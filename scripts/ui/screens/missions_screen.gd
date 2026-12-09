@@ -20,7 +20,7 @@ func build() -> void:
 	back_button("more")
 	var na := MissionSys.list(s, "ativa").size()
 	var nd := MissionSys.list(s, "disponivel").size()
-	header("MISSÕES", "%d ativa%s · %d disponíve%s" % [na, "" if na == 1 else "s", nd, "l" if nd == 1 else "is"], UI.GOLD)
+	hero_header("sala_treinador", "Missões", "%d ativa%s · %d disponíve%s" % [na, "" if na == 1 else "s", nd, "l" if nd == 1 else "is"])
 	var tabs := HFlowContainer.new()
 	tabs.add_theme_constant_override("h_separation", 10)
 	tabs.add_theme_constant_override("v_separation", 10)

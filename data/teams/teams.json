@@ -381,6 +381,170 @@
    "#111111"
   ]
  },
+ "pool_crests": {
+  "Tigres": "res://assets/teams/crests/pool_tigres.png",
+  "Leões FC": "res://assets/teams/crests/pool_leoes_fc.png",
+  "Águias": "res://assets/teams/crests/pool_aguias.png",
+  "Dragões": "res://assets/teams/crests/pool_dragoes.png",
+  "Panteras": "res://assets/teams/crests/pool_panteras.png",
+  "Falcões": "res://assets/teams/crests/pool_falcoes.png",
+  "Atlético Serra": "res://assets/teams/crests/pool_atletico_serra.png",
+  "Real Norte": "res://assets/teams/crests/pool_real_norte.png",
+  "Unidos FC": "res://assets/teams/crests/pool_unidos_fc.png",
+  "Náutico": "res://assets/teams/crests/pool_nautico.png",
+  "Corsários": "res://assets/teams/crests/pool_corsarios.png",
+  "Guardiões": "res://assets/teams/crests/pool_guardioes.png",
+  "Titãs": "res://assets/teams/crests/pool_titas.png",
+  "Vulcão FC": "res://assets/teams/crests/pool_vulcao_fc.png",
+  "Estrela do Sul": "res://assets/teams/crests/pool_estrela_do_sul.png",
+  "Ferroviário": "res://assets/teams/crests/pool_ferroviario.png",
+  "Operário": "res://assets/teams/crests/pool_operario.png",
+  "Cometas": "res://assets/teams/crests/pool_cometas.png",
+  "Tubarões": "res://assets/teams/crests/pool_tubaroes.png",
+  "Gaviões": "res://assets/teams/crests/pool_gavioes.png",
+  "Aliança": "res://assets/teams/crests/pool_alianca.png",
+  "Pioneiros": "res://assets/teams/crests/pool_pioneiros.png",
+  "Fênix": "res://assets/teams/crests/pool_fenix.png",
+  "Imperial": "res://assets/teams/crests/pool_imperial.png",
+  "Costa Verde": "res://assets/teams/crests/pool_costa_verde.png",
+  "Mineiros": "res://assets/teams/crests/pool_mineiros.png",
+  "Pampas": "res://assets/teams/crests/pool_pampas.png",
+  "Sertão FC": "res://assets/teams/crests/pool_sertao_fc.png",
+  "Caravelas": "res://assets/teams/crests/pool_caravelas.png",
+  "Raio FC": "res://assets/teams/crests/pool_raio_fc.png",
+  "Juventude Unida": "res://assets/teams/crests/pool_juventude_unida.png",
+  "Atlético Ponte": "res://assets/teams/crests/pool_atletico_ponte.png"
+ },
+ "pool_colors": {
+  "Tigres": [
+   "#f5a623",
+   "#111111"
+  ],
+  "Leões FC": [
+   "#c62828",
+   "#ffffff"
+  ],
+  "Águias": [
+   "#1565c0",
+   "#ffffff"
+  ],
+  "Dragões": [
+   "#2e7d32",
+   "#ffd54f"
+  ],
+  "Panteras": [
+   "#6a1b9a",
+   "#ffd54f"
+  ],
+  "Falcões": [
+   "#ef6c00",
+   "#111111"
+  ],
+  "Atlético Serra": [
+   "#00838f",
+   "#ffffff"
+  ],
+  "Real Norte": [
+   "#ad1457",
+   "#ffffff"
+  ],
+  "Unidos FC": [
+   "#37474f",
+   "#ffca28"
+  ],
+  "Náutico": [
+   "#f9a825",
+   "#1a237e"
+  ],
+  "Corsários": [
+   "#4e342e",
+   "#ffcc80"
+  ],
+  "Guardiões": [
+   "#283593",
+   "#ef5350"
+  ],
+  "Titãs": [
+   "#00695c",
+   "#ffeb3b"
+  ],
+  "Vulcão FC": [
+   "#5d4037",
+   "#ffb300"
+  ],
+  "Estrela do Sul": [
+   "#4527a0",
+   "#ffffff"
+  ],
+  "Ferroviário": [
+   "#b71c1c",
+   "#ffd54f"
+  ],
+  "Operário": [
+   "#006064",
+   "#b2ebf2"
+  ],
+  "Cometas": [
+   "#33691e",
+   "#ffffff"
+  ],
+  "Tubarões": [
+   "#880e4f",
+   "#ffd54f"
+  ],
+  "Gaviões": [
+   "#0d47a1",
+   "#ffca28"
+  ],
+  "Aliança": [
+   "#e65100",
+   "#ffffff"
+  ],
+  "Pioneiros": [
+   "#1b5e20",
+   "#ffeb3b"
+  ],
+  "Fênix": [
+   "#4a148c",
+   "#ff7043"
+  ],
+  "Imperial": [
+   "#263238",
+   "#4dd0e1"
+  ],
+  "Costa Verde": [
+   "#7b1fa2",
+   "#ffffff"
+  ],
+  "Mineiros": [
+   "#827717",
+   "#ffffff"
+  ],
+  "Pampas": [
+   "#01579b",
+   "#ffffff"
+  ],
+  "Sertão FC": [
+   "#bf360c",
+   "#ffd54f"
+  ],
+  "Caravelas": [
+   "#004d40",
+   "#ffd54f"
+  ],
+  "Raio FC": [
+   "#311b92",
+   "#ffca28"
+  ],
+  "Juventude Unida": [
+   "#3e2723",
+   "#ffd54f"
+  ],
+  "Atlético Ponte": [
+   "#0277bd",
+   "#111111"
+  ]
+ },
  "filler_colors": [
   "#5c6bc0",
   "#ffffff"

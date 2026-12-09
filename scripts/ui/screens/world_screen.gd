@@ -18,7 +18,7 @@ func build() -> void:
 		return
 	back_button("more")
 	var m := WorldDB.meta()
-	header("Clubes do Mundo", "%d clubes reais em atividade · %d países" % [int(m.get("active_main_clubs", WorldDB.count())), WorldDB.countries().size()], UI.BLUE)
+	hero_header("cidade", "Clubes do Mundo", "%d clubes reais em atividade · %d países" % [int(m.get("active_main_clubs", WorldDB.count())), WorldDB.countries().size()])
 	# busca
 	var hb := UI.hbox(10)
 	var le := LineEdit.new()
