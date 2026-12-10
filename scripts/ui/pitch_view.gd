@@ -1250,13 +1250,15 @@ func _referee_now(p: Vector2, assistant: bool, side: float) -> void:
 	_player_now(p, Color("#161616"), Color("#f5c542"), "", false, r, 77 if not assistant else 78)
 	if assistant:
 		var u := r * zoom
-		var hand := p + Vector2(side * u * 0.62, -u * 1.45)
-		var tip := hand + Vector2(side * u * 0.25, -u * 1.6)
-		# v20.6: no impedimento o bandeirinha da metade do lance ergue a bandeira acima da cabeça
+		# em repouso a bandeira fica baixa, ao lado do corpo; no impedimento sobe acima da cabeça
+		var hand := p + Vector2(side * u * 0.5, -u * 0.7)
+		var tip := hand + Vector2(side * u * 0.6, u * 0.6)
 		if flag > 0.0 and signf(side) == signf(flag_side):
 			var k := clampf(flag, 0.0, 1.0)
-			hand = hand.lerp(p + Vector2(side * u * 0.28, -u * 2.3), k)
-			tip = tip.lerp(p + Vector2(side * u * 0.12, -u * 3.9), k)
+			hand = hand.lerp(p + Vector2(side * u * 0.3, -u * 2.2), k)
+			tip = tip.lerp(p + Vector2(side * u * 0.12, -u * 3.8), k)
+			# marcação do lance: um anel dourado nos pés do bandeirinha enquanto a bandeira está no alto
+			_ring(p + Vector2(0, u * 0.95), u * 0.85, u * 0.32, Color(UI.GOLD, 0.55 * k), 2.0 * zoom)
 		draw_line(hand, tip, Color("#d8d8d8"), 2.0 * zoom)
 		var fl := PackedVector2Array([tip, tip + Vector2(side * u * 0.95, u * 0.12), tip + Vector2(side * u * 0.9, u * 0.62), tip + Vector2(0, u * 0.62)])
 		draw_colored_polygon(fl, Color("#ffd400"))
