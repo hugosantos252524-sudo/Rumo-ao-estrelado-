@@ -75,6 +75,7 @@ var scene_kind := ""
 var _anim_tw: Tween        # animação de gol/quase-gol em andamento (só uma por vez)
 # v16.1 — "partida de TV"
 var zoom := 1.0              # a câmera aproxima no lance de decisão
+var _zoom_punch := 0.0       # v20.5: empurrãozinho de zoom no chute (punch da câmera)
 var shake := 0.0             # tremor da câmera (chute, gol)
 var ball_h := 0.0            # altura da bola em px (lançamentos e chutes sobem, a sombra fica no chão)
 var spin := 0.0              # giro dos gomos da bola
@@ -488,6 +489,11 @@ func _start_pass(team: int, idx: int) -> void:
 		_kick_until = _t() + 0.22
 	if is_inside_tree() and size.x > 0.0: _puff(P(ball))
 
+## v20.5: pose de chute por um instante (quem chutou estica a perna).
+func _kick_pose(id: int, dur: float) -> void:
+	_kick_id = id
+	_kick_until = _t() + dur
+
 ## v20.4: toque na bola (drible e domínio): tufo de grama e a pose de chute em quem tocou.
 func _touch_ball(id: int) -> void:
 	if is_inside_tree() and size.x > 0.0: _puff(P(ball))
@@ -771,7 +777,8 @@ func _fx_step(dt: float) -> void:
 	shake = maxf(0.0, shake - dt * 26.0)
 	led_goal = maxf(0.0, led_goal - dt)
 	celebrate = maxf(0.0, celebrate - dt)
-	var zt := 1.1 if (live and in_scene) else 1.0
+	var zt := (1.1 if (live and in_scene) else 1.0) + _zoom_punch
+	_zoom_punch = maxf(0.0, _zoom_punch - dt * 0.45)
 	zoom = lerpf(zoom, zt, clampf(dt * 3.0, 0.0, 1.0))
 	if absf(zoom - zt) < 0.002: zoom = zt
 	# rastro da bola (fita) e giro dos gomos
@@ -1152,12 +1159,13 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 	var shorts := Color("#141414") if body.v > 0.5 else Color("#f2f2f2")
 	if id == 77 or id == 78: shorts = Color("#111111")
 	var lift := jump * 0.85
+	var hop := absf(sin(ph)) * 1.2 * run * zoom   # v20.5: o corpo sobe no impulso da passada
 	_fig_shadow(p, u, lift)
 	if hero:
 		var pul := 0.5 + 0.5 * sin(t * 4.0)
 		_ellipse(p, u * 1.15, u * 0.46, 0.0, Color(1, 0.85, 0.3, 0.16 + 0.1 * pul))
 		_ring(p, u * 1.15, u * 0.46, Color(1, 0.85, 0.3, 0.95), 2.0)
-	draw_set_transform(p - Vector2(0, lift * u), lean, Vector2(u, u))
+	draw_set_transform(p - Vector2(0, lift * u + hop), lean, Vector2(u, u))
 	_fig(body, edge, shorts, sock, skin, hair, hid, fx, back, ph, run, _kit_pattern(body, edge), 1 if jump > 0.0 else 0, false, kicking)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if hero:
@@ -1400,7 +1408,13 @@ func play(kind: String, ok: bool, scored: bool, conceded: bool = false) -> void:
 		"shot":
 			var target := Vector2(0.44 + randf() * 0.12, -0.01) if ok else Vector2(0.3 if randf() < 0.5 else 0.7, -0.02)
 			if not ok and randf() < 0.5: target = keeper + Vector2(0, 0.02)
-			_tw_vec(tw, "me", me, me + Vector2(0.01, -0.03), 0.18)
+			# v20.5: puxa o corpo para trás (preparação), bate na bola e acompanha o chute
+			_tw_vec(tw, "me", me, me + Vector2(0.0, 0.022), 0.1, Tween.TRANS_SINE)
+			_tw_vec(tw, "me", me + Vector2(0.0, 0.022), me + Vector2(0.012, -0.035), 0.14)
+			tw.tween_callback(func():
+				_kick_pose(99, 0.22)
+				_zoom_punch = 0.05
+				if is_inside_tree() and size.x > 0.0: _puff(P(ball)))
 			tw.tween_callback(func(): shake = 5.0)
 			_tw_vec(tw, "ball", me + Vector2(0.01, -0.02), target, 0.45, Tween.TRANS_SINE, Tween.EASE_IN)
 			_arc(tw, 16.0 if ok else 10.0, 0.45)
@@ -1420,6 +1434,10 @@ func play(kind: String, ok: bool, scored: bool, conceded: bool = false) -> void:
 			if not ok and randf() < 0.4: target = Vector2(0.5 + side * 0.1, -0.03)   # para fora
 			var dive := keeper + Vector2((side if not ok else -side) * 0.07, 0.0)
 			_tw_vec(tw, "me", me, ball + Vector2(-0.015, 0.03), 0.35, Tween.TRANS_SINE, Tween.EASE_IN)
+			tw.tween_callback(func():
+				_kick_pose(99, 0.24)
+				_zoom_punch = 0.05
+				if is_inside_tree() and size.x > 0.0: _puff(P(ball)))
 			_tw_vec(tw, "ball", ball, target if (ok or target.y < -0.02) else dive + Vector2(0, 0.015), 0.32, Tween.TRANS_SINE, Tween.EASE_IN)
 			tw.parallel().tween_method(func(v: Vector2):
 				keeper = v
@@ -1428,7 +1446,13 @@ func play(kind: String, ok: bool, scored: bool, conceded: bool = false) -> void:
 		"pass":
 			var mate: Vector2 = mates[0]
 			var dest := mate if ok else (opps[0] as Vector2)
+			_kick_pose(99, 0.2)
+			if is_inside_tree() and size.x > 0.0: _puff(P(ball))
 			_tw_vec(tw, "ball", ball, dest, 0.45, Tween.TRANS_SINE)
+			# v20.5: o companheiro dá um passo para receber a bola
+			tw.parallel().tween_method(func(v: Vector2):
+				mates[0] = v
+				queue_redraw(), mate, mate + (ball - mate).normalized() * 0.03, 0.45)
 			_arc(tw, 18.0 if ball.distance_to(dest) > 0.3 else 6.0, 0.45)
 			if ok and scored:
 				tw.tween_interval(0.08)
