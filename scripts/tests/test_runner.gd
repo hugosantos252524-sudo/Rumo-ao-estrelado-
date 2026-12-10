@@ -462,6 +462,19 @@ func _feed_tests(main: Node) -> void:
 	await pv.replay("shot", true, true)
 	var slow := Time.get_ticks_msec() - t2
 	ok(on[0] and not pv.replay_on and is_equal_approx(pv._slow, 1.0) and slow > normal * 1.5, "replay do gol em câmera lenta (selo REPLAY e volta ao normal)", "%d ms → %d ms" % [normal, slow])
+	# impedimento (v20.6): o bandeirinha levanta a bandeira e a defesa reinicia a jogada
+	pv.resume()
+	pv.offside_anim(0)
+	var t_off := Time.get_ticks_msec()
+	var flag_up := false
+	var poss_after := -1
+	while Time.get_ticks_msec() - t_off < 4000:
+		await get_tree().process_frame
+		if pv.flag >= 0.9: flag_up = true
+		if flag_up and pv.flag <= 0.05 and pv.free_play:
+			poss_after = pv.poss
+			break
+	ok(flag_up and poss_after == 1, "impedimento: a bandeira sobe e a defesa reinicia a jogada", "bandeira subiu: %s, posse %d" % [str(flag_up), poss_after])
 	pv.queue_free()
 
 ## Torneio Regional (v18.0): mais jogos em todas as categorias, tabela própria e título.
@@ -1984,6 +1997,7 @@ func _ready() -> void:
 	ok(trav >= 5, "viagens para jogos fora", str(trav))
 
 	_p("== Salvar / fechar / abrir / continuar")
+	s.day = 0   # volta ao dia da apresentação (os testes acima adiantaram o calendário)
 	var day0 := int(s.day)
 	ok(GameManager.save_now(), "salvar")
 	var snap := JSON.stringify(SaveManager.fix_types(GameManager.s))
@@ -2070,7 +2084,8 @@ func _ready() -> void:
 	ok(p_chuva < p_sol, "chuva atrapalha o drible", "%.2f < %.2f" % [p_chuva, p_sol])
 	var sm := GameManager.finish_match()
 	ok(sm.has("weather") and sm.weather in ["sol", "nublado", "chuva", "calor"], "clima registrado na partida", sm.weather)
-	ok(sm.has("stats") and sm.stats.size() == 6 and int(sm.stats["Posse de bola"][0]) + int(sm.stats["Posse de bola"][1]) == 100, "estatísticas da partida", str(sm.stats.get("Posse de bola", [])))
+	ok(sm.has("stats") and sm.stats.size() == 7 and int(sm.stats["Posse de bola"][0]) + int(sm.stats["Posse de bola"][1]) == 100, "estatísticas da partida", str(sm.stats.get("Posse de bola", [])))
+	ok(sm.stats.has("Impedimentos") and int(sm.stats["Impedimentos"][0]) >= 0, "impedimentos entram nas estatísticas", str(sm.stats.get("Impedimentos", [])))
 	ok(sm.stats["Chutes no gol"][0] >= sm.sc[0] and sm.stats["Finalizações"][0] >= sm.stats["Chutes no gol"][0], "estatísticas coerentes com o placar")
 	ok(sm.has("highlights"), "melhores momentos registrados", "%d lances" % sm.highlights.size())
 	ok(sm.has("team") and sm.team.size() == 11 and sm.team.any(func(t): return t.get("me", false)), "notas dos 11 titulares", str(sm.team.size()))

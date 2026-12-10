@@ -625,6 +625,12 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 		FX.faixa(self, "substituicao", size.y * 0.3, 0.9, 0.9)
 	elif String(it.get("fx", "")) == "acrescimos":
 		FX.faixa(self, "acrescimos", size.y * 0.3, 0.9, 0.9)
+	elif String(it.get("fx", "")) == "impedimento":
+		# v20.6: a bandeira sobe na faixa da transmissão e no bandeirinha do campo
+		FX.faixa(self, "impedimento", size.y * 0.3, 0.9, 0.9)
+		AudioManager.sfx("whistle")
+		if is_instance_valid(pitch): pitch.offside_anim(0)
+		_push_mom(-0.03)
 	var g := int(it.get("goal", -1))
 	if g == 0 or g == 1:
 		_shown_sc[g] += 1

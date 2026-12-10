@@ -42,6 +42,7 @@ var weak := ""             # ponto fraco do adversário neste jogo (um tipo de j
 var gk: Dictionary = {}    # v20.0: goleiro adversário (KeeperSys): reflexo, posicionamento, mergulho, saída
 var rebound_used := false  # v20.0: no máximo um rebote por partida
 var added := 0             # v20.4: minutos de acréscimo anunciados pelo quarto árbitro
+var offsides := 0          # v20.6: impedimentos marcados contra você na partida (vai para as estatísticas)
 const FOL_COST := {"shot": 3.0, "dribble": 7.0, "pass": 2.0, "def": 6.0, "hold": 1.0, "pen": 2.0}
 const SPECIALS := {"Finalizador": ["Finalização de craque", "shot", "fin", 0.5], "Driblador": ["Elástico e arrancada", "dribble", "dri", 0.6],
 	"Armador": ["Passe de trivela no espaço", "pass", "vis", 0.72], "Velocista": ["Arrancada fulminante", "dribble", "vel", 0.6],
@@ -175,6 +176,7 @@ func _build() -> void:
 		# quem lê o jogo (dec) cai menos em impedimento
 		if not off.is_empty() and R() < clampf(0.5 - (float(PlayerLogic.attr(s, "dec")) - 60) * 0.006, 0.15, 0.6):
 			ev.append({"m": rng.randi_range(6, 86), "t": String(off[rng.randi() % off.size()]), "fx": "impedimento"})
+			offsides += 1
 	# v20.4: acréscimos anunciados e, às vezes, um susto no fim
 	added = rng.randi_range(2, 5)
 	ev.append({"m": 90, "t": "O quarto árbitro indica %d minuto%s de acréscimo." % [added, "" if added == 1 else "s"], "fx": "acrescimos"})
@@ -615,4 +617,5 @@ func match_stats() -> Dictionary:
 	var sh1 := on1 + rng.randi_range(3, 7) - int((pos - 50) / 8)
 	return {"Posse de bola": [pos, 100 - pos], "Finalizações": [maxi(sh0, on0), maxi(sh1, on1)], "Chutes no gol": [on0, on1],
 		"Escanteios": [rng.randi_range(2, 8) + int((pos - 50) / 10), rng.randi_range(2, 8) - int((pos - 50) / 10)],
-		"Faltas": [rng.randi_range(8, 16), rng.randi_range(8, 16)], "Cartões": [int(st.yc) + rng.randi_range(0, 2), rng.randi_range(0, 3)]}
+		"Faltas": [rng.randi_range(8, 16), rng.randi_range(8, 16)], "Impedimentos": [offsides, rng.randi_range(1, 4)],
+		"Cartões": [int(st.yc) + rng.randi_range(0, 2), rng.randi_range(0, 3)]}

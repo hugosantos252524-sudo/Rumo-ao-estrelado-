@@ -77,6 +77,8 @@ var _anim_tw: Tween        # animação de gol/quase-gol em andamento (só uma p
 var zoom := 1.0              # a câmera aproxima no lance de decisão
 var _zoom_punch := 0.0       # v20.5: empurrãozinho de zoom no chute (punch da câmera)
 var shake := 0.0             # tremor da câmera (chute, gol)
+var flag := 0.0              # v20.6: 0..1, a bandeira do impedimento subindo no bandeirinha
+var flag_side := -1.0        # qual bandeirinha levanta: -1 (topo/esquerda) ou +1 (baixo/direita)
 var ball_h := 0.0            # altura da bola em px (lançamentos e chutes sobem, a sombra fica no chão)
 var spin := 0.0              # giro dos gomos da bola
 var roll := 0.0              # quanto a bola já rolou (em raios) — escolhe o quadro do sprite 3D
@@ -672,6 +674,33 @@ func chance_anim(side: int) -> void:
 	_hold = 0.6
 	free_play = true
 
+## Impedimento (v20.6): o lançamento morre no limite, o bandeirinha levanta a bandeira e a
+## defesa reinicia a jogada. side: 0 = você ataca (gol de cima), 1 = o adversário ataca.
+func offside_anim(side: int) -> void:
+	if not live or in_scene: return
+	if _anim_tw and _anim_tw.is_valid(): _anim_tw.kill()
+	if _scene_tw and _scene_tw.is_valid(): _scene_tw.kill()
+	free_play = false
+	_pass_on = false
+	var top := side == 0
+	flag_side = -1.0 if top else 1.0   # o bandeirinha da metade onde o lance acontece
+	_anim_token += 1
+	var tok := _anim_token
+	var to := Vector2(clampf(ball.x, 0.24, 0.76), 0.36 if top else 1.64)
+	var tw := create_tween()
+	_anim_tw = tw
+	_tw_vec(tw, "ball", ball, to, 0.3, Tween.TRANS_SINE, Tween.EASE_OUT)
+	tw.parallel().tween_property(self, "flag", 1.0, 0.22)
+	tw.tween_interval(0.55)
+	tw.tween_property(self, "flag", 0.0, 0.3)
+	await tw.finished
+	if not is_inside_tree() or in_scene or tok != _anim_token: return
+	# a defesa reinicia a jogada com o goleiro
+	poss = 1 if top else 0
+	holder = -2
+	_hold = 0.6
+	free_play = true
+
 # ======================================================================
 # LANCES (decisões, treino e replay)
 # ======================================================================
@@ -1223,6 +1252,11 @@ func _referee_now(p: Vector2, assistant: bool, side: float) -> void:
 		var u := r * zoom
 		var hand := p + Vector2(side * u * 0.62, -u * 1.45)
 		var tip := hand + Vector2(side * u * 0.25, -u * 1.6)
+		# v20.6: no impedimento o bandeirinha da metade do lance ergue a bandeira acima da cabeça
+		if flag > 0.0 and signf(side) == signf(flag_side):
+			var k := clampf(flag, 0.0, 1.0)
+			hand = hand.lerp(p + Vector2(side * u * 0.28, -u * 2.3), k)
+			tip = tip.lerp(p + Vector2(side * u * 0.12, -u * 3.9), k)
 		draw_line(hand, tip, Color("#d8d8d8"), 2.0 * zoom)
 		var fl := PackedVector2Array([tip, tip + Vector2(side * u * 0.95, u * 0.12), tip + Vector2(side * u * 0.9, u * 0.62), tip + Vector2(0, u * 0.62)])
 		draw_colored_polygon(fl, Color("#ffd400"))
