@@ -5590,5 +5590,239 @@
   "Bola na trave do seu gol e a torcida suspira de alívio.",
   "O ponta adversário invade a área e chuta cruzado, para fora.",
   "O goleiro do seu time defende em dois tempos."
- ]
+ ],
+ "setpieces": {
+  "corner_for": [
+   [
+    "Escanteio a favor. A bola vai subir na área e você se posiciona entre os zagueiros.",
+    [
+     [
+      "Subir no primeiro pau e cabecear",
+      "shot",
+      "for",
+      0.2
+     ],
+     [
+      "Atacar a bola na segunda trave",
+      "shot",
+      "fin",
+      0.22
+     ],
+     [
+      "Ficar na entrada da área para o rebote",
+      "shot",
+      "fin",
+      0.24
+     ],
+     [
+      "Pedir a bola curta e tabelar",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Puxar a marcação para abrir espaço",
+      "hold",
+      "dec",
+      0.82
+     ]
+    ]
+   ],
+   [
+    "Escanteio a favor. O técnico pede atenção ao rebote na entrada da área.",
+    [
+     [
+      "Cabecear no canto oposto",
+      "shot",
+      "for",
+      0.18
+     ],
+     [
+      "Escorar de cabeça para o companheiro",
+      "pass",
+      "for",
+      0.45
+     ],
+     [
+      "Chutar de fora da área no rebote",
+      "shot",
+      "fin",
+      0.16
+     ],
+     [
+      "Proteger a sobra e tocar para trás",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Escanteio a favor, cobrança ensaiada: você ataca a bola em movimento.",
+    [
+     [
+      "Entrar na área em disparada",
+      "shot",
+      "vel",
+      0.2
+     ],
+     [
+      "Bater de primeira no cruzamento",
+      "shot",
+      "fin",
+      0.19
+     ],
+     [
+      "Tabelar com o cobrador",
+      "pass",
+      "pas",
+      0.5
+     ]
+    ]
+   ]
+  ],
+  "corner_against": [
+   [
+    "Escanteio contra. A bola vai subir na sua área.",
+    [
+     [
+      "Subir e afastar o cabeceio",
+      "def",
+      "mar",
+      0.55
+     ],
+     [
+      "Marcar o homem mais alto",
+      "def",
+      "for",
+      0.5
+     ],
+     [
+      "Ficar no primeiro pau",
+      "def",
+      "dec",
+      0.58
+     ],
+     [
+      "Esperar o rebote na entrada da área",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Escanteio contra. O adversário manda todo mundo para a área.",
+    [
+     [
+      "Ajudar o zagueiro no jogo aéreo",
+      "def",
+      "for",
+      0.5
+     ],
+     [
+      "Sair jogando depois do corte",
+      "pass",
+      "vis",
+      0.45
+     ],
+     [
+      "Segurar a marcação no segundo pau",
+      "def",
+      "mar",
+      0.55
+     ]
+    ]
+   ]
+  ],
+  "free_for": [
+   [
+    "Falta perigosa a favor, na entrada da área. A barreira se arma.",
+    [
+     [
+      "Bater por cima da barreira",
+      "shot",
+      "fin",
+      0.24
+     ],
+     [
+      "Bater com efeito no canto",
+      "shot",
+      "dri",
+      0.26
+     ],
+     [
+      "Tocar para o companheiro ao lado",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Cruzar na área",
+      "pass",
+      "pas",
+      0.42
+     ],
+     [
+      "Cobrar curto e pedir a devolução",
+      "hold",
+      "dec",
+      0.8
+     ]
+    ]
+   ],
+   [
+    "Falta a favor um pouco mais longe. O estádio prende a respiração.",
+    [
+     [
+      "Arriscar o chute de longe",
+      "shot",
+      "fin",
+      0.14
+     ],
+     [
+      "Jogar a bola na área",
+      "pass",
+      "pas",
+      0.45
+     ],
+     [
+      "Tocar rápido para manter a pressão",
+      "pass",
+      "vis",
+      0.55
+     ]
+    ]
+   ],
+   [
+    "Falta a favor na meia-lua. Você pede a bola para cobrar.",
+    [
+     [
+      "Curva por cima da barreira",
+      "shot",
+      "dri",
+      0.22
+     ],
+     [
+      "Chute seco no canto do goleiro",
+      "shot",
+      "fin",
+      0.25
+     ],
+     [
+      "Escorar para o companheiro na área",
+      "pass",
+      "pas",
+      0.48
+     ]
+    ]
+   ]
+  ],
+  "offside": [
+   "Você arranca nas costas da zaga, mas a bandeira sobe: impedimento.",
+   "Lançamento em profundidade e o assistente marca impedimento. A jogada morre.",
+   "Você finaliza, mas o árbitro já havia marcado impedimento do companheiro.",
+   "Quase! O bandeira levanta para o seu impedimento e o lance é anulado."
+  ]
+ }
 }

@@ -3,6 +3,7 @@ extends Screen
 
 func build() -> void:
 	var s := S()
+	hero_header("ct", "Treino", "Desafio do treinador, semana de trabalho e evolução")
 	_challenge(s)
 	var e := GameManager.today()
 	if e.t in [CalendarSys.TREINO, CalendarSys.TATICO, CalendarSys.RECUPERACAO] or not e.done:

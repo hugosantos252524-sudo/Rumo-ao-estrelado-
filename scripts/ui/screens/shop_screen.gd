@@ -16,7 +16,7 @@ func build() -> void:
 		main.remove_meta("shop_tab")
 	back_button("inventory")
 	var d := EquipSys.next_restock_days(s)
-	header("Loja", "Saldo %s · estoque novo em %d dia(s)" % [FinanceSys.fmt(float(s.money)), d], UI.GOLD)
+	hero_header("contrato", "Loja", "Saldo %s · estoque novo em %d dia(s)" % [FinanceSys.fmt(float(s.money)), d])
 	var tabs := UI.hbox(10)
 	tabs.add_child(UI.chip("VITRINE", tab == "loja", func(): tab = "loja"; refresh(), UI.GOLD))
 	tabs.add_child(UI.chip("PATROCÍNIO", tab == "sp", func(): tab = "sp"; refresh(), UI.GOLD))

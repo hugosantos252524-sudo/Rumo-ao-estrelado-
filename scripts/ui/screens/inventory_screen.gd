@@ -10,7 +10,7 @@ func build() -> void:
 	var s := S()
 	EquipSys.ensure(s)
 	back_button("player")
-	header("Inventário", "Seu material de jogo · saldo %s" % FinanceSys.fmt(float(s.money)), UI.GOLD)
+	hero_header("vestiario", "Inventário", "Seu material de jogo · saldo %s" % FinanceSys.fmt(float(s.money)))
 	_showcase(s)
 	_slots(s)
 	_backpack(s)

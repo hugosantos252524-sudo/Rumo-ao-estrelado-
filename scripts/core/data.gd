@@ -101,6 +101,8 @@ const KIT_PALETTE := [["#1565c0", "#ffffff"], ["#c62828", "#ffffff"], ["#2e7d32"
 func team_colors(n: String) -> Array:
 	var t := league_team(n)
 	if t.has("cores"): return [Color(t.cores[0]), Color(t.cores[1])]
+	var pcols: Dictionary = teams.get("pool_colors", {})
+	if pcols.has(n): return [Color(pcols[n][0]), Color(pcols[n][1])]
 	for f in teams.foreign:
 		if f.n == n and f.has("cores"): return [Color(f.cores[0]), Color(f.cores[1])]
 	var wid := WorldDB.id_for_team(n)

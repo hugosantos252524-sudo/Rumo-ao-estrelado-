@@ -67,6 +67,8 @@ func crest(team_name: String) -> Texture2D:
 		return tex(t.crest)
 	for f in Data.teams.foreign:
 		if f.n == team_name and f.has("crest"): return tex(f.crest)
+	var pc: Dictionary = Data.teams.get("pool_crests", {})
+	if pc.has(team_name): return tex(pc[team_name])
 	var wid := WorldDB.id_for_team(team_name)
 	if wid != "": return CrestArt.texture(wid, 96)
 	var nc: Dictionary = Data.teams.get("national_crests", {})
@@ -82,6 +84,7 @@ func trophy(name_or_id: String) -> Texture2D:
 	var id := "liga"
 	if "copa do mundo" in n: id = "copa_do_mundo"
 	elif "continental" in n: id = "copa_continental"
+	elif "regional" in n or "torneio" in n: id = "regional"
 	elif "copa" in n: id = "copa_nacional"
 	elif "artilheiro" in n: id = "artilheiro"
 	elif "craque" in n: id = "craque"

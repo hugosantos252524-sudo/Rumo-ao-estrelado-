@@ -456,7 +456,7 @@ func _sync_score() -> void:
 ## Relógio correndo até o minuto m (o ponteiro avança, não pula).
 func _tick_to(m: int, dur: float = 0.4) -> void:
 	if min_lbl == null or not is_instance_valid(min_lbl): return
-	m = clampi(m, 0, 90)
+	m = clampi(m, 0, 96)
 	if m <= _shown_min:
 		_set_min(maxi(m, _shown_min))
 		return
@@ -466,8 +466,9 @@ func _tick_to(m: int, dur: float = 0.4) -> void:
 
 func _set_min(m: int) -> void:
 	_shown_min = m
-	if min_lbl and is_instance_valid(min_lbl): min_lbl.text = "%d'" % m
-	if time_bar and is_instance_valid(time_bar): time_bar.value = float(m)
+	# v20.4: acréscimos aparecem como "90+2'" (a barra do tempo para nos 90)
+	if min_lbl and is_instance_valid(min_lbl): min_lbl.text = ("90+%d'" % (m - 90)) if m > 90 else ("%d'" % m)
+	if time_bar and is_instance_valid(time_bar): time_bar.value = float(mini(m, 90))
 
 ## Jogo corrido entre os lances: o relógio corre até o próximo minuto importante enquanto a bola
 ## roda no minicampo. Toque no campo para pular.
@@ -622,6 +623,14 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 		if cs == 0 and is_instance_valid(crowd): crowd.cheer()
 	elif "substituído" in String(it.t) or "entra no segundo tempo" in String(it.t):
 		FX.faixa(self, "substituicao", size.y * 0.3, 0.9, 0.9)
+	elif String(it.get("fx", "")) == "acrescimos":
+		FX.faixa(self, "acrescimos", size.y * 0.3, 0.9, 0.9)
+	elif String(it.get("fx", "")) == "impedimento":
+		# v20.6: a bandeira sobe na faixa da transmissão e no bandeirinha do campo
+		FX.faixa(self, "impedimento", size.y * 0.3, 0.9, 0.9)
+		AudioManager.sfx("whistle")
+		if is_instance_valid(pitch): pitch.offside_anim(0)
+		_push_mom(-0.03)
 	var g := int(it.get("goal", -1))
 	if g == 0 or g == 1:
 		_shown_sc[g] += 1
@@ -814,6 +823,10 @@ func _decision(r: Dictionary) -> void:
 	if r.opts.size() > 0 and String(r.opts[0].kind) == "pen":
 		FX.faixa(self, "penalti", size.y * 0.3, 1.0)
 		Motion.tension(self, 2.6)
+	# v20.4: bola parada (escanteio/falta) entra com a faixa da transmissão
+	var setk := String(r.get("set", ""))
+	if setk != "":
+		FX.faixa(self, setk, size.y * 0.3, 0.9, 0.9)
 	if r.get("last", false):
 		FX.banner(self, "ÚLTIMO LANCE", UI.GOLD, "", 0.5)
 		Motion.tension(self, 2.4, UI.GOLD)
