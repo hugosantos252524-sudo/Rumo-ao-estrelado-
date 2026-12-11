@@ -2,6 +2,26 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 21.8 (11/12/2026): notificações no celular e central mais organizada
+
+Godot 4.7.2, branch `migration/godot-4.7.2`.
+
+- **Notificações do sistema no APK, sem o build Gradle:**
+  - classe `RAENotifyBridge`, chamada pelo `JavaClassWrapper`;
+  - `classes2.dex` e receptor do alarme injetados no APK exportado por `tools/android_notify/inject.py`, que alinha e assina de novo com a mesma chave;
+  - permissão `POST_NOTIFICATIONS` no export;
+  - pedido com `OS.request_permission`.
+  - Os lembretes de retorno (24 h, 3 dias, 7 dias, com o estado real da carreira) agora chegam com o jogo fechado.
+- **Configurações > Notificações:** mostra quantos lembretes estão agendados e tem o botão ENVIAR NOTIFICAÇÃO DE TESTE.
+- **Central de Notificações:**
+  - separação por dia (HOJE, ONTEM, data);
+  - horário relativo (agora, há 5 min, há 2 h);
+  - avisos iguais em sequência agrupados numa linha com a contagem (abrir marca todos como lidos);
+  - botão MOSTRAR MAIS.
+  - O histórico guardado não muda.
+- **Correção:** as abas da Central (Todas, Carreira, Partidas...) apareciam como barras finas sem texto. A quebra de linha automática do botão deixava a largura mínima em zero dentro da linha de abas. Os chips de divisão em Clubes do Mundo tinham o mesmo risco e foram corrigidos juntos.
+- **Testes:** cena nova `notif_shots`, que captura a Central agrupada, as configurações de notificação e os chips de Clubes do Mundo. Bloco v21.8 no `test_runner` (8 verificações). O teste antigo da condução do artilheiro passou a fixar um chute com condução: depois da v21.7, o cabeceio e o chute de primeira esperam a bola na área.
+
 ## 21.7 (07/12/2026): tipos de chute, autor do gol e reações no campo
 
 Godot 4.7.2, branch `migration/godot-4.7.2`. Etapas 7, 9 e 10 do plano da partida (`AUDITORIA_PARTIDA.md`).

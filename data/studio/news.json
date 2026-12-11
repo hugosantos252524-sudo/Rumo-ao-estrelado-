@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_218",
+   "version": "21.8",
+   "type": "update",
+   "title": "Atualização 21.8: notificações no celular",
+   "date": "2026-12-11",
+   "featured": true,
+   "body": "As notificações chegaram no celular:\\n\\n• AVISOS NA BARRA DO CELULAR: depois de um tempo sem jogar, o jogo lembra da sua carreira com o que está acontecendo de verdade (próximo jogo, proposta esperando resposta, decisão pendente). Tocar no aviso abre o jogo no lugar certo.\\n• VOCÊ NO CONTROLE: no Android 13 ou mais novo, o jogo pede a sua permissão antes. Em Configurações > Notificações você escolhe as categorias, o horário silencioso e a frequência, e pode enviar uma notificação de teste.\\n• CENTRAL MAIS ORGANIZADA: os avisos ficam separados por dia (hoje, ontem), mostram há quanto tempo chegaram, e os repetidos (como o salário da semana) viram uma linha só.\\n\\nNada é inventado: o tempo da carreira só anda quando você joga. Seu progresso continua salvo."
+  },
+  {
    "id": "update_217",
    "version": "21.7",
    "type": "update",
    "title": "Atualização 21.7: cada gol com o seu chute",
    "date": "2026-12-07",
-   "featured": true,
+   "featured": false,
    "body": "Os gols da partida ficaram mais variados:\n\n• TIPOS DE CHUTE: colocado com curva no canto, chute forte no alto da rede, rasteiro sem tirar a bola do chão, de primeira depois do passe e cabeceio depois do cruzamento da ponta.\n• QUEM FEZ: na festa aparece uma placa com o nome de quem marcou e de quem deu o passe. Nos gols do adversário, o nome do autor aparece na tarja.\n• REAÇÕES: quem leva o gol fica de mãos na cintura; quem perde a chance leva as mãos à cabeça; o goleiro vibra depois de uma defesa.\n\nO resultado continua decidido pela simulação: as cenas só mostram o que aconteceu. Seu progresso continua salvo."
   },
   {

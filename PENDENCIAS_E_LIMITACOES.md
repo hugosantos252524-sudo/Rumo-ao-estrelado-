@@ -18,7 +18,7 @@ Atualizado em 06/12/2026 (v20.5, branch `migration/godot-4.7.2`).
 ## Limitações atuais (reais)
 
 1. **Sem celular conectado.** FPS, memória, bateria e toque físico não foram medidos num aparelho. Os testes rodam headless e em tela virtual de 720 x 1280.
-2. **Notificação nativa do Android:** o código está pronto, mas a injeção do plugin no APK depende do seu computador ou de outro modelo de build (`NOTIFICACOES.md`).
+2. **Notificação nativa do Android:** está no APK desde a v21.8 (ponte Java injetada, `NOTIFICACOES.md`). Falta testar num aparelho de verdade. Depois de reiniciar o celular, os lembretes voltam a ser agendados quando o jogo for aberto.
 3. **Editor gráfico do Godot:** não roda aqui. As cenas são editadas como texto ou por código.
 4. **Testes do Godot rodam um de cada vez.** Dois ao mesmo tempo disputam a pasta `user://` e dão erros de leitura de JSON (visto nesta rodada).
 5. **Jogadores reais:** não há banco com licença compatível. Os elencos são gerados, e os clubes são reais (CC0).

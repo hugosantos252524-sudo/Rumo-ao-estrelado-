@@ -82,6 +82,49 @@ static func mark_all(s: Dictionary) -> void:
 static func clear(s: Dictionary) -> void:
 	_box(s)["items"] = []
 
+## v21.8: avisos iguais em sequência (mesma categoria e mesmo título, como o salário de cada semana)
+## viram uma linha só: [{it (o mais novo), ids, n}]. Os itens guardados não mudam.
+static func grouped(list: Array) -> Array:
+	var out: Array = []
+	for x in list:
+		if not out.is_empty():
+			var last: Dictionary = out[out.size() - 1]
+			var f: Dictionary = last.it
+			if String(f.cat) == String(x.cat) and String(f.title) == String(x.title) and _day(int(f.ts)) == _day(int(x.ts)):
+				(last.ids as Array).append(int(x.id))
+				last.n = int(last.n) + 1
+				if not bool(x.read): last.unread = true
+				continue
+		out.append({"it": x, "ids": [int(x.id)], "n": 1, "unread": not bool(x.read)})
+	return out
+
+static func mark_ids(s: Dictionary, ids: Array) -> void:
+	for x in _box(s)["items"]:
+		if int(x.id) in ids: x.read = true
+
+static func _tz() -> int:
+	return int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+
+static func _day(ts: int) -> int:
+	return int(floor(float(ts + _tz()) / 86400.0))
+
+## Rótulo do dia (hora real): HOJE, ONTEM ou a data.
+static func day_label(ts: int, now: int) -> String:
+	var dd := _day(now) - _day(ts)
+	if dd <= 0: return "HOJE"
+	if dd == 1: return "ONTEM"
+	var d := Time.get_datetime_dict_from_unix_time(ts + _tz())
+	return "%02d/%02d/%d" % [d.day, d.month, d.year]
+
+## Quanto tempo faz (hora real): agora, há 5 min, há 2 h, ou a hora do dia.
+static func rel_time(ts: int, now: int) -> String:
+	var dt := maxi(0, now - ts)
+	if dt < 60: return "agora"
+	if dt < 3600: return "há %d min" % (dt / 60)
+	if dt < 6 * 3600: return "há %d h" % (dt / 3600)
+	var d := Time.get_datetime_dict_from_unix_time(ts + _tz())
+	return "%02d:%02d" % [d.hour, d.minute]
+
 static func icon(cat: String) -> Texture2D:
 	var ic := String(CATS.get(cat, {}).get("icon", "carreira"))
 	var p := "res://assets/art/cat/%s_icon.webp" % ic   # ícones das categorias (arte da v19.0)

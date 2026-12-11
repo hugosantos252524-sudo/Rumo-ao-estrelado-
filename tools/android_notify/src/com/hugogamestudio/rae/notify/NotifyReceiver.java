@@ -37,7 +37,7 @@ public class NotifyReceiver extends BroadcastReceiver {
 			if (o == null) return;   // cancelado depois de agendado
 			show(c, o);
 		} catch (Throwable t) {
-			Log.w(RAENotifyPlugin.TAG, "onReceive", t);
+			Log.w(NotifyStore.TAG, "onReceive", t);
 		}
 	}
 

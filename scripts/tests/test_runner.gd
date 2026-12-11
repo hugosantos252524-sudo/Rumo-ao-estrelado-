@@ -2536,6 +2536,8 @@ func _ready() -> void:
 	_v215_tests()
 	_p("== Tipos de chute, autor do gol e reações no campo (v21.7)")
 	await _v217_tests(main)
+	_p("== Notificações: ponte Android e central agrupada (v21.8)")
+	_v218_tests()
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -3434,7 +3436,7 @@ func _v211_match_tests(main: Node) -> void:
 	p2.kickoff(0)
 	p2.free_play = true
 	await get_tree().create_timer(0.4).timeout
-	p2.goal_anim(0)
+	p2.goal_anim(0, "colocado")   # v21.7: tipo com condução (no cabeceio ele espera na área)
 	await get_tree().process_frame
 	var scorer: int = p2._run_idx
 	ok(p2._run_team == 0 and scorer >= 0 and not p2._run_shot, "gol do seu time: um companheiro de verdade conduz a bola", str(scorer))
@@ -3454,7 +3456,7 @@ func _v211_match_tests(main: Node) -> void:
 	ok(p2._run_team == -1 and p2._cel_team == 0 and p2.free_play and not (p2._anim_tw != null and p2._anim_tw.is_valid()), "saída de bola depois do gol: tudo volta ao jogo corrido",
 		"run=%d cel=%d free=%s ball=%s tw=%s" % [p2._run_team, p2._cel_team, str(p2.free_play), str(p2.ball), str(p2._anim_tw != null and p2._anim_tw.is_valid())])
 	# gol sofrido: quem comemora é o adversário
-	p2.goal_anim(1)
+	p2.goal_anim(1, "forte")
 	await get_tree().create_timer(1.95).timeout
 	ok(p2._run_team == 1 and p2._cel_team == 1 and p2._cel_at.y > 1.8, "gol sofrido: o atacante adversário finaliza e o time dele comemora")
 	# um lance de decisão no meio da comemoração encerra tudo
@@ -4037,3 +4039,34 @@ func _v217_tests(main: Node) -> void:
 	await get_tree().process_frame
 	ok(is_instance_valid(c), "poses novas (mãos na cabeça e na cintura) desenham sem erro")
 	c.queue_free()
+
+
+## v21.8: notificações do sistema pela ponte Java (fora do Android tudo vira no-op) e a central
+## com dias, horário relativo e avisos iguais agrupados.
+func _v218_tests() -> void:
+	ok(LocalNotif.backend() == "" and LocalNotif.bridge() == null, "fora do Android não há ponte nem plugin (no-op seguro)")
+	ok(not LocalNotif.show_test("t", "b") and LocalNotif.consume_target() == "" and LocalNotif.scheduled_count() == 0, "teste, destino e contagem sem a ponte não quebram")
+	var got := [null]
+	LocalNotif.request_permission(func(v: bool): got[0] = v)
+	ok(got[0] == false, "pedir permissão sem a ponte responde não na hora")
+	var now := 1_800_000_000
+	var s := {"day": 10, "seas": 2}
+	NotifCenter.clear(s)
+	var mk := func(cat: String, title: String, ts: int, rd: bool) -> Dictionary:
+		var it := NotifCenter.push(s, cat, title, "x", "", "")
+		it.ts = ts
+		it.read = rd
+		return it
+	# a central guarda do mais novo para o mais velho (push na frente): entra em ordem cronológica
+	mk.call("financas", "SALÁRIO DA SEMANA", now - 86400 * 3, false)
+	mk.call("financas", "SALÁRIO DA SEMANA", now - 7200, true)
+	mk.call("financas", "SALÁRIO DA SEMANA", now - 3600, false)
+	mk.call("financas", "SALÁRIO DA SEMANA", now - 1800, true)
+	mk.call("partidas", "PARTIDA", now - 600, false)
+	var g := NotifCenter.grouped(NotifCenter.items(s))
+	ok(g.size() == 3 and int(g[0].n) == 1 and int(g[1].n) == 3 and bool(g[1].unread) and int(g[2].n) == 1, "avisos iguais em sequência viram uma linha (outro dia não junta)", str(g.map(func(x): return x.n)))
+	NotifCenter.mark_ids(s, g[1].ids)
+	ok(NotifCenter.unread(s) == 2, "abrir o grupo marca todos os avisos dele como lidos")
+	ok(NotifCenter.day_label(now - 60, now) == "HOJE" and NotifCenter.day_label(now - 86400, now) == "ONTEM" and NotifCenter.day_label(now - 86400 * 3, now).count("/") == 2, "rótulos de dia: HOJE, ONTEM e a data")
+	ok(NotifCenter.rel_time(now - 10, now) == "agora" and NotifCenter.rel_time(now - 300, now) == "há 5 min" and NotifCenter.rel_time(now - 7200, now) == "há 2 h" and NotifCenter.rel_time(now - 30000, now).count(":") == 1, "horário relativo")
+	ok(NotifCenter.items(s).size() == 5, "agrupar não apaga nada do histórico")

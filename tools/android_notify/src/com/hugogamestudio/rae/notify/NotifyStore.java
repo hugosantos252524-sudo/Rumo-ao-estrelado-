@@ -15,6 +15,7 @@ import java.util.Iterator;
 
 /** Agendamentos guardados em SharedPreferences ("rae_notify") + alarmes do AlarmManager. */
 final class NotifyStore {
+	static final String TAG = "RAENotify";
 	static final String PREFS = "rae_notify";
 	/** Depois de reiniciar o aparelho, avisos com mais de 6 h de atraso são descartados (sem enxurrada). */
 	static final long STALE_MS = 6L * 3600L * 1000L;
@@ -76,7 +77,7 @@ final class NotifyStore {
 			AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
 			am.cancel(alarmIntent(c, id));
 		} catch (Throwable t) {
-			Log.w(RAENotifyPlugin.TAG, "cancel alarm", t);
+			Log.w(NotifyStore.TAG, "cancel alarm", t);
 		}
 		remove(c, id);
 	}
@@ -101,7 +102,7 @@ final class NotifyStore {
 				if (o.getLong("at") < now - STALE_MS) remove(c, o.getInt("id"));
 				else arm(c, o);
 			} catch (Throwable t) {
-				Log.w(RAENotifyPlugin.TAG, "rearm", t);
+				Log.w(NotifyStore.TAG, "rearm", t);
 			}
 		}
 	}

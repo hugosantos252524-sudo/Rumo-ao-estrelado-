@@ -1803,6 +1803,17 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 80. Versão 21.8 (notificações no celular)
+
+- `tools/android_notify/src/.../RAENotifyBridge.java` (nova, sem Godot); `NotifyReceiver` e `NotifyStore` usam `NotifyStore.TAG`.
+- `tools/android_notify/inject.py`: compila, gera `classes2.dex` (`dx`), ajusta o manifesto binário (o pool de strings é reescrito e o `<receiver>` entra antes do fim de `<application>`), regrava o zip, alinha e assina. A senha vem de `RAE_KS_PASS`.
+- `LocalNotif`: `backend()` ("ponte", "plugin" ou ""), `bridge()`, `show_test()`; pedido de permissão pelo `OS.request_permission`.
+- `export_presets.cfg`: `permissions/custom_permissions` com `android.permission.POST_NOTIFICATIONS`.
+- `NotifCenter`: `grouped()`, `mark_ids()`, `day_label()`, `rel_time()`. A tela da central usa `notif_limit`.
+- Abas da Central e chips de divisão em `world_screen` (`_flow_chip`) passaram a usar `autowrap_mode = AUTOWRAP_OFF` dentro de `HFlowContainer`.
+- Cena de captura `scenes/tests/notif_shots.tscn`.
+- Entrega: depois do export, rodar o injetor e entregar o APK injetado (`inject.py --check` confere).
+
 ## 79. Versão 21.7 (tipos de chute, autor do gol e reações)
 
 - `PitchView`: `SHOT_KINDS`, `goal_anim(side, kind = "", who = "", ast = "")` (os argumentos novos são opcionais, as chamadas antigas continuam valendo), `_fly()`, `_draw_tag()`, `_sad_of()`; estados `_tag_t`, `_sad_team`/`_sad_t`, `_lament_id`/`_lament_t`, `_gk_joy`/`_gk_joy_t`; `_strike(side, kind)`. O `chance_anim` usa o artilheiro (`_run_team`/`_run_idx`) e o solta no fim.

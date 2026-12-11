@@ -205,3 +205,14 @@ As partidas não mudaram. As diferenças estão dentro da variação aleatória 
 | `test_runner` | 828 OK, 0 falhas (310 s), com 14 verificações novas (tipos de chute, placa, reações, animações reduzidas) |
 | `shot_kinds_shots` | 13 capturas (voo e festa de cada chute, cruzamento, gol sofrido e quase-gol) |
 | Navegação, layout, toque, robô, partidas, abertura, comemorações e animações HD | ver o relatório da entrega |
+
+
+## Versão 21.8
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 836 OK, 0 falhas (309 s), com 8 verificações novas (ponte ausente no PC, central agrupada por dia e por aviso igual, horário relativo) |
+| APK injetado | `aapt` e `aapt2` leem o manifesto com o receptor; `classes2.dex` presente; mesmo certificado; alinhamento OK; `inject.py --check` OK |
+| Navegação, layout, toque e robô | ver o relatório da entrega |
+| `notif_shots` (capturas) | Central agrupada por dia, com "(3)" e "3 avisos iguais"; abas legíveis depois da correção; configurações de notificação; chips de Clubes do Mundo |
+| Aparelho real | pendente (permissão, lembrete com o jogo fechado, toque abrindo o destino) |

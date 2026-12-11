@@ -1,4 +1,4 @@
-# Sistema de notificações — Rumo ao Estrelato Mobile (v19.0)
+# Sistema de notificações — Rumo ao Estrelato Mobile (v19.0; nativas no APK desde a v21.8)
 
 ## Auditoria da arquitetura (o que foi encontrado)
 - Jogo **Godot 4.3** nativo (GDScript), exportado para Android pelos *templates pré-compilados*
@@ -28,24 +28,53 @@ Todas as notícias do jogo (partidas, propostas, contratos, prêmios, conquistas
 nível novo, salário da semana, momentos da vida (casamento, nascimento) e publicações novas da
 HUGO GAME STUDIO. Nada é inventado: tudo vem de um registro salvo na carreira.
 
-## Notificações com o jogo fechado (Android) — estado
-O código nativo está pronto (`tools/android_notify/src`): `AlarmManager` inexato que respeita o modo
-soneca (não pede alarme exato), `BroadcastReceiver`, rearmar depois de reiniciar o aparelho,
-8 canais (Partidas, Carreira, Treinamento, Vida pessoal, Finanças, Comunidade, Novidades,
-Lembretes) com importância baixa/padrão, `POST_NOTIFICATIONS` no Android 13+, texto discreto na
-tela bloqueada e deep link ao tocar.
+## Notificações com o jogo fechado (Android) — estado (v21.8: no APK)
 
-**Falta incluir o plugin no APK.** Dois caminhos:
-1. **Oficial (recomendado):** num computador com Android Studio/Gradle e acesso a `maven.google.com`:
-   `gradle -p tools/android_notify/lib assembleRelease`, copiar o AAR para
-   `addons/rae_notify/bin/rae_notify-release.aar`, ativar o plugin "RAE Notificações" em
-   Projeto → Configurações → Plugins, ligar **Use Gradle Build** no preset Android
-   (Projeto → Instalar modelo de build Android) e exportar.
-2. **Injeção no APK atual** (apktool + dex já compilado): preparado, mas o passo de decompilar o
-   APK foi bloqueado pelas permissões do ambiente onde o jogo é montado. Precisa de autorização.
+Desde a v21.8 as notificações do sistema estão no APK, **sem o build Gradle**:
 
-Sem o plugin, tudo funciona dentro do jogo (Central, preferências, deep links) e as chamadas ao
-Android viram no-op seguro.
+1. `RAENotifyBridge` (`tools/android_notify/src`) é uma classe Java sem dependência do Godot, com
+   métodos estáticos que recebem a Activity. Ela usa os mesmos `NotifyReceiver` e `NotifyStore` de
+   antes:
+   - `AlarmManager` inexato que respeita o modo soneca (sem alarme exato);
+   - 8 canais;
+   - texto discreto na tela bloqueada;
+   - deep link ao tocar.
+2. `tools/android_notify/inject.py` transforma o APK exportado pelo Godot num APK novo:
+   - compila as três classes com `javac --release 8` contra um `android.jar` (o Robolectric
+     `android-all` 14, do Maven Central) e gera `classes2.dex` com o `dx` do build-tools;
+   - acrescenta ao `AndroidManifest.xml` binário o `<receiver
+     android:name="com.hugogamestudio.rae.notify.NotifyReceiver" android:exported="false">`;
+   - regrava o zip mantendo a compressão de cada arquivo, tira a assinatura antiga, alinha e assina
+     com a mesma chave. O APK de entrada não muda.
+   - `inject.py --check APK` confere se um APK já tem o receptor e o `classes2.dex`.
+3. A permissão `POST_NOTIFICATIONS` (Android 13+) vem do próprio export, em
+   `permissions/custom_permissions`. O pedido usa `OS.request_permission` e o sinal
+   `on_request_permissions_result`.
+4. `LocalNotif` (GDScript) chama a ponte pelo `JavaClassWrapper` com
+   `AndroidRuntime.getActivity()`. Antes de usar, ela confere `version()`. Sem a ponte (PC, testes,
+   APK sem a injeção), tudo vira no-op seguro. O plugin Godot `RAENotify` continua aceito para um
+   futuro build Gradle.
+
+**Limitação:** o receptor não tem `intent-filter`. Depois de reiniciar o aparelho com o jogo
+fechado, os lembretes pendentes se perdem. Eles voltam a ser agendados na próxima vez que o
+jogador abrir e sair do jogo. Para rearmar no boot, seria preciso um `intent-filter` de
+`BOOT_COMPLETED` e a permissão `RECEIVE_BOOT_COMPLETED`.
+
+**O que só um aparelho de verdade confirma:**
+- o pedido de permissão;
+- o lembrete chegando com o jogo fechado;
+- o toque abrindo o jogo no destino certo.
+
+O botão **ENVIAR NOTIFICAÇÃO DE TESTE** (Configurações > Notificações) mostra uma na hora.
+
+### Central dentro do jogo (v21.8)
+- **Separação por dia:** HOJE, ONTEM ou a data.
+- **Horário relativo:** agora, há 5 min, há 2 h.
+- **Avisos iguais agrupados:** os que vêm em sequência no mesmo dia (como o salário de cada semana)
+  viram uma linha com a contagem, e abrir a linha marca todos como lidos.
+- **MOSTRAR MAIS:** a lista abre de 60 em 60.
+
+O histórico guardado não muda.
 
 ## Push remoto (Firebase Cloud Messaging) — o que falta
 1. Projeto no Firebase Console com o app Android `com.hugogamestudio.rumoaoestrelato.godot`.

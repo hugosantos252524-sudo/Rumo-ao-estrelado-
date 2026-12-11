@@ -57,8 +57,8 @@ func build() -> void:
 	chips.add_child(dl)
 	for d in [[0, "Todas"], [1, "1ª"], [2, "2ª"], [3, "3ª"], [4, "4ª"]]:
 		var dv: int = d[0]
-		chips.add_child(UI.chip(String(d[1]), dv == div, func(): div = dv; page = 0; refresh(), UI.BLUE))
-	chips.add_child(UI.chip("Históricos", hist, func(): hist = not hist; page = 0; refresh(), UI.MUTED))
+		chips.add_child(_flow_chip(UI.chip(String(d[1]), dv == div, func(): div = dv; page = 0; refresh(), UI.BLUE)))
+	chips.add_child(_flow_chip(UI.chip("Históricos", hist, func(): hist = not hist; page = 0; refresh(), UI.MUTED)))
 	box.add_child(chips)
 	# resultados
 	var r := WorldDB.search({"q": q, "country": cc, "division": div, "status": "h" if hist else "a", "kind": "" if hist else "p"}, page, PER)
@@ -218,3 +218,11 @@ class KitSwatch extends Control:
 			3: draw_colored_polygon(PackedVector2Array([clip.position, clip.position + Vector2(clip.size.x * 0.35, 0), clip.end, clip.end - Vector2(clip.size.x * 0.35, 0)]), c2)
 		draw_polyline(body + PackedVector2Array([body[0]]), c2.darkened(0.3) if pat == 0 else Color(0, 0, 0, 0.5), 2.0, true)
 		draw_arc(o + Vector2(w * 0.5, 0), w * 0.12, 0, PI, 10, c2, 3.0, true)
+
+
+## v21.8: chip numa HFlowContainer com a largura do próprio texto (sem quebra, não some).
+func _flow_chip(c: Button) -> Button:
+	c.autowrap_mode = TextServer.AUTOWRAP_OFF
+	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	c.custom_minimum_size.x = 96
+	return c

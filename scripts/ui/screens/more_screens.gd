@@ -944,7 +944,11 @@ func _notifs() -> void:
 		var cnt := NotifCenter.items(s, id).filter(func(x): return not bool(x.read)).size()
 		var c := UI.chip(String(t[1]) + (" (%d)" % cnt if cnt > 0 else ""), id == notif_tab, func():
 			notif_tab = id
+			notif_limit = 60
 			refresh(), UI.GOLD)
+		# v21.8: sem quebra de linha o chip tem a largura do texto (com quebra, o HFlow o espremia
+		# até sumir o texto: as abas viravam barras finas)
+		c.autowrap_mode = TextServer.AUTOWRAP_OFF
 		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		c.custom_minimum_size = Vector2(0, 72)
 		tabs.add_child(c)
@@ -967,21 +971,38 @@ func _notifs() -> void:
 	if list.is_empty():
 		box.add_child(UI.label("Nada por aqui ainda. Os acontecimentos da sua carreira aparecem nesta central.", UI.FS - 3, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
 		return
-	for it in list.slice(0, 60):
-		box.add_child(_notif_row(s, it))
+	# v21.8: separada por dia (HOJE, ONTEM, data), com avisos iguais em sequência agrupados
+	var now := int(Time.get_unix_time_from_system())
+	var groups := NotifCenter.grouped(list)
+	var last_day := ""
+	for g in groups.slice(0, notif_limit):
+		var dl := NotifCenter.day_label(int(g.it.ts), now)
+		if dl != last_day:
+			last_day = dl
+			var hl := UI.label(dl, UI.FS - 4, UI.GOLD)
+			hl.add_theme_constant_override("outline_size", 0)
+			box.add_child(hl)
+		box.add_child(_notif_row(s, g, now))
+	if groups.size() > notif_limit:
+		box.add_child(UI.button("MOSTRAR MAIS (%d)" % (groups.size() - notif_limit), func():
+			notif_limit += 60
+			refresh(), "ghost", 80))
 
-func _notif_row(s: Dictionary, it: Dictionary) -> Control:
+var notif_limit := 60
+
+func _notif_row(s: Dictionary, g: Dictionary, now: int) -> Control:
+	var it: Dictionary = g.it
 	var cat := String(it.cat)
 	var cinfo: Dictionary = NotifCenter.CATS.get(cat, {"n": "Carreira"})
-	var unread := not bool(it.read)
-	var dt := Time.get_datetime_dict_from_unix_time(int(it.ts) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
-	var when := "Temporada %d · %s · %02d/%02d %02d:%02d" % [int(it.seas), CalendarSys.short_date(s, int(it.d)) if s.has("cal") else "", dt.day, dt.month, dt.hour, dt.minute]
+	var unread := bool(g.unread)
+	var when := "%s · Temporada %d%s" % [NotifCenter.rel_time(int(it.ts), now), int(it.seas), (" · " + CalendarSys.short_date(s, int(it.d))) if s.has("cal") else ""]
 	var sub := "%s  ·  %s" % [String(cinfo.n), when]
+	if int(g.n) > 1: sub += "  ·  %d avisos iguais" % int(g.n)
 	var col := UI.GOLD if unread else UI.MUTED
-	var id := int(it.id)
+	var ids: Array = g.ids
 	var target := String(it.target)
-	var row := UI.nav_row(("●  " if unread else "") + String(it.title), String(it.body) + "\n" + sub, func():
-		NotifCenter.mark_read(s, id)
+	var row := UI.nav_row(("●  " if unread else "") + String(it.title) + ((" (%d)" % int(g.n)) if int(g.n) > 1 else ""), String(it.body) + "\n" + sub, func():
+		NotifCenter.mark_ids(s, ids)
 		GameManager.save_now()
 		main.refresh_nav_badges()
 		if target == "" or not NotifLinks.route(main, target): refresh(), col, NotifCenter.icon(cat))
@@ -993,12 +1014,20 @@ func _notif_settings() -> void:
 	var nv := UI.section(box, "NOTIFICAÇÕES", UI.GOLD)
 	var sys_txt := "Avisos no celular: "
 	if not LocalNotif.available():
-		sys_txt += "indisponíveis nesta versão do APK (a Central dentro do jogo funciona normalmente)."
+		sys_txt += "indisponíveis neste aparelho (a Central dentro do jogo funciona normalmente)."
 	elif LocalNotif.system_enabled():
 		sys_txt += "ativados no Android."
+		var pend := LocalNotif.scheduled_count()
+		if pend > 0: sys_txt += " %d lembrete(s) agendado(s) para quando você estiver fora do jogo." % pend
 	else:
 		sys_txt += "desativados no Android."
 	nv.add_child(UI.small(sys_txt))
+	# v21.8: teste de verdade (aparece na barra do celular na hora)
+	if LocalNotif.available() and LocalNotif.system_enabled():
+		nv.add_child(UI.button("ENVIAR NOTIFICAÇÃO DE TESTE", func():
+			var ok := LocalNotif.show_test("RUMO AO ESTRELATO", "Notificações funcionando! É assim que os avisos da sua carreira vão chegar.")
+			NotifAnalytics.count("teste", "lembretes")
+			main.toast("Notificação de teste enviada. Confira a barra do celular." if ok else "Não deu para enviar agora. Confira as permissões do Android.", "ok" if ok else "info"), "ghost", 80))
 	if LocalNotif.available() and not LocalNotif.system_enabled():
 		nv.add_child(UI.button("ATIVAR NOTIFICAÇÕES DO CELULAR", func():
 			LocalNotif.request_permission(func(ok: bool):
