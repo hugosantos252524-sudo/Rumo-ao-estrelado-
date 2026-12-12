@@ -75,25 +75,28 @@ func _store(s: Dictionary) -> void:
 		return true)
 	list.sort_custom(func(a, b): return int(a.price) < int(b.price))
 	box.add_child(UI.small("%d item(ns) à venda nesta semana. Raros, épicos e lendários nem sempre aparecem." % list.size()))
-	for it in list:
-		var id := String(it.id)
-		var why := EquipSys.block_reason(s, it)
-		var price := int(it.price)
-		var sub := EquipSys.stat_line(it)
-		var tag := FinanceSys.fmt(price)
-		var tc := UI.GOLD if float(s.money) >= price else UI.RED
-		if why != "":
-			sub += "\n" + why
-		else:
-			var pv := EquipSys.preview_id(s, id)
-			var dd := int(pv.ovr1) - int(pv.ovr0)
-			if dd != 0: sub += "\nSe equipar: OVR %+d" % dd
-		var own := EquipSys.owned(s, id)
-		if own > 0: sub += "\nVocê já tem %d" % own
-		var card := EquipUI.item_card(it, sub, func(): _detail(id), tag, tc)
-		card.set_meta("item", id)
-		box.add_child(card)
+	# v23.0: os cartões entram aos poucos (os primeiros na hora), sem travar a abertura da loja
+	lazy_list(list, func(it): return _store_card(s, it))
 	if list.is_empty(): box.add_child(UI.label("Nenhum item com esse filtro nesta semana.", UI.FS - 3, UI.MUTED))
+
+func _store_card(s: Dictionary, it: Dictionary) -> Control:
+	var id := String(it.id)
+	var why := EquipSys.block_reason(s, it)
+	var price := int(it.price)
+	var sub := EquipSys.stat_line(it)
+	var tag := FinanceSys.fmt(price)
+	var tc := UI.GOLD if float(s.money) >= price else UI.RED
+	if why != "":
+		sub += "\n" + why
+	else:
+		var pv := EquipSys.preview_id(s, id)
+		var dd := int(pv.ovr1) - int(pv.ovr0)
+		if dd != 0: sub += "\nSe equipar: OVR %+d" % dd
+	var own := EquipSys.owned(s, id)
+	if own > 0: sub += "\nVocê já tem %d" % own
+	var card := EquipUI.item_card(it, sub, func(): _detail(id), tag, tc)
+	card.set_meta("item", id)
+	return card
 
 func _detail(id: String) -> void:
 	var s := S()

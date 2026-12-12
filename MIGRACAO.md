@@ -1803,6 +1803,18 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 92. Versão 23.0 (gameplay ao vivo, Fase 1, e menos travamentos)
+
+- Começa a transformação da partida em jogo de verdade, com plano em 7 fases (`GAMEPLAY_AO_VIVO.md`). Fase 1: `scripts/live/` com `LiveWorld`, `LiveBall` e `LiveField` em `scenes/live/live_field.tscn`.
+  - Entrada pelo Treino (CAMPO AO VIVO). É um treino livre e não grava nada.
+  - Aproveita o estádio, os bonecos e a bola dos laboratórios 3D, por herança. Nada foi copiado.
+  - Movimento por toque, sem joystick. A câmera calcula o enquadramento para o jogador e a bola caberem juntos.
+  - O MatchEngine e a partida narrativa não mudaram.
+- `Screen.lazy_list()`: a loja e as conquistas montam as listas aos poucos, sem travar a abertura da tela.
+- `PitchView.net_hit/net2_hit`: a rede segura o estufamento por 0,1 s.
+- Testes: `live_field_test` (novo). Sondas: `perf_probe`, `screen_cost`, `shop_probe`.
+- Save: nada muda. `SAVE_VERSION` continua 3.
+
 ## 91. Versão 22.9 (Player Creator 2.0)
 
 - Novo: `scripts/player_creator/player_look.gd` (`PlayerLook`), `avatar_art.gd` (`AvatarArt`), `creator_screen.gd`; `scenes/creation/creator.tscn`; `data/players/creator_library.json`.

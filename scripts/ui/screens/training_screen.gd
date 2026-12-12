@@ -3,6 +3,7 @@ extends Screen
 
 func build() -> void:
 	var s := S()
+	_live_field()
 	_challenge(s)
 	var e := GameManager.today()
 	if e.t in [CalendarSys.TREINO, CalendarSys.TATICO, CalendarSys.RECUPERACAO] or not e.done:
@@ -64,3 +65,18 @@ func _challenge(s: Dictionary) -> void:
 		h.add_child(UI.label("%s está de olho na sua %s. Faltam %d dias." % [Data.coach.name, an, left], UI.FS - 2))
 		v.add_child(h)
 		UI.stat(v, "%s: +%d de +2" % [Data.attr_name(c.k), g], g, 2, UI.GREEN, "%d/2" % g)
+
+## v23.0 GAMEPLAY AO VIVO (Fase 1): campo inteiro em 3D para correr com a bola. Treino livre: não gasta
+## o dia, não dá XP e não grava nada (a ligação com a carreira vem na Fase 6).
+func _live_field() -> void:
+	var v := UI.section(box, "CAMPO AO VIVO · NOVO", UI.GOLD)
+	v.add_child(UI.small("Protótipo da nova partida jogável: segure o dedo no campo para correr, encoste na bola para conduzir. Treino livre: não gasta o dia nem altera a carreira."))
+	v.add_child(UI.button("ENTRAR NO CAMPO", open_live_field, "gold"))
+
+func open_live_field() -> Control:
+	if not ResourceLoader.exists(LIVE_SCENE): return null
+	var lf: Control = (load(LIVE_SCENE) as PackedScene).instantiate()
+	main.overlay.add_child(lf)
+	return lf
+
+const LIVE_SCENE := "res://scenes/live/live_field.tscn"

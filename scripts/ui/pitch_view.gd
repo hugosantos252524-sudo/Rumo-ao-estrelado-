@@ -1353,14 +1353,24 @@ func setup(kind: String, snap: bool = false, dur: float = 0.45) -> void:
 
 ## A rede de cima estufa e balança (gol do seu time).
 func net_hit() -> void:
+	# v22.9: a rede fica estufada um instante (0,1 s) antes de balançar; antes o pico durava um
+	# quadro só e, num aparelho lento, a bola entrava sem a rede estufar.
+	net = 1.0
+	queue_redraw()
 	var tw := create_tween()
+	tw.tween_interval(0.1)
 	tw.tween_method(func(x: float):
 		net = x
 		queue_redraw(), 1.0, 0.0, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 ## A rede de baixo (seu gol) balança: gol do adversário no ao vivo.
 func net2_hit() -> void:
+	# v22.9: a rede fica estufada um instante (0,1 s) antes de balançar; antes o pico durava um
+	# quadro só e, num aparelho lento, a bola entrava sem a rede estufar.
+	net2 = 1.0
+	queue_redraw()
 	var tw := create_tween()
+	tw.tween_interval(0.1)
 	tw.tween_method(func(x: float):
 		net2 = x
 		queue_redraw(), 1.0, 0.0, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

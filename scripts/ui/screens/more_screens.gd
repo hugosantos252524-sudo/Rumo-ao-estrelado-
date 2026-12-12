@@ -156,8 +156,12 @@ func _achievements() -> void:
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 14)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var k := 0
-	for a in Data.achievements:
+	box.add_child(g)
+	# v23.0: as medalhas entram aos poucos (as 3 primeiras linhas na hora, depois uma linha por quadro), sem travar a abertura
+	var idx := [0]
+	var mk := func(a):
+		var k: int = idx[0]
+		idx[0] += 1
 		var on := got.has(a.id)
 		var cell := UI.vbox(4)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -171,9 +175,8 @@ func _achievements() -> void:
 			UI.when_ready(b, func(): FX.breathe(b, 0.02, 1.4 + 0.1 * (k % 5)))
 		else:
 			cell.add_child(UI.bar(AchievementSys.progress(s, a) * 100, 100, UI.GOLD, 8))
-		g.add_child(cell)
-		k += 1
-	box.add_child(g)
+		return cell
+	lazy_list(Data.achievements, mk, g, 9, 3)
 
 # ---------- Vida ----------
 # ---------- Relações ----------

@@ -104,11 +104,47 @@ func build() -> void:
 
 func refresh() -> void:
 	var y := scroll.scroll_vertical if scroll else 0
+	_lazy_gen += 1
 	UI.clear(box)
 	build()
 	if scroll:
 		await get_tree().process_frame
+		# v23.0: se a tela tem lista montada aos poucos, espera ela terminar para voltar à mesma altura
+		var g := _lazy_gen
+		var guard := 0
+		while _lazy_left > 0 and g == _lazy_gen and guard < 120 and is_inside_tree():
+			await get_tree().process_frame
+			guard += 1
 		if is_instance_valid(scroll): scroll.scroll_vertical = y
+
+## v23.0 (Fase 06, travamentos): lista longa montada aos poucos. As primeiras `now` entradas saem
+## na hora (o que aparece na tela); o resto entra `per_frame` por quadro, na ordem, dentro de
+## `holder` (padrão: um VBox novo no ponto atual da tela). Abrir a loja ou as conquistas não trava
+## mais o quadro inteiro. Um refresh() no meio cancela a montagem antiga.
+var _lazy_gen := 0
+var _lazy_left := 0
+func lazy_list(items: Array, make: Callable, holder: Container = null, now := 8, per_frame := 6) -> Container:
+	if holder == null:
+		holder = UI.vbox(box.get_theme_constant("separation"))
+		box.add_child(holder)
+	for i in mini(now, items.size()):
+		var c: Variant = make.call(items[i])
+		if c is Node: holder.add_child(c)
+	if items.size() > now: _lazy_fill(items, make, holder, now, per_frame, _lazy_gen)
+	return holder
+
+func _lazy_fill(items: Array, make: Callable, holder: Container, from: int, per_frame: int, gen: int) -> void:
+	var i := from
+	_lazy_left += 1
+	while i < items.size():
+		await get_tree().process_frame
+		if gen != _lazy_gen or not is_instance_valid(holder) or not is_inside_tree(): break
+		for k in per_frame:
+			if i >= items.size(): break
+			var c: Variant = make.call(items[i])
+			if c is Node: holder.add_child(c)
+			i += 1
+	_lazy_left = maxi(0, _lazy_left - 1)
 
 ## Cabeçalho de tela (v16.4): barra de destaque vertical + título + subtítulo + linha em degradê.
 func header(t: String, sub: String = "", col: Color = UI.RED) -> void:

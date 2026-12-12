@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_230",
+   "version": "23.0",
+   "type": "update",
+   "title": "Atualização 23.0: o campo ao vivo chegou",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "Começou a nova partida jogável! Em TREINO > CAMPO AO VIVO você entra num campo inteiro em 3D com o seu jogador:\n\n• Segure o dedo no campo e o jogador corre até lá. Dedo perto: caminha. Longe: dispara.\n• Encoste na bola e ela fica no seu pé. Conduza pelo campo todo.\n• Dois toques rápidos com a bola: toque longo para a frente.\n• A câmera acompanha você e não deixa a bola sumir da tela.\n\nÉ a primeira de sete fases. As próximas trazem passe e chute por gesto, companheiros e adversários, partida completa com goleiro, faltas e pênaltis, e a ligação com a sua carreira.\n\nTambém: a loja e as conquistas abrem sem travar.\n\nSuas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_229",
    "version": "22.9",
    "type": "update",
    "title": "Atualização 22.9: crie o seu próprio jogador",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "Chegou o PLAYER CREATOR 2.0. Em NOVA CARREIRA você monta o seu craque do zero, vendo o jogador em 3D:\n\n• Nome, sobrenome, apelido, nacionalidade e data de nascimento.\n• 24 cabelos com 16 cores e mechas, 6 formatos de rosto, olhos, sobrancelhas, nariz, boca, marcas faciais e 6 expressões.\n• 16 tons de pele (iguais no rosto, braços e pernas), 7 barbas e bigodes.\n• Corpo: magro, atlético, normal, forte ou robusto, com altura, ombros, músculos e pernas. É só visual: não muda nenhum atributo.\n• Uniforme (clássico, moderno, minimalista, listrado ou personalizado), mangas, 8 chuteiras com cores e acessórios como faixa, munhequeira, luvas, meias altas, tornozeleira e manguito.\n• Posição, posições secundárias, pé, número, estilo e personalidade. Os atributos iniciais seguem as regras de sempre.\n• Gire o jogador com o dedo, aproxime no rosto e veja 14 animações. Botão RANDOMIZAR para uma aparência aleatória.\n\nO jogador criado aparece nas telas da carreira, no treino, nas partidas e nas cenas 3D, sempre com o uniforme do seu clube.\n\nPrefere os 5 heróis prontos? Configurações > Criador de jogador > CLÁSSICO.\n\nSuas carreiras antigas continuam exatamente como estavam."
   },
   {

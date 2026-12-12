@@ -2,6 +2,24 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 23.0 (12/12/2026): gameplay ao vivo (Fase 1) e menos travamentos
+
+- Gameplay ao vivo, Fase 1 (de 7, plano em `GAMEPLAY_AO_VIVO.md`). Partida jogável em 3D no campo inteiro: Treino > CAMPO AO VIVO. É um treino livre: não gasta o dia nem grava nada.
+  - `LiveWorld`: campo de 105 x 68 m com os dois gols e o estádio completo.
+  - `LiveBall`: quique, atrito, traves, rede, linha de gol, lateral e condução.
+  - `LiveField`: movimento por toque, sem joystick. Segurar o dedo no campo faz o jogador caminhar, correr ou disparar até lá.
+  - Domínio e condução da bola.
+  - Câmera que segue o jogador e mantém a bola na tela.
+  - Reposição provisória: gol, lateral e tiro de meta.
+  - O VOLTAR do Android fecha o campo.
+  - Teste: `live_field_test` (53 checagens).
+- Travamentos:
+  - A loja e as conquistas montam as listas aos poucos com `Screen.lazy_list()`: os primeiros itens saem na hora e o resto entra nos quadros seguintes. Abrir a loja caiu de 119 ms para 36 ms e as conquistas de cerca de 100 ms para 45 ms (medido sem desenho).
+  - `refresh()` cancela uma montagem antiga e volta para a mesma altura da rolagem.
+- Rede 2D: fica estufada 0,1 s antes de balançar. Antes, num aparelho lento, a bola podia entrar sem a rede estufar.
+- Novas sondas de desempenho: `perf_probe`, `screen_cost` e `shop_probe`.
+- Sem mudança de save nem de `SAVE_VERSION`.
+
 ## 22.9 (12/12/2026): Player Creator 2.0
 
 - NOVA CARREIRA abre o editor novo (`scenes/creation/creator.tscn`, `scripts/player_creator/creator_screen.gd`) em 7 passos: identidade, aparência (cabelo, rosto, pele, barba, detalhes), corpo, uniforme, posição, visualização 3D e confirmação. A tela dos 5 heróis continua como reserva (Configurações > Criador de jogador > CLÁSSICO).
