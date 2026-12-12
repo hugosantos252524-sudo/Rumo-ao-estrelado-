@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 86. Versão 22.4 (Fase 03: construção de jogadas em 3D)
+
+- Fluxo: `match_screen._choose` → `P3DPlayBridge.can_interact` → `Play3D.play_live(host, opts, resolver)` → gesto ou botão → `resolver(intent)` → `MatchEngine.choose(i, {}, intent)` → a cena mostra `outcome_of(res)`.
+- `res.play = {kind, type, dispute, chain, mate}` vive só durante a partida.
+- Jogada armada: `_play_info` insere em `ev` uma decisão do banco `special.buildup` (no máximo `CHAIN_MAX` = 2 por partida, contador `chain_used` só da sessão).
+- FINALIZAR: `_play_finish` → `_auto_finish` → a próxima decisão abre o chute 3D (Fase 02).
+- Nova chave em `settings` (preferência, não save): `lance3d_play` ("importantes" / "sempre" / "nunca").
+
 ## 85. Versão 22.3 (Fase 02: finalização 3D interativa)
 
 - Fluxo: `match_screen._choose` → `P3DMatchBridge.can_interact` → `Lance3D.play_live(host, opts, resolver)` → gesto → `resolver(intent)` → `MatchEngine.choose(i, {}, intent)` → a cena mostra `outcome_of(res)`.

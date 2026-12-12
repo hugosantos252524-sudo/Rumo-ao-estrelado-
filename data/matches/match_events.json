@@ -5426,6 +5426,124 @@
     ]
    ]
   ],
+  "buildup": [
+   [
+    "A troca de passes abre a defesa: a bola volta para você na entrada da área!",
+    [
+     [
+      "Bater colocado no canto",
+      "shot",
+      "fin",
+      0.3
+     ],
+     [
+      "Chutar forte de primeira",
+      "shot",
+      "for",
+      0.26
+     ],
+     [
+      "Tocar para o companheiro livre",
+      "pass",
+      "pas",
+      0.5
+     ],
+     [
+      "Segurar e esperar o time",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Você deixa o marcador para trás e fica de frente para o goleiro!",
+    [
+     [
+      "Finalizar rasteiro",
+      "shot",
+      "fin",
+      0.32
+     ],
+     [
+      "Tentar a cavadinha",
+      "shot",
+      "dec",
+      0.24
+     ],
+     [
+      "Rolar para quem chega",
+      "pass",
+      "pas",
+      0.48
+     ],
+     [
+      "Proteger e girar",
+      "dribble",
+      "dri",
+      0.36
+     ]
+    ]
+   ],
+   [
+    "A tabela funciona e você recebe livre pela direita da área!",
+    [
+     [
+      "Chutar cruzado",
+      "shot",
+      "fin",
+      0.29
+     ],
+     [
+      "Bater de primeira",
+      "shot",
+      "dec",
+      0.27
+     ],
+     [
+      "Cruzar rasteiro para o meio",
+      "pass",
+      "vis",
+      0.46
+     ],
+     [
+      "Recuar e reorganizar",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "O lançamento chega e você domina já dentro da área!",
+    [
+     [
+      "Bater colocado",
+      "shot",
+      "fin",
+      0.3
+     ],
+     [
+      "Encher o pé",
+      "shot",
+      "for",
+      0.25
+     ],
+     [
+      "Servir o companheiro de frente",
+      "pass",
+      "pas",
+      0.47
+     ],
+     [
+      "Segurar a posse",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ]
+  ],
   "rebound": [
    [
     "Rebote! O goleiro espalma e a bola fica viva na pequena área.",

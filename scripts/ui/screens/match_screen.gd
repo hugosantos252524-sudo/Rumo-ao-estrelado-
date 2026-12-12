@@ -278,6 +278,7 @@ func build() -> void:
 	var s := S()
 	if GameManager.match_session:
 		Lance3D.preload_scene()   # v22.3: a cena 3D carrega em segundo plano enquanto o jogo começa
+		Play3D.preload_scene()    # v22.4: e a da construção de jogadas (passe e drible)
 		_live()
 		return
 	var e := GameManager.today()
@@ -834,6 +835,8 @@ func _lt(title: String, sub: String, col: Color, icon: Texture2D, hold: float) -
 
 ## Comemoração: faixa GOOOL!, confete, tremor do placar e soco no número.
 var _scene_done := false   # a cena do gol já passou: o efeito do resultado fica mais discreto
+var _play_finish := false  # v22.4: o jogador tocou em FINALIZAR na jogada armada (3D)
+var _auto_finish := false  # v22.4: o próximo lance (a chance armada) abre direto a finalização 3D
 
 func _goal_fx(t: String, sub: String = "", mine: bool = false, net_fx: bool = true, minute: int = -1) -> void:
 	if mine and _scene_done:
@@ -979,6 +982,7 @@ func _bench_check(m: int, now: bool = false) -> void:
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0   # v22.0: um replay interrompido não deixa o jogo em câmera lenta
 	Lance3D.dispose()         # v22.3: solta a cena 3D guardada para os lances desta partida
+	Play3D.dispose()          # v22.4: idem para a construção de jogadas
 
 const WEAK_TXT := {"shot": "o goleiro (chutes rendem mais)", "dribble": "a zaga lenta (dribles rendem mais)",
 	"pass": "a marcação no meio (passes rendem mais)", "def": "o ataque previsível (desarmes rendem mais)"}
@@ -1084,6 +1088,14 @@ func _decision(r: Dictionary) -> void:
 		c.add_child(ob)
 		FX.slide_in(ob, 0.07 * i)
 	_focus_actions()
+	if _auto_finish:
+		# v22.4: a chance que a jogada armou: o chute abre sozinho (a finalização da Fase 02)
+		_auto_finish = false
+		if bool(ms.cur.get("chain", false)):
+			for k in r.opts.size():
+				if String(r.opts[k].kind) == "shot":
+					_choose.call_deferred(k)
+					break
 	action_box.add_child(UI.button("SIMULAR O RESTO DO JOGO", func():
 		ms.simulate_rest()
 		_simulated = true
@@ -1121,7 +1133,12 @@ func _choose(i: int) -> void:
 	# v22.3 (Fase 02): finalização interativa em 3D. O gesto vira intenção, o MatchEngine resolve
 	# com ela (uma vez) e a cena mostra o resultado. Se a cena falhar antes do chute, resolve sem ela.
 	var live3d := P3DMatchBridge.can_interact(ms, i) if (not fk_game and _spd() < 2.0) else {}
+	# v22.4 (Fase 03): passe e drible viram construção de jogada em 3D (só os lances importantes,
+	# por padrão: o jogador não precisa controlar todo passe). Mesmo contrato da finalização.
+	var play3d := P3DPlayBridge.can_interact(ms, i) if (not fk_game and _spd() < 2.0 and not bool(live3d.get("ok", false))) else {}
 	var live_shown := false
+	var play_shown := false
+	_play_finish = false
 	if fk_game:
 		UI.clear(action_box)
 		var fsetup := FreeKickSys.setup(String(ms.cur.dec[0]), ms.gk, GameManager.rng)
@@ -1143,6 +1160,31 @@ func _choose(i: int) -> void:
 		if bool(r3.resolved):
 			res = r3.res
 			live_shown = String(r3.result) != ""
+		else:
+			res = ms.choose(i)      # a cena 3D não abriu (ou demorou): o lance segue como antes
+		if not is_inside_tree(): return
+		if res.is_empty():
+			refresh()
+			return
+	elif bool(play3d.get("ok", false)):
+		UI.clear(action_box)
+		var msr4: MatchEngine = ms
+		var o4 := _lance3d_opts(kind, "", {"mt": ms.minute_txt, "choice": opt_txt})
+		o4.merge(Lance3D.settings_opts(), true)
+		o4.kind = String(play3d.kind)
+		o4.types = play3d.types
+		o4.type = String(play3d.base)
+		o4.foe_kit = _foe_kit(o4.kit)
+		# sem ação do jogador a cena manda intenção vazia: vira intenção neutra (sem ajuste de chance),
+		# para o motor saber que a jogada aconteceu na cena 3D
+		var kind4 := String(play3d.kind)
+		var r4: Dictionary = await Play3D.play_live(main.overlay, o4, func(it: Dictionary) -> Dictionary:
+			return msr4.choose(i, {}, it if not it.is_empty() else P3DPlayBridge.intent_neutral(kind4)))
+		if bool(r4.resolved):
+			res = r4.res
+			live_shown = String(r4.result) != ""
+			play_shown = live_shown
+			_play_finish = bool(r4.get("finish", false)) and bool((res.get("play", {}) as Dictionary).get("chain", false))
 		else:
 			res = ms.choose(i)      # a cena 3D não abriu (ou demorou): o lance segue como antes
 		if not is_inside_tree(): return
@@ -1171,7 +1213,7 @@ func _choose(i: int) -> void:
 		var sc_ag: bool = "adversário marca" in res.t
 		# v22.1: sua finalização em 3D (visual pixel). O resultado já veio do MatchEngine; a cena só mostra.
 		var o3d := ""
-		if live_shown: o3d = Lance3D.last_result   # v22.3: o lance já foi mostrado na cena 3D interativa
+		if live_shown: o3d = Play3D.last_result if play_shown else Lance3D.last_result   # v22.3/v22.4: já mostrado na cena 3D interativa
 		elif not fk_game and Lance3D.enabled() and _spd() < 2.0: o3d = Lance3D.outcome_of(kind, res)
 		if live_shown:
 			if sc_for:
@@ -1278,6 +1320,20 @@ func _choose(i: int) -> void:
 	_add_line({"m": res.m, "t": res.choice + ": " + res.t, "fx": res.fx})
 	c.add_child(UI.button("CONTINUAR", _step))
 	_focus_actions()
+	if _play_finish:
+		# v22.4: FINALIZAR na jogada armada: segue direto para a chance e abre a finalização 3D
+		_play_finish = false
+		_auto_finish = true
+		_step.call_deferred()
+
+## v22.4: uniforme dos marcadores na construção 3D (cores do adversário; sem escudo, sem marca).
+func _foe_kit(mine: Dictionary) -> Dictionary:
+	var k := Lance3D.kit_for(Data.team_colors(String(ms.opp)), 4)
+	var a: Color = k.shirt
+	var b: Color = mine.get("shirt", Color.RED)
+	if Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length() < 0.35:
+		k = {"shirt": Color("#f2f2f2"), "shorts": Color("#1d2a5c"), "socks": Color("#f2f2f2"), "num": Color("#1d2a5c")}
+	return k
 
 ## Rola a tela até a área de ação (decisão/resultado ficam sempre à vista).
 func _focus_actions() -> void:

@@ -2552,6 +2552,8 @@ func _ready() -> void:
 	await _v222_tests(main)
 	_p("== Fase 02: finalização 3D interativa ligada ao MatchEngine (v22.3)")
 	await _v223_tests(main)
+	_p("== Fase 03: construção de jogadas (passe, drible, disputa) em 3D (v22.4)")
+	await _v224_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -4578,6 +4580,287 @@ func _lab_stage(st: String, secs: float) -> Control:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < int(secs * 1000.0):
 		var lab: Control = get_tree().root.find_child("Lance3D", true, false) as Control
+		if lab and lab.visible and String(lab.stage) == st: return lab
+		await get_tree().process_frame
+	return null
+
+## v22.4 (Fase 03): construção de jogadas em 3D (passe, drible, disputa) ligada ao MatchEngine.
+func _v224_tests(main: Node) -> void:
+	var keep := {}
+	for k in ["lance3d", "anim", "lance3d_ctrl", "lance3d_cine", "lance3d_play", "match_speed"]:
+		if SaveManager.settings.has(k): keep[k] = SaveManager.settings[k]
+	SaveManager.settings.lance3d = true
+	SaveManager.settings.anim = "full"
+	SaveManager.settings.lance3d_ctrl = "deslizar"
+	SaveManager.settings.lance3d_cine = false
+	SaveManager.settings.lance3d_play = "sempre"
+	GameManager.new_career({"hero": "M01", "slot": 3, "seed": 224})
+	var s: Dictionary = GameManager.s
+	s.pos = "Meia"
+	var sig0 := _p3d_sig()
+	var B := P3DPlayBridge
+	# --- tipos de passe e de drible a partir do lance
+	ok(B.type_of("Lançar em profundidade", "pass") == "profundidade" and B.type_of("Tabela de primeira", "pass") == "primeira"
+		and B.type_of("Lançamento longo", "pass") == "longo" and B.type_of("Tocar para o companheiro", "pass") == "curto",
+		"tipo do passe sai do lance (curto, longo, em profundidade, de primeira)")
+	ok(B.type_of("Proteger e girar", "dribble") == "proteger" and B.type_of("Pedalada", "dribble") == "finta" and B.type_of("Cortar para dentro", "dribble") == "corte_dir"
+		and B.type_of("Arrancada em velocidade", "dribble") == "mudanca" and B.type_of("Partir para cima", "dribble") == "curto",
+		"tipo do drible sai do lance (curto, corte, mudança de direção, proteger, finta)")
+	ok(B.buttons_for("pass", "longo")[0] == "longo" and B.buttons_for("pass", "longo").size() == 4 and B.buttons_for("dribble", "proteger")[0] == "proteger",
+		"botões de contexto: a ação sugerida vem primeiro (PASSE, PASSE LONGO, DRIBLE, PROTEGER BOLA...)")
+	# --- gesto -> tipo
+	ok(B.pass_type_from_gesture(30.0, 0.3, false) == "longo" and B.pass_type_from_gesture(10.0, 0.3, true) == "profundidade"
+		and B.pass_type_from_gesture(10.0, 0.1, false) == "primeira" and B.pass_type_from_gesture(10.0, 0.3, false) == "curto",
+		"gesto de passe: distância, rapidez e bola no espaço definem o tipo")
+	ok(B.dribble_type_from_gesture(Vector2(-1, 0), 0, 0.2) == "corte_esq" and B.dribble_type_from_gesture(Vector2(1, 0.2), 0, 0.2) == "corte_dir"
+		and B.dribble_type_from_gesture(Vector2(0, -1), 0, 0.2) == "proteger" and B.dribble_type_from_gesture(Vector2(0, 1), 3, 0.3) == "mudanca"
+		and B.dribble_type_from_gesture(Vector2(0, 1), 0, 0.05) == "finta" and B.dribble_type_from_gesture(Vector2(0, 1), 0, 0.3) == "curto",
+		"gesto de drible: lado, recuo, zigue-zague e toque curto definem o tipo")
+	var nan := NAN
+	ok(B.pass_intent("curto", "deslizar", nan, 0.5, 0, 10.0).is_empty() and B.pass_intent("xx", "deslizar", 0.5, 0.5, 0, 10.0).is_empty()
+		and B.dribble_intent("curto", "deslizar", nan, 0).is_empty(), "gesto inválido não vira intenção (o motor nunca recebe lixo)")
+	# --- ajuste limitado, determinístico e ligado aos atributos reais
+	var pass_o: Array = ["Tocar para o companheiro", "pass", "pas", 0.5]
+	var drib_o: Array = ["Partir para cima", "dribble", "dri", 0.4]
+	var bounded := true
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 224
+	for j in 300:
+		var it := B.pass_intent(B.PASS_BUTTONS[j % 4], "deslizar", rr.randf(), rr.randf(), j % 2, rr.randf_range(2, 60)) if j % 2 == 0 \
+			else B.dribble_intent(B.DRIB_BUTTONS[j % 5], "deslizar", rr.randf(), j % 3 - 1)
+		var o: Array = pass_o if j % 2 == 0 else drib_o
+		var md := B.intent_mod(it, s, o)
+		if absf(md) > B.MOD_MAX + 0.0001 or md != B.intent_mod(it, s, o): bounded = false
+	ok(bounded, "o gesto só ajusta a chance (no máximo 6 pontos) e o ajuste é sempre o mesmo para o mesmo gesto")
+	ok(B.intent_mod(B.pass_intent("curto", "deslizar", 0.95, 0.6, 0, 12.0), s, pass_o) > B.intent_mod(B.pass_intent("curto", "deslizar", 0.1, 0.6, 0, 12.0), s, pass_o),
+		"passe na direção certa ajuda; passe torto atrapalha")
+	ok(B.intent_mod(B.pass_intent("curto", "deslizar", 0.9, 0.6, 0, 12.0), s, drib_o) == 0.0, "intenção de passe não mexe num lance de drible")
+	var s_vis: Dictionary = s.duplicate(true)
+	var s_blind: Dictionary = s.duplicate(true)
+	s_vis.a["vis"] = 95
+	s_blind.a["vis"] = 30
+	var lg := B.intent_simple("pass", "longo")
+	ok(B.intent_mod(lg, s_vis, pass_o) > B.intent_mod(lg, s_blind, pass_o), "o motor combina o gesto com o atributo real (passe longo usa Visão; nenhum atributo novo)")
+	# --- disputa e resultado da cena
+	var dd := {}
+	for h in 200:
+		dd[B.dispute_of("dribble", false, "curto", h * 7919, false)] = true
+		dd[B.dispute_of("pass", false, "curto", h * 104729, false)] = true
+	ok(dd.has("desarme") and dd.has("duelo") and dd.has("interceptacao") and B.dispute_of("dribble", true, "proteger", 5, false) == "protecao"
+		and B.dispute_of("pass", false, "curto", 5, true) == "impedimento" and B.dispute_of("pass", true, "curto", 5, false) == "",
+		"disputas: desarme, interceptação, duelo físico, proteção e impedimento", str(dd.keys()))
+	ok(B.outcome_of({"ok": true, "fx": "assist", "play": {"kind": "pass"}}) == "ASSISTENCIA" and B.outcome_of({"ok": true, "fx": "", "play": {"kind": "pass", "chain": true}}) == "CHANCE"
+		and B.outcome_of({"ok": false, "fx": "", "play": {"kind": "pass", "dispute": "interceptacao"}}) == "INTERCEPTADO"
+		and B.outcome_of({"ok": true, "fx": "gol", "play": {"kind": "dribble"}}) == "GOL" and B.outcome_of({"ok": false, "fx": "drible", "play": {"kind": "dribble", "dispute": "duelo"}}) == "DUELO"
+		and B.outcome_of({"ok": true, "fx": "drible", "play": {"kind": "dribble", "dispute": "protecao"}}) == "PROTEGIDA" and B.outcome_of({}) == "",
+		"o resultado da cena sai do resultado do motor (passe, assistência, jogada armada, interceptação, drible, gol, duelo, proteção)")
+	# --- motor
+	var dec := ["Você recebe no meio, com espaço.", [["Chutar de fora da área", "shot", "fin", 0.2], ["Tocar para o companheiro", "pass", "pas", 0.5], ["Partir para cima", "dribble", "dri", 0.4], ["Segurar", "hold", "dec", 0.85]]]
+	var dec_plain := ["Saída de bola.", [["Tocar para o lado", "pass", "pas", 0.6], ["Segurar", "hold", "dec", 0.85]]]
+	var mk := func(day_add: int, d: Array) -> MatchEngine:
+		var sj: Dictionary = s.duplicate(true)
+		sj.day = int(sj.day) + day_add
+		var m := MatchEngine.new(sj, {"t": "PARTIDA", "comp": "liga", "round": 1 + day_add % 9})
+		m.minute = 30
+		m.minute_txt = "30"
+		m.cur = {"m": 30, "dec": d}
+		return m
+	var m0: MatchEngine = mk.call(0, dec)
+	var ci := B.can_interact(m0, 1)
+	ok(bool(ci.ok) and String(ci.kind) == "pass" and bool(B.can_interact(m0, 2).ok) and not bool(B.can_interact(m0, 0).ok) and not bool(B.can_interact(m0, 3).ok),
+		"passe e drible abrem a construção 3D; chute e segurar não", str(ci))
+	SaveManager.settings.lance3d_play = "importantes"
+	var imp_yes := bool(B.can_interact(m0, 1).ok)
+	m0.cur = {"m": 30, "dec": dec_plain}
+	var imp_no := not bool(B.can_interact(m0, 0).ok)
+	SaveManager.settings.lance3d_play = "nunca"
+	m0.cur = {"m": 30, "dec": dec}
+	var never := not bool(B.can_interact(m0, 1).ok)
+	SaveManager.settings.lance3d_play = "sempre"
+	SaveManager.settings.lance3d_ctrl = "assistir"
+	var watch := not bool(B.can_interact(m0, 1).ok)
+	SaveManager.settings.lance3d_ctrl = "deslizar"
+	ok(imp_yes and imp_no and never and watch, "o jogador não controla todo passe: só os lances importantes (padrão), todos ou nenhum; 'só assistir' respeitado")
+	m0.cur = {"m": 30, "sp": "escanteio", "dec": dec}
+	ok(not bool(B.can_interact(m0, 1).ok), "bola parada fica no minicampo")
+	# determinístico e sem gastar sorteio
+	var pi := B.pass_intent("curto", "deslizar", 0.9, 0.6, 0, 12.0)
+	var ma: MatchEngine = mk.call(1, dec)
+	var mb: MatchEngine = mk.call(1, dec)
+	var mc: MatchEngine = mk.call(1, dec)
+	var ra := ma.choose(1, {}, pi)
+	var rb := mb.choose(1, {}, pi)
+	var rc := mc.choose(1)
+	ok(ra.ok == rb.ok and String(ra.fx) == String(rb.fx) and is_equal_approx(float(ra.p), float(rb.p)) and ma.rng.state == mb.rng.state
+		and String(ra.play.dispute) == String(rb.play.dispute) and bool(ra.play.chain) == bool(rb.play.chain) and String(ra.play.mate) == String(rb.play.mate),
+		"mesma intenção no mesmo lance dá o mesmo resultado (passe)")
+	ok(ma.rng.state == mc.rng.state and absf(float(ra.p) - float(rc.p)) <= B.MOD_MAX + 0.0001 and ra.has("intent") and not rc.has("intent") and rc.has("play"),
+		"a intenção só ajusta a chance do passe: a sequência de sorteios da partida não muda", "%.3f vs %.3f" % [float(ra.p), float(rc.p)])
+	# assistência: estatística existente (st.a), contada uma vez
+	var seen := {}
+	var assist_ok := true
+	var chain_ok := true
+	var chain_n := 0
+	var drib_seen := {}
+	for j in 400:
+		var mj: MatchEngine = mk.call(20 + j, dec)
+		mj.tb = 1.0 if j % 2 == 0 else -1.0
+		var a0 := int(mj.st.a)
+		var ev_n := mj.ev.size()
+		var rj := mj.choose(1, {}, B.pass_intent(B.PASS_BUTTONS[j % 4], "deslizar", 0.7, 0.6, j % 2, 14.0))
+		var oc := B.outcome_of(rj)
+		seen[oc] = int(seen.get(oc, 0)) + 1
+		if oc == "ASSISTENCIA" and int(mj.st.a) != a0 + 1: assist_ok = false
+		if oc != "ASSISTENCIA" and int(mj.st.a) != a0: assist_ok = false
+		if bool(rj.play.chain):
+			chain_n += 1
+			if mj.ev.size() != ev_n + 1 or not bool(mj.ev[mj.i].get("chain", false)) or mj.chain_used != 1: chain_ok = false
+			var has_shot := false
+			for o in (mj.ev[mj.i].dec[1] as Array): has_shot = has_shot or String(o[1]) == "shot"
+			if not has_shot: chain_ok = false
+		var md: MatchEngine = mk.call(900 + j, dec)
+		md.tb = 1.0 if j % 2 == 0 else -1.0
+		drib_seen[B.outcome_of(md.choose(2, {}, B.dribble_intent(B.DRIB_BUTTONS[j % 5], "deslizar", 0.6, 0)))] = true
+	ok(seen.has("PASSE") and seen.has("ASSISTENCIA") and seen.has("CHANCE") and seen.has("INTERCEPTADO") and seen.has("DESARME"), "passe: o motor decide passe certo, assistência, jogada armada, interceptação ou desarme", str(seen))
+	ok(drib_seen.has("DRIBLE") and drib_seen.has("GOL") and drib_seen.has("DESARME") and (drib_seen.has("DUELO") or drib_seen.has("INTERCEPTADO")), "drible: o motor decide drible certo, gol, desarme e disputa física", str(drib_seen.keys()))
+	ok(assist_ok, "assistência vai para a estatística que já existe (st.a), uma vez só")
+	ok(chain_n > 0 and chain_ok, "jogada armada: a próxima jogada da partida é uma chance de finalização (Fase 02)", "%d de 400" % chain_n)
+	# a jogada armada só existe na cena 3D: no minicampo (sem intenção) a partida é a de antes
+	var free_chain := 0
+	var neutral_chain := 0
+	var neutral_same := true
+	for j in 200:
+		var mf0: MatchEngine = mk.call(3000 + j, dec)
+		mf0.tb = 1.0
+		var r0 := mf0.choose(1)
+		if bool(r0.play.chain): free_chain += 1
+		var mf1: MatchEngine = mk.call(3000 + j, dec)
+		mf1.tb = 1.0
+		var r1 := mf1.choose(1, {}, B.intent_neutral("pass"))
+		if bool(r1.play.chain): neutral_chain += 1
+		if bool(r0.ok) != bool(r1.ok) or String(r0.fx) != String(r1.fx) or mf0.rng.state != mf1.rng.state: neutral_same = false
+	ok(free_chain == 0, "sem a cena 3D não há jogada armada (minicampo e simulação iguais às de antes)", str(free_chain))
+	ok(neutral_same and neutral_chain > 0, "na cena 3D sem ação (intenção neutra) a chance é a original, e a jogada ainda pode armar", "%d de 200" % neutral_chain)
+	var mx: MatchEngine = mk.call(5000, dec)
+	var cmax := 0
+	for j in 60:
+		mx.cur = {"m": 30, "dec": dec}
+		mx.tb = 1.0
+		var rx := mx.choose(1, {}, pi)
+		if bool((rx.get("play", {}) as Dictionary).get("chain", false)): cmax += 1
+	ok(cmax <= B.CHAIN_MAX and mx.chain_used <= B.CHAIN_MAX, "no máximo %d jogadas armadas por partida (o ritmo do jogo não muda)" % B.CHAIN_MAX, str(cmax))
+	# --- a cena 3D: abre antes, resolve uma vez, anti-gesto duplo, resultado do motor
+	var calls := [0]
+	var cfg := {"fake": {"ok": false, "fx": "", "t": "O passe sai errado.", "sp": "", "off": false, "play": {"kind": "pass", "type": "curto", "dispute": "interceptacao", "chain": false, "mate": "Leo"}}}
+	var job := {"r": {}, "intent": null}
+	var resolver := func(it: Dictionary) -> Dictionary:
+		calls[0] += 1
+		job.intent = it
+		return cfg.fake
+	var built0 := Play3D.built
+	var opts := {"kind": "pass", "caption": "30' · TESTE", "types": B.buttons_for("pass", "curto"), "type": "curto", "ctrl": "deslizar", "cine": false}
+	var run := func(o: Dictionary, rs: Callable) -> void:
+		job.r = await Play3D.play_live(main.overlay, o, rs)
+	run.call(opts, resolver)
+	var lab: Control = await _play_stage("C", 8.0)
+	ok(lab != null and calls[0] == 0, "a jogada abre ANTES do resultado: o motor ainda não resolveu")
+	if lab:
+		var row := lab.get_node_or_null("Acoes")
+		ok(row != null and row.visible and row.get_child_count() == 4 and String((row.get_child(0) as Button).text) == "PASSE", "ações de contexto na tela (PASSE, PASSE LONGO, EM PROFUNDIDADE, DE PRIMEIRA)")
+		await get_tree().create_timer(0.5).timeout
+		var moved := false
+		for m in lab.mates: moved = moved or (m as Node3D).position.distance_to(lab.home[m]) > 0.3
+		ok(moved, "os companheiros se movimentam (apoio, infiltração, desmarque)")
+		var a0: Vector2 = lab.screen_of(lab.ball.position)
+		var a1: Vector2 = lab.screen_of(lab.mates[0].position)
+		var bad_sw: Dictionary = lab.swipe(PackedVector2Array([a0, a0 + Vector2(2, 2)]), 0.2)
+		ok(not bool(bad_sw.valid) and calls[0] == 0 and String(lab.stage) == "C", "gesto curto demais: a cena espera outro e o motor não é chamado")
+		var g: Dictionary = lab.read_gesture(PackedVector2Array([a0, a0.lerp(a1, 0.5), a1]), 0.3)
+		ok(bool(g.valid) and int(g.target) == 0 and float(g.precision) > 0.5, "o gesto até o companheiro vira passe para ele (destino e precisão)", str(g))
+		var sw: Dictionary = lab.swipe(PackedVector2Array([a0, a0.lerp(a1, 0.5), a1]), 0.3)
+		var sw2: Dictionary = lab.swipe(PackedVector2Array([a0, a1]), 0.3)
+		var bt: Dictionary = lab.press_action("longo")
+		ok(bool(sw.valid) and not bool(sw2.valid) and not bool(bt.get("valid", true)) and calls[0] == 1 and int(lab.gestures) == 1, "anti-gesto duplo: o segundo gesto e o botão depois da jogada não chamam o motor de novo")
+		ok(String(lab.forced) == "INTERCEPTADO" and String((job.intent as Dictionary).get("kind", "")) == "pass", "a cena recebe o resultado do motor (INTERCEPTADO)")
+	var tw0 := Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 15000: await get_tree().process_frame
+	ok(bool(job.r.get("resolved", false)) and String(job.r.get("result", "")) == "INTERCEPTADO" and calls[0] == 1, "INTERCEPTADO: o marcador corta a linha do passe, como o motor decidiu", str(job.r.get("result", "")))
+	ok(lab != null and "disputa:INTERCEPTACAO" in lab.events, "a disputa de bola aparece na cena (interceptação)")
+	await get_tree().create_timer(0.8).timeout
+	ok(main.overlay.get_node_or_null("Jogada3D") == null, "depois da jogada a cena some (fica guardada para a próxima)")
+	# drible pelo botão (modo simplificado) com proteção de bola + cena reaproveitada
+	calls[0] = 0
+	job.r = {}
+	cfg.fake = {"ok": true, "fx": "drible", "t": "Você segura.", "sp": "", "off": false, "play": {"kind": "dribble", "type": "proteger", "dispute": "protecao", "chain": false, "mate": "Leo"}}
+	var o2 := opts.duplicate()
+	o2.kind = "dribble"
+	o2.types = B.buttons_for("dribble", "proteger")
+	o2.type = "proteger"
+	o2.ctrl = "toque"
+	run.call(o2, resolver)
+	lab = await _play_stage("C", 8.0)
+	if lab:
+		ok(String((lab.get_node("Acoes").get_child(0) as Button).text) == "PROTEGER BOLA", "drible: botões DRIBLE, CORTE, PROTEGER BOLA, FINTA")
+		lab.press_action("proteger")
+	tw0 = Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 15000: await get_tree().process_frame
+	ok(String(job.r.get("result", "")) == "PROTEGIDA" and calls[0] == 1 and String((job.intent as Dictionary).get("mode", "")) == "toque", "PROTEGER BOLA: intenção simplificada; o motor decide e a cena mostra o corpo na frente da bola")
+	ok(Play3D.built <= built0 + 1, "a cena de construção é montada uma vez e reaproveitada", "%d montagens" % (Play3D.built - built0))
+	# jogada armada + FINALIZAR
+	calls[0] = 0
+	job.r = {}
+	cfg.fake = {"ok": true, "fx": "", "t": "Bom passe. A jogada abre espaço para você finalizar!", "sp": "", "off": false, "play": {"kind": "pass", "type": "curto", "dispute": "", "chain": true, "mate": "Leo"}}
+	run.call(opts, resolver)
+	lab = await _play_stage("C", 8.0)
+	if lab: lab.press_action("curto")
+	tw0 = Time.get_ticks_msec()
+	var fin_seen := false
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 15000:
+		if lab and lab._finish_btn.visible and not fin_seen:
+			fin_seen = true
+			lab.press_finish()
+		await get_tree().process_frame
+	ok(fin_seen and String(job.r.get("result", "")) == "CHANCE" and bool(job.r.get("finish", false)), "jogada armada: o botão FINALIZAR leva direto para a finalização 3D")
+	# sem ação: o herói decide sozinho
+	calls[0] = 0
+	job.r = {}
+	job.intent = null
+	cfg.fake = {"ok": true, "fx": "assist", "t": "Assistência!", "sp": "", "off": false, "play": {"kind": "pass", "type": "curto", "dispute": "", "chain": false, "mate": "Leo"}}
+	var o3 := opts.duplicate()
+	run.call(o3, resolver)
+	tw0 = Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 20000: await get_tree().process_frame
+	ok(String(job.r.get("result", "")) == "ASSISTENCIA" and calls[0] == 1 and job.intent is Dictionary and (job.intent as Dictionary).is_empty(), "sem ação o herói decide sozinho (intenção neutra) e a cena mostra a ASSISTÊNCIA decidida")
+	# PULAR antes da ação
+	calls[0] = 0
+	job.r = {}
+	run.call(opts, resolver)
+	lab = await _play_stage("C", 8.0)
+	if lab: lab.skip()
+	tw0 = Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 8000: await get_tree().process_frame
+	ok(bool(job.r.get("resolved", false)) and calls[0] == 1 and Time.get_ticks_msec() - tw0 < 4000, "PULAR: a jogada é resolvida uma vez e termina na hora")
+	# falha ao abrir e tempo esgotado
+	calls[0] = 0
+	Play3D.fail_next = true
+	var rf: Dictionary = await Play3D.play_live(main.overlay, opts, resolver)
+	ok(bool(rf.failed) and not bool(rf.resolved) and calls[0] == 0, "falha ao carregar o 3D: a partida resolve pelo caminho antigo")
+	Play3D.max_ms = 400
+	var rt: Dictionary = await Play3D.play_live(main.overlay, opts, resolver)
+	Play3D.max_ms = Play3D.MAX_MS
+	await get_tree().create_timer(7.0).timeout
+	ok(bool(rt.failed) and not bool(rt.resolved) and calls[0] == 0, "tempo esgotado antes da ação: volta ao fluxo antigo e a cena não resolve mais nada")
+	Play3D.dispose()
+	# saves
+	ok(_p3d_sig() == sig0 and not "\"play\"" in JSON.stringify(GameManager.s) and not "chain_used" in JSON.stringify(GameManager.s), "saves intactos: nada da construção 3D é gravado (SAVE_VERSION igual)")
+	for k in ["lance3d_ctrl", "lance3d_cine", "lance3d_play"]: SaveManager.settings.erase(k)
+	for k in keep: SaveManager.settings[k] = keep[k]
+
+## Espera a cena de construção 3D chegar a uma etapa. null se não chegou.
+func _play_stage(st: String, secs: float) -> Control:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(secs * 1000.0):
+		var lab: Control = get_tree().root.find_child("Jogada3D", true, false) as Control
 		if lab and lab.visible and String(lab.stage) == st: return lab
 		await get_tree().process_frame
 	return null

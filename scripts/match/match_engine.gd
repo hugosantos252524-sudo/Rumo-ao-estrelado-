@@ -43,6 +43,7 @@ var moments := 0           # v19.3: cenas curtas de desarme/drible já mostradas
 var weak := ""             # ponto fraco do adversário neste jogo (um tipo de jogada rende mais)
 var gk: Dictionary = {}    # v20.0: goleiro adversário (KeeperSys): reflexo, posicionamento, mergulho, saída
 var rebound_used := false  # v20.0: no máximo um rebote por partida
+var chain_used := 0         # v22.4: jogadas construídas que viraram chance de finalização (máx. P3DPlayBridge.CHAIN_MAX)
 ## v20.5 (Fase 6): acréscimos, prorrogação, impedimento e expulsão do adversário
 var add1 := 1              # acréscimo do 1º tempo (minutos)
 var add2 := 3              # acréscimo do 2º tempo
@@ -430,6 +431,12 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 	if use_fk: p = clampf(p + float(fk.get("mod", 0.0)), 0.03, 0.95)
 	var use_intent := not intent.is_empty() and String(o[1]) == "shot" and sp_kind != "falta"
 	var imod := P3DMatchBridge.intent_mod(intent, s, o) if use_intent else 0.0
+	# v22.4 (Fase 03): passe e drible também recebem a intenção do jogador (ajuste menor, ±6 pontos)
+	var play_intent := not intent.is_empty() and String(o[1]) in ["pass", "dribble"] and String(intent.get("kind", "")) == String(o[1]) \
+		and sp_kind != "falta" and sp_kind != "escanteio"
+	if play_intent and not bool(intent.get("neutral", false)):
+		use_intent = true
+		imod = P3DPlayBridge.intent_mod(intent, s, o)
 	if use_intent: p = clampf(p + imod, 0.03, 0.96)
 	var fk_risk := String(fk.get("risk", "")) if use_fk else ""
 	var fk_route := String(fk.get("route", "")) if use_fk else ""
@@ -601,6 +608,12 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 		r.saved = saved
 		r.post = post
 	if use_intent: r.intent = {"type": String(intent.get("type", "")), "mode": String(intent.get("mode", "")), "mod": imod}
+	if String(o[1]) in ["pass", "dribble"]:
+		var ptype := String(intent.get("type", "")) if play_intent else ""
+		if ptype == "": ptype = P3DPlayBridge.type_of(String(o[0]), String(o[1]))
+		r.play = _play_info(String(o[1]), ok, fx, idx, p, ptype, int(st.off) > off0, play_intent)
+	if r.has("play") and bool(r.play.chain): r.t = String(r.t) + " A jogada abre espaço para você finalizar!"
+	if r.has("play") and fx == "assist" and "Passe perfeito! " in t: r.play.mate = t.get_slice("Passe perfeito! ", 1).get_slice(" marca", 0)
 	if sp_kind == "falta" and String(o[1]) == "shot": r.fk = {"route": fk_route, "miss": fk_miss, "angle": bool(fk.get("angle", false)), "mod": float(fk.get("mod", 0.0)) if use_fk else 0.0, "used": use_fk}
 	if fx in ["gol", "assist"] or (ok and o[1] in ["shot", "dribble"]) or "adversário marca" in t:
 		highlights.append({"m": minute, "kind": "pen" if is_pen else String(o[1]), "ok": ok, "scored": fx in ["gol", "assist"], "conceded": "adversário marca" in t,
@@ -653,6 +666,33 @@ func _offside_ch() -> float:
 ## v20.0: ajuste do goleiro adversário no pênalti durante a partida.
 func _gk_pen() -> float:
 	return KeeperSys.pen_mod(gk) if not gk.is_empty() else 0.0
+
+## v22.4 (Fase 03): o que aconteceu na jogada de passe ou drible (para a cena 3D e a narração).
+## A disputa e a "jogada armada" saem de um resumo do estado (hash), SEM chamar R(): a sequência
+## de sorteios da partida não muda. Uma jogada que criou perigo pode virar chance de finalização
+## logo em seguida (no máximo CHAIN_MAX por partida): o lance entra na fila como o rebote.
+## Só acontece em jogada feita na cena 3D (in3d): no minicampo e na simulação a partida é a de antes.
+func _play_info(kind: String, ok: bool, fx: String, idx: int, p: float, type: String, offside: bool, in3d: bool) -> Dictionary:
+	var h := hash([minute, sc[0], sc[1], i, idx, int(round(p * 1000.0)), int(st.er), int(st.kp), kind])
+	var dispute := P3DPlayBridge.dispute_of(kind, ok, type, h, offside)
+	var chain := false
+	if in3d and ok and not (fx in ["gol", "assist"]) and not out and minute <= 88 and chain_used < P3DPlayBridge.CHAIN_MAX \
+			and posmod(h / 100, 100) < P3DPlayBridge.CHAIN_PCT:
+		var pool: Array = (Data.match_events.get("special", {}) as Dictionary).get("buildup", [])
+		if not pool.is_empty():
+			chain = true
+			chain_used += 1
+			ev.insert(i, {"m": minute, "dec": pool[posmod(h, pool.size())], "chain": true})
+	return {"kind": kind, "type": type, "dispute": dispute, "chain": chain, "mate": _mate_of(h, fx)}
+
+## Companheiro da jogada: um do elenco escolhido pelo resumo do lance (sem sortear).
+## Na assistência, choose() troca pelo nome que a narração citou.
+func _mate_of(h: int, fx: String) -> String:
+	var sq: Array = []
+	for p in s.get("squad", []):
+		if String(p.get("pos", "")) != "Goleiro": sq.append(p)
+	if sq.is_empty(): return "seu companheiro"
+	return String(sq[posmod(h, sq.size())].n).get_slice(" ", 0)
 
 ## v20.0: depois de uma defesa, a bola pode sobrar: um lance curto de segunda bola entra
 ## logo em seguida (no máximo um por partida, nunca nos acréscimos nem expulso).

@@ -2,6 +2,20 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 22.4 (12/12/2026): Fase 03, construção de jogadas em 3D
+
+- `P3DPlayBridge` (`scripts/match/pixel3d_play_bridge.gd`): tipos de passe (curto, longo, em profundidade, de primeira) e de drible (curto, corte, mudança de direção, proteger, finta), botões de contexto, gesto em intenção, modificador limitado a 6 pontos, disputas e tradução do resultado.
+- `MatchEngine.choose(idx, fk, intent)` aceita intenção de passe e drible. `_play_info()` informa tipo, disputa (desarme, interceptação, duelo, proteção, impedimento), jogada armada e companheiro, tudo por hash do estado: a sequência do RNG não muda.
+- Jogada armada: só em jogada feita na cena 3D (no minicampo e na simulação a partida é a de antes), no máximo 2 por partida; a próxima jogada vira uma chance na área (banco "buildup") e FINALIZAR abre a finalização 3D da Fase 02.
+- Cena de construção (`pixel3d_play_lab`): companheiros com apoio, infiltração, amplitude e desmarque; marcadores com pressão e linha de passe; indicador de destino, trajetória e anti-gesto duplo.
+- `Play3D.play_live()`: mesmo contrato do `Lance3D` (pool, pré-carregamento, chamada única, tempo esgotado, simulação original se falhar).
+- Assistências contam em `st.a` (campo que já existia). Nenhum contador novo.
+- Configurações: passes e dribles em 3D (só os importantes / todos / nenhum).
+- Correção: reabrir a cena 3D deixava um erro no log (`fade_tw`).
+- Testes: bloco Fase 03 no `test_runner`, `fase03_runner` e a bateria `p3d_play_shots` numa partida real.
+- Relatório: `PIXEL3D_FASE03.md`, com o diagrama do fluxo.
+- Sem mudança de save nem de `SAVE_VERSION`.
+
 ## 22.3 (12/12/2026): Fase 02, finalização 3D interativa
 
 - `P3DMatchBridge` (`scripts/match/pixel3d_match_bridge.gd`): tipos de chute, gesto em intenção, modificador limitado a ±8 pontos e tradução do resultado (GOL, DEFESA, TRAVE, ERRO, IMPEDIMENTO).

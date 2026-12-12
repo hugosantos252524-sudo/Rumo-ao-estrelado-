@@ -453,6 +453,13 @@ func _settings() -> void:
 			st.lance3d_ctrl = {"deslizar": "toque", "toque": "assistir", "assistir": "deslizar"}[P3DMatchBridge.control_mode()]
 			SaveManager.save_settings()
 			refresh()))
+		# v22.4 (Fase 03): passes e dribles em 3D (por padrão só os lances importantes)
+		var pmv := P3DPlayBridge.play_mode()
+		var ptxt := {"importantes": "SÓ OS IMPORTANTES", "sempre": "TODOS", "nunca": "NENHUM (minicampo)"}
+		gv.add_child(UI.chip("Passes e dribles em 3D: " + String(ptxt[pmv]), pmv != "nunca", func():
+			st.lance3d_play = {"importantes": "sempre", "sempre": "nunca", "nunca": "importantes"}[P3DPlayBridge.play_mode()]
+			SaveManager.save_settings()
+			refresh()))
 		gv.add_child(UI.chip("Cinemáticas do lance 3D: " + ("LIGADAS" if st.get("lance3d_cine", true) else "CURTAS (sem câmera lenta)"), st.get("lance3d_cine", true), func():
 			st.lance3d_cine = not st.get("lance3d_cine", true)
 			SaveManager.save_settings()
