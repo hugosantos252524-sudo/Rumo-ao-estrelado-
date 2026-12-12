@@ -61,11 +61,12 @@ func _gallery6() -> void:
 	var f0 := Engine.get_frames_drawn()
 	var tf := Time.get_ticks_msec()
 	await _until(lab, func(): return lab.stage == "B", 4.0)
+	var hx0: float = lab.hero.position.x
 	await get_tree().create_timer(1.6).timeout
 	fps_st = float(Engine.get_frames_drawn() - f0) / maxf(0.001, (Time.get_ticks_msec() - tf) / 1000.0)
 	_check(lab.stage == "B" and "tunel" in lab.events and lab._tunnel.visible, "entrada: os times saem do túnel inflável")
-	var walked: bool = lab.hero.position.x > TUNNEL_X() + 0.5
-	_check(walked, "entrada: a fila anda para fora do túnel", "x %.1f" % lab.hero.position.x)
+	var walked: bool = lab.hero.position.x > hx0 + 1.0
+	_check(walked, "entrada: a fila anda para fora do túnel", "x %.1f -> %.1f" % [hx0, lab.hero.position.x])
 	await _snap("31_entrada_tunel")
 	await _until(lab, func(): return lab.stage == "C", 5.0)
 	await get_tree().create_timer(1.2).timeout

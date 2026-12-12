@@ -5,13 +5,16 @@ extends Node
 const BUSES := ["Music", "SFX", "Voice", "Ambient"]
 const SFX := ["click", "ok", "bad", "level", "coin", "notify", "whistle", "goal", "page", "whoosh",
 	"stinger", "flip", "cash", "ooh", "net", "fanfare", "heartbeat", "shutter", "message", "impact", "sparkle", "kick", "crowd_roar", "horn", "riser",
-	"save", "fall", "applause"]   # v19.5: defesa, queda, aplausos (CC0, ver CREDITOS.md)
+	"save", "fall", "applause",   # v19.5: defesa, queda, aplausos (CC0, ver CREDITOS.md)
+	"firework", "drum", "chime", "trophy", "pop"]   # v22.8: sons autorais sintetizados (ver CREDITOS.md)
 ## Sons que se repetem muito: pequena variação de tom para não soar "metralhadora".
-const VARY := ["click", "page", "flip", "shutter", "net", "coin", "save", "fall"]
+const VARY := ["click", "page", "flip", "shutter", "net", "coin", "save", "fall", "firework", "pop", "drum"]
 
 var _music_a: AudioStreamPlayer
 var _music_b: AudioStreamPlayer
 var _amb: AudioStreamPlayer
+var _rain: AudioStreamPlayer     # v22.8: chuva das cenas 3D (segunda camada de ambiente)
+var _rain_until := 0
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _streams := {}
 var context := ""
@@ -26,6 +29,8 @@ func _ready() -> void:
 	_music_a = _player("Music")
 	_music_b = _player("Music")
 	_amb = _player("Ambient")
+	_rain = _player("Ambient")
+	_rain.volume_db = -40.0
 	for _k in 8:
 		_sfx_pool.append(_player("SFX"))
 	for n in SFX:
@@ -57,11 +62,18 @@ func set_volume(bus_key: String, v: float) -> void:
 
 func sfx(n: String) -> void:
 	if not _streams.has(n) or _streams[n] == null: return
-	var pick: AudioStreamPlayer = _sfx_pool[0]
+	# v22.8: com todos os canais ocupados, corta o som que já tocou mais (não sempre o primeiro,
+	# que podia ser a torcida ou a fanfarra que acabou de começar)
+	var pick: AudioStreamPlayer = null
+	var oldest := -1.0
 	for p in _sfx_pool:
 		if not p.playing:
 			pick = p
 			break
+		var pos := p.get_playback_position()
+		if pos > oldest:
+			oldest = pos
+			pick = p
 	pick.stream = _streams[n]
 	pick.pitch_scale = randf_range(0.95, 1.05) if n in VARY else 1.0
 	pick.play()
@@ -70,7 +82,8 @@ func sfx(n: String) -> void:
 ## Vibração por tipo de som (v17.4). Padrão = [liga, pausa, liga, ...] em ms. Cada momento
 ## importante tem um "toque" próprio; o clique comum não vibra (bateria e conforto).
 const HAPTIC := {"impact": [90], "kick": [18], "goal": [140, 70, 90], "level": [40, 60, 40, 60, 80], "fanfare": [60, 50, 60, 50, 160],
-	"whistle": [45], "ooh": [70, 50, 40], "cash": [25, 40, 25], "shutter": [20], "save": [35], "fall": [60, 40]}
+	"whistle": [45], "ooh": [70, 50, 40], "cash": [25, 40, 25], "shutter": [20], "save": [35], "fall": [60, 40],
+	"firework": [20, 500, 40], "drum": [45, 380, 40], "trophy": [50, 60, 120]}
 var _haptic_last := {}
 
 ## Vibra com o padrão do som `n` (se existir, a opção estiver ligada e não vibrou há pouco).
@@ -102,6 +115,26 @@ func _loop_stream(base: String) -> AudioStream:
 			w.loop_end = int(w.get_length() * w.mix_rate)
 		return st
 	return null
+
+## v22.8: chuva ambiente das cenas 3D. A cena chama keep_rain() a cada quadro enquanto chove;
+## parou de chamar (cena fechou, pulou, guardou), a chuva some sozinha em meio segundo.
+func keep_rain() -> void:
+	_rain_until = Time.get_ticks_msec() + 300
+	if not _rain.playing:
+		var st := _loop_stream("res://assets/audio/ambient/chuva")
+		if st == null: return
+		_rain.stream = st
+		_rain.volume_db = -40.0
+		_rain.play()
+
+func _process(dt: float) -> void:
+	if not _rain.playing: return
+	var on := Time.get_ticks_msec() < _rain_until
+	_rain.volume_db = move_toward(_rain.volume_db, -6.0 if on else -40.0, dt * (60.0 if on else 70.0))
+	if not on and _rain.volume_db <= -39.5: _rain.stop()
+
+func rain_playing() -> bool:
+	return _rain.playing and Time.get_ticks_msec() < _rain_until
 
 ## Troca a música do contexto com crossfade de 0,8 s (sem cortes secos).
 func set_context(ctx: String) -> void:

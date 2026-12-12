@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_228",
+   "version": "22.8",
+   "type": "update",
+   "title": "Atualização 22.8: carregamento novo, sons e acabamento",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "Polimento geral:\n\n• Tela de carregamento nova: etapas escritas (preparando o gramado, aquecendo os jogadores, abrindo os portões...), brilho correndo na barra, flashes de câmera na torcida, poeira atrás do herói e um sininho a cada 25%.\n• Sons novos, feitos pelo estúdio: fogos de artifício, bumbo da torcida, taça erguida, confete e chuva.\n• Jogo de chuva agora tem o som da chuva nas cenas 3D.\n• Entrada em campo e cerimônia de campeão com torcida, apito, bumbo, fanfarra e aplausos.\n• Flashes de câmera na arquibancada quando a torcida se empolga.\n• Correção: quando muitos sons tocavam juntos, o som cortado podia ser o mais importante (a torcida ou a fanfarra). Agora sai o que já tocou mais.\n\nSua carreira e seus saves continuam exatamente como estavam."
+  },
+  {
    "id": "update_227",
    "version": "22.7",
    "type": "update",
    "title": "Atualização 22.7: estádios, torcida, clima e a grande final",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "As cenas 3D agora acontecem no estádio e no tempo do seu jogo:\n\n• Quatro estádios: pequeno (base e torneio regional), médio, grande (copa a partir da semifinal, continental, seleção e jogos contra times fortes em casa) e o estádio da final.\n• O horário do jogo muda o céu: dia, tarde ou noite com refletores. O clima também: sol, nublado, calor ou chuva caindo no gramado.\n• A torcida veste as cores dos dois times, com bandeiras que balançam no lance. Na final tem fogos.\n• Placar compacto no alto da cena (sigla, placar, minuto, tempo e clima). Nos estádios grandes o telão mostra o placar.\n• Entrada em campo em 3D: plano do estádio, saída pelo túnel inflável nos jogos grandes e o alinhamento dos dois times.\n• Ganhou um título? O herói ergue a taça no pódio do estádio da final, com confete e fogos.\n• Tudo pode ser pulado com PULAR. Com Lances em 3D desligado, ficam as cenas de antes.\n\nSua carreira e seus saves continuam exatamente como estavam."
   },
   {

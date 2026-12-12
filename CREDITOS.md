@@ -13,6 +13,13 @@ Só entram recursos com licença identificável e compatível com uso comercial 
 | Chuteiras (13 de 20) e caneleiras (18 de 20) | `assets/items/EQ-CHU-001..012, 014.webp`, `assets/items/EQ-CAN-001..018.webp` | Enviadas pelo dono do jogo (v19.5). Recorte: `tools/equip_art_v195.py`. As artes com marca registrada real (logotipo "swoosh" e as "três listras": 7 chuteiras e 2 caneleiras) NÃO foram usadas |
 | Demais sprites, ícones, troféus, fundos | `assets/**` | Enviados pelo dono do jogo em versões anteriores |
 
+## Sons autorais sintetizados (v22.8)
+
+Gerados por código (síntese de ondas e ruído filtrado, sem nenhuma amostra de terceiros) pela
+HUGO GAME STUDIO: `assets/audio/sfx/firework.wav` (fogos), `drum.wav` (bumbo da torcida),
+`chime.wav` (marcos do carregamento), `trophy.wav` (taça erguida), `pop.wav` (confete) e
+`assets/audio/ambient/chuva.ogg` (chuva em loop). Uso livre no projeto.
+
 ## Recursos externos (v19.5)
 
 | Recurso | Usado como | Autor | Link original | Licença |

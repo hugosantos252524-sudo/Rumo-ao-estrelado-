@@ -341,7 +341,7 @@ func _build_audio() -> void:
 		p.bus = bus
 		add_child(p)
 		_sfx_pool.append(p)
-	for n in ["kick", "whoosh", "save", "impact", "net", "goal", "crowd_roar", "applause", "ooh", "whistle", "fall"]:
+	for n in ["kick", "whoosh", "save", "impact", "net", "goal", "crowd_roar", "applause", "ooh", "whistle", "fall", "drum"]:
 		var path := "res://assets/audio/sfx/%s.wav" % n
 		if ResourceLoader.exists(path): _streams[n] = load(path)
 	var amb_path := "res://assets/audio/ambient/torcida.ogg"
@@ -357,11 +357,15 @@ func _build_audio() -> void:
 
 func _sfx(n: String, db := 0.0, pitch := 1.0) -> void:
 	if not _streams.has(n): return
-	var pick: AudioStreamPlayer = _sfx_pool[0]
+	var pick: AudioStreamPlayer = null
+	var oldest := -1.0
 	for p in _sfx_pool:
 		if not p.playing:
 			pick = p
 			break
+		if p.get_playback_position() > oldest:    # v22.8: todos ocupados: corta o que já tocou mais
+			oldest = p.get_playback_position()
+			pick = p
 	pick.stream = _streams[n]
 	pick.volume_db = db
 	pick.pitch_scale = pitch
@@ -952,6 +956,7 @@ func _celebrate() -> void:
 		shooter.look_at(Vector3(_cel_to.x + 2.0, 0, _cel_to.z + 1.5), Vector3.UP)
 		shooter.play("corrida", 0.1)
 		_sfx("applause", -2.0)
+		_sfx("drum", -4.0)      # v22.8: o bumbo da torcida no gol
 		_cam("celebrate", 0.7)
 		if _gk.get("phase", "") in ["down", "hold"]: _gk_getup()
 	elif result == "DEFESA":

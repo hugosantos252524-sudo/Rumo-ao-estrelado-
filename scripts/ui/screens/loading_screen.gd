@@ -18,14 +18,24 @@ var sting: Control
 var t_start := 0
 var _p := 0.0
 var _finishing := false
+# v22.8: etapa escrita embaixo da porcentagem, marcos de 25/50/75%, flashes na torcida, poeira
+var stage_l: Label
+var _stage_i := -1
+var _marks := {}
+var _t := 0.0
+var _flash_t := 0.0
+var _dust_t := 0.0
+const STAGES := ["PREPARANDO O GRAMADO", "AQUECENDO OS JOGADORES", "ABRINDO OS PORTÕES", "A TORCIDA ESTÁ CHEGANDO", "TUDO PRONTO!"]
 const MIN_TIME := 2.1   # tempo mínimo de marca (o carregamento real costuma ser mais rápido)
 const STING_TIME := 1.15
 const TRACK_W := 560.0
 const TRACK_H := 58.0
 
 ## Gramado da barra de progresso: listras de corte, faixa já percorrida mais clara, linha de cal.
+## v22.8: um reflexo passa pela parte já percorrida (a barra "brilha" enquanto carrega).
 class Track extends Control:
 	var p := 0.0
+	var gloss := -1.0      # posição do reflexo (0..1 da parte percorrida); < 0 = sem reflexo
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
@@ -49,6 +59,13 @@ class Track extends Control:
 		if fw > 2:
 			draw_rect(Rect2(fw - 3, 0, 3, h), Color(1, 0.85, 0.4, 0.9))   # frente dourada
 			draw_rect(Rect2(fw - 14, 0, 11, h), Color(1, 0.85, 0.4, 0.18))
+		if gloss >= 0.0 and fw > 40:
+			var gx := fw * gloss
+			for k in 3:     # faixa diagonal em 3 tiras (mais forte no meio)
+				var a: float = [0.07, 0.16, 0.07][k]
+				var x := gx - 18 + k * 12
+				if x > 0 and x + 12 < fw:
+					draw_colored_polygon(PackedVector2Array([Vector2(x + 10, 0), Vector2(x + 22, 0), Vector2(x + 12, h - 7), Vector2(x, h - 7)]), Color(1, 1, 1, a))
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -113,7 +130,14 @@ func _build() -> void:
 	pct = UI.disp("0%", 44, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	pct.position = Vector2(0, ty + TRACK_H + 18)
 	pct.size = Vector2(vp.x, 56)
+	pct.pivot_offset = Vector2(vp.x / 2, 28)
 	add_child(pct)
+	stage_l = UI.label("", 22, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
+	stage_l.name = "Etapa"
+	stage_l.position = Vector2(0, ty + TRACK_H + 74)
+	stage_l.size = Vector2(vp.x, 30)
+	stage_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(stage_l)
 	# dica do Hugo num cartão de vidro
 	var card := PanelContainer.new()
 	var st := UI.sb(Color(0.06, 0.03, 0.05, 0.78), Color(1, 1, 1, 0.12), 2, 22, 16)
@@ -122,6 +146,13 @@ func _build() -> void:
 	card.size = Vector2(vp.x - 80, 120)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(card)
+	if not Motion.reduced():
+		var cy := card.position.y
+		card.position.y = cy + 60
+		card.modulate.a = 0.0
+		var ct := card.create_tween().set_parallel(true)
+		ct.tween_property(card, "position:y", cy, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(STING_TIME * 0.8)
+		ct.tween_property(card, "modulate:a", 1.0, 0.35).set_delay(STING_TIME * 0.8)
 	var tipbox := HBoxContainer.new()
 	tipbox.add_theme_constant_override("separation", 16)
 	card.add_child(tipbox)
@@ -296,6 +327,71 @@ func _set_progress(p: float) -> void:
 	pct.text = "%d%%" % int(round(_p * 100))
 	if hero:
 		hero.position.x = track.position.x + 30 + (TRACK_W - 230) * _p
+	_update_stage()
+	for m in [25, 50, 75]:
+		if _p * 100.0 >= m and not _marks.has(m):
+			_marks[m] = true
+			_milestone()
+
+## v22.8: etapa do carregamento escrita embaixo da porcentagem (troca com um fade curto).
+func _update_stage() -> void:
+	var i := clampi(int(_p * 4.0), 0, 3) if _p < 0.999 else 4
+	if i == _stage_i or stage_l == null: return
+	_stage_i = i
+	stage_l.text = STAGES[i] + ("" if i == 4 else "...")
+	stage_l.modulate.a = 0.0
+	create_tween().tween_property(stage_l, "modulate:a", 1.0, 0.25)
+
+## v22.8: marco de 25/50/75%: sininho, a porcentagem pulsa e a frente da barra solta faíscas.
+func _milestone() -> void:
+	AudioManager.sfx("chime")
+	if Motion.reduced() or pct == null: return
+	pct.scale = Vector2(1.18, 1.18)
+	pct.create_tween().tween_property(pct, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	FX.sparkle(self, track.position + Vector2(TRACK_W * _p, 8), UI.GOLD)
+
+## v22.8: o reflexo corre pela barra, flashes de câmera piscam na arquibancada do fundo e o herói
+## levanta poeira de grama enquanto conduz. Tudo barato (poucos nós, que se apagam sozinhos).
+func _process(dt: float) -> void:
+	if Motion.reduced() or track == null or _finishing: return
+	_t += dt
+	track.gloss = fmod(_t * 0.7, 1.4) / 1.2 if fmod(_t * 0.7, 1.4) < 1.2 else -1.0
+	track.queue_redraw()
+	_flash_t -= dt
+	if _flash_t <= 0.0:
+		_flash_t = randf_range(0.06, 0.22)
+		_camera_flash()
+	_dust_t -= dt
+	if _dust_t <= 0.0 and hero and _p < 0.99:
+		_dust_t = 0.09
+		_dust()
+
+func _camera_flash() -> void:
+	var vp := get_viewport_rect().size
+	var f := ColorRect.new()
+	f.color = Color(1, 1, 1, 0.0)
+	var s := randf_range(3.0, 6.0)
+	f.size = Vector2(s, s)
+	f.position = Vector2(randf_range(10, vp.x - 10), randf_range(vp.y * 0.08, vp.y * 0.5))
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(f)
+	move_child(f, 1)      # atrás do logo e da barra, na frente do fundo
+	var tw := f.create_tween()
+	tw.tween_property(f, "color:a", randf_range(0.55, 0.95), 0.03)
+	tw.tween_property(f, "color:a", 0.0, 0.14)
+	tw.tween_callback(f.queue_free)
+
+func _dust() -> void:
+	var d := ColorRect.new()
+	d.color = [Color("#2f9a4c"), Color("#7ccf6a"), Color("#c9b98a")][randi() % 3]
+	d.size = Vector2(5, 5)
+	d.position = Vector2(hero.position.x + randf_range(-6, 6), track.position.y + TRACK_H - 12)
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(d)
+	var tw := d.create_tween().set_parallel(true)
+	tw.tween_property(d, "position", d.position + Vector2(randf_range(-26, -10), randf_range(-16, -6)), 0.4).set_ease(Tween.EASE_OUT)
+	tw.tween_property(d, "modulate:a", 0.0, 0.4)
+	tw.chain().tween_callback(d.queue_free)
 
 func _finish() -> void:
 	if _finishing or not is_inside_tree() or main.current_name != "loading": return
@@ -326,6 +422,7 @@ func _finish() -> void:
 		tw.tween_callback(func():
 			if not is_inside_tree(): return
 			AudioManager.sfx("net")
+			AudioManager.sfx("crowd_roar")
 			Motion.flare(self, to, Color(1, 0.95, 0.8), 260, 0.35)
 			FX.sparkle(self, to + Vector2(0, -30), UI.GOLD)
 			var gt := goal.create_tween()

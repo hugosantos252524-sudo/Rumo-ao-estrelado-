@@ -411,6 +411,7 @@ func play_match(opts: Dictionary) -> void:
 func _enter(st: String) -> void:
 	stage = st
 	events.append("estagio:" + st)
+	_stage_sound(st)
 	match st:
 		"A":
 			_place_lineup(mode == "cerimonia")
@@ -419,6 +420,7 @@ func _enter(st: String) -> void:
 		"B":
 			if mode == "entrada":
 				_place_tunnel()
+				world.set_excite(0.7)      # v22.8: a torcida levanta (e os flashes começam) quando o time aparece
 				for s in _sparks: s.emitting = String(world.atmos.tier) == "final" and bool(world._prof.get("flares", true))
 				events.append("tunel")
 			else:
@@ -444,6 +446,21 @@ func _enter(st: String) -> void:
 			for s in _sparks: s.emitting = false
 			events.append("fim")
 			if _done_cb.is_valid(): _done_cb.call()
+
+## v22.8: sons de cada etapa (a torcida e o apito da entrada; fanfarra, taça, confete e fogos da festa).
+func _stage_sound(st: String) -> void:
+	match st:
+		"A":
+			AudioManager.sfx("crowd_roar" if mode != "cerimonia" else "fanfare")
+		"B":
+			AudioManager.sfx("drum")
+		"C":
+			if mode == "cerimonia":
+				AudioManager.sfx("pop")
+				AudioManager.sfx("applause")
+			else:
+				AudioManager.sfx("whistle")
+				AudioManager.sfx("applause")
 
 func _all() -> Array:
 	var out: Array = []
@@ -526,6 +543,7 @@ func _walk_to_trophy(dt: float) -> void:
 		hero.play("taca", 0.1)
 		trophy_lifted = true
 		events.append("taca")
+		AudioManager.sfx("trophy")
 
 func _hold_trophy() -> void:
 	if not trophy_lifted:

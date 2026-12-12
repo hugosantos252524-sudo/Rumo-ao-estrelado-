@@ -35,6 +35,7 @@ var _screen_lbl: Label3D
 var flags: MultiMeshInstance3D
 var flag_mat: ShaderMaterial
 var rain: CPUParticles3D
+var cam_flashes: CPUParticles3D   # v22.8: flashes de câmera na torcida (pontos da própria arquibancada)
 var fireworks: Array[CPUParticles3D] = []
 var _prof: Dictionary = {}
 var _fw_t := -1.0
@@ -236,9 +237,12 @@ func step(dt: float) -> void:
 		_draw_net()
 	excite = move_toward(excite, _excite_to, dt * 1.5)
 	if crowd_mat: crowd_mat.set_shader_parameter("excite", excite)
+	# v22.8: flashes de câmera na arquibancada quando a torcida se empolga
+	if cam_flashes: cam_flashes.emitting = excite > 0.55 and bool(_prof.get("flares", true))
 	if flag_mat: flag_mat.set_shader_parameter("excite", excite)
 	# a chuva acompanha a câmera (a caixa de emissão é menor que o campo)
 	if rain and rain.visible and is_inside_tree():
+		AudioManager.keep_rain()      # v22.8: som da chuva só enquanto a cena com chuva está rodando
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			var fw := -cam.global_transform.basis.z
@@ -246,7 +250,9 @@ func step(dt: float) -> void:
 			rain.global_position = cam.global_position + fw.normalized() * 9.0 + Vector3(0, 9.0, 0)
 	if _fw_t >= 0.0:
 		while _fw_next < fireworks.size() and _fw_t >= 0.35 * _fw_next:
-			if is_instance_valid(fireworks[_fw_next]): fireworks[_fw_next].restart()
+			if is_instance_valid(fireworks[_fw_next]):
+				fireworks[_fw_next].restart()
+				if _fw_next % 2 == 0: AudioManager.sfx("firework")   # um estouro a cada dois (não embola)
 			_fw_next += 1
 		_fw_t += dt
 		if _fw_next >= fireworks.size(): _fw_t = -1.0
@@ -296,6 +302,7 @@ func _rebuild() -> void:
 	_screen_lbl = null
 	crowd = null
 	flags = null
+	cam_flashes = null
 	_stad = Node3D.new()
 	_stad.name = "Estadio"
 	add_child(_stad)
@@ -573,6 +580,41 @@ func _build_crowd(spots: Array, tier: String) -> void:
 	crowd_mat.set_shader_parameter("excite", excite)
 	crowd.material_override = crowd_mat
 	_stad.add_child(crowd)
+	_build_flashes(spots, n)
+
+## v22.8: flashes de câmera: partículas curtíssimas nascendo em lugares da própria torcida.
+func _build_flashes(spots: Array, n: int) -> void:
+	var pts := PackedVector3Array()
+	var step := maxi(1, n / 160)
+	for i in range(0, n, step):
+		pts.append((spots[i][0] as Vector3) + Vector3(0, 0.55, 0))
+	if pts.is_empty(): return
+	var c := CPUParticles3D.new()
+	c.name = "FlashesDeCamera"
+	c.emitting = false
+	c.amount = 14
+	c.lifetime = 0.12
+	c.randomness = 0.6
+	c.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	c.emission_points = pts
+	c.gravity = Vector3.ZERO
+	c.initial_velocity_min = 0.0
+	c.initial_velocity_max = 0.0
+	c.scale_amount_min = 0.6
+	c.scale_amount_max = 1.3
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.45, 0.45)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = P3DArt.blob_tex(true)
+	m.albedo_color = Color(1.0, 0.97, 0.9, 1.0)
+	qm.material = m
+	c.mesh = qm
+	cam_flashes = c
+	_stad.add_child(c)
 
 ## Bandeiras na torcida: um MultiMesh só, tremulando no shader (mais forte quando a torcida vibra).
 func _build_flags(spots: Array, tier: String) -> void:

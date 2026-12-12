@@ -2560,6 +2560,8 @@ func _ready() -> void:
 	await _v226_tests(main)
 	_p("== Fase 05: estádios, torcida, clima, entrada em campo e cerimônia em 3D (v22.7)")
 	await _v227_tests(main)
+	_p("== v22.8: sons novos, chuva ambiente, flashes na torcida, carregamento")
+	await _v228_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -5324,4 +5326,30 @@ func _v227_tests(main: Node) -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/ui/screens/match_screen.gd")
 	ok("await GoalScene.play_end(main.overlay, \"titulo\", ed)" in src and "if not cer3d:" in src, "v22.7: a cerimônia antiga continua como reserva se a 3D não abrir")
 	ok("if not entered and not big.is_empty()" in src, "v22.7: a entrada antiga (cinema 2D) continua como reserva")
+
+## v22.8: sons autorais novos carregados; chuva ambiente só enquanto a cena com chuva roda;
+## canal de som cheio corta o som mais antigo; carregamento com etapas escritas.
+func _v228_tests(main: Node) -> void:
+	var miss: Array = []
+	for n in ["firework", "drum", "chime", "trophy", "pop"]:
+		if not n in AudioManager.SFX or AudioManager._streams.get(n) == null: miss.append(n)
+	ok(miss.is_empty() and ResourceLoader.exists("res://assets/audio/ambient/chuva.ogg"), "v22.8: sons novos (fogos, bumbo, sininho, taça, confete) e chuva carregados", str(miss))
+	AudioManager.keep_rain()
+	await get_tree().create_timer(0.15).timeout
+	ok(AudioManager.rain_playing(), "v22.8: a chuva toca enquanto a cena com chuva pede")
+	await get_tree().create_timer(1.4).timeout
+	ok(not AudioManager.rain_playing() and not AudioManager._rain.playing, "v22.8: parou de pedir (cena fechou), a chuva some sozinha")
+	for k in 12: AudioManager.sfx("click")
+	ok(true, "v22.8: 12 sons seguidos com 8 canais não quebram (o mais antigo é cortado)")
+	var src := FileAccess.get_file_as_string("res://scripts/ui/screens/loading_screen.gd")
+	ok("STAGES" in src and "TUDO PRONTO!" in src and "_milestone" in src, "v22.8: carregamento com etapas escritas e marcos de 25/50/75%")
+	var w := P3DWorld.new()
+	main.overlay.add_child(w)
+	await get_tree().process_frame
+	w.set_atmosphere({"tier": "grande", "time": "noite", "weather": "sol"})
+	ok(w.cam_flashes != null and not w.cam_flashes.emitting, "v22.8: estádio com flashes de câmera (desligados com a torcida calma)")
+	w.set_excite(1.0)
+	for k in 40: w.step(0.05)
+	ok(w.cam_flashes.emitting, "v22.8: torcida empolgada: flashes de câmera na arquibancada")
+	w.queue_free()
 

@@ -1803,6 +1803,13 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 90. Versão 22.8 (carregamento, sons e acabamento)
+
+- `AudioManager`: SFX novos; `_rain` (segundo player no barramento Ambient), `keep_rain()`, `rain_playing()`, `_process` com fade; escolha de canal pelo maior `get_playback_position()`.
+- `P3DWorld.step()`: `AudioManager.keep_rain()` com a chuva visível; `cam_flashes.emitting = excite > 0.55` (com perfil que permite brilho).
+- `loading_screen.gd`: `stage_l`, `_update_stage()`, `_milestone()`, `_process()` (reflexo, flashes, poeira).
+- Nada novo no save.
+
 ## 89. Versão 22.7 (Fase 05: estádios, torcida, clima e grande final)
 
 - `match_screen._lance3d_opts()`: chave nova `atmos = P3DAtmosphere.of(ms, s)`; os laboratórios chamam `world.set_atmosphere()` (remonta o estádio só se porte ou cores mudarem).

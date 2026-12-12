@@ -2,6 +2,17 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 22.8 (12/12/2026): carregamento novo, sons e acabamento
+
+- Tela de carregamento: etapas escritas, marcos de 25/50/75% (sininho e faíscas), reflexo correndo na barra, flashes de câmera no fundo, poeira do herói, cartão da dica entrando com elástico, torcida no gol final.
+- Sons autorais sintetizados: `firework`, `drum`, `chime`, `trophy`, `pop` e `ambient/chuva.ogg`.
+- `AudioManager.keep_rain()`: chuva ambiente das cenas 3D com fade; some sozinha quando a cena para de pedir.
+- `AudioManager.sfx()` e o canal da cena de chute: com todos os canais ocupados, corta o som que já tocou mais (antes cortava sempre o primeiro).
+- `P3DWorld`: flashes de câmera na arquibancada (partículas nascendo nos lugares da torcida) quando a torcida se empolga; som dos fogos.
+- Entrada em campo e cerimônia: torcida, bumbo, apito, fanfarra, taça, confete, aplausos.
+- Testes: `loading_shots` e bloco v22.8 no `test_runner`.
+- Sem mudança de save nem de `SAVE_VERSION`.
+
 ## 22.7 (12/12/2026): Fase 05, estádios, torcida, clima e grande final em 3D
 
 - `P3DAtmosphere` (`scripts/match/pixel3d_atmosphere.gd`): porte do estádio (pequeno, médio, grande, final) pela competição, categoria e fase; horário (dia, tarde, noite) por `ms.kick` / `ms.night`; clima de `ms.weather`; cores de `Data.team_colors`; placar compacto. Só lê; nada sorteado, nada gravado.
