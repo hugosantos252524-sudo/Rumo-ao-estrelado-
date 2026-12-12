@@ -1,0 +1,13 @@
+Sons Freesound (licenca conferida na pagina de cada som em 12/12/2026: creativecommons.org/publicdomain/zero/1.0 = CC0 1.0).
+Os arquivos sao os recortes mono distribuidos no repositorio iddocohen/math-soccer (public/assets).
+
+555042 Soccer Ball Kick ................ bittermelonheart ... https://freesound.org/s/555042/
+218318 Referee whistle blow, gymnasium . SpliceSound ........ https://freesound.org/s/218318/
+397434 Crowd Cheer ..................... FoolBoyMedia ....... https://freesound.org/s/397434/
+764324 Crowd Sigh In Disappointment .... ShangusBurger ...... https://freesound.org/s/764324/
+606967 Audience Clapping 03h ........... Department64 ....... https://freesound.org/s/606967/
+383768 Large Crowd Ambience ............ usuario apagado .... https://freesound.org/s/383768/
+
+Grass004 (textura 512 px) - ambientCG - CC0 1.0 - https://ambientcg.com/view?id=Grass004
+(ambientcg.com esta bloqueado nesta rede; licenca registrada pelo repositorio math-soccer e pelo
+catalogo TMHSDigital/Free-Game-Dev-Assets, que lista toda a biblioteca ambientCG como CC0.)

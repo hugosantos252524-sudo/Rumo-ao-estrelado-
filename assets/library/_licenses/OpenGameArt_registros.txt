@@ -1,0 +1,11 @@
+Registros de licenca do OpenGameArt (consultados em 12/12/2026, campo "License(s)" de cada pagina):
+
+Basic Soccer Pack ............ looneybits ... CC0 ... https://opengameart.org/content/basic-soccer-pack
+Soccer Ball .................. gothicfan95 .. CC0 ... https://opengameart.org/content/soccer-ball
+Soccer Ball Animation Sprites  mustitz ...... CC0 ... https://opengameart.org/content/soccer-ball-animation-sprites-and-3d-texture
+soccerGoal ................... almaperdida .. CC0 ... https://opengameart.org/content/soccergoal
+Soccer Field (3D, medidas) ... almaperdida .. CC0 ... https://opengameart.org/content/soccer-field-0
+Soccer Field (low poly) ...... tiko479 ...... CC0 ... https://opengameart.org/content/soccer-field
+Football/Soccer Assets ....... chasersgaming  CC0 ... https://opengameart.org/content/footballsoccer-assets
+
+Texto legal do CC0 1.0: ver CC0-1.0_legalcode.txt nesta pasta.
