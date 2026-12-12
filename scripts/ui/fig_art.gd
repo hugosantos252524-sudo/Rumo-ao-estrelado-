@@ -31,6 +31,7 @@ static func kick_foot(kp: float) -> Vector2:
 ## · 3 goleiro voando (braços esticados acima da cabeça) · 4 braços abertos (equilíbrio no chute)
 ## · 5 aviãozinho (comemoração, braços na horizontal) · 6 soco no ar (um braço em cima)
 ## · 7 mãos na cabeça (perdeu a chance) · 8 mãos na cintura (levou o gol). v21.7.
+## · 9 goleiro encaixando (bola junto ao peito, luvas fechadas). v21.9.
 ## v21.0: na corrida de lado o tronco inclina para a frente (mais quanto mais rápido) e os braços
 ## balançam com o cotovelo dobrado, opostos às pernas.
 ## kick: pose do chute (perna lançada). v21.1: kp 0..1 anima o chute em três tempos (preparação
@@ -99,6 +100,7 @@ static func fig(ci: CanvasItem, body: Color, edge: Color, shorts: Color, sock: C
 			6: hnd = Vector2(-0.5, -3.05 + absf(sin(ph)) * 0.18) if k < 0.0 else Vector2(0.52, -1.42)
 			7: hnd = Vector2(k * 0.3, -2.6)
 			8: hnd = Vector2(k * 0.4, -1.2)
+			9: hnd = Vector2(k * 0.2, -1.72)
 			_:
 				if dir != 0.0:
 					# de lado: o braço vai à frente e atrás, a mão sobe quando vem à frente
@@ -179,12 +181,14 @@ static func arm(ci: CanvasItem, s0: Vector2, hnd: Vector2, i: int, arms: int, di
 		el = s0.lerp(hnd, 0.5) + Vector2(-dir * 0.12, 0.1)   # cotovelo dobrado na corrida
 	elif arms == 7 or arms == 8:
 		el = s0.lerp(hnd, 0.5) + Vector2((-1.0 if i == 0 else 1.0) * 0.34, -0.05 if arms == 7 else 0.0)   # cotovelos para fora
+	elif arms == 9:
+		el = s0.lerp(hnd, 0.5) + Vector2((-1.0 if i == 0 else 1.0) * 0.3, 0.16)   # abraçando a bola
 	ci.draw_line(s0, el, ink, 0.26)
 	ci.draw_line(el, hnd, ink, 0.22)
 	ci.draw_line(s0, el, body, 0.19)
 	ci.draw_line(s0, s0.lerp(el, 0.6), slv, 0.21)
-	ci.draw_line(el, hnd, skin if (arms < 2 or arms >= 4) else body, 0.15)
-	if gloves or arms == 2 or arms == 3:
+	ci.draw_line(el, hnd, skin if (arms < 2 or (arms >= 4 and arms != 9)) else body, 0.15)   # goleiro: manga longa
+	if gloves or arms == 2 or arms == 3 or arms == 9:
 		ci.draw_circle(hnd, 0.17, Color("#7cff4f"))
 		ci.draw_circle(hnd, 0.13, Color("#f4f4f4"))
 	else:

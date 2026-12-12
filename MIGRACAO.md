@@ -1803,6 +1803,17 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 81. Versão 21.9 (defesas do goleiro)
+
+- `PitchView`:
+  - `SAVE_KINDS`, `chance_anim(side, save = "")`, `glove_point(top)`, `_keeper_arms()`, `_chance_alive()`;
+  - estado `kl/kl2` (salto rasteiro), `_gk_hold/_gk_hold_t` (bola nas mãos), `_gk_sad/_gk_sad_t`, `last_save`, `saves_shown`;
+  - `_dive(..., low)`;
+  - constantes `DIVE_TRAVEL` e `DIVE_REACH`.
+- `FigArt`: pose de braços 9 (encaixe).
+- Cena de captura `scenes/tests/save_shots.tscn`.
+- Sem mudança de save nem de resultado: o `MatchEngine` continua decidindo o lance.
+
 ## 80. Versão 21.8 (notificações no celular)
 
 - `tools/android_notify/src/.../RAENotifyBridge.java` (nova, sem Godot); `NotifyReceiver` e `NotifyStore` usam `NotifyStore.TAG`.

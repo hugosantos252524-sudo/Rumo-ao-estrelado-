@@ -216,3 +216,12 @@ As partidas não mudaram. As diferenças estão dentro da variação aleatória 
 | Navegação, layout, toque e robô | ver o relatório da entrega |
 | `notif_shots` (capturas) | Central agrupada por dia, com "(3)" e "3 avisos iguais"; abas legíveis depois da correção; configurações de notificação; chips de Clubes do Mundo |
 | Aparelho real | pendente (permissão, lembrete com o jogo fechado, toque abrindo o destino) |
+
+
+## Versão 21.9
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 848 OK, 0 falhas, com 12 verificações novas (desfechos, poses, bola nas luvas, encaixe segura, rasteira rente à grama, câmera e animações reduzidas, retorno do jogo corrido) |
+| `save_shots` | 13 capturas e 37 verificações, 0 falhas (encaixe, espalmada e rasteira nos dois gols, mais o goleiro vencido) |
+| Demais suítes | ver o relatório da entrega |

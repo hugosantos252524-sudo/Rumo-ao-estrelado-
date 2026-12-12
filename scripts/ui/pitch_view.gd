@@ -134,6 +134,16 @@ var _lament_id := -999       # quem perdeu a chance: mãos na cabeça
 var _lament_t := 0.0
 var _gk_joy := 0             # goleiro que fez a defesa vibra: 1 o de cima, 2 o de baixo
 var _gk_joy_t := 0.0
+# v21.9: tipos de defesa do goleiro no quase-gol (etapa 12 do plano da partida)
+const SAVE_KINDS := ["encaixe", "espalmada", "rasteira", "trave"]
+var last_save := ""          # última defesa mostrada (testes e capturas)
+var saves_shown := 0
+var kl := 0.0                # salto rasteiro do goleiro de cima (0 = salto normal, 1 = rente à grama)
+var kl2 := 0.0               # o mesmo para o goleiro de baixo
+var _gk_hold := 0            # goleiro com a bola nas mãos depois do encaixe: 1 o de cima, 2 o de baixo
+var _gk_hold_t := 0.0
+var _gk_sad := 0             # goleiro que levou o gol fica de mãos na cintura
+var _gk_sad_t := 0.0
 var _run_wait := Vector2(-1, -1)   # onde o artilheiro espera a bola (cabeceio e de primeira)
 var reactions := 0           # reações mostradas (testes)
 
@@ -975,6 +985,8 @@ func goal_anim(side: int, kind: String = "", who: String = "", ast: String = "")
 	# quem levou o gol fica de mãos na cintura, devagar, enquanto o outro time comemora
 	_sad_team = 1 - side
 	_sad_t = 2.8
+	_gk_sad = 1 if top else 2   # v21.9: o goleiro vencido levanta e fica de mãos na cintura
+	_gk_sad_t = 2.8
 	reactions += 1
 	if _run_team >= 0:
 		var sp := _pos(_run_team, _run_idx)
@@ -1046,7 +1058,11 @@ func _strike(side: int, kind: String = "") -> void:
 	if is_inside_tree() and size.x > 0.0: _puff(P(ball))
 
 ## Quase-gol narrado: a jogada chega perto da área e termina na trave ou nas mãos do goleiro.
-func chance_anim(side: int) -> void:
+## Quase-gol no jogo corrido. v21.9: o goleiro defende de jeitos diferentes (`save`, vazio = sorteio):
+## encaixe (segura no peito e repõe com um chutão), espalmada (salto no canto, a bola sai pela linha
+## de fundo), rasteira (mergulho rente à grama, a bola rebate para a área) ou trave. A câmera fecha no
+## goleiro durante a defesa (menos com animações reduzidas). Só mostra: o lance já foi decidido.
+func chance_anim(side: int, save: String = "") -> void:
 	if not live or in_scene: return
 	if _anim_tw and _anim_tw.is_valid(): return   # um gol/quase-gol já está sendo mostrado
 	if _scene_tw and _scene_tw.is_valid(): _scene_tw.kill()
@@ -1054,10 +1070,18 @@ func chance_anim(side: int) -> void:
 	free_play = false
 	_pass_on = false
 	var top := side == 0
+	var kind := save if save in SAVE_KINDS else ""
+	if kind == "":
+		var r := _rng.randf()
+		kind = "trave" if r < 0.22 else ("encaixe" if r < 0.5 else ("espalmada" if r < 0.78 else "rasteira"))
+	last_save = kind
+	saves_shown += 1
+	var cine := not Motion.reduced()
+	var fy := 1.0 if top else -1.0          # para dentro do campo, visto do gol
+	var gy := 0.0 if top else 2.0           # linha do gol
 	var start := Vector2(0.3 + _rng.randf() * 0.4, 0.26 if top else 1.74)
-	var post := _rng.randf() < 0.5
-	var px := 0.42 if _rng.randf() < 0.5 else 0.58
-	var end := Vector2(px, 0.0 if top else 2.0) if post else ((keeper if top else gk2) + Vector2(0, 0.012 if top else -0.012))
+	var cs := 1.0 if _rng.randf() < 0.5 else -1.0
+	var px := 0.5 + cs * 0.08
 	_cam_target = 0.0 if top else cam_max()
 	# v21.7: o atacante mais perto conduz a bola até a finalização (como no gol narrado)
 	_run_team = side
@@ -1070,19 +1094,66 @@ func chance_anim(side: int) -> void:
 	_tw_vec(tw, "ball", ball, start, 0.7, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 	tw.tween_callback(func(): _wind_up(side))
 	tw.tween_interval(0.12)
-	tw.tween_callback(func(): _strike(side))
-	_tw_vec(tw, "ball", start, end, 0.32, Tween.TRANS_SINE, Tween.EASE_IN)
-	_arc(tw, 12.0, 0.32)
-	if not post:
-		var cs := 1.0 if _rng.randf() < 0.5 else -1.0
-		tw.parallel().tween_callback(func(): _dive(top, cs * 0.9, 0.22, 0.8)).set_delay(0.08)
-	tw.tween_callback(func(): shake = 4.0)
-	if post:
+	tw.tween_callback(func(): _strike(side, "rasteiro" if kind == "rasteira" else ""))
+	if cine: tw.tween_callback(func(): goal_cam("chute", Vector2(0.5, 0.08 if top else 1.92)))
+	if kind == "trave":
+		var end := Vector2(px, gy)
+		_tw_vec(tw, "ball", start, end, 0.32, Tween.TRANS_SINE, Tween.EASE_IN)
+		_arc(tw, 12.0, 0.32)
+		tw.tween_callback(func(): shake = 4.0)
 		# bate na trave e volta para a área
-		_tw_vec(tw, "ball", end, end + Vector2((0.5 - px) * 0.6, 0.12 if top else -0.12), 0.3, Tween.TRANS_QUAD, Tween.EASE_OUT)
+		_tw_vec(tw, "ball", end, end + Vector2((0.5 - px) * 0.6, 0.12 * fy), 0.3, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	else:
+		var dur := 0.36
+		var peak := 9.0
+		var end_h := 10.0
+		match kind:
+			"espalmada":
+				peak = 14.0
+				end_h = 16.0
+				tw.parallel().tween_callback(func(): _dive(top, cs * 0.95, 0.22, 0.85)).set_delay(0.06)
+			"rasteira":
+				peak = 0.0
+				end_h = 0.0
+				dur = 0.4
+				tw.parallel().tween_callback(func(): _dive(top, cs * 0.9, 0.24, 0.85, 1.0)).set_delay(0.06)
+		# a bola vai buscar as luvas (ou o peito, no encaixe) onde elas estiverem a cada quadro
+		var p0 := start
+		var k_end := kind
+		tw.tween_method(func(k: float):
+			var e := glove_point(top) if k_end != "encaixe" else (keeper if top else gk2) + Vector2(0.0, 0.012 * fy)
+			ball = p0.lerp(e, k)
+			ball_h = sin(k * PI) * peak + end_h * k
+			trail.append(ball)
+			if trail.size() > 8: trail.pop_front()
+			queue_redraw(), 0.0, 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func():
+			shake = 4.0
+			AudioManager.sfx("save")
+			Motion.ring(self, P(ball) - Vector2(0, ball_h * zoom), Color.WHITE, 70, 0.3))
+		match kind:
+			"encaixe":
+				tw.tween_callback(func():
+					_gk_hold = 1 if top else 2
+					_gk_hold_t = 1.25)
+			"espalmada":
+				# a ponta dos dedos desvia: a bola passa por fora da trave e sai pela linha de fundo
+				tw.tween_method(func(k: float):
+					var e0 := glove_point(top)
+					ball = e0.lerp(Vector2(0.5 + cs * 0.16, gy - 0.03 * fy), k)
+					ball_h = 16.0 + sin(k * PI) * 14.0 - 12.0 * k
+					queue_redraw(), 0.0, 1.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			"rasteira":
+				# rebate no corpo e volta para a área
+				tw.tween_method(func(k: float):
+					var e1 := glove_point(top)
+					ball = e1.lerp(e1 + Vector2(-cs * 0.03, 0.11 * fy), k)
+					ball_h = 0.0
+					queue_redraw(), 0.0, 1.0, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tw.finished
-	if not is_inside_tree() or in_scene or tok != _anim_token: return
-	_flash(Color.WHITE if post else (UI.GOLD if top else UI.BLUE))
+	if not _chance_alive(tok): return
+	if kind != "encaixe": ball_h = 0.0
+	_flash(Color.WHITE if kind == "trave" else (UI.GOLD if top else UI.BLUE))
 	# v21.7: quem finalizou leva as mãos à cabeça; na defesa, o goleiro vibra
 	var shooter := _run_idx if _run_team == side else _nearest(side, start)
 	if shooter >= 0:
@@ -1090,17 +1161,57 @@ func chance_anim(side: int) -> void:
 		_lament_t = 1.8
 		reactions += 1
 	_end_run()   # o finalizador volta para a forma do time (de mãos na cabeça)
-	if not post:
+	if kind != "trave":
+		# vibra com a defesa (no encaixe, os braços sobem depois da reposição: segurar vem antes)
 		_gk_joy = 1 if top else 2
-		_gk_joy_t = 1.8
+		_gk_joy_t = 1.8 if kind != "encaixe" else 2.4
+	var def_team := 1 if top else 0
+	if kind == "encaixe":
+		# segura a bola alguns instantes (câmera ainda nele) e repõe com um chutão para o meio-campo
+		if cine: goal_cam("chute", Vector2(0.5, 0.08 if top else 1.92))
+		await get_tree().create_timer(1.0).timeout
+		if not _chance_alive(tok): return
+		_gk_hold = 0
+		_gk_hold_t = 0.0
+		goal_cam("")
+		var from := ball
+		var land := Vector2(0.35 + _rng.randf() * 0.3, 0.7 if top else 1.3)
+		AudioManager.sfx("kick")
+		var pt := create_tween()
+		_anim_tw = pt
+		_tw_vec(pt, "ball", from, land, 0.9, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+		_arc(pt, 46.0, 0.9)
+		await pt.finished
+		if not _chance_alive(tok): return
+		ball_h = 0.0
+		_cam_target = -1.0
+		poss = def_team
+		holder = _nearest(def_team, land)
+		_hold = 0.4
+		free_play = true
+		return
 	await get_tree().create_timer(0.3).timeout
-	if not is_inside_tree() or in_scene or tok != _anim_token: return
+	if not _chance_alive(tok): return
+	goal_cam("")
 	_cam_target = -1.0
-	# quem defende fica com a bola (goleiro) ou a zaga afasta
-	poss = 1 if top else 0
-	holder = -2
+	# quem defende fica com a bola (goleiro) ou a zaga afasta o rebote
+	poss = def_team
+	if kind == "rasteira":
+		holder = _nearest(def_team, ball)
+	else:
+		holder = -2
 	_hold = 0.6
 	free_play = true
+
+## v21.9: o quase-gol continua valendo? Se a tela trocou para um lance de decisão, solta a câmera.
+func _chance_alive(tok: int) -> bool:
+	if not is_inside_tree() or tok != _anim_token: return false
+	if in_scene:
+		_gk_hold = 0
+		_gk_hold_t = 0.0
+		goal_cam("")
+		return false
+	return true
 
 # ======================================================================
 # LANCES (decisões, treino e replay)
@@ -1233,6 +1344,13 @@ func _fx_step(dt: float) -> void:
 	_sad_t = maxf(0.0, _sad_t - dt)
 	_lament_t = maxf(0.0, _lament_t - dt)
 	_gk_joy_t = maxf(0.0, _gk_joy_t - dt)
+	_gk_sad_t = maxf(0.0, _gk_sad_t - dt)
+	if _gk_hold_t > 0.0:
+		_gk_hold_t = maxf(0.0, _gk_hold_t - dt)
+		var top_h := _gk_hold == 1
+		ball = (keeper if top_h else gk2) + Vector2(0.0, 0.012 if top_h else -0.012)   # bola junto ao peito
+		ball_h = 10.0
+		if _gk_hold_t <= 0.0: _gk_hold = 0
 	var zt := 1.1 if (live and in_scene) else 1.0
 	if _zoom_cut > 0.0: zt = _zoom_cut
 	zoom = lerpf(zoom, zt, clampf(dt * _zoom_rate, 0.0, 1.0))
@@ -1751,16 +1869,41 @@ func _keeper_now(p: Vector2, body: Color, dive: float, top: bool, r0: float) -> 
 	var t := _t()
 	var ad := clampf(absf(dive), 0.0, 1.0)
 	var sg := signf(dive) if ad > 0.01 else 0.0
+	var low := clampf(kl if top else kl2, 0.0, 1.0)
 	p += Vector2(sin(t * 6.5 + p.x * 0.05) * 2.0 * zoom * (1.0 - ad), 0.0)
-	var c := p + Vector2(sg * u * 0.6 * ad, 0)
+	var c := p + Vector2(sg * u * DIVE_TRAVEL * ad, 0)   # v21.9: o corpo voa de lado, não só gira
 	if ad > 0.3:
 		for i in 3:
 			var k := float(i + 1)
 			_ellipse(c + Vector2(sg * u * (0.9 - 0.5 * k) * ad, -u * 0.7 * ad), u * (1.2 + 0.4 * ad), u * 0.45, 0.0, Color(body, 0.10 * (4.0 - k) * ad))
 	_ellipse(c + Vector2(sg * u * 1.2 * ad + u * 0.2, u * 0.05), u * (0.8 + 1.3 * ad), u * 0.3, 0.0, Color(0, 0, 0, 0.28 - 0.08 * ad))
-	draw_set_transform(c - Vector2(0, u * 0.75 * ad), sg * ad * PI * 0.47, Vector2(u, u))
-	_fig(body, body.lightened(0.3), Color("#1a1a1a"), body.darkened(0.3), Color("#c99066"), Color("#2b1b12"), 5, 0.0, not top, t * 6.5, 0.25 * (1.0 - ad), 3, 3 if ad >= 0.15 else (1 if _gk_joy_t > 0.0 and _gk_joy == (1 if top else 2) else 2), true)
+	draw_set_transform(c - Vector2(0, u * 0.75 * ad * (1.0 - 0.8 * low)), sg * ad * PI * (0.47 + 0.05 * low), Vector2(u, u))
+	_fig(body, body.lightened(0.3), Color("#1a1a1a"), body.darkened(0.3), Color("#c99066"), Color("#2b1b12"), 5, 0.0, not top, t * 6.5, 0.25 * (1.0 - ad), 3, _keeper_arms(top, ad), true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+const DIVE_TRAVEL := 1.4     # quanto o corpo do goleiro se desloca no salto (em unidades do boneco)
+const DIVE_REACH := 2.3      # alcance das luvas além do corpo, com os braços esticados
+
+## v21.9: pose dos braços do goleiro: voando, encaixando a bola, vibrando, ou de mãos na cintura.
+func _keeper_arms(top: bool, ad: float) -> int:
+	var k := 1 if top else 2
+	if ad >= 0.15: return 3
+	if _gk_hold == k and _gk_hold_t > 0.0: return 9
+	if _gk_joy_t > 0.0 and _gk_joy == k: return 1
+	if _gk_sad_t > 0.0 and _gk_sad == k: return 8
+	return 2
+
+## v21.9: onde estão as luvas do goleiro agora (unidades do campo). A bola do quase-gol vai buscar
+## esse ponto a cada quadro, então sempre encontra a mão, em qualquer tamanho de tela.
+func glove_point(top: bool) -> Vector2:
+	var gk: Vector2 = keeper if top else gk2
+	var dv: float = kd if top else kd2
+	var ad := clampf(absf(dv), 0.0, 1.0)
+	if ad < 0.01: return gk + Vector2(0.0, 0.012 if top else -0.012)
+	var w := P(Vector2(1.0, 0.0)).x - P(Vector2(0.0, 0.0)).x
+	if w <= 1.0: return gk
+	var u := 11.0 * zoom * 1.05
+	return gk + Vector2(signf(dv) * u * (DIVE_TRAVEL + DIVE_REACH) * ad / w, 0.0)
 
 ## Replay do gol em câmera lenta (v17.6): o lance roda de novo a 40% da velocidade, com selo
 ## REPLAY, faixas de cinema e um leve tom de TV. Devolve quando termina (use com await).
@@ -1795,13 +1938,15 @@ func _kit_pattern(body: Color, edge: Color) -> int:
 	return int(absf(body.r * 13.0 + body.g * 7.0 + body.b * 5.0 + edge.r * 3.0 + edge.b * 11.0) * 10.0) % 4
 
 ## Salto do goleiro: vai até `side` (-1..1), fica no chão um instante e levanta.
-func _dive(top: bool, side: float, t_in: float = 0.22, hold: float = 0.7) -> void:
+func _dive(top: bool, side: float, t_in: float = 0.22, hold: float = 0.7, low: float = 0.0) -> void:
 	var prop := "kd" if top else "kd2"
+	set("kl" if top else "kl2", low)   # v21.9: defesa rasteira (corpo rente à grama)
 	var tw := create_tween()
 	tw.set_speed_scale(_slow)
 	tw.tween_property(self, prop, clampf(side, -1.0, 1.0), t_in).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(hold)
 	tw.tween_property(self, prop, 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func(): set("kl" if top else "kl2", 0.0))   # levantou
 
 # ======================================================================
 # ANIMAÇÃO DOS LANCES
@@ -1933,7 +2078,13 @@ func play(kind: String, ok: bool, scored: bool, conceded: bool = false) -> void:
 				tw.parallel().tween_method(func(v: Vector2):
 					keeper = v
 					queue_redraw(), keeper, target, 0.4)
-				tw.tween_callback(func(): Motion.ring(self, P(keeper), UI.GOLD, 110, 0.4))
+				tw.tween_callback(func():
+					Motion.ring(self, P(keeper), UI.GOLD, 110, 0.4)
+					AudioManager.sfx("save"))
+				# v21.9: metade das vezes o goleiro espalma e a bola sai pela linha de fundo
+				if randf() < 0.5:
+					_tw_vec(tw, "ball", target, Vector2(0.5 + kside * 0.16, -0.035), 0.36, Tween.TRANS_QUAD, Tween.EASE_OUT)
+					_arc(tw, 14.0, 0.36)
 		"pen":
 			# corrida, chute e o goleiro escolhendo um canto (o certo se defender)
 			var side := -1.0 if randf() < 0.5 else 1.0

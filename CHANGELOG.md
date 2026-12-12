@@ -2,6 +2,28 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 21.9 (11/12/2026): defesas do goleiro
+
+Etapa 12 do plano da partida (`AUDITORIA_PARTIDA.md`).
+
+- **Quase-gol no jogo corrido com quatro desfechos:**
+  - encaixe: segura no peito e repõe com um chutão;
+  - espalmada: salto no canto, a bola sai pela linha de fundo;
+  - defesa rasteira: mergulho rente à grama, a bola rebate na área;
+  - trave.
+  - A bola vai buscar as luvas a cada quadro, então sempre encontra a mão, em qualquer tela.
+- **Goleiro:**
+  - o corpo voa de lado no salto (antes só girava no lugar);
+  - pose nova de encaixe (bola no peito);
+  - levanta depois do salto;
+  - vibra com a defesa;
+  - fica de mãos na cintura quando leva o gol.
+- **Câmera** fecha no goleiro durante a defesa (sem zoom com animações reduzidas).
+- **Lance de decisão:** quando o goleiro pega o seu chute, metade das vezes ele espalma para fora.
+- **Testes:**
+  - bloco v21.9 no `test_runner` (12 verificações);
+  - cena `save_shots`, com 13 capturas e 37 verificações.
+
 ## 21.8 (11/12/2026): notificações no celular e central mais organizada
 
 Godot 4.7.2, branch `migration/godot-4.7.2`.

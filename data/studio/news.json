@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_219",
+   "version": "21.9",
+   "type": "update",
+   "title": "Atualização 21.9: o goleiro ganhou defesas de verdade",
+   "date": "2026-12-11",
+   "featured": true,
+   "body": "Os quase-gols agora mostram o goleiro trabalhando:\n\n• ENCAIXE: ele segura a bola junto ao peito, espera um instante e repõe com um chutão para o meio-campo.\n• ESPALMADA: salto no canto, a ponta dos dedos desvia e a bola passa por fora da trave.\n• DEFESA RASTEIRA: mergulho rente à grama, e a bola rebate para a área.\n• CÂMERA NO GOLEIRO: a transmissão fecha nele durante a defesa (menos com animações reduzidas).\n• REAÇÕES: depois da defesa ele vibra; quando leva o gol, levanta e fica de mãos na cintura.\n\nNada disso muda o placar: as cenas só mostram o que a partida já decidiu."
+  },
+  {
    "id": "update_218",
    "version": "21.8",
    "type": "update",
    "title": "Atualização 21.8: notificações no celular",
    "date": "2026-12-11",
-   "featured": true,
+   "featured": false,
    "body": "As notificações chegaram no celular:\\n\\n• AVISOS NA BARRA DO CELULAR: depois de um tempo sem jogar, o jogo lembra da sua carreira com o que está acontecendo de verdade (próximo jogo, proposta esperando resposta, decisão pendente). Tocar no aviso abre o jogo no lugar certo.\\n• VOCÊ NO CONTROLE: no Android 13 ou mais novo, o jogo pede a sua permissão antes. Em Configurações > Notificações você escolhe as categorias, o horário silencioso e a frequência, e pode enviar uma notificação de teste.\\n• CENTRAL MAIS ORGANIZADA: os avisos ficam separados por dia (hoje, ontem), mostram há quanto tempo chegaram, e os repetidos (como o salário da semana) viram uma linha só.\\n\\nNada é inventado: o tempo da carreira só anda quando você joga. Seu progresso continua salvo."
   },
   {

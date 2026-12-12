@@ -2538,6 +2538,8 @@ func _ready() -> void:
 	await _v217_tests(main)
 	_p("== Notificações: ponte Android e central agrupada (v21.8)")
 	_v218_tests()
+	_p("== Defesas do goleiro: encaixe, espalmada, rasteira e reação (v21.9)")
+	await _v219_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -4070,3 +4072,72 @@ func _v218_tests() -> void:
 	ok(NotifCenter.day_label(now - 60, now) == "HOJE" and NotifCenter.day_label(now - 86400, now) == "ONTEM" and NotifCenter.day_label(now - 86400 * 3, now).count("/") == 2, "rótulos de dia: HOJE, ONTEM e a data")
 	ok(NotifCenter.rel_time(now - 10, now) == "agora" and NotifCenter.rel_time(now - 300, now) == "há 5 min" and NotifCenter.rel_time(now - 7200, now) == "há 2 h" and NotifCenter.rel_time(now - 30000, now).count(":") == 1, "horário relativo")
 	ok(NotifCenter.items(s).size() == 5, "agrupar não apaga nada do histórico")
+
+func _v219_tests(main: Node) -> void:
+	var keep_anim := String(SaveManager.settings.get("anim", "full"))
+	SaveManager.settings.anim = "full"
+	ok(PitchView.SAVE_KINDS.size() == 4 and "encaixe" in PitchView.SAVE_KINDS and "espalmada" in PitchView.SAVE_KINDS and "rasteira" in PitchView.SAVE_KINDS, "quatro desfechos do quase-gol (encaixe, espalmada, rasteira, trave)")
+	var pv := PitchView.new()
+	pv.size = Vector2(680, 900)
+	main.overlay.add_child(pv)
+	await get_tree().process_frame
+	pv.live_start("Atacante", [Color("#c4182c"), Color("#0b0709")], [Color("#f2f2f2"), Color("#2f6fd6")], 0.55)
+	pv.kickoff(0)
+	pv.free_play = true
+	await get_tree().create_timer(0.3).timeout
+	# poses do goleiro
+	ok(pv._keeper_arms(true, 0.0) == 2, "goleiro parado: luvas à frente")
+	ok(pv._keeper_arms(true, 0.8) == 3, "goleiro no salto: braços esticados")
+	pv._gk_sad = 1
+	pv._gk_sad_t = 1.0
+	ok(pv._keeper_arms(true, 0.0) == 8 and pv._keeper_arms(false, 0.0) == 2, "goleiro vencido de mãos na cintura (só o que levou o gol)")
+	pv._gk_sad_t = 0.0
+	ok(pv.glove_point(true).distance_to(pv.keeper) < 0.02, "sem salto, as luvas ficam no goleiro")
+	var res := {}
+	for kind in ["encaixe", "espalmada", "rasteira", "trave"]:
+		pv.kickoff(1)
+		pv.free_play = true
+		await get_tree().create_timer(0.3).timeout
+		pv.chance_anim(0, kind)
+		var best := 9.0
+		var max_h := 0.0
+		var hold := false
+		var low := 0.0
+		var zoom := 1.0
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 6000:
+			await get_tree().process_frame
+			if absf(pv.kd) > 0.3 or kind == "encaixe": best = minf(best, pv.ball.distance_to(pv.glove_point(true)))
+			if pv._run_shot or absf(pv.kd) > 0.1: max_h = maxf(max_h, pv.ball_h)
+			if pv._gk_hold == 1 and pv._gk_hold_t > 0.0: hold = true
+			low = maxf(low, pv.kl)
+			zoom = maxf(zoom, pv.zoom)
+			if pv.free_play and Time.get_ticks_msec() - t0 > 900: break
+		await get_tree().create_timer(0.35).timeout
+		res[kind] = {"best": best, "h": max_h, "hold": hold, "low": low, "zoom": zoom, "free": pv.free_play, "cut": pv._zoom_cut, "last": pv.last_save}
+	ok(float(res.encaixe.best) < 0.02 and float(res.espalmada.best) < 0.02 and float(res.rasteira.best) < 0.02, "a bola chega às luvas (ou ao peito) nas três defesas", "%.3f %.3f %.3f" % [res.encaixe.best, res.espalmada.best, res.rasteira.best])
+	ok(bool(res.encaixe.hold) and not bool(res.espalmada.hold), "encaixe: o goleiro segura a bola (a espalmada não)")
+	ok(float(res.rasteira.low) > 0.9 and float(res.espalmada.low) < 0.1, "defesa rasteira: mergulho rente à grama", "%.2f" % float(res.rasteira.low))
+	ok(float(res.rasteira.h) < 1.0, "defesa rasteira: a bola não sai do chão", "%.1f" % float(res.rasteira.h))
+	ok(float(res.espalmada.zoom) > 1.15, "a câmera fecha no goleiro durante a defesa", "%.2f" % float(res.espalmada.zoom))
+	var all_back := true
+	for k in res:
+		if not bool(res[k].free) or float(res[k].cut) != 0.0 or String(res[k].last) != k: all_back = false
+	ok(all_back and pv._gk_hold == 0 and pv.kl == 0.0, "depois de cada defesa a câmera solta, o goleiro levanta e o jogo corrido volta")
+	# animações reduzidas: sem câmera, o lance continua
+	SaveManager.settings.anim = "reduced"
+	pv.kickoff(1)
+	pv.free_play = true
+	var tz := Time.get_ticks_msec()
+	while pv.zoom != 1.0 and Time.get_ticks_msec() - tz < 3000: await get_tree().process_frame
+	await get_tree().create_timer(0.3).timeout
+	pv.chance_anim(0, "espalmada")
+	var zr := pv.zoom
+	var t1 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t1 < 4000:
+		await get_tree().process_frame
+		zr = maxf(zr, pv.zoom)
+		if pv.free_play and Time.get_ticks_msec() - t1 > 900: break
+	ok(zr < 1.01 and pv.free_play, "com animações reduzidas não há zoom e o lance termina", "%.2f" % zr)
+	SaveManager.settings.anim = keep_anim
+	pv.queue_free()
