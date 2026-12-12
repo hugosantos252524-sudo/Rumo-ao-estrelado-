@@ -47,12 +47,27 @@ static func _activity() -> Object:
 static func bridge() -> Object:
 	if _b_tried: return _b
 	_b_tried = true
-	if OS.get_name() != "Android" or _activity() == null: return null
-	var jc: Object = JavaClassWrapper.wrap(BRIDGE)
-	if jc == null: return null
-	var v: Variant = jc.call("version")   # classe ausente no APK: volta null (sem travar)
-	if typeof(v) == TYPE_INT and int(v) >= 1: _b = jc
+	if OS.get_name() != "Android": return null
+	# v22.2: a ponte derrubou o jogo numa abertura anterior: fica só a Central dentro do jogo
+	if CrashGuard.native_off(): return null
+	CrashGuard.enter("notif")
+	if _activity() != null:
+		var jc: Object = JavaClassWrapper.wrap(BRIDGE)
+		if jc != null:
+			var v: Variant = jc.call("version")   # classe ausente no APK: volta null (sem travar)
+			if typeof(v) == TYPE_INT and int(v) >= 1: _b = jc
+	CrashGuard.leave("notif")
 	return _b
+
+## Chamada à ponte Java com a marca de etapa arriscada (v22.2): se o Android matar o app no meio
+## da chamada, a próxima abertura desliga a ponte e o jogo segue com a Central dentro do jogo.
+static func _bc(m: String, args: Array, def: Variant = null) -> Variant:
+	var b := bridge()
+	if b == null: return def
+	CrashGuard.enter("notif")
+	var r: Variant = b.callv(m, args)
+	CrashGuard.leave("notif")
+	return def if r == null or (def != null and typeof(r) != typeof(def)) else r
 
 ## Qual caminho está ativo: "ponte", "plugin" ou "" (nenhum).
 static func backend() -> String:
@@ -65,21 +80,21 @@ static func available() -> bool:
 
 static func sdk() -> int:
 	match backend():
-		"ponte": return int(bridge().sdkInt())
+		"ponte": return int(_bc("sdkInt", [], 0))
 		"plugin": return int(plugin().sdkInt())
 	return 0
 
 ## Permissão do sistema já concedida (Android 13+) e app com notificações ligadas.
 static func system_enabled() -> bool:
 	match backend():
-		"ponte": return bool(bridge().areEnabled(_activity()))
+		"ponte": return bool(_bc("areEnabled", [_activity()], false))
 		"plugin": return bool(plugin().areEnabled())
 	return false
 
 static func ensure_channels() -> void:
 	if _channels_done or not available(): return
 	match backend():
-		"ponte": _channels_done = bool(bridge().createChannels(_activity(), JSON.stringify(CHANNELS)))
+		"ponte": _channels_done = bool(_bc("createChannels", [_activity(), JSON.stringify(CHANNELS)], false))
 		"plugin":
 			plugin().createChannels(JSON.stringify(CHANNELS))
 			_channels_done = true
@@ -116,7 +131,7 @@ static func schedule(id: int, at_unix: int, channel: String, title: String, body
 	if not available(): return false
 	ensure_channels()
 	match backend():
-		"ponte": return bool(bridge().schedule(_activity(), id, str(at_unix * 1000), channel, title, body, target, private_text))
+		"ponte": return bool(_bc("schedule", [_activity(), id, str(at_unix * 1000), channel, title, body, target, private_text], false))
 		"plugin": return bool(plugin().schedule(id, str(at_unix * 1000), channel, title, body, target, private_text))
 	return false
 
@@ -124,22 +139,22 @@ static func schedule(id: int, at_unix: int, channel: String, title: String, body
 static func show_test(title: String, body: String) -> bool:
 	if backend() != "ponte" or not system_enabled(): return false
 	ensure_channels()
-	return bool(bridge().showNow(_activity(), TEST_ID, "lembretes", title, body, "notifs"))
+	return bool(_bc("showNow", [_activity(), TEST_ID, "lembretes", title, body, "notifs"], false))
 
 static func cancel_all() -> void:
 	match backend():
-		"ponte": bridge().cancelAll(_activity())
+		"ponte": _bc("cancelAll", [_activity()])
 		"plugin": plugin().cancelAll()
 
 static func scheduled_count() -> int:
 	match backend():
-		"ponte": return int(bridge().scheduledCount(_activity()))
+		"ponte": return int(_bc("scheduledCount", [_activity()], 0))
 		"plugin": return int(plugin().scheduledCount())
 	return 0
 
 ## Destino da notificação que abriu o jogo (lê uma vez).
 static func consume_target() -> String:
 	match backend():
-		"ponte": return String(bridge().consumeLaunchTarget(_activity()))
+		"ponte": return String(_bc("consumeLaunchTarget", [_activity()], ""))
 		"plugin": return String(plugin().consumeLaunchTarget())
 	return ""

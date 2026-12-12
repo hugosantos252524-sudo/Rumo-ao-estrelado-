@@ -2,6 +2,17 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 22.2 (12/12/2026): estabilidade no celular (jogo fechando ao abrir)
+
+- APK sem a ponte Java injetada (classes2.dex + receptor). Era a principal diferença em relação ao APK de teste 3D, que abria no aparelho. As notificações seguem na Central dentro do jogo; as do sistema voltam depois de testadas num aparelho real.
+- `CrashGuard` (`scripts/core/crash_guard.gd`): marca as etapas arriscadas (abertura, ponte Java, lance 3D) em `user://crash_guard.json`. Se o app morrer no meio, a próxima abertura desliga só aquele recurso e avisa o jogador. Pausa e saída normal apagam as marcas. Fica fora dos saves.
+- `main.gd`: corrigido o erro de script no `_ready` do Android (`plugin()` era null com a ponte ativa).
+- `Assets.trim()`: o cache de texturas crescia a sessão inteira; agora, ao trocar de tela, solta as texturas que nenhuma tela usa.
+- `UI.option()`: o rótulo de descrição vazio era criado e nunca entrava na tela (3 nós perdidos por intervalo de jogo); agora só nasce quando há descrição.
+- `LocalNotif`: toda chamada à ponte passa por `_bc()`, que marca a etapa e devolve um valor padrão em caso de falha.
+- Testes novos: bloco v22.2 no `test_runner`, a sessão longa `soak_memory` e a auditoria `vram_audit`.
+- Sem mudança de save nem de `SAVE_VERSION`.
+
 ## 22.1 (12/12/2026): finalizações em 3D dentro da partida (Operação Recuperação)
 
 - O trabalho do Pixel 3D Goal Lab entrou **no jogo**:

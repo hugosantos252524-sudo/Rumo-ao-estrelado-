@@ -19,6 +19,12 @@ var settings := {
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	load_settings()
+	# v22.2: abriu de novo depois de fechar sozinho? desliga o que estava rodando
+	CrashGuard.start(settings)
+
+## Saída normal (não é queda): apaga as marcas de etapa arriscada.
+func _exit_tree() -> void:
+	CrashGuard.clear()
 
 func path(slot: int) -> String: return "%s/slot_%d.json" % [DIR, slot]
 

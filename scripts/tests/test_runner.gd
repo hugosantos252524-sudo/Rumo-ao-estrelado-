@@ -2548,6 +2548,8 @@ func _ready() -> void:
 	await _v220_tests(main)
 	_p("== Finalização em 3D dentro da partida (v22.1)")
 	await _v221_tests(main)
+	_p("== Estabilidade no celular: proteção contra fechar sozinho e memória (v22.2)")
+	await _v222_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -4316,3 +4318,68 @@ func _p3d_sig() -> String:
 		for f in files:
 			acc += f + ":" + FileAccess.get_md5(String(dir_path).path_join(f)) + ";"
 	return acc
+
+func _v222_tests(main: Node) -> void:
+	# --- CrashGuard: uma marca que sobra = o app morreu naquela etapa
+	var was_off: bool = CrashGuard._off
+	var bak := FileAccess.get_file_as_string(CrashGuard.FILE) if FileAccess.file_exists(CrashGuard.FILE) else ""
+	var sig0 := _p3d_sig()
+	CrashGuard._off = false
+	var cases := [["lance3d", "lance3d"], ["notif", "native"], ["boot", "anim"]]
+	for c in cases:
+		var f := FileAccess.open(CrashGuard.FILE, FileAccess.WRITE)
+		f.store_string(JSON.stringify({"stages": [c[0]], "ver": String(ProjectSettings.get_setting("application/config/version", ""))}))
+		f.close()
+		CrashGuard._loaded = false
+		var st := {"lance3d": true, "anim": "full", "bg_fx": true}
+		CrashGuard.start(st)
+		var note := CrashGuard.take_notice()
+		match c[1]:
+			"lance3d": ok(st.lance3d == false and st.anim == "full", "queda no lance 3D: a próxima abertura desliga só o 3D", note)
+			"native": ok(CrashGuard.native_off() and st.lance3d == true, "queda na ponte Java: a próxima abertura desliga só as notificações do sistema", note)
+			"anim": ok(st.anim == "reduced" and st.lance3d == false and st.bg_fx == false, "queda na abertura: entra no modo leve", note)
+		ok(note != "" and CrashGuard.take_notice() == "", "o jogador recebe o aviso uma vez")
+		ok(CrashGuard._d.stages == ["boot"], "a nova abertura fica marcada até terminar")
+		CrashGuard.leave("boot")
+		ok(CrashGuard._d.stages.is_empty(), "abertura concluída: marca apagada")
+	# sem queda: nada muda
+	CrashGuard._loaded = false
+	var st2 := {"lance3d": true, "anim": "full", "bg_fx": true}
+	CrashGuard.start(st2)
+	ok(st2.lance3d and st2.anim == "full" and CrashGuard.take_notice() == "", "abertura normal não desliga nada")
+	CrashGuard.enter("lance3d")
+	CrashGuard.clear()
+	ok(CrashGuard._d.stages.is_empty(), "ir para o fundo ou sair normalmente apaga as marcas (não é queda)")
+	# versão nova dá outra chance à ponte
+	CrashGuard._d.native_off = true
+	CrashGuard._d.ver = "0.0"
+	CrashGuard._d.stages = []
+	CrashGuard._write()
+	CrashGuard._loaded = false
+	CrashGuard.start({})
+	ok(not CrashGuard.native_off(), "versão nova religa a tentativa de notificações do sistema")
+	CrashGuard.clear()
+	CrashGuard._off = was_off
+	if bak != "":
+		var fb := FileAccess.open(CrashGuard.FILE, FileAccess.WRITE)
+		fb.store_string(bak)
+		fb.close()
+	else:
+		DirAccess.remove_absolute(CrashGuard.FILE)
+	ok(_p3d_sig() == sig0, "a proteção não toca nos saves das carreiras")
+	# --- ponte das notificações fora do Android: tudo no-op seguro, com valores padrão
+	ok(LocalNotif._bc("areEnabled", [null], false) == false and LocalNotif._bc("scheduledCount", [null], 0) == 0, "ponte ausente devolve valores padrão (sem erro)")
+	ok(LocalNotif.consume_target() == "" and not LocalNotif.available(), "sem ponte o jogo segue com a Central")
+	# --- cache de texturas não cresce sem limite
+	var before := Assets.cached_count()
+	var keep: Texture2D = Assets.tex("res://assets/menu/key_art.webp")
+	var paths: Array = []
+	for d in ["res://assets/backgrounds", "res://assets/life", "res://assets/news", "res://assets/rivals", "res://assets/cast"]:
+		for fn in DirAccess.get_files_at(d):
+			if fn.ends_with(".webp"): paths.append(d + "/" + fn)
+	for pth in paths: Assets.tex(pth)
+	var grown := Assets.cached_count()
+	var freed := Assets.trim()
+	ok(grown <= Assets.CACHE_SOFT or (freed > 0 and Assets.cached_count() <= maxi(Assets.CACHE_KEEP, grown - freed)), "trim solta texturas que nenhuma tela usa", "%d -> %d (antes %d, soltou %d)" % [grown, Assets.cached_count(), before, freed])
+	ok(Assets._cache.has("res://assets/menu/key_art.webp") and Assets.tex("res://assets/menu/key_art.webp") == keep, "textura em uso continua no cache")
+	ok(main.get_node_or_null(".") != null, "jogo segue aberto depois do trim")

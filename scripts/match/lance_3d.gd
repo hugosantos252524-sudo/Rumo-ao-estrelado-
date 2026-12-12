@@ -40,6 +40,7 @@ static func play(host: Node, opts: Dictionary) -> String:
 	last_result = ""
 	if host == null or not host.is_inside_tree() or not ResourceLoader.exists(SCENE): return ""
 	var tree := host.get_tree()
+	CrashGuard.enter("lance3d")   # v22.2: se o app morrer aqui, a próxima abertura desliga o 3D
 	var lab: Control = (load(SCENE) as PackedScene).instantiate()
 	lab.name = "Lance3D"
 	host.add_child(lab)
@@ -47,6 +48,7 @@ static func play(host: Node, opts: Dictionary) -> String:
 	var t0 := Time.get_ticks_msec()
 	while is_instance_valid(lab) and lab.is_inside_tree() and String(lab.stage) != "FIM" and Time.get_ticks_msec() - t0 < MAX_MS:
 		await tree.process_frame
+	CrashGuard.leave("lance3d")
 	if not is_instance_valid(lab): return ""
 	last_result = String(lab.result)
 	# pequena pausa no quadro final e some suavemente

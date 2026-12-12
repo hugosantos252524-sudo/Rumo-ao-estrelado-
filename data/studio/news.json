@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_222",
+   "version": "22.2",
+   "type": "update",
+   "title": "Atualização 22.2: jogo mais estável no celular",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "Esta versão corrige o jogo fechando sozinho ao abrir no celular:\n\n• A ponte das notificações do sistema saiu do APK por enquanto. Os avisos continuam na Central dentro do jogo.\n• Se o jogo fechar sozinho, na próxima abertura ele desliga sozinho o recurso que estava rodando (lance 3D, notificações ou animações pesadas) e avisa você.\n• O jogo usa menos memória ao longo da sessão: imagens que nenhuma tela usa são liberadas.\n• Correção de um erro na abertura que só acontecia no Android.\n\nSua carreira e seus saves continuam exatamente como estavam."
+  },
+  {
    "id": "update_221",
    "version": "22.1",
    "type": "update",
    "title": "Atualização 22.1: finalizações em 3D na partida",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "As suas finalizações agora aparecem em 3D com visual pixel, dentro da partida:\n\n• Escolha CHUTAR (ou bater o pênalti) e a câmera mostra o lance em um estádio 3D, com o seu uniforme e o seu número.\n• DESLIZE O DEDO para escolher o canto e a altura do chute.\n• O goleiro reage, a rede estufa e o herói comemora. Em defesa, o goleiro vibra; no erro, o lamento.\n• Toque em PULAR quando quiser.\n\nO resultado continua sendo decidido pela partida, como sempre: a cena só mostra. Em Configurações você pode desligar os lances em 3D; com animações reduzidas ou no modo Turbo, fica o minicampo de sempre."
   },
   {

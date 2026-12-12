@@ -122,6 +122,8 @@ func close_career() -> void:
 	match_session = null
 
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
+		CrashGuard.clear()   # foi para o fundo ou fechou: não é queda
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
 		if has_career() and match_session == null:
 			save_now()

@@ -298,9 +298,16 @@ func _ready() -> void:
 	else:
 		go("loading")
 	# notificações: o plugin avisa quando o jogador toca numa notificação com o jogo aberto
-	if LocalNotif.available() and LocalNotif.plugin().has_signal("notification_opened"):
-		LocalNotif.plugin().connect("notification_opened", func(t: String): NotifLinks.route(self, t))
+	# (v22.2) com a ponte ativa o plugin é null: antes isto dava erro de script no Android
+	var plg := LocalNotif.plugin()
+	if plg != null and plg.has_signal("notification_opened"):
+		plg.connect("notification_opened", func(t: String): NotifLinks.route(self, t))
 	get_tree().create_timer(1.2).timeout.connect(_notif_return)
+	# (v22.2) a abertura terminou bem depois de alguns segundos na tela: limpa a marca de inicialização
+	get_tree().create_timer(6.0).timeout.connect(func(): CrashGuard.leave("boot"))
+	get_tree().create_timer(2.5).timeout.connect(func():
+		var n := CrashGuard.take_notice()
+		if n != "": toast(n, "info"))
 
 ## Acessibilidade: tamanho do TEXTO (90% a 130%). Antes a opção ampliava a tela inteira e a
 ## largura útil caía de 720 para 553 px: tudo cortava do lado direito. Agora só a fonte muda;
@@ -643,6 +650,9 @@ func go(name: String) -> bool:
 		return true
 	if is_navigating: return false
 	if live_match_lock(name): return false
+	# v22.2: depois que a tela anterior sair, solta as texturas que ninguém mais usa
+	# (não ao sair do carregamento: ali tudo acabou de ser pré-carregado para as próximas telas)
+	if not current_name in ["", "loading"]: get_tree().create_timer(0.6).timeout.connect(Assets.trim)
 	if name == "menu":
 		# o menu principal é a tela de entrada: nenhuma carreira fica aberta "por baixo" dele
 		has_active_career = false

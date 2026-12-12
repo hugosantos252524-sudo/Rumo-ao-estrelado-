@@ -271,9 +271,11 @@ func _load_step() -> void:
 		# por quadro (até 40% dele) em vez de esticar o carregamento
 		var budget := clampi(int((t0 - last) * 0.4), 6000, 30000)
 		last = t0
+		Assets.pinning = true   # v22.2: o pré-carregamento não é solto pelo Assets.trim()
 		while not queue.is_empty() and Time.get_ticks_usec() - t0 < budget:
 			_load_one(queue.pop_front())
 			done += 1
+		Assets.pinning = false
 		_set_progress(float(done) / maxf(1.0, float(total)) * 0.9)
 		await get_tree().process_frame
 		if not is_inside_tree(): return

@@ -1803,6 +1803,17 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 84. Versão 22.2 (estabilidade no celular)
+
+- `CrashGuard`:
+  - `start(settings)`, chamado no `SaveManager._ready`;
+  - `enter/leave(stage)`, com as etapas "boot", "notif" e "lance3d";
+  - `clear()`, chamado na pausa e no `_exit_tree`;
+  - `native_off()` e `take_notice()`;
+  - desligado nas cenas de teste.
+- `Assets.trim()`: chamado 0,6 s depois de cada `main.go()`, só acima de 90 texturas, e solta as mais antigas sem dono até 60.
+- O APK da 22.2 não passa por `tools/android_notify/inject.py`.
+
 ## 83. Versão 22.1 (finalizações em 3D dentro da partida)
 
 - `scripts/match/lance_3d.gd` (`Lance3D`):

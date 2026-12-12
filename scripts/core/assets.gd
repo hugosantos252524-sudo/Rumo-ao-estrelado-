@@ -19,13 +19,21 @@ const NPC_ALIAS := {
 const HUGO_ALIAS := {"determinado": "confiante", "irritado": "serio", "triste": "pensativo", "comemorando": "animado", "cansado": "neutro"}
 
 var _cache: Dictionary = {}
+## v22.2: artes do pré-carregamento (lista fixa da tela de carregamento) ficam presas no cache
+var pinning := false
+var _pinned: Dictionary = {}
 var hits := 0
 var loads := 0
 
 func tex(path: String) -> Texture2D:
+	if pinning: _pinned[path] = true
 	if _cache.has(path):
 		hits += 1
-		return _cache[path]
+		var c: Texture2D = _cache[path]
+		# v22.2: usada agora = vai para o fim da fila (as mais antigas saem primeiro no trim)
+		_cache.erase(path)
+		_cache[path] = c
+		return c
 	var t: Texture2D = null
 	if ResourceLoader.exists(path):
 		t = load(path)
@@ -36,6 +44,24 @@ func tex(path: String) -> Texture2D:
 	return t
 
 func cached_count() -> int: return _cache.size()
+
+## v22.2: o cache crescia a sessão inteira (cada tela nova somava texturas na memória de vídeo e,
+## no celular, o Android acabava fechando o jogo). Acima de CACHE_SOFT, solta as texturas mais
+## antigas que nenhuma tela está usando (só o cache segura). As que estão na tela continuam vivas.
+const CACHE_SOFT := 90
+const CACHE_KEEP := 60
+func trim() -> int:
+	if _cache.size() <= CACHE_SOFT: return 0
+	var drop: Array = []
+	for k in _cache:
+		if _cache.size() - drop.size() <= CACHE_KEEP: break
+		if _pinned.has(k): continue
+		var t: Texture2D = _cache[k]
+		# referências: a do cache + a desta variável = ninguém mais usa
+		if t == null or t.get_reference_count() <= 2: drop.append(k)
+		t = null
+	for k in drop: _cache.erase(k)
+	return drop.size()
 
 ## Rosto do protagonista com uma das 10 expressões (Determinado usa a arte Confiante).
 func hero_face(hero_id: String, expr: String = "neutro") -> Texture2D:

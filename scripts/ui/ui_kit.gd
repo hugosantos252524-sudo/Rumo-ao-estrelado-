@@ -316,10 +316,12 @@ static func option(t: String, d: String, cb: Callable, accent: Color = RED) -> B
 	v.offset_left = 20; v.offset_right = -20; v.offset_top = 10; v.offset_bottom = -10
 	var a := label(t, FS, WHITE, true)
 	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var c := label(d, FS - 5, MUTED)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(a)
-	if d != "": v.add_child(c)
+	# v22.2: o rótulo da descrição só nasce quando há descrição (antes ficava solto na memória)
+	if d != "":
+		var c := label(d, FS - 5, MUTED)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(c)
 	b.add_child(v)
 	var base := 104.0 if d != "" else 84.0
 	b.custom_minimum_size.y = base
