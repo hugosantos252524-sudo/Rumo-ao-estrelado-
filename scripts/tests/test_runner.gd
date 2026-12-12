@@ -2201,6 +2201,10 @@ func _ready() -> void:
 	GameManager.muted_signals = false
 	GameManager.close_career()
 	var c_before := Assets.cached_count()
+	# v23.1: a tela 3D é a padrão e tem bateria própria (loading3d_test). Este bloco continua
+	# verificando a tela ANTERIOR, que segue como modo suportado (Configurações > Interface).
+	var loading_prev: String = String(SaveManager.settings.get("loading", "3d"))
+	SaveManager.settings.loading = "classico"
 	var main: Node = load("res://scenes/main/main.tscn").instantiate()
 	add_child(main)
 	await get_tree().process_frame
@@ -2210,6 +2214,8 @@ func _ready() -> void:
 	ok(not HeroAnim.available() or (ld.get("hero") != null and String((ld.get("hero") as HeroAnim).anim) == "conduzir"), "v20.9: o herói conduz a bola no gramado da barra")
 	await get_tree().create_timer(4.2).timeout
 	ok(main.current_name == "menu", "carregamento (com a abertura do estúdio) leva ao menu sozinho")
+	SaveManager.settings.loading = loading_prev
+	ok(main.loading_scene() == main.LOADING_3D or loading_prev == "classico", "v23.1: tela de carregamento 3D é a padrão")
 	ok(Assets.cached_count() > c_before + 40 and main._packed.size() >= 15, "pré-carregamento de artes e telas", "%d texturas, %d telas" % [Assets.cached_count(), main._packed.size()])
 	# ---- navegação: o menu principal não é porta para dentro da carreira ----
 	ok(main.current_game_state == "MAIN_MENU" and not main.has_active_career, "estado explícito MAIN_MENU no menu")

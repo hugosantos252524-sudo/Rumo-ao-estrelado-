@@ -2,7 +2,13 @@
 
 HUGO GAME STUDIO · The Football Life: Rumo ao Estrelato · Godot 4.7.2 (estável) · Android em pé (9:16)
 
-Este documento é só auditoria e plano. Nenhum arquivo do jogo foi alterado nesta fase.
+Este documento começou como auditoria e plano (Fase 1).
+
+**Situação (v23.1):** Fases 2 a 5 feitas: tela 3D, animação de 9 s, carregamento real e estádio leve. Teste: `loading3d_test`, 33 checagens. As Fases 6 a 10 (gol cinematográfico) aguardam aprovação. Diferenças em relação ao plano:
+- **Sem braçadeira de capitão.** O `P3DRig` não tem esse acessório ainda.
+- **Tela anterior como reserva.** A tela anterior segue disponível em Configurações > Interface e é usada automaticamente se o jogo fechar durante a 3D.
+- **Desempenho no Android ainda não medido.** Falta medir num aparelho real.
+- **Os pés ainda deslizam.** O `loading3d_test` mede o deslizamento e ele fica perto de 100% do caminho: nas animações `caminha` e `corrida` o pé de apoio não fica parado em relação ao corpo. Mudar o ritmo não resolve (medido: 110% com o ritmo antigo e 102% com o ajustado). A correção é refazer as passadas com o pé preso ao chão, na Fase 7 do Visual Upgrade 2.0 (`VISUAL_UPGRADE_2.md`).
 
 ## 1. O que já existe
 

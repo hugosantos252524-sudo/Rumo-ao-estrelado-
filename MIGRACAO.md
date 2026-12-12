@@ -1803,6 +1803,22 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 93. Versão 23.1 (tela de carregamento 3D)
+
+- `scripts/loading/loading_stage_3d.gd` (`LoadingStage3D`): SubViewport próprio com `P3DWorld` (porte grande, noite), `P3DRig` e `P3DBall`. Três animações novas na biblioteca compartilhada do rig: `ld_olha`, `ld_olha_gol` e `ld_cruza` (braços cruzados).
+  - O roteiro de 9 s é dirigido por tempo (`step(dt)`), não por timer. A posição vem da integral de uma curva de velocidade tabelada a 240 Hz, e a mesma curva dá a velocidade da passada.
+  - O chute dispara no quadro de contato do `chute` (`KICK_HIT`).
+  - `finish()` leva à pose de braços cruzados sem andar mais. `set_low()` troca para o perfil econômico.
+- `scripts/loading/loading_screen_3d.gd` herda a tela anterior (`loading_screen.gd`) e reaproveita a fila de carregamento dela (`_fill_queue`).
+  - As cenas vão para `load_threaded_request`, e o progresso pondera os itens da fila com o progresso das threads.
+  - `_set_progress` só sobe o valor real. A barra segue o real sem passar dele.
+  - Não existe tempo mínimo.
+- `main.loading_scene()` escolhe a tela pela configuração `loading` ("3d" é o padrão, "classico" a anterior). Se o arquivo 3D faltar, cai na anterior.
+- `CrashGuard`: etapa `loading3d`. Se o jogo fechou nela, a próxima abertura grava `loading = "classico"` e avisa.
+- Configurações > Interface: chips 3D / ANTERIOR.
+- Testes: `loading3d_test` (novo). `test_runner`, `loading_shots` e `intro_shots` fixam `loading = "classico"` no bloco que verifica a tela anterior; o `test_runner` confere também que a 3D é a padrão.
+- Save: nada muda. `SAVE_VERSION` continua 3.
+
 ## 92. Versão 23.0 (gameplay ao vivo, Fase 1, e menos travamentos)
 
 - Começa a transformação da partida em jogo de verdade, com plano em 7 fases (`GAMEPLAY_AO_VIVO.md`). Fase 1: `scripts/live/` com `LiveWorld`, `LiveBall` e `LiveField` em `scenes/live/live_field.tscn`.

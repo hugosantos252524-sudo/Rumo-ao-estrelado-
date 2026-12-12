@@ -746,6 +746,15 @@ func exit_to_menu() -> void:
 ## Troca de tela. Retorna false (e NÃO troca nada) quando o pedido é recusado:
 ## - outra transição em andamento (toque duplo / toques rápidos);
 ## - módulo da carreira pedido sem carreira ativa (ex.: atalhos do menu principal).
+const LOADING_3D := "res://scenes/loading/loading_screen_3d.tscn"
+
+## v23.1: qual tela de carregamento abrir ("3d" = a nova; "classico" = a de antes).
+func loading_scene() -> String:
+	var st: Variant = SaveManager.settings
+	var mode := String(st.get("loading", "3d")) if st is Dictionary else "3d"
+	if mode == "classico" or not ResourceLoader.exists(LOADING_3D): return SCREENS["loading"]
+	return LOADING_3D
+
 func go(name: String) -> bool:
 	if not SCREENS.has(name): return false
 	if _building:
@@ -765,7 +774,10 @@ func go(name: String) -> bool:
 		if current != null and is_instance_valid(current): return false
 		name = "menu"
 	var bars := not name in ["menu", "creation", "creator", "loading"] and can_access_career_module()
-	if not _packed.has(name):
+	if name == "loading":
+		# v23.1: tela de carregamento 3D (a anterior volta pelas Configurações ou depois de uma queda)
+		_packed[name] = load(loading_scene())
+	elif not _packed.has(name):
 		_packed[name] = load(SCREENS[name])
 	var scr: Control = _packed[name].instantiate()
 	scr.set("main", self)

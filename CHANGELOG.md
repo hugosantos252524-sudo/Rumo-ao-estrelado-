@@ -2,6 +2,21 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 23.1 (12/12/2026): tela de carregamento 3D
+
+- Tela de carregamento nova em 3D (`scenes/loading/loading_screen_3d.tscn`), Fases 2 a 5 do plano em `CARREGAMENTO_E_GOL.md`.
+  - Retrato 9:16 com áreas seguras: THE FOOTBALL LIFE e RUMO AO ESTRELATO no topo, o jogador 3D no meio, "Carregando...", a barra vermelha e o percentual embaixo.
+  - O jogador é o da carreira salva (mesmo `P3DRig` e mesma aparência das outras cenas 3D). Sem carreira, entra o jogador padrão de camisa listrada vermelha e preta.
+  - Animação de 9 s em loop: parado ao lado da bola, olha e ajeita o pé, começa a andar, corre, planta o pé de apoio, chuta, acompanha o chute, olha para o gol e cruza os braços. A bola é a `P3DBall` de verdade; a próxima bola rola até o pé antes do loop seguinte.
+  - O ritmo das passadas acompanha a velocidade do corpo. Limitação medida: o pé de apoio ainda desliza, porque as animações de caminhada e corrida não prendem o pé no chão. A correção (refazer as passadas) entra na Fase 7 do Visual Upgrade 2.0.
+  - Carregamento real: as telas são carregadas em segundo plano com `ResourceLoader.load_threaded_request` e o percentual vem de `load_threaded_get_status`. O resto (artes, rostos, escudos) continua em lotes por quadro. A barra nunca passa do real e nunca volta.
+  - Sem tempo mínimo: acabou, mostra CARREGAMENTO CONCLUÍDO e troca de tela em cerca de 0,4 a 0,5 s (o fade).
+  - Estádio leve: `P3DWorld` à noite com torcida em shader, viewport reduzido. No modo ECONÔMICO (ou com movimento reduzido) usa o perfil baixo, sem sombra e com menos torcida.
+- A tela anterior continua no jogo: Configurações > Interface > Tela de carregamento: ANTERIOR.
+- Se o jogo fechar durante a tela 3D, a próxima abertura volta sozinha para a tela anterior (`CrashGuard`, etapa `loading3d`).
+- Teste novo: `loading3d_test` (33 checagens). `test_runner`, `loading_shots` e `intro_shots` agora fixam a tela anterior, que é a que eles verificam.
+- Sem mudança de save nem de `SAVE_VERSION`. A escolha da tela fica nas configurações (`settings.loading`), não na carreira.
+
 ## 23.0 (12/12/2026): gameplay ao vivo (Fase 1) e menos travamentos
 
 - Gameplay ao vivo, Fase 1 (de 7, plano em `GAMEPLAY_AO_VIVO.md`). Partida jogável em 3D no campo inteiro: Treino > CAMPO AO VIVO. É um treino livre: não gasta o dia nem grava nada.

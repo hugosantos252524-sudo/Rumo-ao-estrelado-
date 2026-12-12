@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_231",
+   "version": "23.1",
+   "type": "update",
+   "title": "Atualização 23.1: carregamento em 3D",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "A tela de carregamento agora é em 3D, com o seu jogador num estádio à noite.\n\n• Ele olha a bola, ajeita o pé, corre, chuta e cruza os braços enquanto o jogo carrega.\n• A barra mostra o carregamento real: sem espera inventada. Acabou, entra no menu.\n• Prefere a tela antiga? Configurações > Interface > Tela de carregamento: ANTERIOR.\n\nSuas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_230",
    "version": "23.0",
    "type": "update",
    "title": "Atualização 23.0: o campo ao vivo chegou",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "Começou a nova partida jogável! Em TREINO > CAMPO AO VIVO você entra num campo inteiro em 3D com o seu jogador:\n\n• Segure o dedo no campo e o jogador corre até lá. Dedo perto: caminha. Longe: dispara.\n• Encoste na bola e ela fica no seu pé. Conduza pelo campo todo.\n• Dois toques rápidos com a bola: toque longo para a frente.\n• A câmera acompanha você e não deixa a bola sumir da tela.\n\nÉ a primeira de sete fases. As próximas trazem passe e chute por gesto, companheiros e adversários, partida completa com goleiro, faltas e pênaltis, e a ligação com a sua carreira.\n\nTambém: a loja e as conquistas abrem sem travar.\n\nSuas carreiras continuam exatamente como estavam."
   },
   {

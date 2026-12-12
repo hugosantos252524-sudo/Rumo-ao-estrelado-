@@ -8,6 +8,7 @@ extends RefCounted
 ## o recurso que estava rodando:
 ##   "notif"   -> desliga a ponte das notificações do sistema (fica a Central dentro do jogo)
 ##   "lance3d" -> desliga os lances em 3D (volta o minicampo; dá para religar em Configurações)
+##   "loading3d" -> v23.1: volta para a tela de carregamento anterior
 ##   "boot"    -> modo seguro: animações reduzidas, sem efeitos de fundo e sem lances 3D
 ## Sair do jogo, ir para o fundo (pausa) ou fechar normalmente apaga as marcas: só uma morte de
 ## verdade deixa a marca. Não é dado de carreira: fica fora dos saves e não muda SAVE_VERSION.
@@ -68,6 +69,9 @@ static func start(settings: Dictionary) -> void:
 		if prev.has("lance3d"):
 			settings.lance3d = false
 			what.append("os lances em 3D foram desligados (dá para religar em Configurações)")
+		if prev.has("loading3d"):
+			settings.loading = "classico"
+			what.append("a tela de carregamento 3D foi trocada pela anterior (dá para religar em Configurações)")
 		if prev.has("boot") and what.is_empty():
 			_d.boot_fails = int(_d.boot_fails) + 1
 			settings.anim = "reduced"

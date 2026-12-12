@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tests/visual_audit_probe.gd" id="1"]
+
+[node name="VisualAuditProbe" type="Node"]
+script = ExtResource("1")

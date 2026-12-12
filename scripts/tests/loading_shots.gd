@@ -18,6 +18,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 	DisplayServer.window_set_size(Vector2i(720, 1280))
 	SaveManager.settings.anim = "full"
+	SaveManager.settings.loading = "classico"  # v23.1: captura a tela anterior (a 3D tem loading3d_test)
 	var main: Node = load("res://scenes/main/main.tscn").instantiate()
 	add_child(main)
 	var t0 := Time.get_ticks_msec()

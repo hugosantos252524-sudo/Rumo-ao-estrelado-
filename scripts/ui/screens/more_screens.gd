@@ -459,6 +459,17 @@ func _settings() -> void:
 			main.toast("Criador de jogador: " + ("editor 3D" if cval == "editor" else "clássico"), "info")
 			refresh()))
 	iv.add_child(cr)
+	# v23.1: tela de carregamento (3D nova ou a anterior)
+	iv.add_child(UI.small("Tela de carregamento: 3D mostra o jogador no estádio enquanto o jogo carrega. ANTERIOR: a tela 2D de antes."))
+	var lr := UI.hbox(8)
+	for opt in [["3D", "3d"], ["ANTERIOR", "classico"]]:
+		var lval: String = opt[1]
+		lr.add_child(UI.chip(String(opt[0]), String(st.get("loading", "3d")) == lval, func():
+			st.loading = lval
+			SaveManager.save_settings()
+			main.toast("Tela de carregamento: " + ("3D" if lval == "3d" else "anterior"), "info")
+			refresh()))
+	iv.add_child(lr)
 	if OS.get_name() == "Android" or OS.has_feature("editor") or OS.has_feature("pc"):
 		var afs := ImmersiveMode.android_bars_mode()
 		iv.add_child(UI.chip("Barras do Android: " + ("SEMPRE OCULTAS" if afs == "sempre" else "SÓ OCULTAS NAS ATIVIDADES"), afs == "sempre", func():

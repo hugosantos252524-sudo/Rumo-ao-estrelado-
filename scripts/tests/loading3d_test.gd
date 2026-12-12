@@ -1,0 +1,179 @@
+extends Node
+## v23.1 TELA DE CARREGAMENTO 3D. Duas partes:
+##  A) o palco 3D sozinho: ciclo de 9 s quadro a quadro (jogador e bola no quadro, chute com física,
+##     sem salto de posição no laço, fim com braços cruzados);
+##  B) a tela de verdade dentro do main: barra só com progresso real (nunca à frente, nunca volta),
+##     sem espera artificial depois do fim, chega ao menu, telas pré-carregadas, volta para a anterior.
+## Com "shots" (sob xvfb) também salva capturas de cada segundo do ciclo.
+var ok := 0
+var fail := 0
+var shots := false
+var out_dir := "user://loading3d_shots"
+
+func check(c: bool, msg: String, extra := "") -> void:
+	if c: ok += 1
+	else:
+		fail += 1
+		print("FAIL ", msg, ("  (" + extra + ")") if extra != "" else "")
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a == "shots": shots = true
+		if a.begins_with("out="): out_dir = a.substr(4)
+	if shots: DirAccess.make_dir_recursive_absolute(out_dir)
+	get_tree().root.size = Vector2i(720, 1280)
+	await get_tree().process_frame
+	await _stage_part()
+	await _screen_part()
+	print("LOADING3D ok=%d fail=%d" % [ok, fail])
+	get_tree().quit(1 if fail > 0 else 0)
+
+func _snap(n: String) -> void:
+	if not shots: return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, n])
+
+# ---------------------------------------------------------------- A) palco
+
+func _stage_part() -> void:
+	var t0 := Time.get_ticks_usec()
+	var st := LoadingStage3D.new()
+	st.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(st)
+	await get_tree().process_frame
+	print("LOADING3D montagem do palco %.1f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
+	check(st.hero != null and st.world != null and st.ball != null and st.cam != null, "palco com jogador, estádio, bola e câmera")
+	check(st.world.crowd != null and st.world.crowd_total > 0, "estádio com torcida")
+	check(st.hero.ap.has_animation("ld_cruza") and st.hero.ap.has_animation("ld_olha") and st.hero.ap.has_animation("ld_olha_gol"), "animações novas na biblioteca")
+	check(st.dist > 1.5 and st.dist < 6.0, "corrida curta", "%.2f m" % st.dist)
+	st.set_process(false)
+	var dt := 1.0 / 60.0
+	var last_pos := st.hero.position
+	var max_jump := 0.0
+	var off_hero := 0
+	var off_ball := 0
+	var frames := 0
+	var anims := {}
+	var ball_z_at_hit := 0.0
+	var ball_far := false
+	var hit_dist := 99.0
+	var shot_i := 0
+	var cpu := 0
+	var slide := 0.0
+	var moved := 0.0
+	var prev_foot := ""
+	var prev_fp := Vector3.ZERO
+	for f in int(LoadingStage3D.CYCLE * 2.0 / dt) + 2:
+		var c0 := Time.get_ticks_usec()
+		st.step(dt)
+		cpu += Time.get_ticks_usec() - c0
+		frames += 1
+		anims[st._anim] = true
+		var jump := st.hero.position.distance_to(last_pos)
+		max_jump = maxf(max_jump, jump)
+		# deslizamento: o pé mais baixo (apoio) não deve correr pelo chão enquanto o corpo anda
+		if st.loops == 0 and st.t > LoadingStage3D.T_WALK + 0.3 and st.t < LoadingStage3D.T_KICK - 0.15:
+			var fl: Vector3 = (st.hero.j.shin_l as Node3D).global_transform * Vector3(0, -0.38, -0.05)
+			var fr: Vector3 = (st.hero.j.shin_r as Node3D).global_transform * Vector3(0, -0.38, -0.05)
+			var low := "l" if fl.y < fr.y else "r"
+			var fp: Vector3 = fl if low == "l" else fr
+			if low == prev_foot:
+				slide += Vector2(fp.x - prev_fp.x, fp.z - prev_fp.z).length()
+				moved += jump
+			prev_foot = low
+			prev_fp = fp
+		last_pos = st.hero.position
+		var chest := st.hero.global_position + Vector3(0, 1.1, 0)
+		if not st.on_screen(chest, 0.06) or not st.on_screen(st.hero.global_position + Vector3(0, 0.05, 0), 0.02): off_hero += 1
+		if st.t < LoadingStage3D.T_HIT - 0.05 and st.ball.visible and not st.on_screen(st.ball.global_position, 0.0): off_ball += 1
+		if st.loops == 0 and absf(st.t - LoadingStage3D.T_HIT) < dt * 0.6:
+			ball_z_at_hit = st.ball.position.z
+			# o pé de apoio (posição do jogador) está ao lado da bola na hora do contato
+			hit_dist = Vector2(st.hero.position.x, st.hero.position.z).distance_to(Vector2(st.ball.position.x, st.ball.position.z))
+		if st.loops == 0 and st.t > LoadingStage3D.T_HIT + 0.6 and st.ball.position.z > ball_z_at_hit + 6.0: ball_far = true
+		if shots and st.loops == 0 and st.t >= float(shot_i) + 0.5 and shot_i < 9:
+			shot_i += 1
+			await _snap("ciclo_%d" % shot_i)
+	print("LOADING3D palco: %.3f ms por quadro (CPU), corrida %.2f m, contato a %.2f m da bola" % [cpu / 1000.0 / frames, st.dist, hit_dist])
+	check(st.loops == 2 and st.kicks == 2, "dois ciclos completos, dois chutes", "%d ciclos, %d chutes" % [st.loops, st.kicks])
+	print("LOADING3D deslizamento do pé de apoio: %.0f%% do caminho andado (%.2f m em %.2f m)" % [slide / maxf(moved, 0.001) * 100.0, slide, moved])
+	# medida informativa: ainda não é critério de aprovação. As passadas atuais não prendem o pé no chão
+	# (ver VISUAL_UPGRADE_2.md); vira checagem quando a Fase 7 refizer caminha/corrida.
+	check(max_jump < 0.12, "sem salto de posição (nem na volta do ciclo)", "%.3f m" % max_jump)
+	check(off_hero == 0, "jogador sempre inteiro no quadro", "%d quadros fora" % off_hero)
+	check(off_ball == 0, "bola no quadro até o chute", "%d quadros fora" % off_ball)
+	check(hit_dist > 0.3 and hit_dist < 0.75, "pé de apoio ao lado da bola no contato", "%.2f m" % hit_dist)
+	check(ball_far, "bola sai com velocidade depois do chute (física)")
+	for a in ["idle", "ld_olha", "caminha", "corrida", "chute", "ld_olha_gol", "ld_cruza"]:
+		check(anims.has(a), "cena usa a animação " + a)
+	# fim no meio da corrida: para e cruza os braços, sem andar mais
+	st.t = 3.5
+	st.step(dt)
+	var p0 := st.hero.position
+	st.finish()
+	for k in 30: st.step(dt)
+	check(st._anim == "ld_cruza" and st.hero.position.distance_to(p0) < 0.001, "fim do carregamento: braços cruzados no lugar")
+	if shots: await _snap("fim_bracos_cruzados")
+	st.set_low(true)
+	check(st.stretch_shrink == 3 and not st.world.sun.shadow_enabled, "qualidade baixa: sem sombra e resolução menor")
+	st.queue_free()
+	await get_tree().process_frame
+
+# ---------------------------------------------------------------- B) tela de verdade
+
+func _screen_part() -> void:
+	var keep: Variant = SaveManager.settings.get("loading", null)
+	SaveManager.settings.loading = "3d"
+	GameManager.close_career()
+	var main: Node = load("res://scenes/main/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	check(main.current_name == "loading", "jogo abre na tela de carregamento")
+	var ld: Node = main.current
+	check(ld != null and ld.get("stage3d") != null, "é a tela 3D")
+	check(ld.get_node_or_null("Titulo") != null and String(ld.get_node("Titulo").text) == "THE FOOTBALL LIFE", "logo THE FOOTBALL LIFE")
+	check(String(ld.get_node("Subtitulo").text) == "RUMO AO ESTRELATO", "subtítulo RUMO AO ESTRELATO")
+	check((ld.get("threaded") as Array).size() >= 10, "telas carregando em segundo plano", str((ld.get("threaded") as Array).size()))
+	var ahead := 0
+	var back := 0
+	var last_shown := 0.0
+	var max_frame := 0
+	var t_prev := Time.get_ticks_usec()
+	var t_start := Time.get_ticks_msec()
+	var saw_mid := false
+	while main.current_name == "loading" and Time.get_ticks_msec() - t_start < 20000:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		max_frame = maxi(max_frame, now - t_prev)
+		t_prev = now
+		if not is_instance_valid(ld): break
+		var sh := float(ld.shown)
+		if sh > float(ld.real) + 0.0001: ahead += 1
+		if sh < last_shown - 0.0001: back += 1
+		last_shown = sh
+		if sh > 0.3 and sh < 0.9 and not saw_mid:
+			saw_mid = true
+			await _snap("tela_carregando")
+		if bool(ld._finishing) and not ld.has_meta("snap_done"):
+			ld.set_meta("snap_done", true)
+			check(String(ld.pct.text) == "100%", "100% no fim")
+			if shots: await get_tree().create_timer(0.16).timeout
+			check(not shots or float(ld.done_l.modulate.a) > 0.5, "aviso de carregamento concluído")
+			await _snap("tela_concluida")
+	var total_ms := Time.get_ticks_msec() - t_start
+	check(main.current_name == "menu", "termina no menu", main.current_name)
+	check(ahead == 0, "barra nunca à frente do carregamento real", "%d quadros" % ahead)
+	check(back == 0, "barra nunca volta", "%d quadros" % back)
+	var after := int(ld.t_left_ms) - int(ld.t_done_ms) if is_instance_valid(ld) else -1
+	print("LOADING3D tela: %d ms até o menu; %d ms entre o fim real e a troca; maior quadro %.1f ms" % [total_ms, after, max_frame / 1000.0])
+	check(after >= 0 and after < 900, "sem espera artificial depois do fim (só a transição)", "%d ms" % after)
+	check(main._packed.size() >= 15, "telas pré-carregadas", str(main._packed.size()))
+	# a tela anterior continua disponível
+	SaveManager.settings.loading = "classico"
+	check(main.loading_scene() == main.SCREENS["loading"], "opção ANTERIOR abre a tela de antes")
+	SaveManager.settings.loading = "3d"
+	check(main.loading_scene() == main.LOADING_3D, "opção 3D abre a tela nova")
+	if keep == null: SaveManager.settings.erase("loading")
+	else: SaveManager.settings.loading = keep
+	main.queue_free()
+	await get_tree().process_frame
