@@ -387,7 +387,7 @@ func _show_step() -> void:
 
 func _play(n: String) -> void:
 	anim = n
-	if rig: rig.play(n, 0.15)
+	if rig: rig.play(n, 0.25)
 
 func go_step(i: int) -> void:
 	if i == step + 1 and not _validate(): return

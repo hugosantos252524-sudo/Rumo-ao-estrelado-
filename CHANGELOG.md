@@ -12,6 +12,7 @@ Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (u
 - Integração: `Assets.hero_face/body/portrait`, `HeroAnim` (pele e cabelo no sprite 2D das partidas e do treino), finalização, construção de jogada e entrada no estádio em 3D; uniforme sempre do clube atual.
 - `CreationScreen.start_career()`: ponto único de criação de carreira (tela clássica e editor).
 - Testes: `creator_shots` (cena nova).
+- Animações 3D mais naturais (todas as cenas): cada animação é amostrada numa curva a 30 quadros/s em vez de ir em linha reta entre poses. Ciclos (corrida, arrancada, caminhada, drible, respiração) passam pelas poses sem parar; ações (chute, passe, mergulho, queda, comemoração) têm aceleração própria por pose; antebraços e cabeça acompanham com leve atraso; quadril e tronco giram na corrida, na caminhada, no chute e no passe; o chute ganhou a volta do pé ao chão; a derrota termina de cabeça baixa; parado respira e olha para o lado. `KICK_HIT` e todas as poses-chave continuam iguais. A biblioteca de animações é montada uma vez e compartilhada por todos os bonecos (antes, uma por boneco). Teste visual: `anim_strip` (cena nova).
 - Save: `s.look`, `s.pos2`, `s.nasc` só nas carreiras do editor (regra por presença de campo). Sem mudança de `SAVE_VERSION`.
 
 ## 22.8 (12/12/2026): carregamento novo, sons e acabamento

@@ -98,6 +98,18 @@ Uma única fonte (`s.look`) alimenta tudo:
 - **Uniforme**: sempre as cores do clube atual. Ao trocar de clube, muda o uniforme e a aparência fica. O modelo escolhido (listrado, moderno...) vale só para o jogador; os uniformes oficiais dos clubes não mudam.
 - A aparência nunca muda atributo nem dá vantagem.
 
+## Animações (acabamento)
+
+As 14 animações da prévia e as de todas as cenas 3D usam o mesmo `P3DRig`. Desde a revisão de animação da 22.9:
+
+- **Curvas em vez de linhas retas**: cada animação é gravada a 30 quadros por segundo a partir das poses. Ciclos ("suave") passam pelas poses sem parar; ações ("ritmo") têm aceleração própria em cada pose (`_e`: `in`, `out`, `snap`, `lin`, padrão `io`), sem passar do ponto.
+- **Acompanhamento**: antebraços (0,05 s) e cabeça (0,04 s) seguem o corpo com atraso.
+- **Giro de quadril e tronco** na corrida, arrancada, caminhada, drible, chute e passe; o chute tem volta do pé ao chão; o giro acelera e freia; a derrota termina de cabeça baixa; parado respira e olha para o lado.
+- **Troca de animação** na prévia do editor com mistura de 0,25 s.
+- **Biblioteca compartilhada**: montada uma vez por tipo (linha/goleiro) e reutilizada por todos os bonecos.
+- `KICK_HIT` (contato do pé com a bola) e as poses-chave não mudaram: as cenas que lançam a bola nesse instante continuam iguais.
+- Conferência visual: `scenes/tests/anim_strip.tscn` grava cada animação quadro a quadro em `user://anim_strip`.
+
 ## Testes
 
 `scenes/tests/creator_shots.tscn` (resultados em `RELATORIO_DE_TESTES.md` e no relatório da versão). Cobre:
