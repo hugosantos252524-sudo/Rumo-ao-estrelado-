@@ -1803,6 +1803,22 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 83. Versão 22.1 (finalizações em 3D dentro da partida)
+
+- `scripts/match/lance_3d.gd` (`Lance3D`):
+  - `enabled()`;
+  - `outcome_of(kind, res)`: transforma o lance já resolvido em GOL, DEFESA, ERRO ou "" (sem cena);
+  - `kit_for()`;
+  - `play(host, opts)`: abre a cena por cima, acompanha até FIM com limite de 20 s, devolve o resultado e some sozinha.
+- `pixel3d_goal_lab.gd`:
+  - novo modo partida, com `play_match`, `forced`, `forced_shot()`, `_forced_from_aim()`, `_run_match()` e `_match_fast()`;
+  - na partida, o goleiro não toca a bola em GOL e ERRO e tem contato garantido em DEFESA, e o "goal" vira defesa em cima da linha se for preciso;
+  - os pontos da bola e do atacante viraram variáveis (pênalti ou jogada dentro da área);
+  - `auto_profile` cai para o perfil econômico abaixo de 26 FPS.
+- `match_screen._choose()`: com o 3D, o minicampo toca por baixo sem esperar, a cena 3D toca por cima, e a `GoalScene` e o replay 2D desse lance ficam de fora (a comemoração já foi no 3D). `_lance3d_opts()` monta os dados da cena.
+- `more_screens`: chip "Lances em 3D na partida" (`settings.lance3d`, padrão ligado).
+- Testes: bloco v22.1 no `test_runner` e a cena `lance3d_shots`.
+
 ## 82. Versão 22.0 (replay, cartões e substituições no campo)
 
 - `PitchView`:

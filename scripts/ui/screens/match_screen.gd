@@ -1087,6 +1087,16 @@ func _decision(r: Dictionary) -> void:
 		_simulated = true
 		_finish(), "ghost", 64))
 
+## v22.1: dados do lance 3D (uniforme do clube, número e cor de pele do herói, minuto e jogada).
+func _lance3d_opts(kind: String, outcome: String, res: Dictionary) -> Dictionary:
+	var s := S()
+	var kit := Lance3D.kit_for(Data.team_colors(s.club if ms.comp != "selecao" else "Seleção"), int(s.get("num", 10)))
+	var hc: Dictionary = HeroAnim.meta().get("heroes", {}).get(String(s.get("hero", "")), {})
+	if String(hc.get("skin", "")) != "": kit.skin = Color(String(hc.skin))
+	if String(hc.get("hair", "")) != "": kit.hair = Color(String(hc.hair))
+	return {"outcome": outcome, "kind": "pen" if kind == "pen" else "shot", "kit": kit,
+		"caption": "%s' · %s" % [str(res.get("mt", ms.minute)), String(res.get("choice", "")).to_upper()]}
+
 func _choose(i: int) -> void:
 	var s := S()
 	var kind: String = "hold"
@@ -1135,13 +1145,26 @@ func _choose(i: int) -> void:
 			create_tween().tween_property(scroll, "scroll_vertical", maxi(0, pt), 0.25).set_trans(Tween.TRANS_CUBIC)
 		var sc_for: bool = res.fx == "gol" or res.fx == "assist"
 		var sc_ag: bool = "adversário marca" in res.t
+		# v22.1: sua finalização em 3D (visual pixel). O resultado já veio do MatchEngine; a cena só mostra.
+		var o3d := ""
+		if not fk_game and Lance3D.enabled() and _spd() < 2.0: o3d = Lance3D.outcome_of(kind, res)
 		if not fk_game:   # a falta já foi mostrada no minigame
-			await pitch.play(kind, res.ok, sc_for, sc_ag)
+			if o3d != "":
+				pitch.play(kind, res.ok, sc_for, sc_ag)   # o minicampo segue por baixo e volta ao jogo corrido depois
+				if sc_for:
+					if is_instance_valid(crowd): crowd.cheer()
+					flow.begin("GOAL_CELEBRATION")
+				await Lance3D.play(main.overlay, _lance3d_opts(kind, o3d, res))
+				if sc_for: flow.end("GOAL_CELEBRATION")
+			else:
+				await pitch.play(kind, res.ok, sc_for, sc_ag)
 			if not is_inside_tree(): return
 		# seu gol ou assistência: cena do gol (cinemática) e replay em câmera lenta
-		# (não no Turbo nem com animações reduzidas)
-		_scene_done = false
-		if sc_for and not Motion.reduced() and _spd() < 2.0:
+		# (não no Turbo nem com animações reduzidas; com o lance 3D, a comemoração já foi nele)
+		_scene_done = o3d != "" and sc_for
+		if o3d != "":
+			pass
+		elif sc_for and not Motion.reduced() and _spd() < 2.0:
 			var tc: Array = Data.team_colors(s.club if ms.comp != "selecao" else "Seleção")
 			var who := ("%s MARCA!" % String(s.nick).to_upper()) if res.fx == "gol" else ("ASSISTÊNCIA DE %s" % String(s.nick).to_upper())
 			if is_instance_valid(crowd): crowd.cheer()
@@ -1156,7 +1179,7 @@ func _choose(i: int) -> void:
 			var tcm: Array = Data.team_colors(s.club if ms.comp != "selecao" else "Seleção")
 			await GoalScene.play_moment(main.overlay, "desarme" if res.fx == "defesa" else "drible", String(s.hero), int(res.get("m", ms.minute)), String(s.nick), tcm)
 			if not is_inside_tree(): return
-		if sc_for and is_instance_valid(pitch) and not Motion.reduced() and _spd() < 2.0:
+		if sc_for and o3d == "" and is_instance_valid(pitch) and not Motion.reduced() and _spd() < 2.0:
 			await get_tree().create_timer(0.5).timeout
 			if not is_inside_tree() or not is_instance_valid(pitch): return
 			flow.begin("REPLAY")

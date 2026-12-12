@@ -30,9 +30,9 @@ const CAMS := ["ATRÁS", "TV", "BAIXA"]
 const STAGE_TXT := {"": "PRONTO", "A": "ETAPA A · APROXIMAÇÃO", "B": "ETAPA B · PREPARAÇÃO", "C": "ETAPA C · DESLIZE PARA CHUTAR",
 	"D": "ETAPA D · CHUTE", "E": "ETAPA E · RESULTADO", "F": "ETAPA F · COMEMORAÇÃO", "FIM": "FIM DO LANCE"}
 
-const BALL_SPOT := Vector3(-1.4, P3DBall.R, 15.5)
-const KICK_SPOT := Vector3(-1.72, 0.0, 15.95)        # pé de apoio ao lado da bola (chute de direita)
-const RUN_START := Vector3(-2.15, 0.0, 17.3)      # corrida curta: ~1,4 m até a bola
+var ball_spot := Vector3(-1.4, P3DBall.R, 15.5)
+var kick_spot := Vector3(-1.72, 0.0, 15.95)        # pé de apoio ao lado da bola (chute de direita)
+var run_start := Vector3(-2.15, 0.0, 17.3)      # corrida curta: ~1,4 m até a bola
 const KEEPER_HOME := Vector3(0.0, 0.0, 0.55)
 const RUN_TIME := 0.5
 const SIM_DT := 1.0 / 120.0
@@ -299,6 +299,7 @@ func _build_ui() -> void:
 	_power_bg.add_child(_power_fill)
 	# botões: duas fileiras de quatro, embaixo (funciona em telas estreitas e largas)
 	var panel := PanelContainer.new()
+	_panel = panel
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	panel.offset_top = -196
 	var sb := StyleBoxFlat.new()
@@ -446,10 +447,10 @@ func restart() -> void:
 	_touching = false
 	_pts = PackedVector2Array()
 	_gk = {"phase": "wait"}
-	ball.place(BALL_SPOT)
-	shooter.position = RUN_START
+	ball.place(ball_spot)
+	shooter.position = run_start
 	shooter.rotation = Vector3.ZERO
-	shooter.look_at(Vector3(BALL_SPOT.x, 0, BALL_SPOT.z - 6.0), Vector3.UP)
+	shooter.look_at(Vector3(ball_spot.x, 0, ball_spot.z - 6.0), Vector3.UP)
 	shooter.play("idle", 0.0)
 	keeper.position = KEEPER_HOME
 	keeper.rotation = Vector3(0, PI, 0)
@@ -482,6 +483,10 @@ func start() -> void:
 
 ## PULAR CENA: na apresentação vai direto ao swipe; depois do chute, termina o lance na hora.
 func skip() -> void:
+	if match_mode and stage in ["A", "B", "C"]:
+		_skip_all = true
+		_skip_req = true
+		return
 	if stage in ["A", "B"]:
 		_skip_intro = true
 		_skip_req = true
@@ -508,7 +513,7 @@ func _run(id: int) -> void:
 	shooter.play("preparo")
 	keeper.play("preparo")
 	_cam("swipe", 0.3 if (reduced or _skip_intro) else 1.0)
-	shooter.look_at(Vector3(BALL_SPOT.x + 0.2, 0, BALL_SPOT.z - 8.0), Vector3.UP)
+	shooter.look_at(Vector3(ball_spot.x + 0.2, 0, ball_spot.z - 8.0), Vector3.UP)
 	if not await _wait(0.5 if reduced else 1.3, id): return
 	# espera a câmera assentar: a mira depende dela
 	while _blend_t < 1.0:
@@ -528,7 +533,12 @@ func swipe(points: PackedVector2Array, dur: float) -> Dictionary:
 		_hint.text = String(s.reason).to_upper()
 		_last_hint = String(s.reason)
 		return s
-	shot = s
+	if match_mode:
+		# na partida o dedo escolhe o canto e a altura; o MatchEngine já decidiu o resultado
+		shot = forced_shot(forced, s.target, float(s.power))
+		shot.len = s.get("len", 0.0)
+	else:
+		shot = s
 	_kick_seq(_seq)
 	return s
 
@@ -542,8 +552,8 @@ func _kick_seq(id: int) -> void:
 	_run_t = 0.0
 	_run_from = shooter.position
 	shooter.play("corrida", 0.1)
-	shooter.look_at(KICK_SPOT + (KICK_SPOT - _run_from), Vector3.UP)
-	_aim_flat = Vector3(float(shot.target.x) * 0.5 + BALL_SPOT.x * 0.5, 0, -2.0)
+	shooter.look_at(kick_spot + (kick_spot - _run_from), Vector3.UP)
+	_aim_flat = Vector3(float(shot.target.x) * 0.5 + ball_spot.x * 0.5, 0, -2.0)
 	# até sair um resultado (ou o tempo do lance acabar)
 	var t0 := Time.get_ticks_msec()
 	while result == "":
@@ -566,7 +576,7 @@ func _kick_seq(id: int) -> void:
 		return
 	_set_stage("F")
 	_celebrate()
-	if not await _wait_sim(1.6 if reduced else 3.0, id):
+	if not await _wait_sim(1.6 if reduced else (2.2 if match_mode else 3.0), id):
 		if id != _seq: return
 	_end_lance()
 
@@ -644,6 +654,10 @@ func _process(delta: float) -> void:
 			f.speed_scale = time_k
 	_slowmo_check()
 	_update_camera(delta)
+	# na partida: se o aparelho não aguenta, cai para o perfil econômico (vale até fechar o jogo)
+	if match_mode and profile_name == "EQUILIBRADO" and _fps_hist.size() >= 3 and fps_avg < 26.0:
+		auto_profile = "ECONOMICO"
+		set_profile("ECONOMICO")
 
 func _sim_step(dt: float) -> void:
 	_sim_time += dt
@@ -653,7 +667,7 @@ func _sim_step(dt: float) -> void:
 		"runup":
 			_run_t += dt
 			var k := clampf(_run_t / RUN_TIME, 0.0, 1.0)
-			shooter.position = _run_from.lerp(KICK_SPOT, k)
+			shooter.position = _run_from.lerp(kick_spot, k)
 			if k >= 1.0:
 				_phase = "kick"
 				_kick_t = 0.0
@@ -684,6 +698,8 @@ func _launch() -> void:
 	var v := P3DShot.launch(ball.position, shot.target, float(shot.speed), float(shot.curve))
 	ball.kick(v, float(shot.curve))
 	_react_delay = 0.17 + rng.randf_range(0.0, 0.06)
+	if forced == "GOL": _react_delay = 0.28 + rng.randf_range(0.0, 0.08)
+	elif forced == "DEFESA": _react_delay = 0.1
 	var pw := float(shot.power)
 	_sfx("kick", 2.0, 0.9 + pw * 0.25)
 	_sfx("whoosh", -6.0, 0.8 + pw * 0.4)
@@ -717,6 +733,8 @@ func _keeper_react() -> void:
 	var t := P3DShot.time_to_z(ball.position, ball.vel, KEEPER_HOME.z)
 	if t < 0.0: return
 	var cross := P3DShot.at(ball.position, ball.vel, 0.0 if ball.touched else ball.curve, t)
+	# lance da partida com GOL já decidido: metade das vezes o goleiro vai no canto errado
+	if forced == "GOL" and rng.randf() < 0.5: cross.x = -cross.x
 	var dx := cross.x - keeper.position.x
 	var h := cross.y
 	_gk.cross = cross
@@ -798,7 +816,14 @@ func _keeper_step(dt: float) -> void:
 
 ## Pontos de contato do goleiro: luvas, antebraços, cabeça, peito, quadril e canelas [posição, raio].
 func _keeper_points() -> Array:
+	if forced in ["GOL", "ERRO"]: return []     # o resultado da partida manda: o goleiro não toca na bola
 	var j: Dictionary = keeper.j
+	if forced == "DEFESA":
+		# defesa decidida: luvas e corpo um pouco maiores para o contato acontecer sempre
+		var big := [[keeper.hand_l.global_position, 0.34], [keeper.hand_r.global_position, 0.34],
+			[(j.spine as Node3D).global_position + (j.spine as Node3D).global_transform.basis.y * 0.28, 0.4],
+			[(j.hips as Node3D).global_position, 0.36], [(j.head as Node3D).global_position, 0.26]]
+		return big
 	var pts := [[keeper.hand_l.global_position, 0.17], [keeper.hand_r.global_position, 0.17],
 		[(j.fore_l as Node3D).global_position, 0.11], [(j.fore_r as Node3D).global_position, 0.11],
 		[(j.head as Node3D).global_position + (j.head as Node3D).global_transform.basis.y * 0.17, 0.16],
@@ -842,6 +867,18 @@ func _on_ball(kind: String, at: Vector3) -> void:
 			if result == "": _cam("goal_side", 0.3)
 		"goal":
 			if result != "": return
+			if forced == "DEFESA":
+				# último recurso: o goleiro tira em cima da linha (a partida decidiu defesa)
+				ball.vel = Vector3(signf(at.x if absf(at.x) > 0.05 else 1.0) * 5.0, 2.5, 3.0)
+				ball.position.z = 0.25
+				ball.scored = false
+				ball.curve = 0.0
+				_sfx("save", 2.0, 1.1)
+				_burst("spark", at, 0.6)
+				_saved = true
+				_finish("DEFESA", "TIROU EM CIMA DA LINHA")
+				_cam("keeper", 0.35)
+				return
 			var det := "NA TRAVE E PARA DENTRO" if _post_hit else _goal_detail(at)
 			_finish("GOL", det)
 			_sfx("goal", 0.0)
@@ -1007,14 +1044,14 @@ func _shot_xf(n: String, dt: float) -> Array:
 		"orbit":
 			# gira da lateral para trás do atacante: termina perto da câmera do swipe
 			var ang := 0.25 if reduced else maxf(0.12, 1.05 - _cam_clock * 0.34)
-			var c := (sp + BALL_SPOT) * 0.5 + Vector3(0, 0.75, 0)
+			var c := (sp + ball_spot) * 0.5 + Vector3(0, 0.75, 0)
 			return [_look(c + Vector3(sin(ang) * 6.6, 0.9, cos(ang) * 6.6), c), 40.0]
 		"swipe":
 			match cam_mode:
 				# câmera por cima do ombro: a bola fica acima dos botões e o gol no terço de cima
-				1: return [_look(Vector3(0.6, 7.5, BALL_SPOT.z + 9.0), Vector3(-0.8, 0.0, 10.0)), 46.0]
-				2: return [_look(BALL_SPOT + Vector3(-0.35, 0.95, 3.6), Vector3(0.0, -0.4, 0.0)), 50.0]
-				_: return [_look(BALL_SPOT + Vector3(-0.5, 2.4, 5.8), Vector3(0.0, -2.2, 0.0)), 50.0]
+				1: return [_look(Vector3(0.6, 7.5, ball_spot.z + 9.0), Vector3(-0.8, 0.0, 10.0)), 46.0]
+				2: return [_look(ball_spot + Vector3(-0.35, 0.95, 3.6), Vector3(0.0, -0.4, 0.0)), 50.0]
+				_: return [_look(ball_spot + Vector3(-0.5, 2.4, 5.8), Vector3(0.0, -2.2, 0.0)), 50.0]
 		"chase":
 			var bp := ball.global_position
 			var desired := bp + Vector3(0.9, 1.1, 3.4)
@@ -1162,3 +1199,159 @@ func measure(seconds: float) -> Dictionary:
 	var el := (Time.get_ticks_usec() - t0) / 1000000.0
 	return {"fps": frames / el, "worst_ms": worst, "frames": frames, "render": sv.size, "profile": profile_name,
 		"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))}
+
+# ---------------------------------------------------------------- modo partida (v22.1)
+## A mesma cena 3D, dentro da partida da carreira. Ela só MOSTRA o lance: o resultado
+## (GOL, DEFESA ou ERRO) já foi decidido pelo MatchEngine e chega em opts.outcome.
+
+static var auto_profile := ""   # "ECONOMICO" depois que um aparelho fraco foi detectado
+var match_mode := false
+var forced := ""
+var _skip_all := false
+var _panel: PanelContainer
+var _caption: Label
+var _skip_btn: Button
+
+## Começa o lance da partida. Não espera: quem chama acompanha `stage` até "FIM" (ou o sinal done).
+func play_match(opts: Dictionary) -> void:
+	match_mode = true
+	forced = String(opts.get("outcome", "GOL"))
+	if seed_value >= 0: rng.seed = seed_value
+	else: rng.randomize()
+	_place_for(String(opts.get("kind", "shot")))
+	if opts.has("kit"): shooter.set_kit(opts.kit)
+	if opts.has("keeper_kit"): keeper.set_kit(opts.keeper_kit)
+	if _amb: _amb.stop()           # a partida já tem a torcida dela
+	dev = false
+	cam_mode = 0
+	if auto_profile != "": set_profile(auto_profile)
+	_match_ui(String(opts.get("caption", "")))
+	restart()
+	_run_match(_seq)
+
+func _place_for(kind: String) -> void:
+	if kind == "pen":
+		ball_spot = Vector3(0.0, P3DBall.R, 11.0)
+	else:
+		ball_spot = Vector3(rng.randf_range(-4.2, 3.2), P3DBall.R, rng.randf_range(12.5, 16.5))
+	kick_spot = ball_spot + Vector3(-0.32, -P3DBall.R, 0.45)
+	run_start = ball_spot + Vector3(-0.75, -P3DBall.R, 1.8)
+
+func _match_ui(caption: String) -> void:
+	_panel.visible = false
+	_title.visible = false
+	_stage_lbl.visible = false
+	_dev_lbl.visible = false
+	_hint.visible = false
+	if _caption != null:
+		_caption.text = caption
+		return
+	_caption = _label(caption, _font_big, 36, Color.WHITE, 8)
+	_caption.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.offset_top = 34
+	add_child(_caption)
+	_skip_btn = Button.new()
+	_skip_btn.name = "btn_pular_3d"
+	_skip_btn.text = "PULAR"
+	_skip_btn.focus_mode = Control.FOCUS_NONE
+	_skip_btn.add_theme_font_override("font", _font_big)
+	_skip_btn.add_theme_font_size_override("font_size", 30)
+	_skip_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_skip_btn.offset_left = -200
+	_skip_btn.offset_top = -120
+	_skip_btn.offset_right = -24
+	_skip_btn.offset_bottom = -36
+	_skip_btn.pressed.connect(skip)
+	add_child(_skip_btn)
+
+## Chute com o resultado imposto: alvo e força escolhidos para dar GOL, DEFESA ou ERRO.
+func forced_shot(outcome: String, aim_at: Variant = null, power := -1.0) -> Dictionary:
+	if aim_at is Vector3: return _forced_from_aim(outcome, aim_at, power)
+	var side := -1.0 if rng.randf() < 0.5 else 1.0
+	var t := Vector3.ZERO
+	var sp := 20.0
+	match outcome:
+		"GOL":
+			t = Vector3(side * rng.randf_range(2.4, 3.2), rng.randf_range(0.25, 2.0), 0.0)
+			sp = rng.randf_range(22.0, 29.0)
+		"DEFESA":
+			t = Vector3(side * rng.randf_range(0.2, 1.3), rng.randf_range(0.3, 1.5), 0.0)
+			sp = rng.randf_range(15.0, 19.0)
+		_:
+			if rng.randf() < 0.35: t = Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(3.0, 3.6), 0.0)
+			else: t = Vector3(side * rng.randf_range(4.4, 5.6), rng.randf_range(0.3, 1.8), 0.0)
+			sp = rng.randf_range(20.0, 27.0)
+	return {"valid": true, "target": t, "speed": sp, "power": clampf((sp - 13.0) / 18.0, 0.0, 1.0), "curve": 0.0}
+
+## O swipe do jogador vira o chute mais próximo possível do que ele mirou, dentro do resultado decidido.
+func _forced_from_aim(outcome: String, aim_at: Vector3, power: float) -> Dictionary:
+	var side := signf(aim_at.x) if absf(aim_at.x) > 0.05 else (-1.0 if rng.randf() < 0.5 else 1.0)
+	var t := Vector3.ZERO
+	var pw := clampf(power if power >= 0.0 else 0.6, 0.0, 1.0)
+	var sp := lerpf(17.0, 29.0, pw)
+	match outcome:
+		"GOL":
+			t = Vector3(side * clampf(absf(aim_at.x), 2.2, 3.2), clampf(aim_at.y, 0.25, 2.05), 0.0)
+			sp = maxf(sp, 21.0)
+		"DEFESA":
+			t = Vector3(side * clampf(absf(aim_at.x) * 0.4, 0.2, 1.3), clampf(aim_at.y * 0.7, 0.3, 1.5), 0.0)
+			sp = clampf(sp, 15.0, 19.0)
+		_:
+			if aim_at.y > 2.1: t = Vector3(clampf(aim_at.x, -2.6, 2.6), maxf(aim_at.y, 3.0), 0.0)
+			else: t = Vector3(side * maxf(absf(aim_at.x) + 1.4, 4.4), clampf(aim_at.y, 0.3, 1.8), 0.0)
+			sp = maxf(sp, 20.0)
+	return {"valid": true, "target": t, "speed": sp, "power": clampf((sp - 13.0) / 18.0, 0.0, 1.0), "curve": 0.0, "aimed": true}
+
+const SWIPE_WAIT := 3.5    # segundos esperando o dedo; depois o herói chuta sozinho
+
+func _match_fast() -> void:
+	if shot.is_empty(): shot = forced_shot(forced)
+	_hint.visible = false
+	_power_bg.visible = false
+	_reticle.visible = false
+	_preview.visible = false
+	_set_stage("D")
+	_phase = "runup"
+	_run_t = 0.0
+	_run_from = shooter.position
+	_aim_flat = Vector3(float(shot.target.x) * 0.5 + ball_spot.x * 0.5, 0, -2.0)
+	_fast_forward()
+
+func _run_match(id: int) -> void:
+	_skip_all = false
+	_set_stage("A")
+	shooter.play("idle")
+	keeper.play("espera")
+	_cam("orbit", 0.0)
+	await _wait(0.5 if reduced else 1.4, id)
+	if id != _seq: return
+	if not _skip_all:
+		_set_stage("B")
+		shooter.play("preparo")
+		keeper.play("preparo")
+		_cam("swipe", 0.6)
+		shooter.look_at(Vector3(ball_spot.x + 0.2, 0, ball_spot.z - 8.0), Vector3.UP)
+		await _wait(0.3 if reduced else 0.8, id)
+		if id != _seq: return
+	if _skip_all:
+		_match_fast()     # PULAR antes do chute: a mesma simulação roda de uma vez até o fim
+		return
+	# etapa C: o jogador desliza o dedo para chutar (escolhe canto e altura)
+	while _blend_t < 1.0 and id == _seq: await get_tree().process_frame
+	if id != _seq: return
+	_set_stage("C")
+	_hint.anchor_top = 0.14     # na partida o aviso fica no alto, longe da bola e do atacante
+	_hint.anchor_bottom = 0.14
+	_hint.text = "DESLIZE O DEDO PARA CHUTAR"
+	_hint.visible = true
+	var t0 := Time.get_ticks_msec()
+	while stage == "C" and id == _seq and is_inside_tree():
+		if _skip_all:
+			_match_fast()
+			return
+		if Time.get_ticks_msec() - t0 > int(SWIPE_WAIT * 1000.0) and not _touching:
+			shot = forced_shot(forced)     # sem gesto: o herói chuta sozinho
+			_kick_seq(id)
+			return
+		await get_tree().process_frame

@@ -235,3 +235,15 @@ As partidas não mudaram. As diferenças estão dentro da variação aleatória 
 | `replay_card_shots` | 8 capturas e 23 verificações, 0 falhas |
 | Demais suítes | `save_shots`, `shot_kinds_shots`, `match_shots`, `celebration_shots`, `hd_anim_shots`, `nav_audit`, `layout_audit` (0 falhas), `touch_audit` e `monkey`: todas sem erro de script |
 | Correções durante os testes | tela remontada no meio de um replay não fica mais presa; `nav_audit` espera o menu até 8 s em vez de 3,6 s fixos (a abertura leva ~4 s com renderização por software, também na v21.9) |
+
+
+## Versão 22.1 (Operação Recuperação: finalizações em 3D dentro da partida)
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 876 OK, 0 falhas: as 862 da 22.0 e mais 14 verificações do lance 3D (mapeamento do resultado do `MatchEngine`, liga e desliga, 36 lances com o resultado sempre igual ao decidido, swipe escolhendo o canto, PULAR, a cena sai da tela, nada gravado) |
+| `lance3d_shots` | O jogo de verdade, com 13 capturas e 0 falhas: menu principal, nova carreira, calendário, partida, CHUTAR abre o 3D, swipe por toque, gol contado antes da cena, chute sem gol (ERRO ou DEFESA) com o placar sem mudar, impedimento no minicampo, a partida continua, opção desligada e fim de jogo na carreira |
+| `pixel3d_lab_test` | 45 verificações e 18 capturas, 0 falhas (o laboratório continua funcionando) |
+| Demais suítes | `replay_card_shots`, `save_shots`, `shot_kinds_shots`, `match_shots`, `celebration_shots`, `hd_anim_shots`, `nav_audit` (0 falhas), `layout_audit` (0 falhas), `touch_audit` (0 falhas) e `monkey`: todas sem erro de script |
+| Observação | As configurações do ambiente de teste (`settings.json`) tinham ficado com animações reduzidas e velocidade 1,6, deixadas pelo robô `monkey`. Isso derrubava 12 verificações de cenas do herói. Elas voltaram ao padrão antes da bateria. Não é defeito do jogo |
+| Desempenho | Medido só por software, sem placa de vídeo. Falta medir num aparelho Android real |

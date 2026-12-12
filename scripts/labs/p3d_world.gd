@@ -275,7 +275,7 @@ func _build_stadium() -> void:
 		f.position = p + Vector3(0, 0, 0.4 if p.z < 0 else -0.4)
 		add_child(f)
 		flares.append(f)
-	var texts := ["HUGO GAME STUDIO", "RUMO AO ESTRELATO", "PIXEL 3D", "RUMO AO ESTRELATO"]
+	var texts := ["HUGO GAME STUDIO", "RUMO AO ESTRELATO", "HUGO GAME STUDIO", "RUMO AO ESTRELATO"]
 	for i in 8:
 		var l := Label3D.new()
 		l.text = texts[i % 4]

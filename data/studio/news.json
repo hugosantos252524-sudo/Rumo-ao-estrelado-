@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_221",
+   "version": "22.1",
+   "type": "update",
+   "title": "Atualização 22.1: finalizações em 3D na partida",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "As suas finalizações agora aparecem em 3D com visual pixel, dentro da partida:\n\n• Escolha CHUTAR (ou bater o pênalti) e a câmera mostra o lance em um estádio 3D, com o seu uniforme e o seu número.\n• DESLIZE O DEDO para escolher o canto e a altura do chute.\n• O goleiro reage, a rede estufa e o herói comemora. Em defesa, o goleiro vibra; no erro, o lamento.\n• Toque em PULAR quando quiser.\n\nO resultado continua sendo decidido pela partida, como sempre: a cena só mostra. Em Configurações você pode desligar os lances em 3D; com animações reduzidas ou no modo Turbo, fica o minicampo de sempre."
+  },
+  {
    "id": "update_220",
    "version": "22.0",
    "type": "update",
    "title": "Atualização 22.0: replay, cartões e substituições no campo",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "A transmissão ficou mais completa:\n\n• REPLAY: depois de cada gol narrado (dos dois times) e de até duas grandes defesas por partida, o lance passa de novo em câmera lenta. Toque no campo para pular. O relógio da partida não anda durante o replay.\n• CARTÕES: o árbitro corre até o jogador e levanta o cartão amarelo ou vermelho.\n• EXPULSÃO: quem leva o vermelho anda até a lateral e sai, e o time segue com um a menos.\n• SUBSTITUIÇÃO: o quarto árbitro levanta a placa (sai em vermelho, entra em verde) e quem sai caminha para fora. Se você começa no banco, um reserva joga na sua vaga até você entrar.\n\nAs cenas só mostram o que a partida já decidiu; o replay fica fora no modo Turbo e com animações reduzidas."
   },
   {

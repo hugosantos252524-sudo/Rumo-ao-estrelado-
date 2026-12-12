@@ -2,6 +2,20 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 22.1 (12/12/2026): finalizações em 3D dentro da partida (Operação Recuperação)
+
+- O trabalho do Pixel 3D Goal Lab entrou **no jogo**:
+  - nos chutes, pênaltis e dribles que terminam em gol do herói, a finalização aparece em 3D com visual pixel, por cima da partida;
+  - o `MatchEngine` decide antes, e a cena só mostra GOL, DEFESA ou ERRO;
+  - o dedo escolhe o canto e a altura;
+  - sem gesto em 3,5 s, o herói chuta sozinho;
+  - PULAR termina na hora.
+- A cena usa o uniforme do clube, o número da camisa e a cor de pele e de cabelo do herói.
+- Fica fora no impedimento, na cabeçada de escanteio, na falta (que tem o minigame), no Turbo, com animações reduzidas e com a opção nova **Lances em 3D na partida** desligada.
+- Num aparelho fraco, a cena passa sozinha para o perfil econômico.
+- Sem mudança de save, de `SAVE_VERSION` ou de resultado.
+- Detalhes em `OPERACAO_RECUPERACAO.md`.
+
 ## 22.0 (12/12/2026): replay, cartões e substituições no campo
 
 Etapas 11 e 13 do plano da partida (`AUDITORIA_PARTIDA.md`).

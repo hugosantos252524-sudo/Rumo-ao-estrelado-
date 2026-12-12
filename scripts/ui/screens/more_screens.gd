@@ -441,6 +441,10 @@ func _settings() -> void:
 		st.vibrate = not st.vibrate
 		SaveManager.save_settings()
 		refresh()))
+	gv.add_child(UI.chip("Lances em 3D na partida: " + ("LIGADOS" if st.get("lance3d", true) else "DESLIGADOS (minicampo)"), st.get("lance3d", true), func():
+		st.lance3d = not st.get("lance3d", true)
+		SaveManager.save_settings()
+		refresh()))
 	gv.add_child(UI.chip("Treino individual: " + ("INTERATIVO (minigame)" if st.get("drill_play", true) else "SIMULADO"), st.get("drill_play", true), func():
 		st.drill_play = not st.get("drill_play", true)
 		SaveManager.save_settings()

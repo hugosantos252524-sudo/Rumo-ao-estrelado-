@@ -2546,6 +2546,8 @@ func _ready() -> void:
 	await _v219_tests(main)
 	_p("== Replay, cartões e substituições no campo (v22.0)")
 	await _v220_tests(main)
+	_p("== Finalização em 3D dentro da partida (v22.1)")
+	await _v221_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -4223,3 +4225,94 @@ func _v220_tests(main: Node) -> void:
 	SaveManager.settings.anim = keep_anim
 	Engine.time_scale = 1.0
 	pv.queue_free()
+
+func _v221_tests(main: Node) -> void:
+	# 1. qual cena mostrar sai do lance JÁ resolvido pelo MatchEngine
+	ok(Lance3D.outcome_of("shot", {"fx": "gol", "t": "GOL! Você manda pra rede!", "sp": ""}) == "GOL", "v22.1: chute que o MatchEngine fez gol vira GOL em 3D")
+	ok(Lance3D.outcome_of("shot", {"fx": "chute", "t": "O goleiro sai bem e fecha o ângulo.", "sp": ""}) == "DEFESA"
+		and Lance3D.outcome_of("pen", {"fx": "chute", "t": "O goleiro defende o pênalti!", "sp": ""}) == "DEFESA", "v22.1: defesa do goleiro vira DEFESA em 3D")
+	ok(Lance3D.outcome_of("shot", {"fx": "chute", "t": "A bola sai, por pouco.", "sp": ""}) == "ERRO"
+		and Lance3D.outcome_of("pen", {"fx": "chute", "t": "O pênalti vai para fora!", "sp": ""}) == "ERRO", "v22.1: chute para fora vira ERRO em 3D")
+	ok(Lance3D.outcome_of("shot", {"fx": "chute", "t": "impedimento", "sp": "", "off": true}) == ""
+		and Lance3D.outcome_of("shot", {"fx": "gol", "t": "GOL DE CABEÇA!", "sp": "escanteio"}) == ""
+		and Lance3D.outcome_of("shot", {"fx": "gol", "t": "GOL DE FALTA!", "sp": "falta"}) == ""
+		and Lance3D.outcome_of("pass", {"fx": "assist", "t": "x", "sp": ""}) == "", "v22.1: impedimento, cabeçada, falta e passe ficam no minicampo")
+	ok(Lance3D.outcome_of("dribble", {"fx": "gol", "t": "x", "sp": ""}) == "GOL" and Lance3D.outcome_of("dribble", {"fx": "drible", "t": "x", "sp": ""}) == "", "v22.1: drible que termina em gol também ganha a finalização 3D")
+	# 2. liga e desliga (Configurações e animações reduzidas)
+	var had3 := SaveManager.settings.has("lance3d")
+	var keep3: Variant = SaveManager.settings.get("lance3d", true)
+	var keep_anim := String(SaveManager.settings.get("anim", "full"))
+	SaveManager.settings.anim = "full"
+	SaveManager.settings.lance3d = true
+	var on1 := Lance3D.enabled()
+	SaveManager.settings.lance3d = false
+	var off1 := not Lance3D.enabled()
+	SaveManager.settings.lance3d = true
+	SaveManager.settings.anim = "reduced"
+	var off2 := not Lance3D.enabled()
+	SaveManager.settings.anim = "full"
+	ok(on1 and off1 and off2, "v22.1: lance 3D liga por padrão e desliga na opção e com animações reduzidas")
+	# 3. a animação NUNCA decide: a cena termina exatamente com o resultado que recebeu
+	var lab: Control = (load(Lance3D.SCENE) as PackedScene).instantiate()
+	main.overlay.add_child(lab)
+	await get_tree().process_frame
+	var bad: Array = []
+	var n := 0
+	for o in ["GOL", "DEFESA", "ERRO"]:
+		for k in 12:
+			lab.seed_value = 500 + k
+			lab.play_match({"outcome": o, "kind": "pen" if k % 3 == 0 else "shot"})
+			lab.skip()
+			var tt := Time.get_ticks_msec()
+			while String(lab.stage) != "FIM" and Time.get_ticks_msec() - tt < 4000: await get_tree().process_frame
+			n += 1
+			if String(lab.result) != o: bad.append("%s/%d→%s" % [o, k, lab.result])
+	ok(bad.is_empty(), "v22.1: em %d lances (gol, defesa e erro, pênalti e jogada) a cena mostra sempre o resultado do MatchEngine" % n, str(bad))
+	ok(not lab._panel.visible and not lab._title.visible and lab._skip_btn != null, "v22.1: dentro da partida a cena não mostra os botões do laboratório, só PULAR")
+	# 4. o dedo escolhe o canto (o resultado continua imposto)
+	lab.seed_value = 77
+	lab.play_match({"outcome": "GOL", "kind": "shot"})
+	var tc := Time.get_ticks_msec()
+	while String(lab.stage) != "C" and Time.get_ticks_msec() - tc < 6000: await get_tree().process_frame
+	var reached_c := String(lab.stage) == "C"
+	var p0: Vector2 = lab.screen_of(lab.ball.position) + Vector2(0, 30)
+	var p1: Vector2 = lab.screen_of(Vector3(-2.9, 1.6, 0.0))
+	var sw: Dictionary = lab.swipe(PackedVector2Array([p0, p0.lerp(p1, 0.5), p1]), 0.22)
+	var tgt: Vector3 = lab.shot.get("target", Vector3.ZERO)
+	ok(reached_c and bool(sw.get("valid", false)) and tgt.x < -2.0 and bool(lab.shot.get("aimed", false)), "v22.1: o swipe do jogador escolhe o canto do chute", "alvo %s" % tgt)
+	lab.skip()
+	var tf := Time.get_ticks_msec()
+	while String(lab.stage) != "FIM" and Time.get_ticks_msec() - tf < 4000: await get_tree().process_frame
+	ok(String(lab.result) == "GOL", "v22.1: chute mirado termina no resultado decidido", String(lab.result))
+	lab.queue_free()
+	await get_tree().process_frame
+	# 5. dentro da partida: o wrapper toca, devolve o resultado e some sozinho; PULAR funciona
+	var sig0 := _p3d_sig()
+	Lance3D.play(main.overlay, {"outcome": "DEFESA", "kind": "pen", "caption": "90' · BATER O PÊNALTI", "kit": Lance3D.kit_for([Color("#c4182c"), Color("#ffffff")], 9)})
+	await get_tree().process_frame
+	var node: Node = main.overlay.get_node_or_null("Lance3D")
+	ok(node != null and String(node._caption.text).contains("PÊNALTI") and String(node.shooter.number_lbl.text) == "9", "v22.1: cena 3D abre por cima da partida com a legenda do lance e o número do herói")
+	var bt: Button = node.get_node_or_null("btn_pular_3d") if node else null
+	await get_tree().create_timer(0.3).timeout
+	if bt: bt.pressed.emit()
+	var tw0 := Time.get_ticks_msec()
+	while Lance3D.last_result == "" and Time.get_ticks_msec() - tw0 < 6000: await get_tree().process_frame
+	ok(Lance3D.last_result == "DEFESA" and Time.get_ticks_msec() - tw0 < 6000, "v22.1: PULAR termina o lance 3D e a partida recebe o resultado", Lance3D.last_result)
+	await get_tree().create_timer(0.7).timeout
+	ok(main.overlay.get_node_or_null("Lance3D") == null, "v22.1: a cena 3D sai da tela depois do lance (a partida continua)")
+	ok(_p3d_sig() == sig0 and Engine.time_scale == 1.0, "v22.1: o lance 3D não grava nada (saves e configurações iguais) e não mexe no tempo do jogo")
+	if had3: SaveManager.settings.lance3d = keep3
+	else: SaveManager.settings.erase("lance3d")
+	SaveManager.settings.anim = keep_anim
+
+## Assinatura dos arquivos de save (md5), para provar que o lance 3D não grava nada.
+func _p3d_sig() -> String:
+	var acc := ""
+	for dir_path in ["user://saves"]:
+		var d := DirAccess.open(dir_path)
+		if d == null: continue
+		var files := d.get_files()
+		files.sort()
+		for f in files:
+			acc += f + ":" + FileAccess.get_md5(String(dir_path).path_join(f)) + ";"
+	return acc

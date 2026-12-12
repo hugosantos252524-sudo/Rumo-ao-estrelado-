@@ -2,7 +2,7 @@
 
 Este é um laboratório independente e jogável: uma finalização de futebol em 3D com visual de pixel art. Ele serve para avaliar o caminho visual das próximas fases.
 
-**Não está ligado à carreira.**
+**Desde a versão 22.1 a cena também roda DENTRO da partida** (modo partida, `Lance3D`), como descrito em `OPERACAO_RECUPERACAO.md`. Aberto sozinho, o laboratório continua isolado da carreira:
 - Não lê nem grava saves.
 - Não chama o `MatchEngine` nem o `GameManager`.
 - Não altera `Engine.time_scale`.
