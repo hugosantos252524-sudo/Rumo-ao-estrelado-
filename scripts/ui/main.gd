@@ -3,7 +3,7 @@ extends Control
 ## Transição: crossfade entre a tela antiga e a nova sobre o MESMO fundo (nunca pisca preto).
 
 const SCREENS := {
-	"loading": "res://scenes/menu/loading.tscn", "menu": "res://scenes/menu/menu.tscn", "creation": "res://scenes/creation/creation.tscn",
+	"loading": "res://scenes/menu/loading.tscn", "menu": "res://scenes/menu/menu.tscn", "creation": "res://scenes/creation/creation.tscn", "creator": "res://scenes/creation/creator.tscn",
 	"home": "res://scenes/career/home.tscn", "player": "res://scenes/player/player.tscn",
 	"training": "res://scenes/training/training.tscn", "match": "res://scenes/match/match.tscn",
 	"club": "res://scenes/club/club.tscn", "more": "res://scenes/career/more.tscn",
@@ -25,9 +25,9 @@ const TUTORIAL := {"home": "inicio", "player": "atributos", "training": "treino"
 	"finances": "financas", "achievements": "conquistas", "creation": "criacao", "studio": "central"}
 
 ## Telas que existem FORA de uma carreira (entrada do jogo). Todo o resto é módulo da carreira.
-const OUT_OF_CAREER := ["loading", "menu", "creation", "settings", "hugo", "studio"]
+const OUT_OF_CAREER := ["loading", "menu", "creation", "creator", "settings", "hugo", "studio"]
 ## Estado explícito do jogo por tela (fonte única de verdade da navegação).
-const STATE_OF := {"loading": "LOADING", "menu": "MAIN_MENU", "creation": "CREATING_PLAYER", "home": "CAREER",
+const STATE_OF := {"loading": "LOADING", "menu": "MAIN_MENU", "creation": "CREATING_PLAYER", "creator": "CREATING_PLAYER", "home": "CAREER",
 	"match": "MATCH", "training": "TRAINING", "calendar": "CALENDAR", "club": "CLUB", "finances": "CLUB",
 	"transfers": "TRANSFERS", "player": "PLAYER", "life": "LIFE", "relationships": "LIFE", "social": "LIFE",
 	"settings": "SETTINGS", "hugo": "SETTINGS", "missions": "CAREER"}
@@ -85,7 +85,7 @@ func show_notifications() -> void:
 const BG_OF := {"home": "menu_estadio", "player": "evolucao", "training": "ct", "match": "jogo", "club": "sede",
 	"more": "noticias", "calendar": "sala_treinador", "news": "noticias", "achievements": "trofeus", "hof": "trofeus",
 	"life": "casa_familia", "relationships": "vestiario", "social": "cidade", "transfers": "mercado", "finances": "contrato",
-	"season": "premiacoes", "legacy": "final", "medical": "medico", "creation": "vestiario", "studio": "coletiva",
+	"season": "premiacoes", "legacy": "final", "medical": "medico", "creation": "vestiario", "creator": "vestiario", "studio": "coletiva",
 	"menu": "menu_estadio", "loading": "menu_estadio", "settings": "sede", "hugo": "sede", "missions": "sala_treinador"}
 const BG_ALPHA := 0.26
 var bg_layers: Array = []   # [atual, anterior]
@@ -764,7 +764,7 @@ func go(name: String) -> bool:
 	if is_career_module(name) and not can_access_career_module():
 		if current != null and is_instance_valid(current): return false
 		name = "menu"
-	var bars := not name in ["menu", "creation", "loading"] and can_access_career_module()
+	var bars := not name in ["menu", "creation", "creator", "loading"] and can_access_career_module()
 	if not _packed.has(name):
 		_packed[name] = load(SCREENS[name])
 	var scr: Control = _packed[name].instantiate()
@@ -947,7 +947,7 @@ func _back() -> void:
 	if not can_access_career_module() and current_name != "menu": go("menu")
 	elif PARENT.has(current_name): go(PARENT[current_name])
 	elif current_name in ["player", "training", "match", "club", "more"]: go("home")
-	elif current_name == "creation": go("menu")
+	elif current_name in ["creation", "creator"]: go("menu")
 	elif current_name == "home":
 		modal("Sair do jogo?", "Sua carreira está salva automaticamente.", [
 			{"t": "SAIR", "cb": _quit},

@@ -38,6 +38,11 @@ func changed() -> void:
 	if not muted_signals: state_changed.emit()
 
 # ---------- carreira ----------
+## v22.9: nacionalidade escolhida no editor (só as seleções que o jogo já tem cadastradas).
+static func _nat_of(opts: Dictionary) -> String:
+	var n := String(opts.get("nat", "Brasil"))
+	return n if (Data.teams.get("national_colors", {}) as Dictionary).has(n) else "Brasil"
+
 ## opts: hero, nome, apelido, pos, num, pe, estilo, pers, slot
 func new_career(opts: Dictionary) -> void:
 	var h := Data.hero(opts.get("hero", "M01"))
@@ -48,9 +53,9 @@ func new_career(opts: Dictionary) -> void:
 	slot = int(opts.get("slot", 1))
 	rng.seed = int(opts.get("seed", Time.get_ticks_usec()))
 	s = {
-		"v": SaveManager.SAVE_VERSION, "diff": String(opts.get("diff", "normal")), "hero": h.id, "n": opts.get("nome", h.nome), "nick": opts.get("apelido", h.apelido),
+		"v": SaveManager.SAVE_VERSION, "diff": String(opts.get("diff", "normal")), "hero": PlayerLook.ID if opts.get("look") is Dictionary else h.id, "n": opts.get("nome", h.nome), "nick": opts.get("apelido", h.apelido),
 		"pos": pos, "num": int(opts.get("num", h.numero)), "pe": pe, "sty": sty, "pers": opts.get("pers", h.personalidade),
-		"nat": "Brasil", "age": age, "a": PlayerLogic.make_attributes(sty, pos, age, pe), "traits": [],
+		"nat": _nat_of(opts), "age": age, "a": PlayerLogic.make_attributes(sty, pos, age, pe), "traits": [],
 		"lvl": 1, "xp": 0, "pts": 0, "tp": 0, "tu": 0, "en": 100, "mor": 70.0, "conf": 50.0, "rep": 4.0, "pop": 5.0, "coach": 40.0,
 		"money": 100.0, "sal": 50, "cy": 2, "stage": "sub17", "club": Data.teams.player_club, "clubs": [{"n": Data.teams.player_club, "seas": 1}],
 		"seas": 1, "day": 0, "gm": 0, "g": 0, "as": 0, "rs": 0.0, "lastR": 6.5, "form": [], "mins": 0, "starts": 0, "motm": 0, "hat": 0,
@@ -59,6 +64,15 @@ func new_career(opts: Dictionary) -> void:
 		"nt": {"call": 0, "gm": 0, "g": 0}, "soc": {"fol": 300, "posts": []}, "hist": [], "ledger": [], "lg": {}, "drift": {},
 		"pending_ev": "", "retired": false,
 	}
+	# v22.9 (Player Creator 2.0): aparência e identidade do editor (só visual / informativo)
+	if opts.get("look") is Dictionary:
+		s.look = PlayerLook.sanitize(opts.look)
+		var p2: Array = []
+		for p in (opts.get("pos2", []) as Array):
+			if String(p) in Data.positions() and String(p) != pos and not String(p) in p2 and p2.size() < 2: p2.append(String(p))
+		s.pos2 = p2
+		var nd: Dictionary = opts.get("nasc", {})
+		s.nasc = {"d": clampi(int(nd.get("d", 1)), 1, 31), "m": clampi(int(nd.get("m", 1)), 1, 12)}
 	var tr: Array = Data.attributes.traits
 	s.traits = [PlayerLogic.pick(tr)]
 	s.pot = mini(96, PlayerLogic.ovr(s) + 9 + int(maxf(0, (23 - age) * 2.2)))

@@ -65,15 +65,31 @@ func trim() -> int:
 
 ## Rosto do protagonista com uma das 10 expressões (Determinado usa a arte Confiante).
 func hero_face(hero_id: String, expr: String = "neutro") -> Texture2D:
+	# v22.9: jogador criado no editor: arte desenhada a partir da aparência dele (mesma do 3D)
+	if hero_id == PlayerLook.ID:
+		var lk := PlayerLook.of_career()
+		if not lk.is_empty(): return AvatarArt.face(lk, expr, AvatarArt.career_kit(lk))
 	var h := Data.hero(hero_id)
 	var e: String = EXPR_ALIAS.get(expr, "neutro")
 	return tex("%s/%s.webp" % [h.sprite_dir, e])
 
 func hero_body(hero_id: String) -> Texture2D:
+	if hero_id == PlayerLook.ID:
+		var lk := PlayerLook.of_career()
+		if not lk.is_empty(): return AvatarArt.body(lk, AvatarArt.career_kit(lk))
 	return tex("%s/corpo.webp" % Data.hero(hero_id).sprite_dir)
 
 func hero_portrait(hero_id: String) -> Texture2D:
+	if hero_id == PlayerLook.ID:
+		var lk := PlayerLook.of_career()
+		if not lk.is_empty(): return AvatarArt.portrait(lk, AvatarArt.career_kit(lk))
 	return tex("%s/retrato.webp" % Data.hero(hero_id).sprite_dir)
+
+## v22.9: rosto do espaço de save no menu (a carreira do espaço pode não ser a carregada agora).
+func slot_face(meta: Dictionary) -> Texture2D:
+	if String(meta.get("hero", "")) == PlayerLook.ID and meta.get("look") is Dictionary:
+		return AvatarArt.face(PlayerLook.sanitize(meta.look), "confiante")
+	return hero_face(String(meta.get("hero", "M01")) if String(meta.get("hero", "")) != PlayerLook.ID else "M01", "confiante")
 
 func hugo(expr: String = "feliz") -> Texture2D:
 	var e: String = HUGO_ALIAS.get(expr, expr)

@@ -84,7 +84,8 @@ func save_slot(slot: int, state: Dictionary) -> bool:
 func meta_of(s: Dictionary) -> Dictionary:
 	if s.is_empty(): return {}
 	return {"n": s.get("nick", s.get("n", "")), "hero": s.get("hero", "M01"), "club": s.get("club", ""), "seas": s.get("seas", 1),
-		"date": CalendarSys.date_str(s) if s.has("cal") else "", "ovr": PlayerLogic.ovr(s) if s.has("a") else 0, "pos": s.get("pos", "")}
+		"date": CalendarSys.date_str(s) if s.has("cal") else "", "ovr": PlayerLogic.ovr(s) if s.has("a") else 0, "pos": s.get("pos", ""),
+		"look": s.look if s.get("look") is Dictionary else null}
 
 func _read(p: String) -> Dictionary:
 	if not FileAccess.file_exists(p): return {}
@@ -129,6 +130,9 @@ func fix_types(v: Variant) -> Variant:
 
 ## Migrações de saves antigos (cada versão nova adiciona um passo aqui).
 func migrate(s: Dictionary, from: int) -> Dictionary:
+	# v22.9 (Player Creator 2.0): regra por presença de campo (sem mudar SAVE_VERSION). Carreira do
+	# editor sem aparência válida ganha a padrão; campos que faltam são completados. Heróis antigos: nada muda.
+	if String(s.get("hero", "")) == PlayerLook.ID: s.look = PlayerLook.sanitize(s.get("look", {}))
 	# v15.2: carreiras de antes dos níveis de dificuldade continuam exatamente como eram (Fácil)
 	if not s.has("diff"): s.diff = "facil"
 	if s.has("lg") and not s.has("board"): BoardSys.setup(s)

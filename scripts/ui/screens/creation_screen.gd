@@ -1,4 +1,7 @@
+class_name CreationScreen
 extends Screen
+## v22.9: tela clássica (reserva). A NOVA CARREIRA abre o editor novo (creator_screen.gd); esta volta
+## por Configurações > Criador de jogador > CLÁSSICO. As duas criam a carreira por start_career().
 ## Criação: só os 5 heróis pré-selecionados. Aparência é fixa (sem editor de aparência).
 ## Uma única tela com rolagem (sem paginação 1/3, 2/3).
 
@@ -133,10 +136,17 @@ var _started := false
 func _start() -> void:
 	if _started or main.is_navigating: return   # toque duplo não cria duas carreiras
 	_started = true
-	var slot := int(main.get_meta("new_slot", 1))
-	SaveManager.delete_slot(slot)
-	GameManager.new_career({"hero": hero, "nome": nome.strip_edges() if nome.strip_edges() != "" else Data.hero(hero).nome,
+	if not start_career(main, {"hero": hero, "nome": nome.strip_edges() if nome.strip_edges() != "" else Data.hero(hero).nome,
 		"apelido": apelido.strip_edges() if apelido.strip_edges() != "" else Data.hero(hero).apelido,
-		"pos": pos, "num": num, "pe": pe, "estilo": sty, "pers": pers, "slot": slot, "diff": diff})
+		"pos": pos, "num": num, "pe": pe, "estilo": sty, "pers": pers, "diff": diff}): _started = false
+
+## Ponto ÚNICO de criação de carreira (tela clássica e editor novo). Apaga o espaço escolhido,
+## cria a carreira e entra nela. Devolve false se não conseguiu entrar.
+static func start_career(m: Node, opts: Dictionary) -> bool:
+	var slot := int(m.get_meta("new_slot", 1))
+	SaveManager.delete_slot(slot)
+	var o := opts.duplicate(true)
+	o.slot = slot
+	GameManager.new_career(o)
 	AudioManager.sfx("level")
-	if not main.enter_career(): _started = false
+	return m.enter_career()

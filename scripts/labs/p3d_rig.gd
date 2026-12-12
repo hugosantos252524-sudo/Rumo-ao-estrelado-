@@ -28,6 +28,13 @@ var hand_r: Node3D
 var foot_r: Node3D
 var shadow: MeshInstance3D
 var number_lbl: Label3D
+## v22.9 (Player Creator 2.0): aparência do jogador criado no editor ({} = boneco padrão)
+var look: Dictionary = {}
+var face_plate: MeshInstance3D
+var expr := ""
+var _look_key := ""
+var _face_tex: Dictionary = {}
+const LOOK_ROLES := ["skin", "hair", "hair_hi", "beard", "acc", "boots", "boots2"]
 
 static func make(k: Dictionary, is_keeper := false) -> P3DRig:
 	var r := P3DRig.new()
@@ -59,44 +66,22 @@ func _joint(parent: Node3D, nm: String, pos: Vector3) -> Node3D:
 
 func _build() -> void:
 	name = "Goleiro" if keeper else "Atacante"
-	var hips := _joint(self, "hips", Vector3(0, HIPS_Y, 0))
-	_part(hips, "shorts", Vector3(0.4, 0.24, 0.25), Vector3(0, -0.03, 0))
-	var spine := _joint(hips, "spine", Vector3(0, 0.1, 0))
-	_part(spine, "shirt", Vector3(0.36, 0.2, 0.22), Vector3(0, 0.08, 0))       # cintura
-	_part(spine, "shirt", Vector3(0.44, 0.3, 0.25), Vector3(0, 0.3, 0))        # peito
-	var head := _joint(spine, "head", Vector3(0, 0.5, 0))
-	_part(head, "skin", Vector3(0.12, 0.08, 0.12), Vector3(0, 0.0, 0))          # pescoço
-	_part(head, "skin", Vector3(0.26, 0.28, 0.26), Vector3(0, 0.17, 0))         # cabeça
-	_part(head, "hair", Vector3(0.28, 0.09, 0.28), Vector3(0, 0.33, 0.01))      # topo do cabelo
-	_part(head, "hair", Vector3(0.28, 0.16, 0.06), Vector3(0, 0.24, 0.12))      # nuca
-	_part(head, "eyes", Vector3(0.05, 0.04, 0.02), Vector3(-0.06, 0.19, -0.13))
-	_part(head, "eyes", Vector3(0.05, 0.04, 0.02), Vector3(0.06, 0.19, -0.13))
-	for side in [["l", -1.0], ["r", 1.0]]:
-		var s: String = side[0]
-		var x: float = side[1]
-		var arm := _joint(spine, "arm_" + s, Vector3(0.28 * x, 0.42, 0))
-		_part(arm, "shirt", Vector3(0.14, 0.2, 0.14), Vector3(0, -0.08, 0))     # manga
-		_part(arm, "shirt" if keeper else "skin", Vector3(0.11, 0.12, 0.11), Vector3(0, -0.23, 0))
-		var fore := _joint(arm, "fore_" + s, Vector3(0, -0.3, 0))
-		_part(fore, "shirt" if keeper else "skin", Vector3(0.1, 0.24, 0.1), Vector3(0, -0.11, 0))
+	var off := PlayerLook.joint_offsets(look)
+	for jn in ["hips", "spine", "head", "arm_l", "fore_l", "leg_l", "shin_l", "arm_r", "fore_r", "leg_r", "shin_r"]:
+		var par: String = PlayerLook.PARENT[jn]
+		_joint(self if par == "" else j[par], jn, off[jn])
+	for s in ["l", "r"]:
 		var hand := Node3D.new()
 		hand.name = "hand_" + s
-		hand.position = Vector3(0, -0.29, 0)
-		fore.add_child(hand)
-		var hs := 0.14 if keeper else 0.1
-		_part(hand, "gloves" if keeper else "skin", Vector3(hs, hs, hs), Vector3.ZERO)
+		hand.position = off["hand_" + s]
+		(j["fore_" + s] as Node3D).add_child(hand)
 		if s == "l": hand_l = hand
 		else: hand_r = hand
-		var leg := _joint(hips, "leg_" + s, Vector3(0.11 * x, -0.1, 0))
-		_part(leg, "skin", Vector3(0.15, 0.36, 0.16), Vector3(0, -0.22, 0))
-		var shin := _joint(leg, "shin_" + s, Vector3(0, -0.42, 0))
-		_part(shin, "socks", Vector3(0.14, 0.34, 0.14), Vector3(0, -0.18, 0))
-		_part(shin, "boots", Vector3(0.14, 0.09, 0.27), Vector3(0, -0.38, -0.05))
-		if s == "r":
-			foot_r = Node3D.new()
-			foot_r.name = "foot_r"
-			foot_r.position = Vector3(0, -0.38, -0.12)
-			shin.add_child(foot_r)
+	foot_r = Node3D.new()
+	foot_r.name = "foot_r"
+	foot_r.position = Vector3(0, -0.38, -0.12)
+	(j.shin_r as Node3D).add_child(foot_r)
+	_build_parts()
 	number_lbl = Label3D.new()
 	number_lbl.text = String(kit.get("number", "10"))
 	number_lbl.pixel_size = 0.011
@@ -106,7 +91,7 @@ func _build() -> void:
 	number_lbl.shaded = false
 	number_lbl.double_sided = false
 	number_lbl.position = Vector3(0, 0.3, 0.13)
-	spine.add_child(number_lbl)
+	(j.spine as Node3D).add_child(number_lbl)
 	shadow = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(0.9, 0.7)
@@ -123,14 +108,89 @@ func _build() -> void:
 	set_kit(kit)
 	_build_anims()
 
+## Peças em blocos (as mesmas caixas que o desenho 2D usa: PlayerLook.parts).
+func _build_parts() -> void:
+	var nodes := j.duplicate()
+	nodes["hand_l"] = hand_l
+	nodes["hand_r"] = hand_r
+	for p in PlayerLook.parts(look, keeper):
+		_part(nodes[p[0]], String(p[1]), p[2], p[3])
+	if not look.is_empty(): _build_face()
+
+## Rosto: placa na frente da cabeça com olhos, sobrancelhas, nariz e boca (mesma imagem do 2D).
+func _build_face() -> void:
+	var d := PlayerLook.dims(look)
+	face_plate = MeshInstance3D.new()
+	face_plate.name = "Rosto"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(float(d.hw), float(d.hh))
+	face_plate.mesh = qm
+	face_plate.position = Vector3(0, 0.03 + float(d.hh) * 0.5, -0.1312)
+	face_plate.rotation.y = PI
+	face_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(j.head as Node3D).add_child(face_plate)
+	set_expr(expr if expr != "" else String(look.get("expr", "confiante")))
+
+## Veste o boneco com a aparência do editor (ou volta ao padrão com {}). Não recarrega a cena:
+## só troca as peças; articulações, animações e posição continuam.
+func apply_look(lk: Dictionary) -> void:
+	var nl: Dictionary = PlayerLook.sanitize(lk) if not lk.is_empty() else {}
+	var key := JSON.stringify(nl, "", true)
+	if key == _look_key: return
+	_look_key = key
+	look = nl
+	for role in roles:
+		for mi in roles[role]:
+			if is_instance_valid(mi):
+				(mi as Node).get_parent().remove_child(mi)
+				(mi as Node).free()
+	roles.clear()
+	if face_plate and is_instance_valid(face_plate):
+		face_plate.get_parent().remove_child(face_plate)
+		face_plate.free()
+	face_plate = null
+	_face_tex.clear()
+	expr = ""
+	var off := PlayerLook.joint_offsets(look)
+	for jn in off:
+		if jn == "hips": continue      # a altura do quadril é da animação
+		var n: Node3D = j.get(jn, hand_l if jn == "hand_l" else (hand_r if jn == "hand_r" else null))
+		if n: n.position = off[jn]
+	_build_parts()
+	scale = Vector3.ONE * float(PlayerLook.dims(look).scale)
+	set_kit({})
+
+## Expressão do rosto 3D (normal, sorrindo, confiante, serio, determinado, bravo, comemorando, triste...).
+func set_expr(e: String) -> void:
+	if face_plate == null or look.is_empty(): return
+	var ee := AvatarArt.expr_of(e)
+	if ee == expr: return
+	expr = ee
+	if not _face_tex.has(ee):
+		_face_tex[ee] = ImageTexture.create_from_image(AvatarArt.face_layer(look, ee))
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _face_tex[ee]
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	face_plate.material_override = m
+
 ## Troca as cores do uniforme (camisa, calção, meias, chuteiras, luvas, número).
 func set_kit(k: Dictionary) -> void:
-	kit.merge(k, true)
+	var kk := k
+	if k.has("look"):
+		kk = k.duplicate()
+		kk.erase("look")       # a aparência só entra por apply_look (companheiros não herdam)
+	kit.merge(kk, true)
+	var lc: Dictionary = PlayerLook.colors(look) if not look.is_empty() else {}
 	for role in roles:
 		var c: Color
 		match role:
 			"eyes": c = Color("#1a1012")
-			_: c = kit.get(role, Color.MAGENTA)
+			"shirt2": c = kit.get("shirt2", kit.get("shorts", Color.WHITE))
+			_: c = lc[role] if (role in LOOK_ROLES and lc.has(role)) else kit.get(role, Color.MAGENTA)
 		for mi in roles[role]:
 			(mi as MeshInstance3D).material_override = P3DArt.mat(c, true)
 	number_lbl.modulate = kit.get("num", Color.WHITE)
@@ -152,6 +212,13 @@ func step(dt: float) -> void:
 func play(n: String, blend := 0.12) -> void:
 	if ap and ap.has_animation(n) and (ap.current_animation != n or not ap.is_playing()):
 		ap.play(n, blend)
+		if not look.is_empty(): set_expr(String(ANIM_EXPR.get(n, look.get("expr", "confiante"))))
+
+## v22.9: o rosto do jogador criado acompanha o momento (comemora sorrindo, lamenta triste...).
+const ANIM_EXPR := {"comemora": "comemorando", "pula": "comemorando", "taca": "comemorando", "taca_loop": "comemorando",
+	"vitoria": "comemorando", "aplaude": "sorrindo", "lamento": "triste", "chute": "determinado", "sprint": "determinado",
+	"drible": "determinado", "passe": "determinado", "bote": "determinado", "carrinho": "determinado", "queda": "bravo",
+	"preparo": "determinado", "alonga": "serio", "pose": "confiante"}
 
 func current() -> String:
 	return ap.current_animation if ap else ""
@@ -271,6 +338,37 @@ const P_CROUCH := {"leg_l": Vector3(0.7, 0, 0), "shin_l": Vector3(-1.2, 0, 0), "
 const P_JUMP := {"leg_l": Vector3(0.25, 0, 0), "shin_l": Vector3(-0.5, 0, 0), "leg_r": Vector3(0.1, 0, 0), "shin_r": Vector3(-0.6, 0, 0),
 	"arm_l": Vector3(0, 0, -2.7), "arm_r": Vector3(0, 0, 2.7), "head": Vector3(-0.25, 0, 0), "_y": 0.42}
 
+## v22.9: poses das animações novas do jogador criado (mesmo esqueleto de todas as outras)
+const P_SPRINT_A := {"spine": Vector3(-0.42, 0, 0), "head": Vector3(0.3, 0, 0), "leg_l": Vector3(1.15, 0, 0), "shin_l": Vector3(-0.6, 0, 0),
+	"leg_r": Vector3(-0.75, 0, 0), "shin_r": Vector3(-0.9, 0, 0), "arm_l": Vector3(-0.9, 0, -0.1), "arm_r": Vector3(1.0, 0, 0.1),
+	"fore_l": Vector3(0.9, 0, 0), "fore_r": Vector3(1.3, 0, 0), "_y": -0.04}
+const P_RUN_B2 := {"spine": Vector3(-0.4, 0, 0), "head": Vector3(0.28, 0, 0), "leg_l": Vector3(0.2, 0, 0), "shin_l": Vector3(-0.3, 0, 0),
+	"leg_r": Vector3(0.15, 0, 0), "shin_r": Vector3(-1.4, 0, 0), "arm_l": Vector3(0, 0, -0.1), "arm_r": Vector3(0, 0, 0.1),
+	"fore_l": Vector3(1.0, 0, 0), "fore_r": Vector3(1.0, 0, 0), "_y": 0.03}
+const P_TURN := {"leg_l": Vector3(0.35, 0, 0), "shin_l": Vector3(-0.4, 0, 0), "leg_r": Vector3(-0.2, 0, 0), "arm_l": Vector3(0, 0, -0.5),
+	"arm_r": Vector3(0, 0, 0.5), "spine": Vector3(-0.1, 0, 0.08)}
+const P_PASS_BACK := {"leg_r": Vector3(-0.55, 0.0, 0), "shin_r": Vector3(-0.6, 0, 0), "spine": Vector3(0.05, 0, 0.05), "arm_l": Vector3(0.2, 0, -0.6), "arm_r": Vector3(-0.2, 0, 0.4)}
+const P_PASS_HIT := {"leg_r": Vector3(0.55, -0.6, 0), "shin_r": Vector3(-0.15, 0, 0), "spine": Vector3(-0.12, 0, -0.05), "arm_l": Vector3(-0.2, 0, -0.7),
+	"arm_r": Vector3(0.3, 0, 0.45), "head": Vector3(0.25, 0, 0)}
+const P_PASS_FOLLOW := {"leg_r": Vector3(0.75, -0.5, 0), "shin_r": Vector3(-0.1, 0, 0), "spine": Vector3(-0.08, 0, -0.05), "arm_l": Vector3(-0.2, 0, -0.55), "arm_r": Vector3(0.2, 0, 0.35)}
+const P_DRIB_A := {"spine": Vector3(-0.3, 0, 0.12), "head": Vector3(0.3, 0, 0), "leg_l": Vector3(0.5, 0, 0), "shin_l": Vector3(-0.5, 0, 0),
+	"leg_r": Vector3(-0.3, 0, 0.2), "shin_r": Vector3(-0.7, 0, 0), "arm_l": Vector3(0.3, 0, -0.75), "arm_r": Vector3(-0.2, 0, 0.6), "_y": -0.06}
+const P_DRIB_B := {"spine": Vector3(-0.3, 0, -0.04), "head": Vector3(0.3, 0, 0), "leg_l": Vector3(0.05, 0, 0), "shin_l": Vector3(-0.3, 0, 0),
+	"leg_r": Vector3(0.35, -0.3, 0), "shin_r": Vector3(-0.35, 0, 0), "arm_l": Vector3(0, 0, -0.6), "arm_r": Vector3(0, 0, 0.6), "_y": -0.04}
+const P_FIST_UP := {"arm_r": Vector3(0.25, 0, 2.9), "fore_r": Vector3(0, 0, 0.7), "arm_l": Vector3(0.6, 0, -0.35), "fore_l": Vector3(1.5, 0, 0),
+	"head": Vector3(-0.28, 0, 0), "spine": Vector3(0.08, 0, -0.06)}
+const P_FIST_MID := {"arm_r": Vector3(0.2, 0, 2.2), "fore_r": Vector3(0, 0, 1.4), "arm_l": Vector3(0.7, 0, -0.35), "fore_l": Vector3(1.6, 0, 0),
+	"head": Vector3(-0.1, 0, 0), "spine": Vector3(0.0, 0, -0.04), "_y": -0.04}
+const P_STRETCH_UP := {"arm_l": Vector3(0, 0, -2.95), "arm_r": Vector3(0, 0, 2.95), "fore_l": Vector3(0, 0, -0.1), "fore_r": Vector3(0, 0, 0.1), "head": Vector3(-0.2, 0, 0), "_y": 0.02}
+const P_STRETCH_SIDE := {"arm_l": Vector3(0, 0, -2.8), "arm_r": Vector3(0, 0, 1.2), "fore_l": Vector3(0, 0, -0.4), "spine": Vector3(0, 0, -0.35), "head": Vector3(0, 0, -0.15),
+	"leg_l": Vector3(0, 0, -0.08), "leg_r": Vector3(0, 0, 0.08)}
+const P_STRETCH_QUAD := {"leg_l": Vector3(-0.15, 0, 0), "shin_l": Vector3(-2.4, 0, 0), "arm_l": Vector3(-0.9, 0, -0.2), "fore_l": Vector3(-0.6, 0, 0),
+	"arm_r": Vector3(0, 0, 1.1), "spine": Vector3(-0.05, 0, 0.06)}
+const P_POSE := {"arm_l": Vector3(0.62, 0.35, -0.18), "fore_l": Vector3(1.7, 0, 0.55), "arm_r": Vector3(0.55, -0.35, 0.18), "fore_r": Vector3(1.75, 0, -0.55),
+	"leg_l": Vector3(0, 0, -0.12), "leg_r": Vector3(0, 0, 0.12), "head": Vector3(-0.08, 0, 0), "spine": Vector3(0.04, 0, 0)}
+const P_POSE2 := {"arm_l": Vector3(0.62, 0.35, -0.18), "fore_l": Vector3(1.7, 0, 0.55), "arm_r": Vector3(0.55, -0.35, 0.18), "fore_r": Vector3(1.75, 0, -0.55),
+	"leg_l": Vector3(0, 0, -0.12), "leg_r": Vector3(0, 0, 0.12), "head": Vector3(-0.12, 0.12, 0), "spine": Vector3(0.06, 0, 0), "_y": 0.01}
+
 func _pose_rot(p: Dictionary, jn: String) -> Quaternion:
 	return Quaternion.from_euler(p.get(jn, Vector3.ZERO))
 
@@ -338,6 +436,16 @@ func _build_anims() -> void:
 		lib.add_animation("taca", _anim([[0.0, P_IDLE], [0.3, P_CROUCH], [0.6, P_TROPHY], [1.0, P_TROPHY2], [1.4, P_TROPHY], [1.8, P_TROPHY2]], 1.8, false))
 		lib.add_animation("taca_loop", _anim([[0.0, P_TROPHY], [0.4, P_TROPHY2], [0.8, P_TROPHY]], 0.8, true))
 		lib.add_animation("pula", _anim([[0.0, P_CROUCH], [0.2, P_JUMP], [0.42, P_CEL_UP], [0.6, P_CROUCH]], 0.6, true))
+		# v22.9 (Player Creator 2.0): arrancada, giro, passe, drible, vitória, alongamento e pose
+		lib.add_animation("sprint", _anim([[0.0, P_SPRINT_A], [0.12, P_RUN_B2], [0.24, mirror(P_SPRINT_A)], [0.36, mirror(P_RUN_B2)], [0.48, P_SPRINT_A]], 0.48, true))
+		lib.add_animation("giro", _anim([[0.0, P_IDLE], [0.2, P_TURN.merged({"_hr": Vector3(0, 2.094, 0)})], [0.4, mirror(P_TURN).merged({"_hr": Vector3(0, 4.189, 0)})],
+			[0.6, P_IDLE.merged({"_hr": Vector3(0, 6.283, 0)})], [1.2, P_IDLE]], 1.2, true))
+		lib.add_animation("passe", _anim([[0.0, P_IDLE], [0.16, P_PASS_BACK], [0.3, P_PASS_HIT], [0.5, P_PASS_FOLLOW], [0.9, P_IDLE]], 0.9, false))
+		lib.add_animation("drible", _anim([[0.0, P_DRIB_A], [0.18, P_DRIB_B], [0.36, mirror(P_DRIB_A)], [0.54, mirror(P_DRIB_B)], [0.72, P_DRIB_A]], 0.72, true))
+		lib.add_animation("vitoria", _anim([[0.0, P_IDLE], [0.2, P_FIST_UP], [0.45, P_FIST_MID], [0.7, P_FIST_UP], [0.95, P_FIST_MID], [1.2, P_FIST_UP]], 1.2, true))
+		lib.add_animation("alonga", _anim([[0.0, P_IDLE], [0.5, P_STRETCH_UP], [1.2, P_STRETCH_UP], [1.6, P_STRETCH_SIDE], [2.2, P_STRETCH_SIDE],
+			[2.6, mirror(P_STRETCH_SIDE)], [3.2, mirror(P_STRETCH_SIDE)], [3.6, P_STRETCH_QUAD], [4.3, P_STRETCH_QUAD], [4.8, P_IDLE]], 4.8, true))
+		lib.add_animation("pose", _anim([[0.0, P_POSE], [1.1, P_POSE2], [2.2, P_POSE]], 2.2, true))
 		lib.add_animation("desequilibrio", _anim([[0.0, P_RUN_B], [0.15, D_WOBBLE], [0.35, mirror(D_WOBBLE)], [0.55, D_WOBBLE], [0.85, P_PREP]], 0.85, false))
 	ap.add_animation_library("", lib)
 	ap.play("espera" if keeper else "idle")

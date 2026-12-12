@@ -309,7 +309,7 @@ func _slots(new_game: bool) -> void:
 		var d := "%s · OVR %d · %s · Temporada %d\n%s" % [meta.n, meta.ovr, meta.club, meta.seas, meta.date]
 		var row := UI.hbox(10)
 		row.add_child(UI.option("ESPAÇO %d" % i, d, _confirm_overwrite.bind(n) if new_game else _load.bind(n)))
-		row.add_child(UI.tex(Assets.hero_face(meta.get("hero", "M01"), "confiante"), Vector2(90, 104)))
+		row.add_child(UI.tex(Assets.slot_face(meta), Vector2(90, 104)))
 		box.add_child(row)
 		if not new_game:
 			box.add_child(UI.button("Apagar espaço %d" % i, func(): _confirm_delete(n), "ghost", 64))
@@ -317,7 +317,8 @@ func _slots(new_game: bool) -> void:
 
 func _start(slot: int) -> void:
 	main.set_meta("new_slot", slot)
-	main.go("creation")
+	# v22.9: NOVA CARREIRA abre o editor do Player Creator 2.0 (o clássico fica nas Configurações)
+	main.go("creation" if String(SaveManager.settings.get("creator", "editor")) == "classico" else "creator")
 
 func _confirm_overwrite(slot: int) -> void:
 	main.modal("Substituir carreira?", "O espaço %d já tem uma carreira. Ela será apagada." % slot, [

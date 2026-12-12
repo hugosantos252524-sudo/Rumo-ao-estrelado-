@@ -146,6 +146,7 @@ func setup(hero_id: String, cols: Array = []) -> void:
 	_bind_atlas(0, mat)
 	set_kit(cols, mat)
 	var hc: Dictionary = _meta.get("heroes", {}).get(hero_id, {})
+	if hero_id == PlayerLook.ID: hc = PlayerLook.anim_colors(PlayerLook.of_career())   # v22.9: pele e cabelo do editor
 	var sk := String(hc.get("skin", ""))
 	var hr := String(hc.get("hair", ""))
 	mat.set_shader_parameter("use_skin", 1.0 if sk != "" else 0.0)

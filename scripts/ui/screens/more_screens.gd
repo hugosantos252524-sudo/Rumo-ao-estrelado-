@@ -445,6 +445,17 @@ func _settings() -> void:
 			main.toast("Interface " + ("HUB 2.0" if ival == "hub2" else "clássica"), "info")
 			refresh()))
 	iv.add_child(ih)
+	# v22.9: criador da NOVA CARREIRA (editor 3D novo ou a escolha clássica dos 5 heróis)
+	iv.add_child(UI.small("Criador de jogador: EDITOR 3D monta o seu jogador do zero (cabelo, rosto, corpo, uniforme). CLÁSSICO: escolher um dos 5 heróis prontos."))
+	var cr := UI.hbox(8)
+	for opt in [["EDITOR 3D", "editor"], ["CLÁSSICO", "classico"]]:
+		var cval: String = opt[1]
+		cr.add_child(UI.chip(String(opt[0]), String(st.get("creator", "editor")) == cval, func():
+			st.creator = cval
+			SaveManager.save_settings()
+			main.toast("Criador de jogador: " + ("editor 3D" if cval == "editor" else "clássico"), "info")
+			refresh()))
+	iv.add_child(cr)
 	if OS.get_name() == "Android" or OS.has_feature("editor") or OS.has_feature("pc"):
 		var afs := ImmersiveMode.android_bars_mode()
 		iv.add_child(UI.chip("Barras do Android: " + ("SEMPRE OCULTAS" if afs == "sempre" else "SÓ OCULTAS NAS ATIVIDADES"), afs == "sempre", func():

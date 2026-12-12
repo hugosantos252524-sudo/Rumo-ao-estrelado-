@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_229",
+   "version": "22.9",
+   "type": "update",
+   "title": "Atualização 22.9: crie o seu próprio jogador",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "Chegou o PLAYER CREATOR 2.0. Em NOVA CARREIRA você monta o seu craque do zero, vendo o jogador em 3D:\n\n• Nome, sobrenome, apelido, nacionalidade e data de nascimento.\n• 24 cabelos com 16 cores e mechas, 6 formatos de rosto, olhos, sobrancelhas, nariz, boca, marcas faciais e 6 expressões.\n• 16 tons de pele (iguais no rosto, braços e pernas), 7 barbas e bigodes.\n• Corpo: magro, atlético, normal, forte ou robusto, com altura, ombros, músculos e pernas. É só visual: não muda nenhum atributo.\n• Uniforme (clássico, moderno, minimalista, listrado ou personalizado), mangas, 8 chuteiras com cores e acessórios como faixa, munhequeira, luvas, meias altas, tornozeleira e manguito.\n• Posição, posições secundárias, pé, número, estilo e personalidade. Os atributos iniciais seguem as regras de sempre.\n• Gire o jogador com o dedo, aproxime no rosto e veja 14 animações. Botão RANDOMIZAR para uma aparência aleatória.\n\nO jogador criado aparece nas telas da carreira, no treino, nas partidas e nas cenas 3D, sempre com o uniforme do seu clube.\n\nPrefere os 5 heróis prontos? Configurações > Criador de jogador > CLÁSSICO.\n\nSuas carreiras antigas continuam exatamente como estavam."
+  },
+  {
    "id": "update_228",
    "version": "22.8",
    "type": "update",
    "title": "Atualização 22.8: carregamento novo, sons e acabamento",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "Polimento geral:\n\n• Tela de carregamento nova: etapas escritas (preparando o gramado, aquecendo os jogadores, abrindo os portões...), brilho correndo na barra, flashes de câmera na torcida, poeira atrás do herói e um sininho a cada 25%.\n• Sons novos, feitos pelo estúdio: fogos de artifício, bumbo da torcida, taça erguida, confete e chuva.\n• Jogo de chuva agora tem o som da chuva nas cenas 3D.\n• Entrada em campo e cerimônia de campeão com torcida, apito, bumbo, fanfarra e aplausos.\n• Flashes de câmera na arquibancada quando a torcida se empolga.\n• Correção: quando muitos sons tocavam juntos, o som cortado podia ser o mais importante (a torcida ou a fanfarra). Agora sai o que já tocou mais.\n\nSua carreira e seus saves continuam exatamente como estavam."
   },
   {

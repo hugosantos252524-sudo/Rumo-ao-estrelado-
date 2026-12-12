@@ -2,6 +2,18 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 22.9 (12/12/2026): Player Creator 2.0
+
+- NOVA CARREIRA abre o editor novo (`scenes/creation/creator.tscn`, `scripts/player_creator/creator_screen.gd`) em 7 passos: identidade, aparência (cabelo, rosto, pele, barba, detalhes), corpo, uniforme, posição, visualização 3D e confirmação. A tela dos 5 heróis continua como reserva (Configurações > Criador de jogador > CLÁSSICO).
+- `PlayerLook` (`scripts/player_creator/player_look.gd`): dados da aparência (`s.look`), validação com IDs estáveis, regras de compatibilidade dos acessórios, aparência aleatória coerente, medidas do boneco.
+- `data/players/creator_library.json`: 24 cabelos, 7 barbas, 6 rostos, 6 olhos, 5 sobrancelhas, 5 bocas, 4 narizes, 6 marcas faciais, 6 expressões, 16 tons de pele, 16 cores de cabelo, 5 biotipos, 5 uniformes, 2 mangas, 8 chuteiras, 6 acessórios. Tudo em blocos gerados pelo jogo.
+- `AvatarArt`: rosto (11 expressões), retrato e corpo inteiro em pixel art desenhados das mesmas caixas do 3D, com cache.
+- `P3DRig.apply_look()` / `set_expr()`: o mesmo boneco de todas as cenas 3D veste a aparência sem recarregar; rosto 3D com expressão por animação; 7 animações novas (arrancada, giro, passe, drible, vitória, alongamento, pose).
+- Integração: `Assets.hero_face/body/portrait`, `HeroAnim` (pele e cabelo no sprite 2D das partidas e do treino), finalização, construção de jogada e entrada no estádio em 3D; uniforme sempre do clube atual.
+- `CreationScreen.start_career()`: ponto único de criação de carreira (tela clássica e editor).
+- Testes: `creator_shots` (cena nova).
+- Save: `s.look`, `s.pos2`, `s.nasc` só nas carreiras do editor (regra por presença de campo). Sem mudança de `SAVE_VERSION`.
+
 ## 22.8 (12/12/2026): carregamento novo, sons e acabamento
 
 - Tela de carregamento: etapas escritas, marcos de 25/50/75% (sininho e faíscas), reflexo correndo na barra, flashes de câmera no fundo, poeira do herói, cartão da dica entrando com elástico, torcida no gol final.

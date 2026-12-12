@@ -372,6 +372,8 @@ func play_match(opts: Dictionary) -> void:
 				hk.number = str([10, 7, 9, 5, 4][k])
 				hk.erase("skin")
 				hk.erase("hair")
+			else:
+				home_rigs[0].apply_look(kit.get("look", {}))   # v22.9: o jogador criado entra com a aparência dele
 			home_rigs[k].set_kit(hk)
 		away_rigs[k].set_kit((fkit as Dictionary).merged({"number": str([8, 11, 3, 6, 2][k])}, true))
 	_title.text = String(opts.get("title", ""))

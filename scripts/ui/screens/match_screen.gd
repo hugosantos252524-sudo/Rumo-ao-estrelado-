@@ -1355,6 +1355,10 @@ func _lance3d_opts(kind: String, outcome: String, res: Dictionary) -> Dictionary
 	var hc: Dictionary = HeroAnim.meta().get("heroes", {}).get(String(s.get("hero", "")), {})
 	if String(hc.get("skin", "")) != "": kit.skin = Color(String(hc.skin))
 	if String(hc.get("hair", "")) != "": kit.hair = Color(String(hc.hair))
+	if PlayerLook.is_custom(s):   # v22.9: o jogador criado entra em campo com a aparência dele
+		kit.look = s.look
+		kit.skin = Color(String(s.look.get("skin", "#d39668")))
+		kit.hair = Color(String(s.look.get("hair_col", "#2b1a12")))
 	return {"outcome": outcome, "kind": "pen" if kind == "pen" else "shot", "kit": kit,
 		"caption": "%s' · %s" % [str(res.get("mt", ms.minute)), String(res.get("choice", "")).to_upper()],
 		"atmos": P3DAtmosphere.of(ms, s)}   # v22.7 (Fase 05): estádio, horário, clima e torcida do jogo

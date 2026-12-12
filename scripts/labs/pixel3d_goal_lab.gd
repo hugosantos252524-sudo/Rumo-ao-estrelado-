@@ -1273,7 +1273,9 @@ func play_match(opts: Dictionary) -> void:
 	if seed_value >= 0: rng.seed = seed_value
 	else: rng.randomize()
 	_place_for(String(opts.get("kind", "shot")))
-	if opts.has("kit"): shooter.set_kit(opts.kit)
+	if opts.has("kit"):
+		shooter.apply_look((opts.kit as Dictionary).get("look", {}))   # v22.9: aparência do jogador criado
+		shooter.set_kit(opts.kit)
 	if opts.has("keeper_kit"): keeper.set_kit(opts.keeper_kit)
 	if _amb: _amb.stop()           # a partida já tem a torcida dela
 	dev = false

@@ -312,8 +312,12 @@ func play_match(opts: Dictionary) -> void:
 	if seed_value >= 0: rng.seed = seed_value
 	else: rng.randomize()
 	if opts.has("kit"):
+		hero.apply_look((opts.kit as Dictionary).get("look", {}))   # v22.9: aparência do jogador criado
 		hero.set_kit(opts.kit)
-		for m in mates: m.set_kit((opts.kit as Dictionary).merged({"number": m.kit.get("number", "7")}, true))
+		# v22.9: companheiros vestem o uniforme, mas não copiam a pele/cabelo do protagonista
+		var mk: Dictionary = (opts.kit as Dictionary).duplicate()
+		for k in ["skin", "hair", "look"]: mk.erase(k)
+		for m in mates: m.set_kit(mk.merged({"number": m.kit.get("number", "7"), "skin": P3DRig.KIT_DEFAULT.skin, "hair": P3DRig.KIT_DEFAULT.hair}, true))
 	if opts.has("foe_kit"):
 		for f in foes: f.set_kit((opts.foe_kit as Dictionary).merged({"number": f.kit.get("number", "4")}, true))
 	var q := String(opts.get("quality", "auto"))

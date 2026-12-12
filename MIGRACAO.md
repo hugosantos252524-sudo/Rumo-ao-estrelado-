@@ -1803,6 +1803,18 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 91. Versão 22.9 (Player Creator 2.0)
+
+- Novo: `scripts/player_creator/player_look.gd` (`PlayerLook`), `avatar_art.gd` (`AvatarArt`), `creator_screen.gd`; `scenes/creation/creator.tscn`; `data/players/creator_library.json`.
+- `main.gd`: rota `creator` (fora da carreira, estado `CREATING_PLAYER`, fundo `vestiario`).
+- `menu_screen.gd`: NOVA CARREIRA vai para `creator` (ou `creation` com `settings.creator == "classico"`); rosto do espaço por `Assets.slot_face(meta)`.
+- `creation_screen.gd`: `class_name CreationScreen`, `static start_career(main, opts)`.
+- `game_manager.gd`: `s.hero = "PC"` quando `opts.look`; `s.look`, `s.pos2`, `s.nasc`; `s.nat` validada em `national_colors`.
+- `save_manager.gd`: `meta_of()` leva `look`; `migrate()` passa `s.look` por `PlayerLook.sanitize` nas carreiras `PC`.
+- `assets.gd`, `hero_anim.gd`, `match_screen.gd`, `season.gd` (seleção nunca enfrenta a própria nacionalidade), labs 3D (`apply_look`), `more_screens.gd` (escolha do criador).
+- `p3d_rig.gd`: esqueleto e peças vêm de `PlayerLook.joint_offsets/parts` (sem look = boneco antigo idêntico), `apply_look`, `set_expr`, `ANIM_EXPR`, 7 animações.
+- Nenhum campo novo em carreiras antigas; `SAVE_VERSION` continua 3.
+
 ## 90. Versão 22.8 (carregamento, sons e acabamento)
 
 - `AudioManager`: SFX novos; `_rain` (segundo player no barramento Ambient), `keep_rain()`, `rain_playing()`, `_process` com fade; escolha de canal pelo maior `get_playback_position()`.

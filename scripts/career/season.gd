@@ -132,7 +132,10 @@ static func call_up(s: Dictionary, week: int) -> bool:
 		return false
 	var wc := int(s.seas) % 4 == 0 and week == 10
 	var kind := "Copa do Mundo" if wc else ("Amistoso" if week == 3 else "Eliminatória")
-	var pool: Array = Data.teams.national_opponents
+	var mine := String(s.get("nat", "Brasil"))
+	# v22.9: com nacionalidade escolhida no editor, a seleção nunca enfrenta ela mesma
+	var pool: Array = (Data.teams.national_opponents as Array).filter(func(x): return String(x[0]) != mine)
+	if pool.is_empty(): pool = Data.teams.national_opponents
 	var o: Array = PlayerLogic.pick(pool)
 	s.nt.call = int(s.nt.call) + 1
 	PlayerLogic.ch(s, {"pop": 3, "rep": 2, "mor": 5}, "")
