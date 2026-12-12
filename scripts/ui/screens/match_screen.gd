@@ -276,6 +276,9 @@ var _mom_bar: Control
 
 func build() -> void:
 	var s := S()
+	# v22.5: a partida ao vivo é imersiva (sem as barras gerais); antes e depois, barra de contexto
+	if main and main.has_method("relayout"): main.relayout.call_deferred()
+	_unpin_board()
 	if GameManager.match_session:
 		Lance3D.preload_scene()   # v22.3: a cena 3D carrega em segundo plano enquanto o jogo começa
 		Play3D.preload_scene()    # v22.4: e a da construção de jogadas (passe e drible)
@@ -443,14 +446,9 @@ func _big_match() -> Dictionary:
 	if title == "": return {}
 	return {"title": title, "opp": opp, "comp": comp}
 
-# ---------- partida ao vivo ----------
-func _live() -> void:
-	ms = GameManager.match_session
-	var s := S()
-	_shown_min = int(ms.minute)
-	_shown_sc = [int(ms.sc[0]), int(ms.sc[1])]
-	_mom_base = clampf(0.5 + (float(ms.T) - float(ms.O)) * 0.012, 0.3, 0.7)
-	if _mom_bar == null: _mom = _mom_base
+
+## Placar grande da interface clássica (até a v22.4).
+func _board_classic(s: Dictionary) -> void:
 	var sc := UI.card(UI.RED, Color("#0c0507"))
 	crowd = FX.Crowd.new()
 	sc.add_child(crowd)
@@ -480,9 +478,233 @@ func _live() -> void:
 	sv.add_child(UI.label(comp.to_upper() + ("  ·  CASA" if ms.home else "  ·  FORA") + "  ·  " + String(wname.get(ms.weather, "")) + ("  ·  NOITE" if ms.night else ""), 16, UI.MUTED, true, HORIZONTAL_ALIGNMENT_CENTER))
 	sc.add_child(sv)
 	box.add_child(sc)
+
+# ======================================================================= HUB 2.0 (v22.5)
+var _feed_card: Control
+var paused := false
+
+## Altura do campo: 330 px na clássica; no HUB 2.0 o campo cresce com a tela (sem as barras gerais).
+func _pitch_h() -> int:
+	if not ImmersiveMode.enabled(): return 330
+	return int(clampf(get_viewport_rect().size.y * 0.42, 420.0, 680.0))
+
+## Placar de transmissão: competição e rodada, escudos e siglas, placar, período e relógio, pausa.
+func _board_hub2(s: Dictionary) -> void:
+	var us: String = s.club if ms.comp != "selecao" else "Seleção"
+	var sc := HubKit.card(UI.RED, 10)
+	crowd = FX.Crowd.new()
+	crowd.modulate.a = 0.55
+	sc.add_child(crowd)
+	var sv := UI.vbox(4)
+	var top := UI.hbox(8)
+	var comp: String = Data.stage(s.stage).n if ms.comp == "liga" else ("Copa Nacional" if ms.comp == "copa" else ("Copa Continental" if ms.comp == "continental" else (RegionalSys.NAME if ms.comp == "regional" else "Seleção")))
+	var e := GameManager.today()
+	var rd := ("  |  RODADA %d" % (int(e.round) + 1)) if ms.comp == "liga" and e.has("round") else ""
+	var wname := {"sol": "SOL", "nublado": "NUBLADO", "chuva": "CHUVA", "calor": "CALOR"}
+	var cl := UI.label(comp.to_upper() + rd + "  ·  " + ("CASA" if ms.home else "FORA") + "  ·  " + String(wname.get(ms.weather, "")) + ("  ·  NOITE" if ms.night else ""), 15, UI.GOLD, true)
+	cl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	cl.clip_text = true
+	cl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(cl)
+	var pb := Button.new()
+	pb.name = "BtnPausa"
+	pb.focus_mode = Control.FOCUS_NONE
+	pb.text = "II"
+	pb.tooltip_text = "Pausa"
+	pb.custom_minimum_size = Vector2(80, 72)
+	pb.add_theme_font_override("font", UI.display())
+	pb.add_theme_font_size_override("font_size", 30)
+	pb.add_theme_stylebox_override("normal", UI.sb(Color("#1a0c11"), Color("#5a1620"), 2, 16, 4))
+	pb.add_theme_stylebox_override("hover", UI.sb(Color("#24101a"), UI.RED, 2, 16, 4))
+	pb.add_theme_stylebox_override("pressed", UI.sb(Color("#24101a"), UI.RED, 2, 16, 4))
+	UI.press_fx(pb)
+	pb.pressed.connect(func():
+		if not UI.tap_ok(): return
+		AudioManager.sfx("click")
+		pause_menu())
+	top.add_child(pb)
+	sv.add_child(top)
+	var sh := UI.hbox(6)
+	sh.alignment = BoxContainer.ALIGNMENT_CENTER
+	sh.add_child(_short_side(us, true))
+	var mid := UI.vbox(-4)
+	mid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	score_lbl = UI.disp("%d - %d" % [ms.sc[0], ms.sc[1]], 72, UI.WHITE, HORIZONTAL_ALIGNMENT_CENTER, UI.RED)
+	score_lbl.custom_minimum_size.x = 190
+	mid.add_child(score_lbl)
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", UI.glow(UI.sb(UI.RED, Color("#ff8a96"), 1, 10, 6), UI.RED, 6))
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_et_on = ms.et
+	GoalScene.extra_time = _et_on
+	min_lbl = UI.disp(MatchEngine.mlabel({"m": ms.minute, "mt": ms.minute_txt}) + "'", 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	pill.add_child(min_lbl)
+	mid.add_child(pill)
+	sh.add_child(mid)
+	sh.add_child(_short_side(ms.opp, false))
+	sv.add_child(sh)
+	time_bar = UI.bar(ms.minute, 120 if _et_on else 90, UI.RED, 5)
+	sv.add_child(time_bar)
+	_mom_bar = _pressure_bar(s)
+	sv.add_child(_mom_bar)
+	sc.add_child(sv)
+	_pin_board(sc)
+
+## v22.5: o placar fica preso no topo da tela, fora da rolagem (nunca sai de vista durante o jogo).
+var _board_node: Control
+func _pin_board(sc: Control) -> void:
+	_board_node = sc
+	sc.name = "PlacarFixo"
+	sc.anchor_right = 1.0
+	sc.offset_left = 22
+	sc.offset_right = -22
+	sc.offset_top = 10
+	add_child(sc)
+	var margin := get_child(0) as MarginContainer
+	UI.when_ready(sc, func():
+		if is_instance_valid(margin) and is_instance_valid(sc) and sc == _board_node:
+			margin.add_theme_constant_override("margin_top", int(sc.size.y) + 20))
+
+func _unpin_board() -> void:
+	if _board_node and is_instance_valid(_board_node): _board_node.queue_free()
+	_board_node = null
+	var margin := get_child(0) as MarginContainer
+	if margin: margin.add_theme_constant_override("margin_top", 14)
+
+## Escudo + sigla de 3 letras (placar compacto).
+func _short_side(n: String, left: bool) -> HBoxContainer:
+	var h := UI.hbox(6)
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.alignment = BoxContainer.ALIGNMENT_END if left else BoxContainer.ALIGNMENT_BEGIN
+	var cr := UI.tex(Assets.crest(n), Vector2(64, 64))
+	cr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var l := UI.disp(HubKit.short3(n), 36, UI.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.tooltip_text = n
+	if left:
+		h.add_child(l)
+		h.add_child(cr)
+	else:
+		h.add_child(cr)
+		h.add_child(l)
+	return h
+
+## Cartão do jogador no canto do campo: rosto, número, apelido, posição e fôlego na partida.
+var _hero_fol: ProgressBar
+func _hero_card(s: Dictionary) -> Control:
+	var p := PanelContainer.new()
+	p.name = "CartaoJogador"
+	p.add_theme_stylebox_override("panel", UI.sb(Color(0.05, 0.02, 0.03, 0.82), Color(UI.RED, 0.7), 2, 14, 6))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := UI.hbox(6)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f := UI.portrait(Assets.hero_face(s.hero, "determinado"), 52, UI.RED)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(f)
+	var v := UI.vbox(0)
+	v.custom_minimum_size.x = 118
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var nl := UI.disp("%d %s" % [int(s.num), String(s.nick).to_upper()], 22, UI.WHITE)
+	nl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nl.clip_text = true
+	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(nl)
+	var pl := UI.label(String(s.pos).to_upper().left(3), 13, UI.GOLD, true)
+	pl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	v.add_child(pl)
+	_hero_fol = UI.bar(float(ms.fol), 100, HubKit.energy_color(int(ms.fol)), 7)
+	v.add_child(_hero_fol)
+	h.add_child(v)
+	p.add_child(h)
+	# preso ao canto inferior direito do campo (âncoras: acompanha o tamanho do campo)
+	var ms0 := p.get_combined_minimum_size()
+	p.anchor_left = 1.0
+	p.anchor_top = 1.0
+	p.anchor_right = 1.0
+	p.anchor_bottom = 1.0
+	p.offset_left = -ms0.x - 10
+	p.offset_top = -ms0.y - 10
+	p.offset_right = -10
+	p.offset_bottom = -10
+	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	return p
+
+func _update_hero_card() -> void:
+	if _hero_fol and is_instance_valid(_hero_fol) and ms:
+		_hero_fol.value = float(ms.fol)
+		_hero_fol.add_theme_stylebox_override("fill", UI.bar_fill(HubKit.energy_color(int(ms.fol)), 7))
+
+## Estado C (lance decisivo): no HUB 2.0 a narração e a barra de pressão recolhem enquanto você decide.
+func _focus_ui(on: bool) -> void:
+	if not ImmersiveMode.enabled(): return
+	for n in [_feed_card, _mom_bar]:
+		if n and is_instance_valid(n): n.visible = not on
+	if not on: _update_hero_card()
+
+## Estado H (pausa): o relógio, o minicampo e a narração param até CONTINUAR. Abre pelo botão II
+## do placar ou pelo VOLTAR do Android. Sair = simular o resto (a partida nunca fica pela metade).
+func pause_menu() -> void:
+	if GameManager.match_session == null or main == null or main.modal_open: return
+	_set_paused(true)
+	var spd := _spd()
+	var sname := "NORMAL" if spd < 1.3 else ("RÁPIDA" if spd < 2.0 else "TURBO")
+	var l3d: bool = SaveManager.settings.get("lance3d", true)
+	main.modal("PARTIDA PAUSADA", "%s %d x %d %s\n%s' · o jogo espera você." % [S().club, int(ms.sc[0]), int(ms.sc[1]), ms.opp, MatchEngine.mlabel({"m": ms.minute, "mt": ms.minute_txt})], [
+		{"t": "CONTINUAR"},
+		{"t": "VELOCIDADE: " + sname, "style": "ghost", "cb": func():
+			SaveManager.settings.match_speed = 1.6 if spd < 1.3 else (2.5 if spd < 2.0 else 1.0)
+			SaveManager.save_settings()
+			_reopen_pause.call_deferred()},
+		{"t": "LANCES 3D: " + ("LIGADOS" if l3d else "DESLIGADOS"), "style": "ghost", "cb": func():
+			SaveManager.settings.lance3d = not l3d
+			SaveManager.save_settings()
+			_reopen_pause.call_deferred()},
+		{"t": "SIMULAR O RESTO E SAIR", "style": "ghost", "cb": func():
+			_set_paused(false)
+			sim_rest_and_finish()}],
+		Assets.npc("ref", "apito"), {}, UI.GOLD)
+	# fecha por qualquer caminho (botão, VOLTAR do Android): o jogo continua de onde parou
+	while is_inside_tree() and main.modal_open:
+		await get_tree().process_frame
+	if not _reopening: _set_paused(false)
+
+var _reopening := false
+func _reopen_pause() -> void:
+	_reopening = true
+	await get_tree().process_frame
+	_reopening = false
+	if is_inside_tree(): pause_menu()
+
+func _set_paused(on: bool) -> void:
+	paused = on
+	if _clock_tw and _clock_tw.is_valid():
+		if on: _clock_tw.pause()
+		else: _clock_tw.play()
+	if is_instance_valid(pitch):
+		pitch.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+## Espera enquanto a partida está pausada.
+func _while_paused() -> void:
+	while paused and is_inside_tree():
+		await get_tree().process_frame
+
+# ---------- partida ao vivo ----------
+func _live() -> void:
+	ms = GameManager.match_session
+	var s := S()
+	_shown_min = int(ms.minute)
+	_shown_sc = [int(ms.sc[0]), int(ms.sc[1])]
+	_mom_base = clampf(0.5 + (float(ms.T) - float(ms.O)) * 0.012, 0.3, 0.7)
+	if _mom_bar == null: _mom = _mom_base
+	# v22.5: HUB 2.0: placar de transmissão compacto (a partida ocupa a tela); CLÁSSICA: o de antes
+	if ImmersiveMode.enabled(): _board_hub2(s)
+	else: _board_classic(s)
 	var pc := UI.card(Color("#2f7a45"), Color("#0e1a12"))
 	var pwrap := Control.new()
-	pwrap.custom_minimum_size = Vector2(0, 330)
+	pwrap.custom_minimum_size = Vector2(0, _pitch_h())
 	pwrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pitch = PitchView.new()
 	pitch.number = int(s.num)
@@ -496,6 +718,7 @@ func _live() -> void:
 	_live_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_live_hint.modulate.a = 0.0
 	pwrap.add_child(_live_hint)
+	if ImmersiveMode.enabled(): pwrap.add_child(_hero_card(s))
 	pc.add_child(pwrap)
 	pc.gui_input.connect(func(ev: InputEvent):
 		# toque curto no campo pula o jogo corrido (arrastar para rolar não conta)
@@ -511,6 +734,7 @@ func _live() -> void:
 		if ms.i > 0: pv_ref.kickoff(1 if randf() < 0.5 else 0))
 	var fc := UI.card(Color("#3a1a20"), Color("#0e0709"))
 	fc.custom_minimum_size.y = 150
+	_feed_card = fc
 	feed = UI.vbox(8)
 	fc.add_child(feed)
 	box.add_child(fc)
@@ -609,6 +833,11 @@ func _live_play(to_m: int, kind: String = "") -> void:
 	while (Time.get_ticks_msec() - t0) / 1000.0 < dur and not _skip_live:
 		await get_tree().process_frame
 		if not is_inside_tree(): return
+		if paused:
+			var tp := Time.get_ticks_msec()
+			await _while_paused()
+			if not is_inside_tree(): return
+			t0 += Time.get_ticks_msec() - tp   # o tempo parado não conta
 		_mom = lerpf(_mom, _mom_base, 0.01)
 		_refresh_pressure()
 	if kind != "" and is_instance_valid(pitch) and not _skip_live:
@@ -891,6 +1120,9 @@ func _step() -> void:
 		return
 	running = true
 	UI.clear(action_box)
+	_focus_ui(false)
+	if paused: await _while_paused()
+	if not is_inside_tree() or not is_instance_valid(action_box): return
 	if flow.stage in ["", "KICKOFF", "MATCH_RESUME"]: flow.mark("LIVE_GAMEPLAY")
 	var r := ms.advance()
 	await _drain()
@@ -918,6 +1150,9 @@ func _spd() -> float:
 
 func _drain() -> void:
 	while not queue.is_empty():
+		if paused:
+			await _while_paused()
+			if not is_inside_tree(): return
 		var it: Dictionary = queue.pop_front()
 		_add_line(it)
 		await get_tree().create_timer(speed / _spd()).timeout
@@ -1088,6 +1323,7 @@ func _decision(r: Dictionary) -> void:
 		c.add_child(ob)
 		FX.slide_in(ob, 0.07 * i)
 	_focus_actions()
+	_focus_ui(true)
 	if _auto_finish:
 		# v22.4: a chance que a jogada armou: o chute abre sozinho (a finalização da Fase 02)
 		_auto_finish = false

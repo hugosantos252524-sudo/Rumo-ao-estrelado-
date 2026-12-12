@@ -2554,6 +2554,8 @@ func _ready() -> void:
 	await _v223_tests(main)
 	_p("== Fase 03: construção de jogadas (passe, drible, disputa) em 3D (v22.4)")
 	await _v224_tests(main)
+	_p("== HUB 2.0: modo imersivo, origem do VOLTAR e reversão para a clássica (v22.5)")
+	await _v225_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -4864,3 +4866,82 @@ func _play_stage(st: String, secs: float) -> Control:
 		if lab and lab.visible and String(lab.stage) == st: return lab
 		await get_tree().process_frame
 	return null
+
+
+## v22.5 (HUB 2.0): main falso para testar o gerenciador do modo imersivo sem trocar telas.
+class FakeMain extends Node:
+	var PARENT := {"inventory": "player", "calendar": "more"}
+	var current: Node = null
+	var overlay := Control.new()
+	func can_access_career_module() -> bool: return true
+
+func _v225_tests(main: Node) -> void:
+	var keep_ui = SaveManager.settings.get("ui_hub", null)
+	var keep_fs = SaveManager.settings.get("android_fs", null)
+	SaveManager.settings.erase("ui_hub")
+	ok(ImmersiveMode.enabled(), "HUB 2.0 é o padrão (sem a opção salva)")
+	var fm := FakeMain.new()
+	add_child(fm)
+	var im := ImmersiveMode.new(fm)
+	var L := func(n: String, bars: bool = true) -> String:
+		var l := im.layout(n, bars)
+		return "%s/%s" % [l.top, "nav" if l.nav else "-"]
+	ok(L.call("home") == "hub/nav", "HUB: cabeçalho do HUB e navegação", L.call("home"))
+	var mods_ok := true
+	for n in ["player", "training", "club", "life", "calendar", "more", "news", "inventory", "settings"]:
+		if L.call(n) != "ctx/-": mods_ok = false
+	ok(mods_ok, "módulos: barra de contexto e SEM navegação de baixo")
+	ok(L.call("match") == "ctx/-", "partida sem jogo em andamento: barra de contexto (com VOLTAR)")
+	ok(L.call("menu", false) == "none/-" and L.call("creation", false) == "none/-", "fora da carreira: nenhuma barra")
+	SaveManager.settings.ui_hub = "classico"
+	ok(not ImmersiveMode.enabled() and L.call("home") == "full/nav" and L.call("club") == "full/nav" and L.call("match") == "full/nav", "CLÁSSICA: tudo como antes (barra completa e navegação em todas as telas)")
+	SaveManager.settings.erase("ui_hub")
+	# origem do VOLTAR e rolagem
+	ok(im.on_go("home", "player", null) == -1 and im.back_target("player") == "home", "HUB -> jogador: VOLTAR leva ao HUB")
+	im.on_go("player", "inventory", null)
+	ok(im.back_target("inventory") == "player" and im.stack == ["home", "player"], "jogador -> inventário: VOLTAR leva ao jogador", str(im.stack))
+	im.on_go("inventory", "player", null)
+	ok(im.stack == ["home"], "voltar para uma tela do caminho recorta a pilha (sem laço)", str(im.stack))
+	var sc := Screen.new()
+	sc.use_scroll = false
+	sc.scroll = ScrollContainer.new()
+	sc.scroll.scroll_vertical = 0
+	im.scroll_mem["home"] = 640
+	ok(im.on_go("player", "home", sc) == 640 and im.stack.is_empty(), "voltar ao HUB devolve a rolagem guardada e limpa a pilha")
+	ok(im.on_go("home", "club", null) == -1, "módulo aberto pela primeira vez começa do topo")
+	im.on_go("club", "menu", null)
+	ok(im.stack.is_empty() and im.scroll_mem.is_empty(), "saída para o menu limpa origem e rolagem")
+	im.stack.clear()
+	fm.current = Node.new()
+	fm.current.set_meta("back_to", "home")
+	ok(im.back_target("medical") == "home", "sem origem: usa o destino informado pela tela")
+	fm.current.free()
+	fm.current = null
+	ok(im.back_target("calendar") == "more" and im.back_target("training") == "home", "sem origem e sem destino: PARENT e, por fim, o HUB")
+	# atividades abertas por cima
+	var lay := Control.new()
+	lay.name = "TrainDrill"
+	fm.overlay.add_child(lay)
+	ok(im.activity_open(), "minigame aberto: atividade em andamento (VOLTAR não troca a tela)")
+	lay.name = "Lance3DGuardado"
+	ok(not im.activity_open(), "cena 3D guardada (escondida, reaproveitada) não conta como atividade")
+	lay.name = "Lance3D"
+	lay.visible = false
+	ok(not im.activity_open(), "cena 3D invisível não conta")
+	lay.visible = true
+	ok(im.activity_open(), "cena 3D visível conta")
+	# tela cheia do Android
+	SaveManager.settings.erase("android_fs")
+	ok(ImmersiveMode.android_bars_mode() == "sempre" and ImmersiveMode.system_bars_for("hub") == DisplayServer.WINDOW_MODE_FULLSCREEN, "Android: padrão continua com as barras do sistema ocultas")
+	SaveManager.settings.android_fs = "atividades"
+	ok(ImmersiveMode.system_bars_for("hub") == DisplayServer.WINDOW_MODE_WINDOWED and ImmersiveMode.system_bars_for("partida") == DisplayServer.WINDOW_MODE_FULLSCREEN, "Android SÓ NAS ATIVIDADES: barras no HUB, tela cheia na partida")
+	SaveManager.settings.android_fs = "qualquer"
+	ok(ImmersiveMode.android_bars_mode() == "sempre", "valor desconhecido volta ao padrão")
+	ok(HubKit.short3("Lobos FC") == "LOB" and HubKit.short3("FC Tigres") == "TIG" and HubKit.short3("São Paulo") == "SÃO", "siglas do placar compacto", HubKit.short3("São Paulo"))
+	fm.queue_free()
+	sc.scroll.free()
+	sc.free()
+	if keep_ui == null: SaveManager.settings.erase("ui_hub")
+	else: SaveManager.settings.ui_hub = keep_ui
+	if keep_fs == null: SaveManager.settings.erase("android_fs")
+	else: SaveManager.settings.android_fs = keep_fs

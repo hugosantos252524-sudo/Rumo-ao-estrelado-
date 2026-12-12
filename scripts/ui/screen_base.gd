@@ -184,6 +184,10 @@ func hero_header(bg: String, title: String, sub: String = "") -> void:
 
 func back_button(to: String) -> void:
 	if main == null or not main.can_access_career_module(): to = "menu"
+	# v22.5 (HUB 2.0): dentro da carreira o VOLTAR fica na barra de contexto, em cima (um só);
+	# a tela só informa o destino dela para quando não houver origem registrada
+	set_meta("back_to", to)
+	if to != "menu" and ImmersiveMode.enabled(): return
 	var b := UI.button("VOLTAR", func(): main.go(to), "ghost", 80)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.custom_minimum_size.x = 196

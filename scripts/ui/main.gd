@@ -59,6 +59,9 @@ var _last_tab := ""
 var _last_money = null
 var _last_notif := -1
 var _last_xp := -1.0
+## v22.5 (HUB 2.0): modo imersivo (o que aparece em volta de cada tela; origem e rolagem para o VOLTAR)
+var imm: ImmersiveMode
+var top_mode := "full"   # "full" (clássica), "hub" (HUB 2.0), "ctx" (módulo), "none"
 
 ## Lista de notificações; cada item leva à tela certa.
 func show_notifications() -> void:
@@ -219,6 +222,7 @@ func _ambient_lights() -> void:
 	add_child(p)
 
 func _ready() -> void:
+	imm = ImmersiveMode.new(self)
 	apply_ui_scale(false)
 	theme = UI.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -407,7 +411,7 @@ func refresh_nav_badges() -> void:
 	if can_access_career_module(): _style_nav()
 
 func _move_ind(tab: String) -> void:
-	if not _nav_btns.has(tab) or nav_ind == null:
+	if not _nav_btns.has(tab) or nav_ind == null or not nav.get_parent().visible:
 		if nav_ind: nav_ind.visible = false
 		return
 	nav_ind.visible = true
@@ -433,6 +437,13 @@ func _nav_sel() -> StyleBox:
 func _build_top() -> void:
 	UI.clear(top)
 	if not can_access_career_module(): return
+	# v22.5 (HUB 2.0): barra do HUB (cabeçalho do jogador) ou barra compacta de contexto dos módulos
+	if top_mode == "hub":
+		_build_hub_top()
+		return
+	if top_mode == "ctx":
+		_build_ctx_top()
+		return
 	var s := GameManager.s
 	var h := UI.hbox(12)
 	top.add_child(h)
@@ -447,18 +458,39 @@ func _build_top() -> void:
 	if s.get("captain", false): nm.add_child(UI.badge("C", UI.GOLD))
 	nm.add_child(UI.badge("OVR %d" % PlayerLogic.ovr(s), UI.GOLD))
 	v.add_child(nm)
+	v.add_child(_club_row(s))
+	v.add_child(UI.label(CalendarSys.date_str(s).to_upper(), UI.FS - 7, UI.GOLD, true))
+	v.add_child(_xp_row(s))
+	h.add_child(v)
+	h.add_child(_bell_btn(s))
+	var r := UI.vbox(4)
+	r.size_flags_horizontal = Control.SIZE_SHRINK_END
+	r.custom_minimum_size.x = 170
+	r.add_child(_money_lbl(s, 36))
+	var eh := UI.hbox(6)
+	eh.add_child(UI.tex(Assets.lib_icon("bateria"), Vector2(26, 26)))
+	eh.get_child(0).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	eh.add_child(UI.label("%d" % s.en, UI.FS - 6, UI.WHITE, true, HORIZONTAL_ALIGNMENT_RIGHT))
+	r.add_child(eh)
+	r.add_child(UI.bar(float(s.en), 100, UI.GREEN if int(s.en) >= 50 else (UI.GOLD if int(s.en) >= 30 else UI.RED), 10))
+	h.add_child(r)
+
+## Escudo + "clube · categoria" (corta com "..." se faltar espaço: a barra nunca cresce).
+func _club_row(s: Dictionary, txt: String = "") -> HBoxContainer:
 	var cl := UI.hbox(8)
 	cl.add_child(UI.tex(Assets.crest(s.club), Vector2(28, 28)))
 	cl.get_child(0).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var clt := UI.label("%s · %s" % [s.club, Data.stage(s.stage).tag], UI.FS - 7, UI.MUTED)
-	clt.autowrap_mode = TextServer.AUTOWRAP_OFF   # a barra superior nunca cresce: corta com "..." se faltar espaço
+	var clt := UI.label(txt if txt != "" else "%s · %s" % [s.club, Data.stage(s.stage).tag], UI.FS - 7, UI.MUTED)
+	clt.autowrap_mode = TextServer.AUTOWRAP_OFF
 	clt.clip_text = true
 	clt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	clt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clt.custom_minimum_size.x = 0
 	cl.add_child(clt)
-	v.add_child(cl)
-	v.add_child(UI.label(CalendarSys.date_str(s).to_upper(), UI.FS - 7, UI.GOLD, true))
+	return cl
+
+## Nível + barra de XP (anima quando o XP sobe).
+func _xp_row(s: Dictionary) -> HBoxContainer:
 	var xr := UI.hbox(6)
 	var xl := UI.label("NV %d" % int(s.lvl), 14, UI.BLUE, true)
 	xl.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -467,15 +499,16 @@ func _build_top() -> void:
 	var xb := UI.bar(float(s.xp), float(int(s.lvl) * 100), UI.BLUE, 6)
 	xb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	xr.add_child(xb)
-	v.add_child(xr)
 	var xp_now := float(s.xp) + float(s.lvl) * 1000.0
 	if _last_xp >= 0 and xp_now > _last_xp and int(s.lvl) * 1000 <= int(_last_xp):
 		var old := float(_last_xp) - float(s.lvl) * 1000.0
 		xb.value = old
 		UI.when_ready(xb, func(): xb.create_tween().tween_property(xb, "value", float(s.xp), 0.6).set_trans(Tween.TRANS_CUBIC))
 	_last_xp = xp_now
-	h.add_child(v)
-	# sino da central de notificações
+	return xr
+
+## Sino da central de notificações (com o número de pendências).
+func _bell_btn(s: Dictionary) -> Button:
 	var nitems := NotifySys.items(s)
 	var badge_n := nitems.size() + NotifCenter.unread(s)   # pendências + notificações não lidas
 	var bell := Button.new()
@@ -501,12 +534,11 @@ func _build_top() -> void:
 	_last_notif = badge_n
 	UI.press_fx(bell)
 	bell.pressed.connect(func(): show_notifications())
-	h.add_child(bell)
-	var r := UI.vbox(4)
-	r.size_flags_horizontal = Control.SIZE_SHRINK_END
-	r.custom_minimum_size.x = 170
-	var money := UI.disp(FinanceSys.fmt(float(s.money)), 36, UI.GREEN if float(s.money) >= 0 else UI.RED, HORIZONTAL_ALIGNMENT_RIGHT)
-	r.add_child(money)
+	return bell
+
+## Saldo (anima a diferença quando o dinheiro muda).
+func _money_lbl(s: Dictionary, fsize: int) -> Label:
+	var money := UI.disp(FinanceSys.fmt(float(s.money)), fsize, UI.GREEN if float(s.money) >= 0 else UI.RED, HORIZONTAL_ALIGNMENT_RIGHT)
 	var m_new := float(s.money)
 	if _last_money != null and absf(float(_last_money) - m_new) >= 1.0:
 		var m_old := float(_last_money)
@@ -521,12 +553,84 @@ func _build_top() -> void:
 			if delta >= 1000: AudioManager.sfx("cash")
 			if delta >= 5000: Motion.burst(overlay, at + Vector2(60, 0), UI.GOLD, 10))
 	_last_money = m_new
-	var eh := UI.hbox(6)
-	eh.add_child(UI.tex(Assets.lib_icon("bateria"), Vector2(26, 26)))
-	eh.get_child(0).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	eh.add_child(UI.label("%d" % s.en, UI.FS - 6, UI.WHITE, true, HORIZONTAL_ALIGNMENT_RIGHT))
-	r.add_child(eh)
-	r.add_child(UI.bar(float(s.en), 100, UI.GREEN if int(s.en) >= 50 else (UI.GOLD if int(s.en) >= 30 else UI.RED), 10))
+	return money
+
+## HUB 2.0: cabeçalho do jogador no INÍCIO (avatar, nome, número, posição, idade, clube, OVR,
+## energia, saldo e notificações). Dados reais do save; toque no rosto abre o JOGADOR.
+func _build_hub_top() -> void:
+	var s := GameManager.s
+	var h := UI.hbox(10)
+	top.add_child(h)
+	var face := UI.portrait(Assets.hero_face(s.hero, PlayerLogic.mood(s)), 92, UI.RED)
+	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	face.gui_input.connect(_on_face_input)
+	h.add_child(face)
+	var v := UI.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var nm := UI.hbox(6)
+	var nl := UI.disp(String(s.nick).to_upper(), 36, UI.WHITE)
+	nl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	nl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nm.add_child(nl)
+	nm.add_child(UI.badge("#%d" % s.num, UI.RED))
+	if s.get("captain", false): nm.add_child(UI.badge("C", UI.GOLD))
+	v.add_child(nm)
+	var pl := UI.label("%s · %d ANOS" % [String(s.pos).to_upper(), int(s.age)], UI.FS - 8, UI.GOLD, true)
+	pl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	pl.clip_text = true
+	pl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(pl)
+	v.add_child(_club_row(s))
+	v.add_child(_xp_row(s))
+	h.add_child(v)
+	h.add_child(HubKit.ovr_box(PlayerLogic.ovr(s), 80))
+	var r := UI.vbox(2)
+	r.size_flags_horizontal = Control.SIZE_SHRINK_END
+	r.custom_minimum_size.x = 150
+	var mr := UI.hbox(0)
+	mr.add_child(_bell_btn(s))
+	var ml := _money_lbl(s, 30)
+	ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mr.add_child(ml)
+	r.add_child(mr)
+	r.add_child(HubKit.energy(int(s.en), 150))
+	h.add_child(r)
+
+## HUB 2.0: barra compacta dos módulos (VOLTAR discreto, nome do módulo e o essencial do jogador).
+func _build_ctx_top() -> void:
+	var s := GameManager.s
+	var h := UI.hbox(12)
+	top.add_child(h)
+	h.add_child(HubKit.back_pill(func(): _back()))
+	var v := UI.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var t: Array = ImmersiveMode.TITLES.get(current_name, [current_name.to_upper(), ""])
+	var tl := UI.disp(String(t[0]), 34, UI.WHITE)
+	tl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tl.clip_text = true
+	tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(tl)
+	var sub := CalendarSys.date_str(s).to_upper()
+	if String(t[1]) != "": sub = String(t[1]).to_upper() + "  ·  " + sub
+	var sl := UI.label(sub, 15, UI.GOLD, true)
+	sl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sl.clip_text = true
+	sl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(sl)
+	h.add_child(v)
+	var face := UI.portrait(Assets.hero_face(s.hero, PlayerLogic.mood(s)), 64, UI.RED)
+	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	face.gui_input.connect(_on_face_input)
+	h.add_child(face)
+	var r := UI.vbox(4)
+	r.size_flags_horizontal = Control.SIZE_SHRINK_END
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.custom_minimum_size.x = 118
+	var ob := UI.badge("OVR %d" % PlayerLogic.ovr(s), UI.GOLD)
+	ob.size_flags_horizontal = Control.SIZE_SHRINK_END
+	r.add_child(ob)
+	r.add_child(HubKit.energy(int(s.en), 118))
 	h.add_child(r)
 
 ## Casamento e nascimento: momento especial com confete (depois do que estiver na tela).
@@ -682,16 +786,10 @@ func go(name: String) -> bool:
 	var token := _nav_token
 	get_tree().create_timer(NAV_TIME, true).timeout.connect(func():
 		if token == _nav_token: is_navigating = false)
-	var bars_appear := bars and not top.visible
-	top.visible = bars
-	_place_fades.call_deferred()
-	nav.get_parent().visible = bars
-	if nav_ind: nav_ind.visible = bars
-	if bars_appear:
-		# entrando na carreira: as barras surgem com a tela, sem "pular" na frente do menu
-		for bar in [top, nav.get_parent()]:
-			bar.modulate.a = 0.0
-			bar.create_tween().tween_property(bar, "modulate:a", 1.0, 0.2)
+	# v22.5: o modo imersivo decide o que fica em volta da tela (na CLÁSSICA: tudo, como antes)
+	var restore_y := imm.on_go(current_name, name, current)
+	var lay := imm.layout(name, bars)
+	_apply_layout(lay)
 	# direção pela ordem das abas: ir para a direita entra pela direita; voltar entra pela esquerda
 	var dir := _nav_dir(current_name, name)
 	scr.position.x = (12.0 if Motion.reduced() else 56.0) * dir
@@ -716,10 +814,41 @@ func go(name: String) -> bool:
 		tw.tween_property(old, "position:x", (-12.0 if Motion.reduced() else -56.0) * dir, 0.2)
 		tw.chain().tween_callback(old.queue_free)
 	if bars: _on_state()
+	ImmersiveMode.restore_scroll(scr, restore_y)
 	set_bg(name)
 	AudioManager.set_context("menu" if not bars else ("partida" if name == "match" and GameManager.match_session else "carreira"))
 	_maybe_hugo(name)
 	return true
+
+## v22.5: mostra/esconde a barra de cima e a navegação conforme o modo imersivo (com fade ao surgir)
+## e aplica a tela cheia do sistema no Android (só se a opção pedir).
+func _apply_layout(lay: Dictionary) -> void:
+	var navp: Control = nav.get_parent()
+	var tshow: bool = String(lay.top) != "none"
+	var nshow: bool = bool(lay.nav)
+	var appear := [tshow and not top.visible, nshow and not navp.visible]
+	top_mode = String(lay.top)
+	top.visible = tshow
+	navp.visible = nshow
+	if nav_ind: nav_ind.visible = nshow
+	_place_fades.call_deferred()
+	for i in 2:
+		if appear[i]:
+			# as barras surgem com a tela, sem "pular" na frente dela
+			var bar: Control = [top, navp][i]
+			bar.modulate.a = 0.0
+			bar.create_tween().tween_property(bar, "modulate:a", 1.0, 0.2)
+	imm.profile = String(lay.profile)
+	ImmersiveMode.apply_system_bars(imm.profile)
+
+## v22.5: a tela atual mudou de estado (ex.: a partida começou ou acabou): refaz o que fica em volta.
+func relayout() -> void:
+	if current_name == "" or imm == null: return
+	var bars := not current_name in ImmersiveMode.NO_BARS and can_access_career_module()
+	var lay := imm.layout(current_name, bars)
+	if String(lay.top) == top_mode and bool(lay.nav) == nav.get_parent().visible: return
+	_apply_layout(lay)
+	if bars: _on_state()
 
 ## +1: a tela nova vem da direita (aba à direita ou tela "filha"); -1: vem da esquerda (voltar).
 func _nav_dir(from: String, to: String) -> float:
@@ -805,7 +934,15 @@ func _back() -> void:
 	if modal_open:
 		close_modal()
 		return
+	# v22.5: minigame, lance 3D ou cena da partida aberta por cima: o VOLTAR não troca a tela de baixo
+	if imm and imm.activity_open(): return
 	if current_name == "match" and GameManager.match_session:
+		# HUB 2.0: o VOLTAR do Android na partida abre a pausa (continuar, configurações, sair)
+		if ImmersiveMode.enabled() and current and current.has_method("pause_menu"): current.pause_menu()
+		return
+	if ImmersiveMode.enabled() and can_access_career_module() and current_name != "home" and SCREENS.has(current_name) and not current_name in ImmersiveMode.NO_BARS:
+		# HUB 2.0: volta para a tela de origem (ou para o HUB)
+		go(imm.back_target(current_name))
 		return
 	if not can_access_career_module() and current_name != "menu": go("menu")
 	elif PARENT.has(current_name): go(PARENT[current_name])

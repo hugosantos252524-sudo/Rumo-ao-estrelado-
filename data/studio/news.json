@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_225",
+   "version": "22.5",
+   "type": "update",
+   "title": "Atualização 22.5: HUB 2.0, a carreira em tela cheia",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "O INÍCIO virou o HUB da sua carreira:\n\n• Cabeçalho com seu jogador: posição, idade, clube, OVR, energia e saldo.\n• Próximo compromisso com os escudos, data, horário e estádio, e o botão IR PARA A PARTIDA no dia do jogo.\n• Notícias e eventos lado a lado, resumo da carreira e atalhos para Jogador, Treinamento, Partida, Clube, Vida pessoal e Calendário.\n• Nas atividades a barra de baixo some: a tela é toda do módulo, com um botão discreto de voltar em cima.\n• A partida ocupa a tela: placar de transmissão compacto, campo maior, seu cartão no canto do campo e pausa (botão II ou VOLTAR do celular).\n• Ao voltar para o HUB, a tela continua onde você parou.\n• Prefere como era? Configurações > Interface > CLÁSSICA.\n\nSua carreira e seus saves continuam exatamente como estavam."
+  },
+  {
    "id": "update_224",
    "version": "22.4",
    "type": "update",
    "title": "Atualização 22.4: passes, dribles e jogadas em 3D",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "Agora você também constrói a jogada em 3D:\n\n• Arraste da bola até o companheiro para passar. Passe curto, longo, em profundidade ou de primeira.\n• Arraste para o lado, para trás ou em zigue-zague para driblar: corte, mudança de direção, PROTEGER BOLA e finta.\n• Botões de contexto para quem prefere tocar: PASSE, PASSE LONGO, DRIBLE, PROTEGER BOLA.\n• Os companheiros se apresentam, infiltram e abrem o campo; os marcadores pressionam e fecham a linha de passe.\n• Quando a jogada abre espaço, toque em FINALIZAR e chute em 3D.\n• O resultado continua sendo decidido pelo jogo, com base nos seus atributos. As assistências contam nas suas estatísticas.\n• Em Configurações: passes e dribles em 3D só nos lances importantes (padrão), em todos ou em nenhum.\n• Se o 3D falhar, a partida continua normalmente.\n\nSua carreira e seus saves continuam exatamente como estavam."
   },
   {

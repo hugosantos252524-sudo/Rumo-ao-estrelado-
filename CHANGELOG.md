@@ -2,6 +2,18 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 22.5 (12/12/2026): HUB 2.0, experiência imersiva
+
+- `ImmersiveMode` (`scripts/ui/immersive_mode_manager.gd`): decide o que aparece em volta de cada tela (HUB, módulo, partida ou clássica), guarda a origem para o VOLTAR e a rolagem de cada tela, bloqueia o VOLTAR durante minigames e lances 3D e aplica a tela cheia do Android (opcional). Não é uma segunda navegação: `main.go()` continua sendo a única porta.
+- `HubKit` (`scripts/ui/hub_kit.gd`): cartões, títulos de seção, pílulas, caixa de OVR, energia, botão de voltar, atalhos com arte, escudo com nome e sigla de placar.
+- INÍCIO (HUB 2.0): data e temporada, próximo compromisso (escudos, competição, data, horário, mando e estádio), o painel do dia de sempre, notícias e eventos lado a lado, resumo da carreira, atalhos 3 x 2, vida, metas e objetivos. Só dados do save.
+- Módulos: a navegação de baixo some; em cima, barra de contexto com VOLTAR, título do módulo, rosto, OVR e energia. Um só VOLTAR (o da tela some no HUB 2.0).
+- Partida: placar de transmissão compacto com pausa, campo maior (42% da altura), cartão do jogador no campo, lance decisivo com a interface reduzida, pausa que para relógio, minicampo e narração.
+- VOLTAR do Android: volta para a origem; na partida abre a pausa; durante minigame ou lance 3D não troca a tela.
+- Configurações > Interface: HUB 2.0 (padrão) ou CLÁSSICA (a interface anterior, inteira). Barras do Android: sempre ocultas (padrão, como antes) ou só nas atividades.
+- Testes: `hub2_shots` (HUB, módulos, VOLTAR, rolagem, partida, pausa, 3D, clássica, resoluções, save) e bloco v22.5 no `test_runner`.
+- Sem mudança de save nem de `SAVE_VERSION`; preferências novas só em `settings` (`ui_hub`, `android_fs`).
+
 ## 22.4 (12/12/2026): Fase 03, construção de jogadas em 3D
 
 - `P3DPlayBridge` (`scripts/match/pixel3d_play_bridge.gd`): tipos de passe (curto, longo, em profundidade, de primeira) e de drible (curto, corte, mudança de direção, proteger, finta), botões de contexto, gesto em intenção, modificador limitado a 6 pontos, disputas e tradução do resultado.

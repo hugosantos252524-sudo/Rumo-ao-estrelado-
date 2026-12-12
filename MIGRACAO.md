@@ -1803,6 +1803,15 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 87. Versão 22.5 (HUB 2.0: experiência imersiva)
+
+- `main.go()` chama `imm.on_go(de, para, tela_antiga)` (guarda rolagem e origem) e `imm.layout(tela, barras)` → `{top: full/hub/ctx/none, nav, profile}` → `_apply_layout()`. `relayout()` refaz o layout quando a tela muda de estado (partida começa/termina).
+- `_build_top()` tem três formas: clássica (a de antes), `_build_hub_top()` e `_build_ctx_top()`. Sino, saldo e XP viraram funções reaproveitadas pelas três.
+- `_back()`: atividade aberta → nada; partida ao vivo → `pause_menu()`; HUB 2.0 → `imm.back_target()` (pilha de origem → destino da tela via `back_to` → `PARENT` → HUB); clássica → regra antiga.
+- `Screen.back_button(to)`: guarda `back_to`; no HUB 2.0 não desenha o botão (o VOLTAR fica na barra de contexto).
+- `match_screen`: `_board_hub2()` / `_board_classic()`, `_pitch_h()`, `_hero_card()`, `_focus_ui()`, `pause_menu()` + `paused` (relógio, minicampo, narração e próximo lance esperam).
+- `settings.ui_hub` ("hub2"/"classico") e `settings.android_fs` ("sempre"/"atividades"): preferências, não save.
+
 ## 86. Versão 22.4 (Fase 03: construção de jogadas em 3D)
 
 - Fluxo: `match_screen._choose` → `P3DPlayBridge.can_interact` → `Play3D.play_live(host, opts, resolver)` → gesto ou botão → `resolver(intent)` → `MatchEngine.choose(i, {}, intent)` → a cena mostra `outcome_of(res)`.

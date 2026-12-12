@@ -432,6 +432,26 @@ func _settings() -> void:
 			main.toast("Animações " + ("completas" if aval == "full" else "reduzidas"), "info")
 			refresh()))
 	an.add_child(ah)
+	# v22.5: HUB 2.0 (interface imersiva) ou a interface anterior; tela cheia do Android
+	var iv := UI.section(box, "INTERFACE")
+	iv.add_child(UI.small("HUB 2.0: o INÍCIO vira o centro da carreira e as atividades ocupam a tela inteira (sem a barra de baixo). Clássica: a interface anterior, com a barra em todas as telas."))
+	var ih := UI.hbox(8)
+	for opt in [["HUB 2.0", "hub2"], ["CLÁSSICA", "classico"]]:
+		var ival: String = opt[1]
+		ih.add_child(UI.chip(String(opt[0]), String(st.get("ui_hub", "hub2")) == ival, func():
+			st.ui_hub = ival
+			SaveManager.save_settings()
+			if main and main.has_method("relayout"): main.relayout()
+			main.toast("Interface " + ("HUB 2.0" if ival == "hub2" else "clássica"), "info")
+			refresh()))
+	iv.add_child(ih)
+	if OS.get_name() == "Android" or OS.has_feature("editor") or OS.has_feature("pc"):
+		var afs := ImmersiveMode.android_bars_mode()
+		iv.add_child(UI.chip("Barras do Android: " + ("SEMPRE OCULTAS" if afs == "sempre" else "SÓ OCULTAS NAS ATIVIDADES"), afs == "sempre", func():
+			st.android_fs = "atividades" if ImmersiveMode.android_bars_mode() == "sempre" else "sempre"
+			SaveManager.save_settings()
+			if main and main.get("imm"): ImmersiveMode.apply_system_bars(main.imm.profile)
+			refresh()))
 	var gv := UI.section(box, "JOGO")
 	gv.add_child(UI.chip("Dicas do Hugo: " + ("LIGADAS" if st.hugo_tips else "DESLIGADAS"), st.hugo_tips, func():
 		st.hugo_tips = not st.hugo_tips
