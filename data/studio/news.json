@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_223",
+   "version": "22.3",
+   "type": "update",
+   "title": "Atualização 22.3: você finaliza o lance em 3D",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "Agora o chute em 3D é seu:\n\n• Deslize o dedo para escolher o canto, a altura e a força. O resultado continua sendo decidido pelo jogo, com base nos seus atributos; o seu gesto ajuda ou atrapalha um pouco.\n• Tipos de chute: colocado, forte, rasteiro, por cobertura, voleio e de primeira.\n• Novos resultados na cena: bola na trave e defesa com rebote na área.\n• Modo simplificado: toque em ESQUERDA, MEIO ou DIREITA.\n• Em Configurações: escolha o controle (deslizar, tocar ou só assistir), as cinemáticas, os efeitos e a qualidade do 3D.\n• Se o 3D falhar, a partida continua normalmente.\n\nSua carreira e seus saves continuam exatamente como estavam."
+  },
+  {
    "id": "update_222",
    "version": "22.2",
    "type": "update",
    "title": "Atualização 22.2: jogo mais estável no celular",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "Esta versão corrige o jogo fechando sozinho ao abrir no celular:\n\n• A ponte das notificações do sistema saiu do APK por enquanto. Os avisos continuam na Central dentro do jogo.\n• Se o jogo fechar sozinho, na próxima abertura ele desliga sozinho o recurso que estava rodando (lance 3D, notificações ou animações pesadas) e avisa você.\n• O jogo usa menos memória ao longo da sessão: imagens que nenhuma tela usa são liberadas.\n• Correção de um erro na abertura que só acontecia no Android.\n\nSua carreira e seus saves continuam exatamente como estavam."
   },
   {

@@ -527,14 +527,16 @@ func _run(id: int) -> void:
 
 ## Chute a partir de um gesto já pronto (usado pela entrada de toque e pelos testes).
 func swipe(points: PackedVector2Array, dur: float) -> Dictionary:
-	if stage != "C": return {"valid": false, "reason": "fora da etapa do swipe"}
+	if stage != "C" or (match_mode and resolved): return {"valid": false, "reason": "fora da etapa do swipe"}
 	var s := P3DShot.from_swipe(points, dur, size.y, aim)
 	if not bool(s.valid):
 		_hint.text = String(s.reason).to_upper()
 		_last_hint = String(s.reason)
 		return s
 	if match_mode:
-		# na partida o dedo escolhe o canto e a altura; o MatchEngine já decidiu o resultado
+		# v22.3: o gesto vira intenção e vai para o MatchEngine (uma vez); a cena mostra o que voltou
+		if resolver.is_valid() and not resolved:
+			if not _resolve(P3DMatchBridge.intent_from_swipe(s, shot_type)): return s
 		shot = forced_shot(forced, s.target, float(s.power))
 		shot.len = s.get("len", 0.0)
 	else:
@@ -576,7 +578,7 @@ func _kick_seq(id: int) -> void:
 		return
 	_set_stage("F")
 	_celebrate()
-	if not await _wait_sim(1.6 if reduced else (2.2 if match_mode else 3.0), id):
+	if not await _wait_sim(1.6 if (reduced or not cine) else (2.2 if match_mode else 3.0), id):
 		if id != _seq: return
 	_end_lance()
 
@@ -690,7 +692,8 @@ func _sim_step(dt: float) -> void:
 	if _launched and not _gk.get("reacted", false) and _sim_time - _launch_time >= _react_delay:
 		_keeper_react()
 	_keeper_step(dt)
-	ball.step(dt, _keeper_points() if not _saved else [])
+	# v22.3: na partida o goleiro só encosta na bola quando o motor decidiu DEFESA
+	ball.step(dt, _keeper_points() if not _saved and (not match_mode or forced == "DEFESA") else [])
 
 func _launch() -> void:
 	_launched = true
@@ -713,7 +716,7 @@ func _kick_shake(a: float) -> void:
 
 ## Câmera lenta quando a bola chega ao gol pelo lado de dentro (só com animações completas).
 func _slowmo_check() -> void:
-	if reduced or _slow_used or not _launched or result != "" or not ball.flying: return
+	if reduced or not cine or _slow_used or not _launched or result != "" or not ball.flying: return
 	if ball.position.z > 3.2 or ball.vel.z >= 0.0: return
 	var t := P3DShot.time_to_z(ball.position, ball.vel, 0.0)
 	if t < 0.0: return
@@ -843,6 +846,7 @@ func _on_ball(kind: String, at: Vector3) -> void:
 			var spd := ball.vel.length()
 			var k := String(_gk.get("kind", ""))
 			var catch_it := (k in ["block", "high", ""] and spd < 26.0) or (k == "dive" and spd < 16.0) or (k == "watch" and spd < 20.0)
+			if match_mode and rebound_show: catch_it = false      # v22.3: o motor deu rebote: o goleiro espalma
 			if catch_it:
 				var hm := (keeper.hand_l.global_position + keeper.hand_r.global_position) * 0.5
 				ball.global_position = hm + Vector3(0, 0, 0.12)
@@ -857,7 +861,7 @@ func _on_ball(kind: String, at: Vector3) -> void:
 				_sfx("save", 2.0, 1.1)
 				_burst("spark", at, 0.6)
 				_kick_shake(0.12)
-				_finish("DEFESA", "ESPALMOU" if k == "dive" else "DEFESA COM O CORPO")
+				_finish("DEFESA", "ESPALMOU" if (k == "dive" or rebound_show) else "DEFESA COM O CORPO")
 			_cam("keeper", 0.35)
 		"post":
 			_post_hit = true
@@ -865,8 +869,12 @@ func _on_ball(kind: String, at: Vector3) -> void:
 			_burst("spark", at, 1.0)
 			_kick_shake(0.25)
 			if result == "": _cam("goal_side", 0.3)
+			if match_mode and forced == "TRAVE" and result == "": _post_out(at)
 		"goal":
 			if result != "": return
+			if match_mode and forced in ["TRAVE", "ERRO", "IMPEDIMENTO"]:
+				_post_out(at)      # o motor decidiu sem gol: a bola explode na trave e volta
+				return
 			if forced == "DEFESA":
 				# último recurso: o goleiro tira em cima da linha (a partida decidiu defesa)
 				ball.vel = Vector3(signf(at.x if absf(at.x) > 0.05 else 1.0) * 5.0, 2.5, 3.0)
@@ -892,6 +900,11 @@ func _on_ball(kind: String, at: Vector3) -> void:
 			_sfx("net", 0.0)
 		"out":
 			if result != "": return
+			if match_mode and forced == "IMPEDIMENTO":
+				_finish("IMPEDIMENTO", "A BANDEIRA SUBIU")
+				_sfx("whistle", 0.0)
+				_cam("miss", 0.4)
+				return
 			_finish("ERRO", "NA TRAVE" if _post_hit else ("POR CIMA DO TRAVESSÃO" if at.y >= P3DShot.GOAL_H else "PARA FORA"))
 			_sfx("ooh", 0.0)
 			_cam("miss", 0.4)
@@ -910,6 +923,10 @@ func _goal_detail(at: Vector3) -> String:
 
 func _finish(r: String, detail: String) -> void:
 	if result != "": return
+	# v22.3: na partida a cena SEMPRE termina com o que o MatchEngine decidiu
+	if match_mode and forced != "" and r != forced:
+		r = forced
+		detail = String(FORCED_DETAIL.get(forced, detail))
 	result = r
 	result_detail = detail
 	_result_time = _sim_time
@@ -918,10 +935,12 @@ func _show_banner() -> void:
 	if result == "": return
 	_banner.visible = true
 	_banner_sub.visible = true
-	_banner.text = {"GOL": "GOL!", "DEFESA": "DEFESA!", "ERRO": "ERROU!"}.get(result, result)
-	_banner.add_theme_color_override("font_color", {"GOL": Color("#ffd21f"), "DEFESA": Color("#6fe3ff"), "ERRO": Color("#ff6b6b")}.get(result, Color.WHITE))
+	_banner.text = {"GOL": "GOL!", "DEFESA": "DEFESA!", "ERRO": "ERROU!", "TRAVE": "NA TRAVE!", "IMPEDIMENTO": "IMPEDIMENTO"}.get(result, result)
+	_banner.add_theme_color_override("font_color", {"GOL": Color("#ffd21f"), "DEFESA": Color("#6fe3ff"), "ERRO": Color("#ff6b6b"), "TRAVE": Color("#ffa23a"), "IMPEDIMENTO": Color("#ffd21f")}.get(result, Color.WHITE))
 	var kmh := int(round(float(shot.get("speed", 0.0)) * 3.6))
 	_banner_sub.text = "%s · %d KM/H · FORÇA %d%%" % [result_detail, kmh, int(round(float(shot.get("power", 0.0)) * 100.0))]
+	if result == "IMPEDIMENTO": _banner_sub.text = result_detail
+	elif result == "DEFESA" and rebound_show: _banner_sub.text = "%s · A BOLA SOBRA NA ÁREA!" % result_detail
 
 ## Etapa F: o atacante corre para a lateral e comemora (gol); o goleiro vibra (defesa); lamento (erro).
 func _celebrate() -> void:
@@ -956,7 +975,8 @@ func _gk_getup() -> void:
 # ---------------------------------------------------------------- efeitos
 
 func _burst(kind: String, at: Vector3, amount_k: float) -> void:
-	var pk: float = float(PROFILES[profile_name].particles) * (0.5 if reduced else 1.0)
+	var pk: float = float(PROFILES[profile_name].particles) * (0.5 if reduced else 1.0) * fx_k
+	if pk <= 0.01: return
 	if kind == "confetti" and reduced: return
 	var p := CPUParticles3D.new()
 	p.one_shot = true
@@ -1200,22 +1220,50 @@ func measure(seconds: float) -> Dictionary:
 	return {"fps": frames / el, "worst_ms": worst, "frames": frames, "render": sv.size, "profile": profile_name,
 		"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))}
 
-# ---------------------------------------------------------------- modo partida (v22.1)
-## A mesma cena 3D, dentro da partida da carreira. Ela só MOSTRA o lance: o resultado
-## (GOL, DEFESA ou ERRO) já foi decidido pelo MatchEngine e chega em opts.outcome.
+# ---------------------------------------------------------------- modo partida (v22.1 / v22.3)
+## A mesma cena 3D, dentro da partida da carreira.
+## v22.1: só MOSTRA o lance; o resultado já veio do MatchEngine em opts.outcome.
+## v22.3 (Fase 02): com opts.resolve, a cena abre ANTES do resultado. O gesto do jogador vira uma
+## intenção (P3DMatchBridge), a intenção vai para o MatchEngine (resolve) UMA vez, e a cena mostra o
+## resultado que voltou: GOL, DEFESA (com rebote), ERRO, TRAVE ou IMPEDIMENTO. A animação nunca decide.
 
 static var auto_profile := ""   # "ECONOMICO" depois que um aparelho fraco foi detectado
+const FORCED_DETAIL := {"GOL": "NA REDE", "DEFESA": "O GOLEIRO PEGA", "ERRO": "PARA FORA", "TRAVE": "NA TRAVE", "IMPEDIMENTO": "A BANDEIRA SUBIU"}
+const SWIPE_WAIT := 3.5    # segundos esperando o dedo; depois o herói chuta sozinho
+const TOUCH_WAIT := 6.0    # modo simplificado: um pouco mais de tempo para escolher o canto
 var match_mode := false
 var forced := ""
+var resolver := Callable()
+var resolved := false
+var res_out := {}
+var intent_sent := {}
+var rebound_show := false
+var ctrl := "deslizar"          # "deslizar" ou "toque" (simplificado)
+var shot_type := "colocado"
+var types: Array = []
+var cine := true
+var fx_k := 1.0
 var _skip_all := false
 var _panel: PanelContainer
 var _caption: Label
 var _skip_btn: Button
+var _type_row: HBoxContainer
+var _corner_row: HBoxContainer
 
 ## Começa o lance da partida. Não espera: quem chama acompanha `stage` até "FIM" (ou o sinal done).
 func play_match(opts: Dictionary) -> void:
 	match_mode = true
-	forced = String(opts.get("outcome", "GOL"))
+	resolver = opts.get("resolve", Callable())
+	resolved = false
+	res_out = {}
+	intent_sent = {}
+	rebound_show = bool(opts.get("rebound", false))
+	forced = "" if resolver.is_valid() else String(opts.get("outcome", "GOL"))
+	ctrl = String(opts.get("ctrl", "deslizar"))
+	types = (opts.get("types", []) as Array).duplicate()
+	shot_type = String(opts.get("type", types[0] if not types.is_empty() else "colocado"))
+	cine = bool(opts.get("cine", true))
+	fx_k = clampf(float(opts.get("fx", 1.0)), 0.0, 1.0)
 	if seed_value >= 0: rng.seed = seed_value
 	else: rng.randomize()
 	_place_for(String(opts.get("kind", "shot")))
@@ -1224,7 +1272,10 @@ func play_match(opts: Dictionary) -> void:
 	if _amb: _amb.stop()           # a partida já tem a torcida dela
 	dev = false
 	cam_mode = 0
-	if auto_profile != "": set_profile(auto_profile)
+	var q := String(opts.get("quality", "auto"))
+	if q == "economico": set_profile("ECONOMICO")
+	elif q == "alta": set_profile("EQUILIBRADO")
+	elif auto_profile != "": set_profile(auto_profile)
 	_match_ui(String(opts.get("caption", "")))
 	restart()
 	_run_match(_seq)
@@ -1243,29 +1294,96 @@ func _match_ui(caption: String) -> void:
 	_stage_lbl.visible = false
 	_dev_lbl.visible = false
 	_hint.visible = false
-	if _caption != null:
-		_caption.text = caption
-		return
-	_caption = _label(caption, _font_big, 36, Color.WHITE, 8)
-	_caption.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption.offset_top = 34
-	add_child(_caption)
-	_skip_btn = Button.new()
-	_skip_btn.name = "btn_pular_3d"
-	_skip_btn.text = "PULAR"
-	_skip_btn.focus_mode = Control.FOCUS_NONE
-	_skip_btn.add_theme_font_override("font", _font_big)
-	_skip_btn.add_theme_font_size_override("font_size", 30)
-	_skip_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_skip_btn.offset_left = -200
-	_skip_btn.offset_top = -120
-	_skip_btn.offset_right = -24
-	_skip_btn.offset_bottom = -36
-	_skip_btn.pressed.connect(skip)
-	add_child(_skip_btn)
+	if _caption == null:
+		_caption = _label(caption, _font_big, 36, Color.WHITE, 8)
+		_caption.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_caption.offset_top = 34
+		add_child(_caption)
+		_skip_btn = _mk_btn("btn_pular_3d", "PULAR", 30)
+		_skip_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		_skip_btn.offset_left = -200
+		_skip_btn.offset_top = -120
+		_skip_btn.offset_right = -24
+		_skip_btn.offset_bottom = -36
+		_skip_btn.pressed.connect(skip)
+		add_child(_skip_btn)
+		# v22.3: tipos de chute que a situação permite (fileira no alto)
+		_type_row = HBoxContainer.new()
+		_type_row.name = "TiposDeChute"
+		_type_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		_type_row.offset_top = 96
+		_type_row.offset_left = 20
+		_type_row.offset_right = -20
+		_type_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		_type_row.add_theme_constant_override("separation", 10)
+		add_child(_type_row)
+		# v22.3: modo simplificado: tocar no canto (sem deslizar)
+		_corner_row = HBoxContainer.new()
+		_corner_row.name = "Cantos"
+		_corner_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		_corner_row.offset_top = -250
+		_corner_row.offset_bottom = -140
+		_corner_row.offset_left = 24
+		_corner_row.offset_right = -24
+		_corner_row.add_theme_constant_override("separation", 12)
+		add_child(_corner_row)
+		for c in [[-1, "ESQUERDA"], [0, "MEIO"], [1, "DIREITA"]]:
+			var b := _mk_btn("btn_canto_%d" % (int(c[0]) + 1), String(c[1]), 32)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.pressed.connect(kick_corner.bind(int(c[0])))
+			_corner_row.add_child(b)
+	_caption.text = caption
+	for ch in _type_row.get_children(): ch.queue_free()
+	if types.size() > 1:
+		for t in types:
+			var b := _mk_btn("btn_tipo_" + String(t), String(P3DMatchBridge.TYPES.get(t, {}).get("n", String(t).to_upper())), 24)
+			b.toggle_mode = true
+			b.button_pressed = String(t) == shot_type
+			b.pressed.connect(set_shot_type.bind(String(t)))
+			_type_row.add_child(b)
+	_show_controls(false)
 
-## Chute com o resultado imposto: alvo e força escolhidos para dar GOL, DEFESA ou ERRO.
+func _mk_btn(n: String, txt: String, fs: int) -> Button:
+	var b := Button.new()
+	b.name = n
+	b.text = txt
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 76)
+	b.add_theme_font_override("font", _font_big)
+	b.add_theme_font_size_override("font_size", fs)
+	return b
+
+## Tipos e cantos só aparecem enquanto o jogador pode chutar (etapas B e C), uma vez por lance.
+func _show_controls(on: bool) -> void:
+	if _type_row: _type_row.visible = on and resolver.is_valid() and not resolved and _type_row.get_child_count() > 0
+	if _corner_row: _corner_row.visible = on and resolver.is_valid() and not resolved and ctrl == "toque"
+
+func set_shot_type(t: String) -> void:
+	if resolved or not t in types: return
+	shot_type = t
+	for b in _type_row.get_children():
+		if b is Button: (b as Button).set_pressed_no_signal(String(b.name) == "btn_tipo_" + t)
+
+## Manda a intenção ao MatchEngine (uma vez só) e guarda o resultado que a cena vai mostrar.
+## false = o motor não tinha mais lance (partida simulada no meio): a cena termina sem chute.
+func _resolve(intent: Dictionary) -> bool:
+	if resolved: return forced != ""
+	resolved = true
+	_show_controls(false)
+	intent_sent = intent
+	var out: Variant = resolver.call(intent) if resolver.is_valid() else {}
+	res_out = out if out is Dictionary else {}
+	forced = P3DMatchBridge.outcome_of(res_out)
+	rebound_show = bool(res_out.get("rebound", false))
+	if forced == "":
+		result = ""
+		_set_stage("FIM")
+		done.emit("")
+		return false
+	return true
+
+## Chute com o resultado imposto: alvo e força escolhidos para dar GOL, DEFESA, ERRO ou TRAVE.
 func forced_shot(outcome: String, aim_at: Variant = null, power := -1.0) -> Dictionary:
 	if aim_at is Vector3: return _forced_from_aim(outcome, aim_at, power)
 	var side := -1.0 if rng.randf() < 0.5 else 1.0
@@ -1278,6 +1396,9 @@ func forced_shot(outcome: String, aim_at: Variant = null, power := -1.0) -> Dict
 		"DEFESA":
 			t = Vector3(side * rng.randf_range(0.2, 1.3), rng.randf_range(0.3, 1.5), 0.0)
 			sp = rng.randf_range(15.0, 19.0)
+		"TRAVE":
+			t = _post_target(side, rng.randf_range(0.4, 2.0), rng.randf() < 0.3)
+			sp = rng.randf_range(20.0, 26.0)
 		_:
 			if rng.randf() < 0.35: t = Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(3.0, 3.6), 0.0)
 			else: t = Vector3(side * rng.randf_range(4.4, 5.6), rng.randf_range(0.3, 1.8), 0.0)
@@ -1297,16 +1418,48 @@ func _forced_from_aim(outcome: String, aim_at: Vector3, power: float) -> Diction
 		"DEFESA":
 			t = Vector3(side * clampf(absf(aim_at.x) * 0.4, 0.2, 1.3), clampf(aim_at.y * 0.7, 0.3, 1.5), 0.0)
 			sp = clampf(sp, 15.0, 19.0)
+		"TRAVE":
+			t = _post_target(side, clampf(aim_at.y, 0.4, 2.0), aim_at.y > 2.1)
+			sp = clampf(sp, 19.0, 27.0)
 		_:
 			if aim_at.y > 2.1: t = Vector3(clampf(aim_at.x, -2.6, 2.6), maxf(aim_at.y, 3.0), 0.0)
 			else: t = Vector3(side * maxf(absf(aim_at.x) + 1.4, 4.4), clampf(aim_at.y, 0.3, 1.8), 0.0)
 			sp = maxf(sp, 20.0)
 	return {"valid": true, "target": t, "speed": sp, "power": clampf((sp - 13.0) / 18.0, 0.0, 1.0), "curve": 0.0, "aimed": true}
 
-const SWIPE_WAIT := 3.5    # segundos esperando o dedo; depois o herói chuta sozinho
+## Alvo em cima da trave (ou do travessão): a bola passa pelo eixo do poste.
+func _post_target(side: float, h: float, bar: bool) -> Vector3:
+	if bar: return Vector3(side * rng.randf_range(0.6, 2.6), P3DShot.GOAL_H, 0.0)
+	return Vector3(side * P3DShot.GOAL_HALF, h, 0.0)
+
+## A bola bateu na trave (ou ia entrar num lance sem gol): volta para o campo e o lance acaba em TRAVE.
+func _post_out(at: Vector3) -> void:
+	var sx := signf(at.x) if absf(at.x) > 0.05 else 1.0
+	ball.vel = Vector3(sx * rng.randf_range(1.5, 3.5), absf(ball.vel.y) * 0.4 + 1.6, absf(ball.vel.z) * 0.35 + 3.0)
+	ball.position.z = maxf(ball.position.z, 0.3)
+	ball.scored = false
+	ball.curve = 0.0
+	ball.flying = true
+	if forced == "TRAVE":
+		_finish("TRAVE", "NO TRAVESSÃO" if at.y > P3DShot.GOAL_H - 0.12 else "NA TRAVE")
+		_sfx("ooh", 0.0)
+	else:
+		_finish(forced, String(FORCED_DETAIL.get(forced, "PARA FORA")))
+	_cam("goal_side", 0.3)
+
+## Modo simplificado: tocar num canto chuta (sem deslizar).
+func kick_corner(corner: int) -> Dictionary:
+	if stage != "C" or resolved: return {"valid": false, "reason": "fora da etapa do chute"}
+	var it := P3DMatchBridge.intent_simple(corner, shot_type)
+	if not _resolve(it): return {"valid": false, "reason": "sem lance"}
+	shot = forced_shot(forced, it.target, float(it.power))
+	_kick_seq(_seq)
+	return shot
 
 func _match_fast() -> void:
+	if resolver.is_valid() and not resolved and not _resolve({}): return
 	if shot.is_empty(): shot = forced_shot(forced)
+	_show_controls(false)
 	_hint.visible = false
 	_power_bg.visible = false
 	_reticle.visible = false
@@ -1324,34 +1477,40 @@ func _run_match(id: int) -> void:
 	shooter.play("idle")
 	keeper.play("espera")
 	_cam("orbit", 0.0)
-	await _wait(0.5 if reduced else 1.4, id)
+	var quick := reduced or not cine
+	await _wait(0.5 if quick else 1.4, id)
 	if id != _seq: return
 	if not _skip_all:
 		_set_stage("B")
+		_show_controls(true)
 		shooter.play("preparo")
 		keeper.play("preparo")
 		_cam("swipe", 0.6)
 		shooter.look_at(Vector3(ball_spot.x + 0.2, 0, ball_spot.z - 8.0), Vector3.UP)
-		await _wait(0.3 if reduced else 0.8, id)
+		await _wait(0.3 if quick else 0.8, id)
 		if id != _seq: return
 	if _skip_all:
 		_match_fast()     # PULAR antes do chute: a mesma simulação roda de uma vez até o fim
 		return
-	# etapa C: o jogador desliza o dedo para chutar (escolhe canto e altura)
+	# etapa C: o jogador desliza o dedo para chutar (escolhe canto e altura) ou toca num canto
 	while _blend_t < 1.0 and id == _seq: await get_tree().process_frame
 	if id != _seq: return
 	_set_stage("C")
-	_hint.anchor_top = 0.14     # na partida o aviso fica no alto, longe da bola e do atacante
-	_hint.anchor_bottom = 0.14
-	_hint.text = "DESLIZE O DEDO PARA CHUTAR"
+	_show_controls(true)
+	_hint.anchor_top = 0.14 if _type_row == null or not _type_row.visible else 0.2
+	_hint.anchor_bottom = _hint.anchor_top
+	_hint.text = "TOQUE NO CANTO PARA CHUTAR" if (ctrl == "toque" and resolver.is_valid()) else "DESLIZE O DEDO PARA CHUTAR"
 	_hint.visible = true
 	var t0 := Time.get_ticks_msec()
+	var wait := TOUCH_WAIT if ctrl == "toque" else SWIPE_WAIT
 	while stage == "C" and id == _seq and is_inside_tree():
 		if _skip_all:
 			_match_fast()
 			return
-		if Time.get_ticks_msec() - t0 > int(SWIPE_WAIT * 1000.0) and not _touching:
-			shot = forced_shot(forced)     # sem gesto: o herói chuta sozinho
+		if Time.get_ticks_msec() - t0 > int(wait * 1000.0) and not _touching:
+			# sem gesto: o herói chuta sozinho (intenção neutra: o lance é o de sempre)
+			if resolver.is_valid() and not _resolve({}): return
+			shot = forced_shot(forced)
 			_kick_seq(id)
 			return
 		await get_tree().process_frame

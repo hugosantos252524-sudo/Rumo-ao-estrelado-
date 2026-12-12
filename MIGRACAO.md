@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 85. Versão 22.3 (Fase 02: finalização 3D interativa)
+
+- Fluxo: `match_screen._choose` → `P3DMatchBridge.can_interact` → `Lance3D.play_live(host, opts, resolver)` → gesto → `resolver(intent)` → `MatchEngine.choose(i, {}, intent)` → a cena mostra `outcome_of(res)`.
+- O resolvedor é embrulhado para rodar uma única vez; depois do lance ele não chama mais o motor.
+- Sem gesto até o tempo acabar, o herói chuta sozinho (intenção vazia: chance original).
+- Novas chaves em `settings` (preferências, não save): `lance3d_ctrl`, `lance3d_cine`, `lance3d_fx`, `lance3d_q`.
+- Nada da cena 3D vai para o save; `res.intent`, `res.saved` e `res.post` vivem só durante a partida.
+
 ## 84. Versão 22.2 (estabilidade no celular)
 
 - `CrashGuard`:

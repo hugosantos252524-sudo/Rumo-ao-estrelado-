@@ -2550,6 +2550,8 @@ func _ready() -> void:
 	await _v221_tests(main)
 	_p("== Estabilidade no celular: proteção contra fechar sozinho e memória (v22.2)")
 	await _v222_tests(main)
+	_p("== Fase 02: finalização 3D interativa ligada ao MatchEngine (v22.3)")
+	await _v223_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -4383,3 +4385,199 @@ func _v222_tests(main: Node) -> void:
 	ok(grown <= Assets.CACHE_SOFT or (freed > 0 and Assets.cached_count() <= maxi(Assets.CACHE_KEEP, grown - freed)), "trim solta texturas que nenhuma tela usa", "%d -> %d (antes %d, soltou %d)" % [grown, Assets.cached_count(), before, freed])
 	ok(Assets._cache.has("res://assets/menu/key_art.webp") and Assets.tex("res://assets/menu/key_art.webp") == keep, "textura em uso continua no cache")
 	ok(main.get_node_or_null(".") != null, "jogo segue aberto depois do trim")
+
+## v22.3 (Fase 02): a intenção do jogador vai para o MatchEngine; o motor decide; a cena mostra.
+func _v223_tests(main: Node) -> void:
+	var keep := {}
+	for k in ["lance3d", "anim", "lance3d_ctrl", "lance3d_cine", "match_speed"]:
+		if SaveManager.settings.has(k): keep[k] = SaveManager.settings[k]
+	SaveManager.settings.lance3d = true
+	SaveManager.settings.anim = "full"
+	SaveManager.settings.lance3d_ctrl = "deslizar"
+	SaveManager.settings.lance3d_cine = false
+	GameManager.new_career({"hero": "M01", "slot": 3, "seed": 223})
+	var s: Dictionary = GameManager.s
+	s.pos = "Atacante"
+	var sig0 := _p3d_sig()
+	# --- tipos de chute: só os que a situação comporta
+	var B := P3DMatchBridge
+	ok(B.type_of("Bater de voleio") == "voleio" and B.type_of("Cavadinha") == "alto" and B.type_of("Cabecear no canto") == "cabeceio"
+		and B.type_of("Chutar rasteiro no canto") == "rasteiro" and B.type_of("Bomba de longe") == "forte" and B.type_of("Chutar de primeira") == "primeira"
+		and B.type_of("Chutar colocado") == "colocado" and B.type_of("Bater forte no canto", true) == "forte", "tipo do chute sai do lance escolhido (colocado, forte, rasteiro, alto, cabeceio, voleio, de primeira)")
+	ok(B.allowed_types("cabeceio") == ["cabeceio"] and B.allowed_types("voleio") == ["voleio", "primeira"] and B.allowed_types("x", true) == ["colocado", "forte", "alto"],
+		"só aparecem os tipos que a situação permite (voleio não vira rasteiro; pênalti: colocado, forte, cavadinha)")
+	# --- gesto -> intenção
+	var good := B.intent_from_swipe({"valid": true, "target": Vector3(2.8, 1.6, 0.0), "power": 0.7, "curve": 1.5}, "colocado")
+	ok(good.has("dir") and good.has("height") and good.has("power") and good.has("curve") and good.has("precision") and String(good.type) == "colocado" and float(good.precision) > 0.7,
+		"swipe válido vira intenção (direção, altura, força, efeito, precisão e tipo)", str(good))
+	var nan := NAN
+	ok(B.intent_from_swipe({"valid": false, "reason": "curto"}, "colocado").is_empty() and B.intent_from_swipe({"valid": true, "target": Vector3(nan, 1, 0), "power": 0.5}, "forte").is_empty()
+		and B.intent_from_swipe({}, "forte").is_empty(), "swipe inválido não vira intenção (o motor nunca recebe lixo)")
+	var out_frame := B.intent_from_swipe({"valid": true, "target": Vector3(5.5, 1.0, 0.0), "power": 0.7, "curve": 0.0}, "colocado")
+	var shot_o: Array = ["Chutar", "shot", "fin", 0.3]
+	ok(float(out_frame.precision) == 0.0 and B.intent_mod(out_frame, s, shot_o) < 0.0 and B.intent_mod(good, s, shot_o) > 0.0, "mirar fora do gol pesa contra; canto bem mirado ajuda", "%.3f / %.3f" % [B.intent_mod(out_frame, s, shot_o), B.intent_mod(good, s, shot_o)])
+	var bounded := true
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 223
+	for j in 300:
+		var it := B.intent_from_swipe({"valid": true, "target": Vector3(rr.randf_range(-7, 7), rr.randf_range(0, 4.5), 0), "power": rr.randf(), "curve": rr.randf_range(-6, 6)}, ["colocado", "forte", "rasteiro", "alto", "voleio", "primeira"][j % 6])
+		var md := B.intent_mod(it, s, shot_o)
+		if absf(md) > B.MOD_MAX + 0.0001 or md != B.intent_mod(it, s, shot_o): bounded = false
+	ok(bounded, "o gesto só ajusta a chance (no máximo 8 pontos) e o ajuste é sempre o mesmo para o mesmo gesto")
+	var s_strong: Dictionary = s.duplicate(true)
+	var s_weak: Dictionary = s.duplicate(true)
+	s_strong.a["for"] = 95
+	s_weak.a["for"] = 30
+	var fi := B.intent_simple(1, "forte")
+	ok(B.intent_mod(fi, s_strong, shot_o) > B.intent_mod(fi, s_weak, shot_o), "o motor combina o gesto com o atributo real (chute forte usa Força)")
+	var si := B.intent_simple(-1, "colocado")
+	ok(String(si.mode) == "toque" and float(si.dir) < 0.0 and float(si.precision) > 0.7 and float(B.intent_simple(0, "colocado").precision) < float(si.precision), "modo simplificado: tocar no canto vira intenção sem deslizar")
+	# --- motor: chance real, lance interativo e não interativo
+	var dec := ["Você vence na velocidade e fica de frente para o goleiro.", [["Chutar rasteiro no canto", "shot", "fin", 0.35], ["Tocar para o companheiro", "pass", "pas", 0.4]]]
+	var mk := func(day_add: int) -> MatchEngine:
+		var sj: Dictionary = s.duplicate(true)
+		sj.day = int(sj.day) + day_add
+		var m := MatchEngine.new(sj, {"t": "PARTIDA", "comp": "liga", "round": 1 + day_add % 9})
+		m.minute = 30
+		m.minute_txt = "30"
+		m.cur = {"m": 30, "dec": dec}
+		return m
+	var m0: MatchEngine = mk.call(0)
+	var ci := B.can_interact(m0, 0)
+	ok(bool(ci.ok) and String(ci.base) == "rasteiro" and (ci.types as Array).has("rasteiro"), "chance de chute detectada: vira finalização 3D", str(ci))
+	ok(not bool(B.can_interact(m0, 1).ok), "passe não vira finalização 3D")
+	m0.cur = {"m": 30, "dec": ["Cruzamento.", [["Cabecear no canto", "shot", "for", 0.2]]]}
+	ok(not bool(B.can_interact(m0, 0).ok), "cabeceio fica no minicampo")
+	m0.cur = {"m": 30, "sp": "falta", "dec": dec}
+	ok(not bool(B.can_interact(m0, 0).ok), "falta segue no minigame próprio")
+	m0.cur = {"m": 30, "dec": dec}
+	SaveManager.settings.lance3d = false
+	var off3d := not bool(B.can_interact(m0, 0).ok)
+	SaveManager.settings.lance3d = true
+	SaveManager.settings.lance3d_ctrl = "assistir"
+	var watch := not bool(B.can_interact(m0, 0).ok)
+	SaveManager.settings.lance3d_ctrl = "deslizar"
+	ok(off3d and watch, "3D desligado ou modo só assistir: lance pelo caminho de antes")
+	# determinístico: mesmo estado + mesma intenção = mesmo resultado; a intenção não gasta sorteio
+	var ma: MatchEngine = mk.call(1)
+	var mb: MatchEngine = mk.call(1)
+	var mc: MatchEngine = mk.call(1)
+	var ra := ma.choose(0, {}, good)
+	var rb := mb.choose(0, {}, good)
+	var rc := mc.choose(0)
+	ok(ra.t == rb.t and ra.ok == rb.ok and is_equal_approx(float(ra.p), float(rb.p)) and ma.rng.state == mb.rng.state, "mesma intenção no mesmo lance dá o mesmo resultado")
+	ok(ma.rng.state == mc.rng.state and absf(float(ra.p) - float(rc.p)) <= B.MOD_MAX + 0.0001 and ra.has("intent") and not rc.has("intent"),
+		"a intenção só ajusta a chance: a sequência de sorteios da partida não muda", "%.3f vs %.3f" % [float(ra.p), float(rc.p)])
+	# GOL: o motor decide e conta uma vez
+	var mg: MatchEngine = mk.call(2)
+	mg.tb = 2.0
+	var g0 := int(mg.st.g)
+	var h0 := mg.highlights.size()
+	var rg := mg.choose(0, {}, good)
+	ok(String(rg.fx) == "gol" and int(mg.st.g) == g0 + 1 and int(mg.sc[0]) == 1 and mg.highlights.size() == h0 + 1 and B.outcome_of(rg) == "GOL", "GOL: o MatchEngine soma o gol uma vez (estatística, placar e lance)")
+	ok(mg.choose(0, {}, good).is_empty() and int(mg.st.g) == g0 + 1, "o mesmo lance não resolve duas vezes")
+	# DEFESA, ERRO, TRAVE, rebote e impedimento: todos decididos pelo motor
+	var seen := {}
+	var post_bad := 0
+	var reb_ok := false
+	var txt_ok := true
+	for j in 400:
+		var mj: MatchEngine = mk.call(10 + j)
+		mj.tb = -2.0
+		var ev_n := mj.ev.size()
+		var rj := mj.choose(0, {}, B.intent_simple(j % 3 - 1, "rasteiro"))
+		var oc := B.outcome_of(rj)
+		seen[oc] = int(seen.get(oc, 0)) + 1
+		if bool(rj.get("post", false)) and (bool(rj.saved) or bool(rj.off)): post_bad += 1
+		if oc == "TRAVE" and not "trave" in String(rj.t): txt_ok = false
+		if bool(rj.get("rebound", false)):
+			reb_ok = reb_ok or (oc == "DEFESA" and mj.ev.size() == ev_n + 1 and bool(mj.ev[mj.i].get("rebound", false)))
+	ok(seen.has("DEFESA") and seen.has("ERRO") and seen.has("TRAVE") and seen.has("IMPEDIMENTO"), "sem gol o motor decide DEFESA, ERRO, TRAVE ou IMPEDIMENTO", str(seen))
+	ok(post_bad == 0 and txt_ok, "TRAVE só quando a bola não foi defendida nem impedida, e a narração diz trave")
+	ok(reb_ok, "DEFESA com rebote: o motor põe a segunda bola na partida e a cena mostra o goleiro espalmando")
+	# --- a cena 3D: resolve uma vez, mostra o resultado do motor, falha e limite de tempo
+	var calls := [0]
+	var cfg := {"fake": {"fx": "chute", "t": "A bola explode na trave!", "post": true, "saved": false, "ok": false, "sp": "", "off": false}}
+	var resolver := func(it: Dictionary) -> Dictionary:
+		calls[0] += 1
+		return cfg.fake
+	var built0 := Lance3D.built
+	var opts := {"kind": "shot", "caption": "30' · TESTE", "types": ["colocado", "forte", "rasteiro"], "type": "colocado", "ctrl": "deslizar", "cine": false}
+	var job := {"r": {}}
+	var run := func(o: Dictionary, rs: Callable) -> void:
+		job.r = await Lance3D.play_live(main.overlay, o, rs)
+	run.call(opts, resolver)
+	var lab: Control = await _lab_stage("C", 8.0)
+	ok(lab != null and calls[0] == 0, "a cena abre ANTES do resultado: o motor ainda não resolveu")
+	if lab:
+		var tb := lab.get_node_or_null("TiposDeChute")
+		ok(tb != null and tb.visible and tb.get_child_count() == 3, "os tipos de chute da situação aparecem na cena")
+		var a0: Vector2 = lab.screen_of(lab.ball.position) + Vector2(0, 30)
+		var a1: Vector2 = lab.screen_of(Vector3(3.0, 1.2, 0.0))
+		var bad_sw: Dictionary = lab.swipe(PackedVector2Array([a0, a0 + Vector2(0, 3)]), 0.2)
+		ok(not bool(bad_sw.valid) and calls[0] == 0 and String(lab.stage) == "C", "swipe inválido: a cena pede outro gesto e o motor não é chamado")
+		var sw: Dictionary = lab.swipe(PackedVector2Array([a0, a0.lerp(a1, 0.5), a1]), 0.22)
+		var sw2: Dictionary = lab.swipe(PackedVector2Array([a0, a1]), 0.22)
+		var kc: Dictionary = lab.kick_corner(1)
+		ok(bool(sw.valid) and not bool(sw2.valid) and not bool(kc.get("valid", true)) and calls[0] == 1, "anti-toque duplo: segundo gesto e botão depois do chute não chamam o motor de novo")
+		ok(String(lab.forced) == "TRAVE", "a cena recebe o resultado do motor (TRAVE)")
+	var tw0 := Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 15000: await get_tree().process_frame
+	ok(bool(job.r.get("resolved", false)) and String(job.r.get("result", "")) == "TRAVE" and calls[0] == 1, "TRAVE: a bola bate na trave e o lance termina como o motor decidiu", str(job.r.get("result", "")))
+	await get_tree().create_timer(0.8).timeout
+	ok(main.overlay.get_node_or_null("Lance3D") == null, "depois do lance a cena some (fica guardada para o próximo)")
+	# DEFESA com rebote + modo simplificado (toque no canto) + cena reaproveitada
+	calls[0] = 0
+	cfg.fake = {"fx": "chute", "t": "O goleiro espalma.", "post": false, "saved": true, "rebound": true, "ok": false, "sp": "", "off": false}
+	var resolver2 := func(it: Dictionary) -> Dictionary:
+		calls[0] += 1
+		job.intent = it
+		return cfg.fake
+	job.r = {}
+	var o2 := opts.duplicate()
+	o2.ctrl = "toque"
+	run.call(o2, resolver2)
+	lab = await _lab_stage("C", 8.0)
+	if lab:
+		var cr := lab.get_node_or_null("Cantos")
+		ok(cr != null and cr.visible, "modo simplificado mostra os botões de canto")
+		lab.kick_corner(-1)
+	tw0 = Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 15000: await get_tree().process_frame
+	ok(String(job.r.get("result", "")) == "DEFESA" and calls[0] == 1 and String((job.get("intent", {}) as Dictionary).get("mode", "")) == "toque", "toque no canto: intenção simplificada, DEFESA decidida pelo motor")
+	ok(lab != null and "SOBRA" in String(lab._banner_sub.text), "rebote: a cena avisa que a bola sobrou", String(lab._banner_sub.text) if lab else "")
+	ok(Lance3D.built <= built0 + 1, "a cena 3D é montada uma vez e reaproveitada entre os lances", "%d montagens" % (Lance3D.built - built0))
+	# sem gesto: o herói chuta sozinho com intenção neutra
+	calls[0] = 0
+	job.r = {}
+	job.intent = null
+	cfg.fake = {"fx": "gol", "t": "GOL!", "ok": true, "sp": "", "off": false, "saved": false, "post": false}
+	run.call(opts, resolver2)
+	tw0 = Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 20000: await get_tree().process_frame
+	ok(String(job.r.get("result", "")) == "GOL" and calls[0] == 1 and job.intent is Dictionary and (job.intent as Dictionary).is_empty(), "sem gesto o herói chuta sozinho (intenção neutra) e a cena mostra o GOL decidido")
+	# falha ao abrir a cena: quem chama resolve sem ela
+	calls[0] = 0
+	Lance3D.fail_next = true
+	var rf: Dictionary = await Lance3D.play_live(main.overlay, opts, resolver)
+	ok(bool(rf.failed) and not bool(rf.resolved) and calls[0] == 0, "falha ao carregar o 3D: a partida resolve pelo caminho antigo (o motor não foi chamado pela cena)")
+	# tempo esgotado antes do chute: não resolve, e a cena não resolve depois
+	Lance3D.max_ms = 400
+	var rt: Dictionary = await Lance3D.play_live(main.overlay, opts, resolver)
+	Lance3D.max_ms = Lance3D.MAX_MS
+	await get_tree().create_timer(4.5).timeout
+	ok(bool(rt.failed) and not bool(rt.resolved) and calls[0] == 0, "tempo esgotado antes do chute: volta ao fluxo antigo e a cena não resolve mais nada")
+	Lance3D.dispose()
+	# saves: nada da cena vai para a carreira
+	ok(_p3d_sig() == sig0 and not "\"intent\"" in JSON.stringify(GameManager.s), "saves intactos: nenhum dado temporário da cena 3D é gravado")
+	for k in ["lance3d_ctrl", "lance3d_cine"]: SaveManager.settings.erase(k)
+	for k in keep: SaveManager.settings[k] = keep[k]
+
+## Espera a cena 3D da partida chegar a uma etapa. null se não chegou.
+func _lab_stage(st: String, secs: float) -> Control:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(secs * 1000.0):
+		var lab: Control = get_tree().root.find_child("Lance3D", true, false) as Control
+		if lab and lab.visible and String(lab.stage) == st: return lab
+		await get_tree().process_frame
+	return null

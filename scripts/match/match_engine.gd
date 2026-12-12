@@ -412,7 +412,10 @@ func _skb(k: String) -> float:
 ## v20.6: `fk` é o resultado do minigame de falta (FreeKickSys.judge): o ajuste `mod` entra na
 ## chance do chute e o `risk` diz como a bola se perde se o lance não der certo. Vazio = sem minigame
 ## (simular o resto, robôs e testes): o lance é igual ao da v20.5.
-func choose(idx: int, fk: Dictionary = {}) -> Dictionary:
+## v22.3 (Fase 02): `intent` é a intenção da finalização 3D (P3DMatchBridge): direção, altura,
+## força, efeito, precisão e tipo de chute. Entra como um ajuste pequeno e determinístico na chance
+## (P3DMatchBridge.intent_mod); quem decide continua sendo este motor. Vazio = lance igual ao de antes.
+func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionary:
 	if cur.is_empty() or not cur.has("dec"): return {}
 	pending = {}
 	var off0 := int(st.off)
@@ -425,6 +428,9 @@ func choose(idx: int, fk: Dictionary = {}) -> Dictionary:
 	var p := special_prob(o) if is_special else prob(o)
 	var use_fk := not fk.is_empty() and sp_kind == "falta" and String(o[1]) == "shot" and not is_special
 	if use_fk: p = clampf(p + float(fk.get("mod", 0.0)), 0.03, 0.95)
+	var use_intent := not intent.is_empty() and String(o[1]) == "shot" and sp_kind != "falta"
+	var imod := P3DMatchBridge.intent_mod(intent, s, o) if use_intent else 0.0
+	if use_intent: p = clampf(p + imod, 0.03, 0.96)
 	var fk_risk := String(fk.get("risk", "")) if use_fk else ""
 	var fk_route := String(fk.get("route", "")) if use_fk else ""
 	var fk_miss := ""
@@ -436,6 +442,8 @@ func choose(idx: int, fk: Dictionary = {}) -> Dictionary:
 	var fx := ""
 	var expr := "feliz" if ok else "triste"
 	var rebound := false
+	var saved := false
+	var post := false
 	match o[1]:
 		"shot":
 			if ok:
@@ -447,14 +455,16 @@ func choose(idx: int, fk: Dictionary = {}) -> Dictionary:
 				why = "Finalização afiada." if av >= 75 else ("Boa decisão de chute." if av >= 60 else "Sorte e posicionamento.")
 			else:
 				fx = "chute"
-				var saved: bool = KeeperSys.is_save(gk, R()) if not gk.is_empty() else R() < 0.6
+				saved = KeeperSys.is_save(gk, R()) if not gk.is_empty() else R() < 0.6
 				if fk_risk != "": saved = fk_risk == "defesa"       # v20.6: o minigame diz como a bola se perdeu
 				var offside := not is_pen and sp_kind == "" and R() < _offside_ch()
 				if offside:
 					saved = false
 					st.off += 1
 					t = "Você sai na cara do gol, mas a bandeira sobe: impedimento."
-				elif is_pen: t = "O goleiro defende o pênalti!" if saved else "O pênalti vai para fora!"
+				elif is_pen:
+					post = not saved and _hits_post(p, idx)
+					t = "O goleiro defende o pênalti!" if saved else ("O pênalti explode na trave!" if post else "O pênalti vai para fora!")
 				elif sp_kind == "falta":
 					fk_miss = "defesa" if saved else (fk_risk if fk_risk != "" else ("barreira" if R() < 0.5 else "fora"))
 					if saved: t = KeeperSys.save_text(gk)
@@ -462,9 +472,14 @@ func choose(idx: int, fk: Dictionary = {}) -> Dictionary:
 					elif fk_route == "forte": t = "Força demais: a bola vai para a arquibancada."
 					else: t = "A bola passa raspando o travessão."
 				elif sp_kind == "escanteio": t = KeeperSys.save_text(gk) if saved else "A cabeçada sai por cima do gol."
-				else: t = KeeperSys.save_text(gk) if saved else "A bola sai, por pouco."
+				else:
+					# v22.3: parte dos chutes para fora explode na trave (sem sortear de novo: o resto
+					# da partida continua igual, só o jeito do erro muda)
+					post = not saved and _hits_post(p, idx)
+					t = KeeperSys.save_text(gk) if saved else ("A bola explode na trave!" if post else "A bola sai, por pouco.")
 				if use_fk and not offside: why = _fk_why(fk_miss, fk_route)
 				elif offside: why = "Saiu antes do passe."
+				elif post: why = "Faltou um palmo."
 				else: why = ("Finalização fraca." if av < 55 else ("Cansaço prejudicou o chute." if en < 40 else ("Grande goleiro." if saved else "Faltou pontaria.")))
 				if saved and not is_pen: rebound = _try_rebound()
 				if rebound: t += " A bola sobra na área!"
@@ -582,6 +597,10 @@ func choose(idx: int, fk: Dictionary = {}) -> Dictionary:
 	elif ok and kk != "hold":
 		special = minf(100.0, special + 34.0)
 	var r := {"m": minute, "mt": minute_txt, "ok": ok, "t": t, "why": why, "fx": fx, "expr": expr, "choice": o[0], "p": p, "special": is_special, "rhythm": rhythm, "rebound": rebound, "sp": sp_kind, "off": int(st.off) > off0}
+	if String(o[1]) == "shot":
+		r.saved = saved
+		r.post = post
+	if use_intent: r.intent = {"type": String(intent.get("type", "")), "mode": String(intent.get("mode", "")), "mod": imod}
 	if sp_kind == "falta" and String(o[1]) == "shot": r.fk = {"route": fk_route, "miss": fk_miss, "angle": bool(fk.get("angle", false)), "mod": float(fk.get("mod", 0.0)) if use_fk else 0.0, "used": use_fk}
 	if fx in ["gol", "assist"] or (ok and o[1] in ["shot", "dribble"]) or "adversário marca" in t:
 		highlights.append({"m": minute, "kind": "pen" if is_pen else String(o[1]), "ok": ok, "scored": fx in ["gol", "assist"], "conceded": "adversário marca" in t,
@@ -620,6 +639,12 @@ func temper_mult() -> float:
 	if "Frio" in tr: k *= 0.8
 	if float(s.mor) < 35: k *= 1.2
 	return k
+
+## v22.3: a bola que sai acerta a trave? Decidido por um resumo do estado do lance (hash), SEM chamar
+## R(): a sequência de sorteios da partida fica igual à de antes. ~18% dos chutes para fora.
+const POST_PCT := 18
+func _hits_post(p: float, idx: int) -> bool:
+	return posmod(hash([minute, sc[0], sc[1], i, idx, int(round(p * 1000.0)), int(st.g), int(st.off)]), 100) < POST_PCT
 
 ## v20.5: chance de a jogada de ataque morrer em impedimento (quem vive na última linha cai mais).
 func _offside_ch() -> float:

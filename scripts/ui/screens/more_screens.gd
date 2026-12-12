@@ -445,6 +445,30 @@ func _settings() -> void:
 		st.lance3d = not st.get("lance3d", true)
 		SaveManager.save_settings()
 		refresh()))
+	# v22.3: como a finalização 3D funciona (só aparecem com os lances 3D ligados)
+	if st.get("lance3d", true):
+		var cm := P3DMatchBridge.control_mode()
+		var ctxt := {"deslizar": "DESLIZAR O DEDO", "toque": "TOCAR NO CANTO (simplificado)", "assistir": "SÓ ASSISTIR"}
+		gv.add_child(UI.chip("Chute em 3D: " + String(ctxt[cm]), cm != "assistir", func():
+			st.lance3d_ctrl = {"deslizar": "toque", "toque": "assistir", "assistir": "deslizar"}[P3DMatchBridge.control_mode()]
+			SaveManager.save_settings()
+			refresh()))
+		gv.add_child(UI.chip("Cinemáticas do lance 3D: " + ("LIGADAS" if st.get("lance3d_cine", true) else "CURTAS (sem câmera lenta)"), st.get("lance3d_cine", true), func():
+			st.lance3d_cine = not st.get("lance3d_cine", true)
+			SaveManager.save_settings()
+			refresh()))
+		var fxv := float(st.get("lance3d_fx", 1.0))
+		gv.add_child(UI.chip("Efeitos do lance 3D: " + ("NORMAIS" if fxv >= 0.99 else ("BAIXOS" if fxv > 0.01 else "DESLIGADOS")), fxv > 0.01, func():
+			var cur := float(st.get("lance3d_fx", 1.0))
+			st.lance3d_fx = 0.5 if cur >= 0.99 else (0.0 if cur > 0.01 else 1.0)
+			SaveManager.save_settings()
+			refresh()))
+		var qv := String(st.get("lance3d_q", "auto"))
+		var qtxt := {"auto": "AUTOMÁTICA", "alta": "ALTA", "economico": "ECONÔMICA (aparelho fraco)"}
+		gv.add_child(UI.chip("Qualidade do 3D: " + String(qtxt.get(qv, "AUTOMÁTICA")), qv != "economico", func():
+			st.lance3d_q = {"auto": "alta", "alta": "economico", "economico": "auto"}.get(String(st.get("lance3d_q", "auto")), "auto")
+			SaveManager.save_settings()
+			refresh()))
 	gv.add_child(UI.chip("Treino individual: " + ("INTERATIVO (minigame)" if st.get("drill_play", true) else "SIMULADO"), st.get("drill_play", true), func():
 		st.drill_play = not st.get("drill_play", true)
 		SaveManager.save_settings()

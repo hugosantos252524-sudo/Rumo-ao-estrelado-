@@ -277,6 +277,7 @@ var _mom_bar: Control
 func build() -> void:
 	var s := S()
 	if GameManager.match_session:
+		Lance3D.preload_scene()   # v22.3: a cena 3D carrega em segundo plano enquanto o jogo começa
 		_live()
 		return
 	var e := GameManager.today()
@@ -977,6 +978,7 @@ func _bench_check(m: int, now: bool = false) -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0   # v22.0: um replay interrompido não deixa o jogo em câmera lenta
+	Lance3D.dispose()         # v22.3: solta a cena 3D guardada para os lances desta partida
 
 const WEAK_TXT := {"shot": "o goleiro (chutes rendem mais)", "dribble": "a zaga lenta (dribles rendem mais)",
 	"pass": "a marcação no meio (passes rendem mais)", "def": "o ataque previsível (desarmes rendem mais)"}
@@ -1111,10 +1113,15 @@ func _choose(i: int) -> void:
 			var oo: Array = ms.cur.dec[1][clampi(i, 0, (ms.cur.dec[1] as Array).size() - 1)]
 			kind = "pen" if (oo.size() > 4 and String(oo[4]) == "pen") else String(oo[1])
 			opt_txt = String(oo[0])
+	if opt_txt == "" and is_sp_opt: opt_txt = String(ms.special_opt()[0])
 	var sp_before: float = ms.special
 	var res: Dictionary
 	# v20.6: chute direto numa falta perigosa vira o minigame (mira, efeito, força, barreira e goleiro)
 	var fk_game := kind == "shot" and not is_sp_opt and String(ms.cur.get("sp", "")) == "falta"
+	# v22.3 (Fase 02): finalização interativa em 3D. O gesto vira intenção, o MatchEngine resolve
+	# com ela (uma vez) e a cena mostra o resultado. Se a cena falhar antes do chute, resolve sem ela.
+	var live3d := P3DMatchBridge.can_interact(ms, i) if (not fk_game and _spd() < 2.0) else {}
+	var live_shown := false
 	if fk_game:
 		UI.clear(action_box)
 		var fsetup := FreeKickSys.setup(String(ms.cur.dec[0]), ms.gk, GameManager.rng)
@@ -1122,6 +1129,23 @@ func _choose(i: int) -> void:
 		res = await FreeKick.play(main, s, fsetup, ms.gk, String(ms.opp), opt_txt, func(j: Dictionary) -> Dictionary: return msr.choose(i, j))
 		if not is_inside_tree(): return
 		# a partida foi simulada enquanto a falta estava aberta: não há mais lance para mostrar
+		if res.is_empty():
+			refresh()
+			return
+	elif bool(live3d.get("ok", false)):
+		UI.clear(action_box)
+		var msr3: MatchEngine = ms
+		var o3 := _lance3d_opts(kind, "", {"mt": ms.minute_txt, "choice": opt_txt})
+		o3.merge(Lance3D.settings_opts(), true)
+		o3.types = live3d.types
+		o3.type = String(live3d.base) if String(live3d.base) in (live3d.types as Array) else String((live3d.types as Array)[0])
+		var r3: Dictionary = await Lance3D.play_live(main.overlay, o3, func(it: Dictionary) -> Dictionary: return msr3.choose(i, {}, it))
+		if bool(r3.resolved):
+			res = r3.res
+			live_shown = String(r3.result) != ""
+		else:
+			res = ms.choose(i)      # a cena 3D não abriu (ou demorou): o lance segue como antes
+		if not is_inside_tree(): return
 		if res.is_empty():
 			refresh()
 			return
@@ -1147,8 +1171,14 @@ func _choose(i: int) -> void:
 		var sc_ag: bool = "adversário marca" in res.t
 		# v22.1: sua finalização em 3D (visual pixel). O resultado já veio do MatchEngine; a cena só mostra.
 		var o3d := ""
-		if not fk_game and Lance3D.enabled() and _spd() < 2.0: o3d = Lance3D.outcome_of(kind, res)
-		if not fk_game:   # a falta já foi mostrada no minigame
+		if live_shown: o3d = Lance3D.last_result   # v22.3: o lance já foi mostrado na cena 3D interativa
+		elif not fk_game and Lance3D.enabled() and _spd() < 2.0: o3d = Lance3D.outcome_of(kind, res)
+		if live_shown:
+			if sc_for:
+				if is_instance_valid(crowd): crowd.cheer()
+				flow.begin("GOAL_CELEBRATION")
+				flow.end("GOAL_CELEBRATION")
+		elif not fk_game:   # a falta já foi mostrada no minigame
 			if o3d != "":
 				pitch.play(kind, res.ok, sc_for, sc_ag)   # o minicampo segue por baixo e volta ao jogo corrido depois
 				if sc_for:

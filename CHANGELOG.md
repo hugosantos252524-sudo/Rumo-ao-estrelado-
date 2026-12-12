@@ -2,6 +2,17 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 22.3 (12/12/2026): Fase 02, finalização 3D interativa
+
+- `P3DMatchBridge` (`scripts/match/pixel3d_match_bridge.gd`): tipos de chute, gesto em intenção, modificador limitado a ±8 pontos e tradução do resultado (GOL, DEFESA, TRAVE, ERRO, IMPEDIMENTO).
+- `MatchEngine.choose(idx, fk, intent)`: o motor continua decidindo; a intenção só ajusta a chance. A trave é decidida por um hash do estado, sem mexer na sequência do RNG.
+- `Lance3D.play_live()`: a cena espera o gesto, chama o motor uma única vez e mostra o resultado. Cena pré-carregada em thread e reaproveitada na partida inteira. Se falhar ou passar do tempo, a partida segue pela simulação original.
+- Laboratório 3D: TRAVE, IMPEDIMENTO, rebote espalmado, botões de tipo de chute e do modo simplificado.
+- Configurações: controle do chute 3D, cinemáticas, efeitos e qualidade.
+- Testes: bloco Fase 02 no `test_runner` e a bateria `p3d_live_shots` numa partida real. `lance3d_shots` roda no modo "só assistir".
+- Relatório: `PIXEL3D_FASE02.md`, com o diagrama do fluxo.
+- Sem mudança de save nem de `SAVE_VERSION`.
+
 ## 22.2 (12/12/2026): estabilidade no celular (jogo fechando ao abrir)
 
 - APK sem a ponte Java injetada (classes2.dex + receptor). Era a principal diferença em relação ao APK de teste 3D, que abria no aparelho. As notificações seguem na Central dentro do jogo; as do sistema voltam depois de testadas num aparelho real.

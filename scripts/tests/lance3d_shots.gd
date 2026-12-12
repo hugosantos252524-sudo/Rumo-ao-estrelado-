@@ -17,6 +17,10 @@ func _ready() -> void:
 	SaveManager.settings.match_speed = 1.0
 	var had3 := SaveManager.settings.has("lance3d")
 	SaveManager.settings.lance3d = true
+	# v22.3: esta bateria testa o modo "só assistir" (o da v22.1: o motor decide antes e a cena mostra).
+	# O modo interativo da Fase 02 (deslizar/tocar) tem a bateria própria: p3d_live_shots.
+	var ctrl0: Variant = SaveManager.settings.get("lance3d_ctrl", null)
+	SaveManager.settings.lance3d_ctrl = "assistir"
 	main = load("res://scenes/main/main.tscn").instantiate()
 	add_child(main)
 	var tw_menu := Time.get_ticks_msec()
@@ -100,12 +104,13 @@ func _ready() -> void:
 		await _wait_decision(40.0)
 	if lab:
 		var want := String(lab.forced)
-		_check(want in ["DEFESA", "ERRO"] and int(ms.st.g) == g1, "chute sem gol: a cena recebe %s e o placar não muda" % want)
+		# v22.3 (Fase 02): o motor também decide TRAVE (bola no poste, sem gol)
+		_check(want in ["DEFESA", "ERRO", "TRAVE"] and int(ms.st.g) == g1, "chute sem gol: a cena recebe %s e o placar não muda" % want)
 		await _wait_stage(lab, "E", 14.0)
 		await _shot("10_3d_" + want.to_lower())
 		lab.skip()
 	await _wait_result(14.0)
-	_check(Lance3D.last_result in ["DEFESA", "ERRO"], "a cena terminou com o resultado decidido", Lance3D.last_result)
+	_check(Lance3D.last_result in ["DEFESA", "ERRO", "TRAVE"], "a cena terminou com o resultado decidido", Lance3D.last_result)
 	await _shot("11_partida_continua")
 	_check(_buttons().size() >= 1 and main.current_name == "match", "a partida continua depois do lance")
 	# 3) desligado nas Configurações: volta o minicampo de antes
@@ -122,6 +127,8 @@ func _ready() -> void:
 	await _shot("13_configuracoes")
 	if had3: SaveManager.settings.lance3d = true
 	else: SaveManager.settings.erase("lance3d")
+	if ctrl0 == null: SaveManager.settings.erase("lance3d_ctrl")
+	else: SaveManager.settings.lance3d_ctrl = ctrl0
 	print("LANCE3D: %d falha(s)" % fails)
 	get_tree().quit(0 if fails == 0 else 1)
 
