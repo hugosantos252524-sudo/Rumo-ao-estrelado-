@@ -44,6 +44,15 @@ static func ready() -> bool:
 	_meta = m if m is Dictionary else {}
 	return true
 
+static var _cc_rows: Array = []
+
+## Participações clube x competição x temporada (club_competitions.json), carregadas na 1ª consulta.
+static func club_competitions() -> Array:
+	if _cc_rows.is_empty():
+		var v: Variant = _json(DIR + "club_competitions.json")
+		_cc_rows = v if v is Array else []
+	return _cc_rows
+
 static func meta() -> Dictionary:
 	ready()
 	return _meta

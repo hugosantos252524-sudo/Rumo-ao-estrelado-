@@ -1,0 +1,511 @@
+{
+ "version": 1,
+ "note": "Regras por competição (World Football Database, Fase 2). Tudo com verified=false até conferência com o regulamento oficial. Formatos com zonas, fases finais ou playoffs por grupo (Argentina, Bélgica) ficam sem regra até serem conferidos: o motor recusa competição sem regra em vez de inventar.",
+ "competitions": {
+  "CP-EN-1": {
+   "name": "Premier League",
+   "country": "EN",
+   "division": 1,
+   "format": "pontos_corridos",
+   "teams": 20,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "gd",
+    "gf",
+    "h2h_pts",
+    "away_gf"
+   ],
+   "promote": 0,
+   "relegate": 3,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12"
+  },
+  "CP-EN-2": {
+   "name": "Championship",
+   "country": "EN",
+   "division": 2,
+   "format": "pontos_corridos",
+   "teams": 24,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "gd",
+    "gf",
+    "h2h_pts",
+    "h2h_gd"
+   ],
+   "promote": 2,
+   "relegate": 3,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "promote_playoff": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "promote_playoff_spots": 1
+  },
+  "CP-EN-3": {
+   "name": "League One",
+   "country": "EN",
+   "division": 3,
+   "format": "pontos_corridos",
+   "teams": 24,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "gd",
+    "gf",
+    "h2h_pts",
+    "h2h_gd"
+   ],
+   "promote": 2,
+   "relegate": 4,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "promote_playoff": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "promote_playoff_spots": 1
+  },
+  "CP-EN-4": {
+   "name": "League Two",
+   "country": "EN",
+   "division": 4,
+   "format": "pontos_corridos",
+   "teams": 24,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "gd",
+    "gf",
+    "h2h_pts",
+    "h2h_gd"
+   ],
+   "promote": 3,
+   "relegate": 2,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "promote_playoff": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "promote_playoff_spots": 1
+  },
+  "CP-DE-1": {
+   "name": "Bundesliga",
+   "country": "DE",
+   "division": 1,
+   "format": "pontos_corridos",
+   "teams": 18,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "gd",
+    "gf",
+    "h2h_pts",
+    "h2h_gd",
+    "away_gf"
+   ],
+   "promote": 0,
+   "relegate": 2,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "relegate_playoff": [
+    -3
+   ],
+   "cross_playoff": true
+  },
+  "CP-DE-2": {
+   "name": "2. Bundesliga",
+   "country": "DE",
+   "division": 2,
+   "format": "pontos_corridos",
+   "teams": 18,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "gd",
+    "gf",
+    "h2h_pts",
+    "h2h_gd",
+    "away_gf"
+   ],
+   "promote": 2,
+   "relegate": 2,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "promote_playoff": [
+    3
+   ],
+   "promote_playoff_spots": 1,
+   "relegate_playoff": [
+    -3
+   ],
+   "cross_playoff": true
+  },
+  "CP-ES-1": {
+   "name": "La Liga",
+   "country": "ES",
+   "division": 1,
+   "format": "pontos_corridos",
+   "teams": 20,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "h2h_pts",
+    "h2h_gd",
+    "gd",
+    "gf"
+   ],
+   "promote": 0,
+   "relegate": 3,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12"
+  },
+  "CP-ES-2": {
+   "name": "Segunda División",
+   "country": "ES",
+   "division": 2,
+   "format": "pontos_corridos",
+   "teams": 22,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "h2h_pts",
+    "h2h_gd",
+    "gd",
+    "gf"
+   ],
+   "promote": 2,
+   "relegate": 4,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "promote_playoff": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "promote_playoff_spots": 1
+  },
+  "CP-IT-1": {
+   "name": "Serie A",
+   "country": "IT",
+   "division": 1,
+   "format": "pontos_corridos",
+   "teams": 20,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "h2h_pts",
+    "h2h_gd",
+    "gd",
+    "gf"
+   ],
+   "promote": 0,
+   "relegate": 3,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12"
+  },
+  "CP-IT-2": {
+   "name": "Serie B",
+   "country": "IT",
+   "division": 2,
+   "format": "pontos_corridos",
+   "teams": 20,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "h2h_pts",
+    "h2h_gd",
+    "gd",
+    "gf"
+   ],
+   "promote": 2,
+   "relegate": 3,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "promote_playoff": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "promote_playoff_spots": 1
+  },
+  "CP-FR-1": {
+   "name": "Ligue 1",
+   "country": "FR",
+   "division": 1,
+   "format": "pontos_corridos",
+   "teams": 18,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "gd",
+    "gf",
+    "h2h_pts",
+    "h2h_gd"
+   ],
+   "promote": 0,
+   "relegate": 2,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "relegate_playoff": [
+    -3
+   ],
+   "cross_playoff": true
+  },
+  "CP-FR-2": {
+   "name": "Ligue 2",
+   "country": "FR",
+   "division": 2,
+   "format": "pontos_corridos",
+   "teams": 18,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "gd",
+    "gf",
+    "h2h_pts",
+    "h2h_gd"
+   ],
+   "promote": 2,
+   "relegate": 2,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "promote_playoff": [
+    3,
+    4,
+    5
+   ],
+   "promote_playoff_spots": 1
+  },
+  "CP-BR-1": {
+   "name": "Brasileirão Série A",
+   "country": "BR",
+   "division": 1,
+   "format": "pontos_corridos",
+   "teams": 20,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "wins",
+    "gd",
+    "gf",
+    "h2h_pts"
+   ],
+   "promote": 0,
+   "relegate": 4,
+   "season": "2025",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12"
+  },
+  "CP-BR-2": {
+   "name": "Brasileirão Série B",
+   "country": "BR",
+   "division": 2,
+   "format": "pontos_corridos",
+   "teams": 20,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "wins",
+    "gd",
+    "gf",
+    "h2h_pts"
+   ],
+   "promote": 4,
+   "relegate": 4,
+   "season": "2025",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12"
+  },
+  "CP-PT-1": {
+   "name": "Primeira Liga",
+   "country": "PT",
+   "division": 1,
+   "format": "pontos_corridos",
+   "teams": 18,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "h2h_pts",
+    "h2h_gd",
+    "gd",
+    "wins",
+    "gf"
+   ],
+   "promote": 0,
+   "relegate": 2,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "relegate_playoff": [
+    -3
+   ],
+   "cross_playoff": true
+  },
+  "CP-NL-1": {
+   "name": "Eredivisie",
+   "country": "NL",
+   "division": 1,
+   "format": "pontos_corridos",
+   "teams": 18,
+   "legs": 2,
+   "win": 3,
+   "draw": 1,
+   "tiebreak": [
+    "pts",
+    "gd",
+    "gf",
+    "h2h_pts"
+   ],
+   "promote": 0,
+   "relegate": 2,
+   "season": "2025/26",
+   "verified": false,
+   "source": "Resumo do regulamento feito a partir de conhecimento geral; ainda não conferido com o regulamento oficial da temporada.",
+   "checked": "2026-12-12",
+   "relegate_playoff": [
+    -3
+   ]
+  }
+ },
+ "pyramids": {
+  "EN": [
+   "CP-EN-1",
+   "CP-EN-2",
+   "CP-EN-3",
+   "CP-EN-4"
+  ],
+  "DE": [
+   "CP-DE-1",
+   "CP-DE-2"
+  ],
+  "ES": [
+   "CP-ES-1",
+   "CP-ES-2"
+  ],
+  "IT": [
+   "CP-IT-1",
+   "CP-IT-2"
+  ],
+  "FR": [
+   "CP-FR-1",
+   "CP-FR-2"
+  ],
+  "BR": [
+   "CP-BR-1",
+   "CP-BR-2"
+  ],
+  "PT": [
+   "CP-PT-1"
+  ],
+  "NL": [
+   "CP-NL-1"
+  ]
+ },
+ "pending": {
+  "DE": [
+   "3. Liga"
+  ],
+  "ES": [
+   "Primera Federación"
+  ],
+  "IT": [
+   "Serie C"
+  ],
+  "FR": [
+   "National"
+  ],
+  "BR": [
+   "Série C"
+  ],
+  "PT": [
+   "Liga 2",
+   "Liga 3"
+  ],
+  "NL": [
+   "Eerste Divisie",
+   "Tweede Divisie"
+  ],
+  "AR": [
+   "Liga Profesional (formato com zonas)",
+   "Primera Nacional",
+   "Primera B"
+  ],
+  "BE": [
+   "Pro League (formato com playoffs)",
+   "Challenger Pro League",
+   "Nationale 1"
+  ]
+ }
+}

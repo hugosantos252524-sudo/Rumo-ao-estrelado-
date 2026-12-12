@@ -140,7 +140,7 @@ Tudo local. Nenhuma chamada de rede no jogo.
 | Fase | Conteúdo | Estado |
 |---|---|---|
 | 1 | Auditoria e plano | **Feita (este documento)** |
-| 2 | Estrutura do World Football Database (regras por competição, temporadas, motor de competição, acesso e rebaixamento) | Aguardando aprovação |
+| 2 | Estrutura do World Football Database (regras por competição, temporadas, motor de competição, acesso e rebaixamento) | **Motor feito e testado (v23.1, seção 5); ainda fora da carreira** |
 | 3 | 10 países × 3 divisões | Depende da decisão sobre fontes (seção 4) |
 | 4 | Escolha livre do clube e trajetórias | — |
 | 5 | Jogadores fictícios e elencos | — |
@@ -161,3 +161,46 @@ Tudo local. Nenhuma chamada de rede no jogo.
 2. **Ordem dos trabalhos.** Há dois programas em andamento: a gameplay ao vivo (Fases 2 a 7) e este (Fases 2 a 10). Recomendação: alternar uma fase de cada, começando pela Fase 2 deste projeto, que não depende de fonte externa.
 3. **Duração da temporada no Mundo real.** Recomendação: a liga completa (por exemplo, 38 rodadas na Premier League), com os jogos dos outros clubes simulados. A temporada fica mais longa que a atual, de 14 rodadas.
 4. **Nome do app:** "The Football Life: Rumo ao Estrelato"? Continua pendente.
+
+## 5. Fase 2 (v23.1): motor de competições
+
+Feito sem tocar na carreira nem no save. A liga atual (`LeagueSys`, 8 clubes, 14 rodadas) continua igual. O motor novo só passa a valer quando a Fase 4 ligar a carreira a ele.
+
+- **`data/world/rules.json`**: regras de 16 competições de 8 países. Cada uma tem:
+  - número de clubes, turno e returno, pontos por vitória e empate;
+  - critérios de desempate na ordem da liga. Na Espanha e na Itália o confronto direto vem antes do saldo; na Inglaterra, depois.
+  - acesso e rebaixamento diretos, playoff de acesso, e playoff entre divisões (16º x 3º na Alemanha, França e Portugal).
+
+  Todas estão marcadas `verified: false`: o resumo foi feito de conhecimento geral e ainda não foi conferido com o regulamento oficial da temporada. Argentina e Bélgica, que têm zonas e playoffs por grupo, ficam sem regra. O motor recusa competição sem regra em vez de inventar uma. A lista `pending` guarda as divisões que faltam.
+- **`scripts/world/competition_sys.gd`** (`CompetitionSys`):
+  - tabela de jogos pelo método do círculo, com folga quando o número de clubes é ímpar;
+  - rodadas simuladas com sorteio próprio por semente: a mesma semente dá o mesmo resultado, e o sorteio da carreira não é afetado;
+  - aceita placares decididos fora, como o jogo do clube do jogador, que nunca é simulado por cima;
+  - classificação com minitabela de confronto direto entre os empatados;
+  - fim de temporada (campeão, acesso, rebaixamento, playoffs);
+  - avanço da pirâmide de um país, conferindo que nenhum clube fica em duas divisões, nenhum some e nenhum é inventado, além do histórico das temporadas.
+- **Teste `competition_test`**: 841 verificações, 0 falhas. Cobre:
+  - a tabela de jogos para 5, 18, 20 e 24 clubes;
+  - as recusas (quantidade errada, clube repetido, competição sem regra);
+  - o determinismo e o peso da força;
+  - o desempate da Espanha contra o da Inglaterra;
+  - 5 temporadas seguidas da pirâmide inglesa real (92 clubes, 20 trocas por ano);
+  - o playoff alemão;
+  - a cobertura dos dados e que nada é gravado em `user://`.
+
+  Uma temporada de 38 rodadas leva cerca de 4 ms. Cinco temporadas das 4 divisões inglesas levam cerca de 100 ms.
+
+Cobertura de 2025/26 conferida pelo motor:
+
+| Divisão | Clubes no banco | Situação |
+|---|---|---|
+| Inglaterra 1 a 4 | 20, 24, 24, 24 | completas |
+| Alemanha 1 e 2 | 18, 18 | completas |
+| Espanha 1 e 2 | 20, 21 de 22 | 2ª incompleta |
+| Itália 1 e 2 | 20, 19 de 20 | 2ª incompleta |
+| França 1 e 2 | 18, 18 | completas |
+| Brasil 1 e 2 (2025) | 20, 14 de 20 | 2ª incompleta |
+| Portugal 1 | 18 | completa |
+| Holanda 1 | 17 de 18 | incompleta |
+
+Uma liga incompleta não é completada com clube inventado. Ela só entra na carreira quando a lista for fechada por fonte registrada (decisão 1 da seção 4).
