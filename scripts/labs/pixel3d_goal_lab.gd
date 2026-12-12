@@ -1,0 +1,1164 @@
+extends Control
+## PIXEL 3D GOAL LAB: Fase 01 do "Pixel 3D Revolution".
+##
+## Laboratório independente: uma finalização de futebol em 3D com cara de pixel art.
+## NÃO está ligado à carreira: não lê nem grava save, não chama o MatchEngine, não mexe no
+## GameManager nem em Engine.time_scale. Os resultados (GOL, DEFESA, ERRO) são só do protótipo.
+##
+## Etapas: A aproximação (câmera apresenta atacante e bola) -> B preparação -> C swipe ->
+## D chute (câmera acompanha a bola) -> E resultado -> F comemoração. PULAR CENA ou um toque
+## fora do swipe pula. Todo o tempo passa pelo passo fixo da simulação (1/120 s), com a câmera
+## lenta local (time_k): pular cena só adianta a mesma simulação, então o resultado é o mesmo.
+
+signal done(result: String)
+
+const PROFILES := {
+	"EQUILIBRADO": {"shrink": 3, "shadows": true, "fog": true, "flares": true, "crowd": 1400, "outline": true, "particles": 1.0},
+	"ECONOMICO": {"shrink": 4, "shadows": false, "fog": false, "flares": false, "crowd": 450, "outline": false, "particles": 0.4},
+}
+const PROFILE_TXT := {"EQUILIBRADO": "EQUILIBRADO", "ECONOMICO": "ECONÔMICO"}
+const KITS := [
+	{"name": "VERMELHO", "shirt": Color("#c4182c"), "shorts": Color("#f2f2f2"), "socks": Color("#c4182c"), "num": Color("#ffffff")},
+	{"name": "AZUL", "shirt": Color("#2a5fc9"), "shorts": Color("#f2f2f2"), "socks": Color("#2a5fc9"), "num": Color("#ffffff")},
+	{"name": "VERDE", "shirt": Color("#1f8a4c"), "shorts": Color("#f2f2f2"), "socks": Color("#f2f2f2"), "num": Color("#ffffff")},
+	{"name": "PRETO E OURO", "shirt": Color("#17171c"), "shorts": Color("#17171c"), "socks": Color("#ffd21f"), "num": Color("#ffd21f")},
+	{"name": "BRANCO", "shirt": Color("#f2f2f2"), "shorts": Color("#14204a"), "socks": Color("#f2f2f2"), "num": Color("#14204a")},
+]
+const KEEPER_KIT := {"shirt": Color("#f08a1c"), "shorts": Color("#1c1c24"), "socks": Color("#f08a1c"), "gloves": Color("#e8ff5a"),
+	"num": Color("#1c1c24"), "number": "1", "skin": Color("#b97a52"), "hair": Color("#111111")}
+const CAMS := ["ATRÁS", "TV", "BAIXA"]
+const STAGE_TXT := {"": "PRONTO", "A": "ETAPA A · APROXIMAÇÃO", "B": "ETAPA B · PREPARAÇÃO", "C": "ETAPA C · DESLIZE PARA CHUTAR",
+	"D": "ETAPA D · CHUTE", "E": "ETAPA E · RESULTADO", "F": "ETAPA F · COMEMORAÇÃO", "FIM": "FIM DO LANCE"}
+
+const BALL_SPOT := Vector3(-1.4, P3DBall.R, 15.5)
+const KICK_SPOT := Vector3(-1.72, 0.0, 15.95)        # pé de apoio ao lado da bola (chute de direita)
+const RUN_START := Vector3(-2.15, 0.0, 17.3)      # corrida curta: ~1,4 m até a bola
+const KEEPER_HOME := Vector3(0.0, 0.0, 0.55)
+const RUN_TIME := 0.5
+const SIM_DT := 1.0 / 120.0
+const REACH := 2.05            # dos pés às mãos com o goleiro esticado
+const PUSH_SPEED := 4.2        # deslocamento lateral do goleiro no impulso (m/s)
+const MAX_PUSH := 1.5
+
+var profile_name := "EQUILIBRADO"
+var reduced := false
+var dev := true
+var cam_mode := 0
+var kit_i := 0
+var stage := ""
+var result := ""
+var result_detail := ""
+var shot := {}
+var events: Array[String] = []
+var time_k := 1.0
+var seed_value := -1            # >= 0: sorteio fixo (testes); -1: aleatório
+var rng := RandomNumberGenerator.new()
+var fps_now := 0.0
+var fps_avg := 0.0
+
+var svc: SubViewportContainer
+var sv: SubViewport
+var world: P3DWorld
+var cam: Camera3D
+var shooter: P3DRig
+var keeper: P3DRig
+var ball: P3DBall
+var _preview: MultiMeshInstance3D
+var _reticle: MeshInstance3D
+
+# UI
+var _title: Label
+var _stage_lbl: Label
+var _dev_lbl: Label
+var _banner: Label
+var _banner_sub: Label
+var _hint: Label
+var _power_bg: ColorRect
+var _power_fill: ColorRect
+var _btn := {}
+var _font_big: Font
+var _font_ui: Font
+
+# sequência e simulação
+var _seq := 0
+var _skip_req := false
+var _skip_intro := false
+var _acc := 0.0
+var _sim_time := 0.0
+var _phase := ""               # "", "runup", "kick", "after", "cel_run", "cel"
+var _run_t := 0.0
+var _kick_t := 0.0
+var _launched := false
+var _launch_time := 0.0
+var _react_delay := 0.2
+var _gk := {}
+var _saved := false
+var _post_hit := false
+var _cel_from := Vector3.ZERO
+var _cel_to := Vector3.ZERO
+var _cel_t := 0.0
+var _result_time := 0.0
+# câmera
+var _shot_name := "orbit"
+var _blend_from := Transform3D()
+var _fov_from := 45.0
+var _blend_t := 1.0
+var _blend_dur := 0.6
+var _cam_clock := 0.0
+var _chase_pos := Vector3.ZERO
+var _shake := 0.0
+var _slow_to := 1.0
+var _slow_until := 0.0
+var _slow_used := false
+# swipe
+var _touching := false
+var _pts := PackedVector2Array()
+var _t_down := 0
+var _use_mouse := false
+var _last_hint := ""
+# efeitos e áudio
+var _fx: Array[CPUParticles3D] = []
+var _sfx_pool: Array[AudioStreamPlayer] = []
+var _amb: AudioStreamPlayer
+var _streams := {}
+var _fps_frames := 0
+var _fps_time := 0.0
+var _fps_hist: Array[float] = []
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	reduced = _initial_reduced()
+	dev = OS.is_debug_build()
+	_use_mouse = not bool(ProjectSettings.get_setting("input_devices/pointing/emulate_touch_from_mouse", false))
+	_font_big = load("res://assets/fonts/Teko.ttf")
+	_font_ui = load("res://assets/fonts/Exo2.ttf")
+	_build_view()
+	_build_scene()
+	_build_ui()
+	_build_audio()
+	set_profile(profile_name)
+	restart()
+
+## Animações reduzidas: começa com a configuração do jogo (só leitura); o botão muda só aqui.
+func _initial_reduced() -> bool:
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm and sm.get("settings") is Dictionary:
+		return String((sm.settings as Dictionary).get("anim", "full")) == "reduced"
+	return false
+
+func _exit_tree() -> void:
+	for p in _sfx_pool: p.stop()
+	if _amb: _amb.stop()
+
+# ---------------------------------------------------------------- construção
+
+func _build_view() -> void:
+	svc = SubViewportContainer.new()
+	svc.name = "Pixel3D"
+	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	svc.stretch = true
+	svc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var post := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = P3DArt.PIXEL_POST
+	post.shader = sh
+	svc.material = post
+	add_child(svc)
+	sv = SubViewport.new()
+	sv.own_world_3d = true
+	sv.msaa_3d = Viewport.MSAA_DISABLED
+	sv.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	svc.add_child(sv)
+	var catcher := Control.new()
+	catcher.name = "Toque"
+	catcher.set_anchors_preset(Control.PRESET_FULL_RECT)
+	catcher.mouse_filter = Control.MOUSE_FILTER_STOP
+	catcher.gui_input.connect(_on_input)
+	add_child(catcher)
+
+func _build_scene() -> void:
+	world = P3DWorld.new()
+	sv.add_child(world)
+	cam = Camera3D.new()
+	cam.fov = 45.0
+	cam.near = 0.05
+	cam.far = 220.0
+	sv.add_child(cam)
+	cam.current = true
+	shooter = P3DRig.make(KITS[0])
+	sv.add_child(shooter)
+	keeper = P3DRig.make(KEEPER_KIT, true)
+	sv.add_child(keeper)
+	ball = P3DBall.new()
+	sv.add_child(ball)
+	ball.event.connect(_on_ball)
+	# mira: anel no gol e trajetória pontilhada
+	var um := StandardMaterial3D.new()
+	um.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	um.albedo_color = Color("#ffd21f")
+	um.no_depth_test = true
+	_reticle = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.24
+	tm.outer_radius = 0.34
+	tm.rings = 12
+	tm.ring_segments = 4
+	_reticle.mesh = tm
+	_reticle.rotation = Vector3(PI * 0.5, 0, 0)
+	_reticle.material_override = um
+	_reticle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_reticle.visible = false
+	sv.add_child(_reticle)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var dot := BoxMesh.new()
+	dot.size = Vector3(0.09, 0.09, 0.09)
+	mm.mesh = dot
+	mm.instance_count = 16
+	_preview = MultiMeshInstance3D.new()
+	_preview.multimesh = mm
+	_preview.material_override = um
+	_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_preview.visible = false
+	sv.add_child(_preview)
+
+func _label(txt: String, font: Font, sz: int, col: Color, outline := 0) -> Label:
+	var l := Label.new()
+	l.text = txt
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", col)
+	if outline > 0:
+		l.add_theme_constant_override("outline_size", outline)
+		l.add_theme_color_override("font_outline_color", Color("#0a0608"))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+func _build_ui() -> void:
+	var top := VBoxContainer.new()
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 20
+	top.offset_right = -20
+	top.offset_top = 18
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top)
+	_title = _label("PIXEL 3D GOAL LAB", _font_big, 46, Color("#ffd21f"), 8)
+	top.add_child(_title)
+	_stage_lbl = _label("", _font_big, 30, Color("#ffffff"), 6)
+	top.add_child(_stage_lbl)
+	_dev_lbl = _label("", _font_ui, 17, Color("#8affa8"), 4)
+	top.add_child(_dev_lbl)
+	_banner = _label("", _font_big, 132, Color.WHITE, 14)
+	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.anchor_left = 0.0
+	_banner.anchor_right = 1.0
+	_banner.anchor_top = 0.24
+	_banner.anchor_bottom = 0.24
+	_banner.offset_left = 0
+	_banner.offset_right = 0
+	_banner.visible = false
+	add_child(_banner)
+	_banner_sub = _label("", _font_big, 38, Color.WHITE, 8)
+	_banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_sub.anchor_left = 0.0
+	_banner_sub.anchor_right = 1.0
+	_banner_sub.anchor_top = 0.24
+	_banner_sub.anchor_bottom = 0.24
+	_banner_sub.offset_top = 150
+	_banner_sub.visible = false
+	add_child(_banner_sub)
+	_hint = _label("DESLIZE O DEDO EM DIREÇÃO AO GOL", _font_big, 40, Color("#ffd21f"), 8)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.anchor_left = 0.0
+	_hint.anchor_right = 1.0
+	_hint.anchor_top = 0.66
+	_hint.anchor_bottom = 0.66
+	_hint.offset_left = 24
+	_hint.offset_right = -24
+	_hint.visible = false
+	add_child(_hint)
+	_power_bg = ColorRect.new()
+	_power_bg.color = Color(0, 0, 0, 0.55)
+	_power_bg.anchor_left = 0.15
+	_power_bg.anchor_right = 0.85
+	_power_bg.anchor_top = 0.74
+	_power_bg.anchor_bottom = 0.74
+	_power_bg.offset_bottom = 18
+	_power_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_power_bg.visible = false
+	add_child(_power_bg)
+	_power_fill = ColorRect.new()
+	_power_fill.color = Color("#ffd21f")
+	_power_fill.anchor_bottom = 1.0
+	_power_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_power_bg.add_child(_power_fill)
+	# botões: duas fileiras de quatro, embaixo (funciona em telas estreitas e largas)
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	panel.offset_top = -196
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.04, 0.08, 0.82)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", sb)
+	add_child(panel)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 10)
+	panel.add_child(rows)
+	var defs := [[["start", "INICIAR"], ["restart", "REINICIAR"], ["skip", "PULAR CENA"], ["kit", "UNIFORME"]],
+		[["cam", "CÂMERA"], ["reduced", "ANIM. REDUZ."], ["profile", "PERFIL"], ["dev", "DEV"]]]
+	for row in defs:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		rows.add_child(h)
+		for d in row:
+			var b := Button.new()
+			b.name = "btn_" + String(d[0])
+			b.text = String(d[1])
+			b.custom_minimum_size = Vector2(0, 76)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.clip_text = true
+			b.add_theme_font_override("font", _font_big)
+			b.add_theme_font_size_override("font_size", 27)
+			b.focus_mode = Control.FOCUS_NONE
+			b.pressed.connect(_on_button.bind(String(d[0])))
+			h.add_child(b)
+			_btn[String(d[0])] = b
+	_refresh_buttons()
+
+func _build_audio() -> void:
+	var bus := "SFX" if AudioServer.get_bus_index("SFX") != -1 else "Master"
+	for _i in 6:
+		var p := AudioStreamPlayer.new()
+		p.bus = bus
+		add_child(p)
+		_sfx_pool.append(p)
+	for n in ["kick", "whoosh", "save", "impact", "net", "goal", "crowd_roar", "applause", "ooh", "whistle", "fall"]:
+		var path := "res://assets/audio/sfx/%s.wav" % n
+		if ResourceLoader.exists(path): _streams[n] = load(path)
+	var amb_path := "res://assets/audio/ambient/torcida.ogg"
+	if ResourceLoader.exists(amb_path):
+		var st: AudioStream = load(amb_path)
+		if st is AudioStreamOggVorbis: (st as AudioStreamOggVorbis).loop = true
+		_amb = AudioStreamPlayer.new()
+		_amb.bus = "Ambient" if AudioServer.get_bus_index("Ambient") != -1 else bus
+		_amb.stream = st
+		_amb.volume_db = -9.0
+		add_child(_amb)
+		_amb.play()
+
+func _sfx(n: String, db := 0.0, pitch := 1.0) -> void:
+	if not _streams.has(n): return
+	var pick: AudioStreamPlayer = _sfx_pool[0]
+	for p in _sfx_pool:
+		if not p.playing:
+			pick = p
+			break
+	pick.stream = _streams[n]
+	pick.volume_db = db
+	pick.pitch_scale = pitch
+	pick.play()
+
+# ---------------------------------------------------------------- controles
+
+func _on_button(id: String) -> void:
+	match id:
+		"start": start()
+		"restart": restart()
+		"skip": skip()
+		"kit": cycle_kit()
+		"cam": cycle_camera()
+		"reduced": set_reduced(not reduced)
+		"profile": set_profile("ECONOMICO" if profile_name == "EQUILIBRADO" else "EQUILIBRADO")
+		"dev":
+			dev = not dev
+			_refresh_buttons()
+
+func _refresh_buttons() -> void:
+	if _btn.is_empty(): return
+	(_btn.cam as Button).text = "CÂM: " + String(CAMS[cam_mode])
+	(_btn.reduced as Button).text = "REDUZ.: " + ("SIM" if reduced else "NÃO")
+	(_btn.profile as Button).text = "ECONÔMICO" if profile_name == "ECONOMICO" else "EQUILIBRADO"
+	(_btn.dev as Button).text = "DEV: " + ("SIM" if dev else "NÃO")
+	(_btn.kit as Button).text = String(KITS[kit_i].name)
+	(_btn.start as Button).disabled = stage not in ["", "FIM"]
+	(_btn.skip as Button).disabled = stage in ["", "C", "FIM"]
+	_dev_lbl.visible = dev
+
+func cycle_kit() -> void:
+	kit_i = (kit_i + 1) % KITS.size()
+	shooter.set_kit(KITS[kit_i])
+	_refresh_buttons()
+
+func cycle_camera() -> void:
+	cam_mode = (cam_mode + 1) % CAMS.size()
+	if stage in ["", "B", "C"]: _cam("swipe" if stage != "" else "orbit", 0.5)
+	_refresh_buttons()
+
+func set_reduced(v: bool) -> void:
+	reduced = v
+	if reduced:
+		_shake = 0.0
+		_slow_to = 1.0
+		time_k = 1.0
+	_refresh_buttons()
+
+func set_profile(n: String) -> void:
+	if not PROFILES.has(n): return
+	profile_name = n
+	var p: Dictionary = PROFILES[n]
+	svc.stretch_shrink = int(p.shrink)
+	world.apply_profile(p)
+	P3DArt.set_outline(bool(p.outline))
+	if ball and ball.mesh and ball.mesh.material_override:
+		(ball.mesh.material_override as StandardMaterial3D).next_pass = P3DArt.outline_mat() if bool(p.outline) else null
+	_refresh_buttons()
+
+func render_size() -> Vector2i:
+	return sv.size
+
+# ---------------------------------------------------------------- sequência
+
+## Volta tudo para o começo (bola na marca, atacante e goleiro em posição).
+func restart() -> void:
+	_seq += 1
+	stage = ""
+	result = ""
+	result_detail = ""
+	events.clear()
+	shot = {}
+	time_k = 1.0
+	_slow_to = 1.0
+	_slow_used = false
+	_skip_req = false
+	_skip_intro = false
+	_phase = ""
+	_launched = false
+	_saved = false
+	_post_hit = false
+	_touching = false
+	_pts = PackedVector2Array()
+	_gk = {"phase": "wait"}
+	ball.place(BALL_SPOT)
+	shooter.position = RUN_START
+	shooter.rotation = Vector3.ZERO
+	shooter.look_at(Vector3(BALL_SPOT.x, 0, BALL_SPOT.z - 6.0), Vector3.UP)
+	shooter.play("idle", 0.0)
+	keeper.position = KEEPER_HOME
+	keeper.rotation = Vector3(0, PI, 0)
+	keeper.play("espera", 0.0)
+	_reticle.visible = false
+	_preview.visible = false
+	_banner.visible = false
+	_banner_sub.visible = false
+	_hint.visible = false
+	_power_bg.visible = false
+	world.set_excite(0.2)
+	for f in _fx:
+		if is_instance_valid(f): f.queue_free()
+	_fx.clear()
+	_cam("orbit", 0.0)
+	_set_stage("")
+
+func _set_stage(s: String) -> void:
+	stage = s
+	_stage_lbl.text = String(STAGE_TXT.get(s, s))
+	_refresh_buttons()
+
+## INICIAR FINALIZAÇÃO.
+func start() -> void:
+	if stage == "FIM": restart()
+	if stage != "": return
+	if seed_value >= 0: rng.seed = seed_value
+	else: rng.randomize()
+	_run(_seq)
+
+## PULAR CENA: na apresentação vai direto ao swipe; depois do chute, termina o lance na hora.
+func skip() -> void:
+	if stage in ["A", "B"]:
+		_skip_intro = true
+		_skip_req = true
+	elif stage in ["D", "E", "F"]:
+		_skip_req = true
+
+func _wait(t: float, id: int) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(t * 1000.0):
+		if id != _seq or not is_inside_tree(): return false
+		if _skip_req or _skip_intro:
+			_skip_req = false
+			return id == _seq
+		await get_tree().process_frame
+	return id == _seq
+
+func _run(id: int) -> void:
+	_set_stage("A")
+	shooter.play("idle")
+	keeper.play("espera")
+	_cam("orbit", 0.6)
+	if not await _wait(1.0 if reduced else 2.6, id): return
+	_set_stage("B")
+	shooter.play("preparo")
+	keeper.play("preparo")
+	_cam("swipe", 0.3 if (reduced or _skip_intro) else 1.0)
+	shooter.look_at(Vector3(BALL_SPOT.x + 0.2, 0, BALL_SPOT.z - 8.0), Vector3.UP)
+	if not await _wait(0.5 if reduced else 1.3, id): return
+	# espera a câmera assentar: a mira depende dela
+	while _blend_t < 1.0:
+		if id != _seq: return
+		await get_tree().process_frame
+	_skip_intro = false
+	_skip_req = false
+	_set_stage("C")
+	_hint.text = "DESLIZE O DEDO EM DIREÇÃO AO GOL"
+	_hint.visible = true
+
+## Chute a partir de um gesto já pronto (usado pela entrada de toque e pelos testes).
+func swipe(points: PackedVector2Array, dur: float) -> Dictionary:
+	if stage != "C": return {"valid": false, "reason": "fora da etapa do swipe"}
+	var s := P3DShot.from_swipe(points, dur, size.y, aim)
+	if not bool(s.valid):
+		_hint.text = String(s.reason).to_upper()
+		_last_hint = String(s.reason)
+		return s
+	shot = s
+	_kick_seq(_seq)
+	return s
+
+func _kick_seq(id: int) -> void:
+	_set_stage("D")
+	_hint.visible = false
+	_power_bg.visible = false
+	_reticle.visible = false
+	_preview.visible = false
+	_phase = "runup"
+	_run_t = 0.0
+	_run_from = shooter.position
+	shooter.play("corrida", 0.1)
+	shooter.look_at(KICK_SPOT + (KICK_SPOT - _run_from), Vector3.UP)
+	_aim_flat = Vector3(float(shot.target.x) * 0.5 + BALL_SPOT.x * 0.5, 0, -2.0)
+	# até sair um resultado (ou o tempo do lance acabar)
+	var t0 := Time.get_ticks_msec()
+	while result == "":
+		if id != _seq or not is_inside_tree(): return
+		if _skip_req:
+			_skip_req = false
+			_fast_forward()
+			break
+		if _launched and _sim_time - _launch_time > 4.5:
+			_finish("ERRO", "A BOLA PAROU NO CAMINHO")
+		if Time.get_ticks_msec() - t0 > 20000: _finish("ERRO", "TEMPO ESGOTADO")
+		await get_tree().process_frame
+	if id != _seq: return
+	if stage == "FIM": return
+	_set_stage("E")
+	_show_banner()
+	if not await _wait_sim(1.3, id):
+		if id != _seq: return
+		_fast_forward()
+		return
+	_set_stage("F")
+	_celebrate()
+	if not await _wait_sim(1.6 if reduced else 3.0, id):
+		if id != _seq: return
+	_end_lance()
+
+var _run_from := Vector3.ZERO
+var _aim_flat := Vector3.ZERO
+
+## Espera um tempo de simulação (respeita a câmera lenta). false = pulou ou reiniciou.
+func _wait_sim(t: float, id: int) -> bool:
+	var s0 := _sim_time
+	while _sim_time - s0 < t:
+		if id != _seq or not is_inside_tree(): return false
+		if _skip_req:
+			_skip_req = false
+			return false
+		await get_tree().process_frame
+	return true
+
+## Pular: roda a mesma simulação até o fim, sem desenhar, e vai para o quadro final.
+func _fast_forward() -> void:
+	var n := 0
+	while result == "" and n < 1440:
+		_sim_step(SIM_DT)
+		n += 1
+	if result == "": _finish("ERRO", "A BOLA PAROU NO CAMINHO")
+	time_k = 1.0
+	_slow_to = 1.0
+	_show_banner()
+	_celebrate()
+	for _k in 60: _sim_step(SIM_DT)
+	_end_lance()
+
+func _end_lance() -> void:
+	time_k = 1.0
+	_slow_to = 1.0
+	_set_stage("FIM")
+	_show_banner()
+	done.emit(result)
+
+# ---------------------------------------------------------------- simulação
+
+func _process(delta: float) -> void:
+	_fps_frames += 1
+	_fps_time += delta
+	if _fps_time >= 0.5:
+		fps_now = _fps_frames / _fps_time
+		_fps_hist.append(fps_now)
+		if _fps_hist.size() > 20: _fps_hist.pop_front()
+		var s := 0.0
+		for f in _fps_hist: s += f
+		fps_avg = s / _fps_hist.size()
+		_fps_frames = 0
+		_fps_time = 0.0
+		if dev: _update_dev()
+	# câmera lenta local (nunca Engine.time_scale)
+	if Time.get_ticks_msec() > _slow_until and _slow_to < 1.0 and _slow_until > 0: _slow_to = 1.0
+	time_k = move_toward(time_k, 1.0 if reduced else _slow_to, delta * 3.5)
+	var sd := delta * time_k
+	_acc += sd
+	var n := 0
+	while _acc >= SIM_DT and n < 16:
+		_sim_step(SIM_DT)
+		_acc -= SIM_DT
+		n += 1
+	if n >= 16: _acc = 0.0
+	world.step(sd)
+	var now := Time.get_ticks_msec()
+	for i in range(_fx.size() - 1, -1, -1):
+		var f := _fx[i]
+		if not is_instance_valid(f):
+			_fx.remove_at(i)
+		elif now > int(f.get_meta("until", 0)):
+			f.queue_free()
+			_fx.remove_at(i)
+		else:
+			f.speed_scale = time_k
+	_slowmo_check()
+	_update_camera(delta)
+
+func _sim_step(dt: float) -> void:
+	_sim_time += dt
+	shooter.step(dt)
+	keeper.step(dt)
+	match _phase:
+		"runup":
+			_run_t += dt
+			var k := clampf(_run_t / RUN_TIME, 0.0, 1.0)
+			shooter.position = _run_from.lerp(KICK_SPOT, k)
+			if k >= 1.0:
+				_phase = "kick"
+				_kick_t = 0.0
+				shooter.look_at(_aim_flat, Vector3.UP)
+				shooter.play("chute", 0.05)
+		"kick":
+			_kick_t += dt
+			if not _launched and _kick_t >= P3DRig.KICK_HIT: _launch()
+			if _kick_t > 0.3 and _kick_t < 0.6: shooter.position += -shooter.global_transform.basis.z * dt * 0.8
+			if _kick_t > 0.8:
+				_phase = "after"
+				shooter.play("idle", 0.2)
+		"cel_run":
+			_cel_t += dt
+			var k2 := clampf(_cel_t / 0.9, 0.0, 1.0)
+			shooter.position = _cel_from.lerp(_cel_to, k2)
+			if k2 >= 1.0:
+				_phase = "cel"
+				shooter.play("comemora", 0.15)
+	if _launched and not _gk.get("reacted", false) and _sim_time - _launch_time >= _react_delay:
+		_keeper_react()
+	_keeper_step(dt)
+	ball.step(dt, _keeper_points() if not _saved else [])
+
+func _launch() -> void:
+	_launched = true
+	_launch_time = _sim_time
+	var v := P3DShot.launch(ball.position, shot.target, float(shot.speed), float(shot.curve))
+	ball.kick(v, float(shot.curve))
+	_react_delay = 0.17 + rng.randf_range(0.0, 0.06)
+	var pw := float(shot.power)
+	_sfx("kick", 2.0, 0.9 + pw * 0.25)
+	_sfx("whoosh", -6.0, 0.8 + pw * 0.4)
+	_burst("dust", ball.position, 1.0)
+	_kick_shake(0.08 + pw * 0.12)
+	_chase_pos = cam.global_position
+	_cam("chase", 0.35)
+
+func _kick_shake(a: float) -> void:
+	if not reduced: _shake = maxf(_shake, a)
+
+## Câmera lenta quando a bola chega ao gol pelo lado de dentro (só com animações completas).
+func _slowmo_check() -> void:
+	if reduced or _slow_used or not _launched or result != "" or not ball.flying: return
+	if ball.position.z > 3.2 or ball.vel.z >= 0.0: return
+	var t := P3DShot.time_to_z(ball.position, ball.vel, 0.0)
+	if t < 0.0: return
+	var at := P3DShot.at(ball.position, ball.vel, 0.0 if ball.touched else ball.curve, t)
+	if P3DShot.inside_frame(at, P3DBall.R):
+		_slow_used = true
+		_slow_to = 0.3
+		_slow_until = Time.get_ticks_msec() + 1100
+
+# ---------------------------------------------------------------- goleiro
+
+## O goleiro lê a trajetória depois do tempo de reação e escolhe a defesa:
+## bloqueio (bola no corpo), alta (salto), mergulho, rasteira ou espalmada para os lados.
+func _keeper_react() -> void:
+	_gk.reacted = true
+	if ball.held_by != null or not ball.flying: return
+	var t := P3DShot.time_to_z(ball.position, ball.vel, KEEPER_HOME.z)
+	if t < 0.0: return
+	var cross := P3DShot.at(ball.position, ball.vel, 0.0 if ball.touched else ball.curve, t)
+	var dx := cross.x - keeper.position.x
+	var h := cross.y
+	_gk.cross = cross
+	# bola claramente para fora: só acompanha com os olhos e dá um passo
+	if absf(cross.x) > P3DShot.GOAL_HALF + 1.0 or h > P3DShot.GOAL_H + 0.9:
+		_gk_set("watch", "preparo", keeper.position + Vector3(clampf(dx, -0.4, 0.4), 0, 0), 0.0, 0.0, 0.35)
+		return
+	var side := signf(dx) if absf(dx) > 0.01 else 1.0
+	var tag := "esq" if side > 0.0 else "dir"     # o goleiro olha para +Z: o lado +X é a esquerda dele
+	var fast := ball.vel.length() > 23.0
+	if absf(dx) < 0.55 and h < 1.75:
+		_gk_set("block", "bloqueio", Vector3(cross.x, 0, KEEPER_HOME.z), 0.0, 0.0, clampf(t, 0.12, 0.3))
+	elif absf(dx) < 1.1 and h >= 1.75:
+		var lift := clampf(h - 2.3, 0.0, 0.55)
+		_gk_set("high", "alta", Vector3(cross.x - side * 0.15, lift, KEEPER_HOME.z), 0.0, 0.0, clampf(t, 0.18, 0.4))
+	else:
+		var anim := ("rasteira_" if h < 0.6 else ("espalmada_" if fast else "mergulho_")) + tag
+		var lift2 := clampf(h - REACH * 0.96, 0.0, 0.55)
+		var th := acos(clampf((h - lift2 - 0.15) / REACH, -0.05, 0.97))
+		var feet_x := cross.x - side * REACH * sin(th)
+		var shift := clampf(feet_x - keeper.position.x, -minf(MAX_PUSH, PUSH_SPEED * t), minf(MAX_PUSH, PUSH_SPEED * t))
+		var dur := clampf(t, 0.2, 0.55)
+		# sem tempo para esticar tudo: o giro fica pela metade
+		var roll := side * th * clampf(t / 0.22, 0.35, 1.0)
+		_gk_set("dive", anim, Vector3(keeper.position.x + shift, lift2, KEEPER_HOME.z), roll, 0.0, dur)
+	if String(_gk.kind) == "dive": _sfx("whoosh", -10.0, 1.3)
+
+func _gk_set(kind: String, anim: String, to: Vector3, roll: float, _pitch: float, dur: float) -> void:
+	_gk.kind = kind
+	_gk.phase = "move"
+	_gk.t = 0.0
+	_gk.dur = dur
+	_gk.from = keeper.position
+	_gk.to = to
+	_gk.roll0 = keeper.rotation.z
+	_gk.roll = roll
+	keeper.play(anim, 0.06)
+
+func _keeper_step(dt: float) -> void:
+	var ph := String(_gk.get("phase", "wait"))
+	if ph == "move":
+		_gk.t = float(_gk.t) + dt
+		var k := clampf(float(_gk.t) / float(_gk.dur), 0.0, 1.0)
+		var e := 1.0 - pow(1.0 - k, 2.2)
+		var to: Vector3 = _gk.to
+		var from: Vector3 = _gk.from
+		var p := from.lerp(to, e)
+		if String(_gk.kind) in ["dive", "high"]: p.y = to.y * sin(k * PI * 0.5)
+		keeper.position = p
+		keeper.rotation = Vector3(0, PI, lerpf(float(_gk.roll0), float(_gk.roll), e))
+		if k >= 1.0:
+			_gk.phase = "hold"
+			_gk.t = 0.0
+	elif ph == "hold":
+		_gk.t = float(_gk.t) + dt
+		if String(_gk.kind) == "dive" and float(_gk.t) > 0.25:
+			_gk.phase = "fall"
+			_gk.t = 0.0
+			_gk.from = keeper.position
+			_gk.roll0 = keeper.rotation.z
+	elif ph == "fall":
+		_gk.t = float(_gk.t) + dt
+		var k2 := clampf(float(_gk.t) / 0.3, 0.0, 1.0)
+		var from2: Vector3 = _gk.from
+		keeper.position = Vector3(from2.x, lerpf(from2.y, 0.0, k2), from2.z)
+		var lie := signf(float(_gk.roll)) * 1.45
+		keeper.rotation = Vector3(0, PI, lerpf(float(_gk.roll0), lie, k2))
+		if k2 >= 1.0:
+			_gk.phase = "down"
+			_burst("dust", keeper.position + Vector3(signf(float(_gk.roll)) * 0.9, 0.05, 0), 0.6)
+			_sfx("fall", -6.0)
+	elif ph == "getup":
+		_gk.t = float(_gk.t) + dt
+		var k3 := clampf(float(_gk.t) / 0.45, 0.0, 1.0)
+		var from3: Vector3 = _gk.from
+		keeper.position = from3.lerp(Vector3(from3.x, 0.0, from3.z), k3)
+		keeper.rotation = Vector3(0, PI, lerpf(float(_gk.roll0), 0.0, k3))
+		if k3 >= 1.0: _gk.phase = "stand"
+
+## Pontos de contato do goleiro: luvas, antebraços, cabeça, peito, quadril e canelas [posição, raio].
+func _keeper_points() -> Array:
+	var j: Dictionary = keeper.j
+	var pts := [[keeper.hand_l.global_position, 0.17], [keeper.hand_r.global_position, 0.17],
+		[(j.fore_l as Node3D).global_position, 0.11], [(j.fore_r as Node3D).global_position, 0.11],
+		[(j.head as Node3D).global_position + (j.head as Node3D).global_transform.basis.y * 0.17, 0.16],
+		[(j.spine as Node3D).global_position + (j.spine as Node3D).global_transform.basis.y * 0.28, 0.24],
+		[(j.hips as Node3D).global_position, 0.22],
+		[(j.shin_l as Node3D).global_position, 0.12], [(j.shin_r as Node3D).global_position, 0.12]]
+	return pts
+
+# ---------------------------------------------------------------- eventos da bola
+
+func _on_ball(kind: String, at: Vector3) -> void:
+	events.append(kind)
+	match kind:
+		"keeper":
+			if _saved or result != "": return
+			_saved = true
+			var spd := ball.vel.length()
+			var k := String(_gk.get("kind", ""))
+			var catch_it := (k in ["block", "high", ""] and spd < 26.0) or (k == "dive" and spd < 16.0) or (k == "watch" and spd < 20.0)
+			if catch_it:
+				var hm := (keeper.hand_l.global_position + keeper.hand_r.global_position) * 0.5
+				ball.global_position = hm + Vector3(0, 0, 0.12)
+				ball.hold(keeper.hand_l, ball.global_position - keeper.hand_l.global_position)
+				_sfx("save", 0.0, 0.95)
+				_finish("DEFESA", "ENCAIXOU")
+			else:
+				var side := signf(at.x - keeper.position.x) if absf(at.x - keeper.position.x) > 0.05 else 1.0
+				ball.vel = Vector3(side * rng.randf_range(4.0, 7.0), absf(ball.vel.y) * 0.3 + rng.randf_range(2.0, 3.5), absf(ball.vel.z) * 0.22 + 1.2)
+				ball.curve = 0.0
+				ball.flying = true
+				_sfx("save", 2.0, 1.1)
+				_burst("spark", at, 0.6)
+				_kick_shake(0.12)
+				_finish("DEFESA", "ESPALMOU" if k == "dive" else "DEFESA COM O CORPO")
+			_cam("keeper", 0.35)
+		"post":
+			_post_hit = true
+			_sfx("impact", 3.0, 0.8)
+			_burst("spark", at, 1.0)
+			_kick_shake(0.25)
+			if result == "": _cam("goal_side", 0.3)
+		"goal":
+			if result != "": return
+			var det := "NA TRAVE E PARA DENTRO" if _post_hit else _goal_detail(at)
+			_finish("GOL", det)
+			_sfx("goal", 0.0)
+			_sfx("crowd_roar", 0.0)
+			world.set_excite(1.0)
+			_burst("confetti", Vector3(0, 6.0, 3.0), 1.0)
+			_kick_shake(0.3)
+			_cam("goal_side", 0.3)
+		"net":
+			world.net_hit(at, ball.vel.length() * 0.035 + 0.25)
+			_sfx("net", 0.0)
+		"out":
+			if result != "": return
+			_finish("ERRO", "NA TRAVE" if _post_hit else ("POR CIMA DO TRAVESSÃO" if at.y >= P3DShot.GOAL_H else "PARA FORA"))
+			_sfx("ooh", 0.0)
+			_cam("miss", 0.4)
+		"ground":
+			_burst("grass", at, 0.5)
+		"stop":
+			if result == "":
+				_finish("ERRO", "FRACO: A BOLA NÃO CHEGOU")
+				_sfx("ooh", -3.0)
+
+func _goal_detail(at: Vector3) -> String:
+	if at.y > 1.75 and absf(at.x) > 2.3: return "NO ÂNGULO"
+	if at.y < 0.45: return "RASTEIRO, NO CANTO" if absf(at.x) > 2.0 else "RASTEIRO"
+	if absf(at.x) > 2.3: return "NO CANTO"
+	return "NO MEIO DO GOL"
+
+func _finish(r: String, detail: String) -> void:
+	if result != "": return
+	result = r
+	result_detail = detail
+	_result_time = _sim_time
+
+func _show_banner() -> void:
+	if result == "": return
+	_banner.visible = true
+	_banner_sub.visible = true
+	_banner.text = {"GOL": "GOL!", "DEFESA": "DEFESA!", "ERRO": "ERROU!"}.get(result, result)
+	_banner.add_theme_color_override("font_color", {"GOL": Color("#ffd21f"), "DEFESA": Color("#6fe3ff"), "ERRO": Color("#ff6b6b")}.get(result, Color.WHITE))
+	var kmh := int(round(float(shot.get("speed", 0.0)) * 3.6))
+	_banner_sub.text = "%s · %d KM/H · FORÇA %d%%" % [result_detail, kmh, int(round(float(shot.get("power", 0.0)) * 100.0))]
+
+## Etapa F: o atacante corre para a lateral e comemora (gol); o goleiro vibra (defesa); lamento (erro).
+func _celebrate() -> void:
+	if result == "GOL":
+		_phase = "cel_run"
+		_cel_t = 0.0
+		_cel_from = shooter.position
+		_cel_to = shooter.position + Vector3(3.6, 0, 2.4)
+		shooter.look_at(Vector3(_cel_to.x + 2.0, 0, _cel_to.z + 1.5), Vector3.UP)
+		shooter.play("corrida", 0.1)
+		_sfx("applause", -2.0)
+		_cam("celebrate", 0.7)
+		if _gk.get("phase", "") in ["down", "hold"]: _gk_getup()
+	elif result == "DEFESA":
+		_phase = "after"
+		shooter.play("lamento", 0.2)
+		if _gk.get("phase", "") in ["down", "hold", "fall"]: _gk_getup()
+		keeper.play("comemora", 0.2)
+		_sfx("applause", -6.0)
+		_cam("keeper_cel", 0.7)
+	else:
+		_phase = "after"
+		shooter.play("lamento", 0.2)
+		_cam("celebrate", 0.7)
+
+func _gk_getup() -> void:
+	_gk.phase = "getup"
+	_gk.t = 0.0
+	_gk.from = keeper.position
+	_gk.roll0 = keeper.rotation.z
+
+# ---------------------------------------------------------------- efeitos
+
+func _burst(kind: String, at: Vector3, amount_k: float) -> void:
+	var pk: float = float(PROFILES[profile_name].particles) * (0.5 if reduced else 1.0)
+	if kind == "confetti" and reduced: return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.position = at
+	var bm := BoxMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	bm.material = mat
+	p.mesh = bm
+	match kind:
+		"dust":
+			bm.size = Vector3(0.07, 0.07, 0.07)
+			p.amount = maxi(4, int(22 * amount_k * pk))
+			p.lifetime = 0.7
+			p.direction = Vector3(0, 1, 0)
+			p.spread = 70.0
+			p.initial_velocity_min = 1.0
+			p.initial_velocity_max = 2.6
+			p.gravity = Vector3(0, -6, 0)
+			p.color = Color("#7a6a48")
+		"grass":
+			bm.size = Vector3(0.05, 0.05, 0.05)
+			p.amount = maxi(3, int(10 * amount_k * pk))
+			p.lifetime = 0.5
+			p.direction = Vector3(0, 1, 0)
+			p.spread = 50.0
+			p.initial_velocity_min = 1.0
+			p.initial_velocity_max = 2.0
+			p.gravity = Vector3(0, -8, 0)
+			p.color = Color("#3c9a3c")
+		"spark":
+			bm.size = Vector3(0.05, 0.05, 0.05)
+			p.amount = maxi(4, int(14 * amount_k * pk))
+			p.lifetime = 0.4
+			p.direction = Vector3(0, 0, 1)
+			p.spread = 180.0
+			p.initial_velocity_min = 2.0
+			p.initial_velocity_max = 4.5
+			p.gravity = Vector3(0, -6, 0)
+			p.color = Color("#fff6d8")
+		"confetti":
+			bm.size = Vector3(0.12, 0.02, 0.08)
+			p.amount = maxi(10, int(110 * amount_k * pk))
+			p.lifetime = 2.6
+			p.explosiveness = 0.6
+			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			p.emission_box_extents = Vector3(7, 0.5, 4)
+			p.direction = Vector3(0, -1, 0)
+			p.spread = 25.0
+			p.initial_velocity_min = 0.5
+			p.initial_velocity_max = 1.5
+			p.gravity = Vector3(0, -2.2, 0)
+			p.angular_velocity_min = -360.0
+			p.angular_velocity_max = 360.0
+			var g := Gradient.new()
+			g.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75])
+			g.colors = PackedColorArray([Color("#ffd21f"), Color("#c4182c"), Color("#ffffff"), Color("#2f6fd6")])
+			g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+			p.color_initial_ramp = g
+	sv.add_child(p)
+	p.emitting = true
+	_fx.append(p)
+	p.set_meta("until", Time.get_ticks_msec() + int((p.lifetime + 0.6) * 1000.0 / maxf(time_k, 0.3)))
+
+# ---------------------------------------------------------------- câmera
+
+func _cam(n: String, dur: float) -> void:
+	_blend_from = cam.global_transform
+	_fov_from = cam.fov
+	if n != _shot_name: _cam_clock = 0.0
+	_shot_name = n
+	if n == "chase": _chase_pos = cam.global_position
+	_blend_dur = maxf(dur * (0.5 if reduced else 1.0), 0.0)
+	_blend_t = 0.0 if _blend_dur > 0.0 else 1.0
+
+func _look(pos: Vector3, at: Vector3) -> Transform3D:
+	return Transform3D(Basis.looking_at(at - pos, Vector3.UP), pos)
+
+## Enquadramentos. Devolve [transform, fov].
+func _shot_xf(n: String, dt: float) -> Array:
+	var sp := shooter.global_position
+	match n:
+		"orbit":
+			# gira da lateral para trás do atacante: termina perto da câmera do swipe
+			var ang := 0.25 if reduced else maxf(0.12, 1.05 - _cam_clock * 0.34)
+			var c := (sp + BALL_SPOT) * 0.5 + Vector3(0, 0.75, 0)
+			return [_look(c + Vector3(sin(ang) * 6.6, 0.9, cos(ang) * 6.6), c), 40.0]
+		"swipe":
+			match cam_mode:
+				# câmera por cima do ombro: a bola fica acima dos botões e o gol no terço de cima
+				1: return [_look(Vector3(0.6, 7.5, BALL_SPOT.z + 9.0), Vector3(-0.8, 0.0, 10.0)), 46.0]
+				2: return [_look(BALL_SPOT + Vector3(-0.35, 0.95, 3.6), Vector3(0.0, -0.4, 0.0)), 50.0]
+				_: return [_look(BALL_SPOT + Vector3(-0.5, 2.4, 5.8), Vector3(0.0, -2.2, 0.0)), 50.0]
+		"chase":
+			var bp := ball.global_position
+			var desired := bp + Vector3(0.9, 1.1, 3.4)
+			desired.z = maxf(desired.z, 2.8)
+			_chase_pos = _chase_pos.lerp(desired, 1.0 - exp(-dt * 7.0))
+			return [_look(_chase_pos, bp + Vector3(0, 0.25, -2.5)), 46.0]
+		"goal_side":
+			var sx := -1.0 if ball.global_position.x > 0.0 else 1.0
+			return [_look(Vector3(sx * 5.4, 1.35, 3.0), Vector3(-sx * 0.4, 1.0, -0.4)), 46.0]
+		"keeper":
+			var kp := keeper.global_position
+			var s2 := 1.0 if kp.x <= 0.0 else -1.0
+			return [_look(kp + Vector3(s2 * 1.9, 1.35, 3.6), kp + Vector3(0, 0.8, 0)), 44.0]
+		"keeper_cel":
+			var kp2 := keeper.global_position
+			var a2 := 2.6 + (0.0 if reduced else _cam_clock * 0.25)
+			return [_look(kp2 + Vector3(sin(a2) * 3.2, 1.3, absf(cos(a2)) * 3.2 + 0.6), kp2 + Vector3(0, 0.9, 0)), 42.0]
+		"miss":
+			var bx := clampf(ball.global_position.x, -8.0, 8.0)
+			return [_look(Vector3(bx * 0.4, 4.2, -5.6), Vector3(bx * 0.6, 1.2, 4.0)), 52.0]
+		"celebrate":
+			var a := 0.9 + (0.0 if reduced else _cam_clock * 0.3)
+			var c2 := sp + Vector3(0, 0.95, 0)
+			return [_look(c2 + Vector3(sin(a) * 4.2, 0.45, cos(a) * 4.2), c2), 40.0]
+	return [cam.global_transform, cam.fov]
+
+func _update_camera(delta: float) -> void:
+	_cam_clock += delta
+	var r := _shot_xf(_shot_name, delta)
+	var target: Transform3D = r[0]
+	var fov: float = r[1]
+	if _blend_t < 1.0:
+		_blend_t = minf(1.0, _blend_t + delta / maxf(_blend_dur, 0.001))
+		var e := smoothstep(0.0, 1.0, _blend_t)
+		cam.global_transform = _blend_from.interpolate_with(target, e)
+		cam.fov = lerpf(_fov_from, fov, e)
+	else:
+		cam.global_transform = target
+		cam.fov = fov
+	if _shake > 0.001 and not reduced:
+		cam.global_position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.25
+		_shake *= exp(-delta * 9.0)
+
+## Ponto da tela -> plano do gol (z = 0). É a mira do swipe.
+func aim(p: Vector2) -> Vector3:
+	var vp := (p - svc.position) / svc.size * Vector2(sv.size)
+	var o := cam.project_ray_origin(vp)
+	var d := cam.project_ray_normal(vp)
+	if d.z > -0.0001: return Vector3(0, P3DShot.MAX_Y, 0)
+	var t := -o.z / d.z
+	return o + d * t
+
+## Mundo -> ponto da tela do laboratório (para os testes mirarem um canto do gol).
+func screen_of(w: Vector3) -> Vector2:
+	var vp := cam.unproject_position(w)
+	return svc.position + vp / Vector2(sv.size) * svc.size
+
+# ---------------------------------------------------------------- toque e mouse
+
+func _on_input(ev: InputEvent) -> void:
+	var pos := Vector2.ZERO
+	var kind := ""
+	if ev is InputEventScreenTouch:
+		if (ev as InputEventScreenTouch).index != 0: return
+		pos = (ev as InputEventScreenTouch).position
+		kind = "down" if (ev as InputEventScreenTouch).pressed else "up"
+	elif ev is InputEventScreenDrag:
+		if (ev as InputEventScreenDrag).index != 0: return
+		pos = (ev as InputEventScreenDrag).position
+		kind = "move"
+	elif _use_mouse and ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		pos = (ev as InputEventMouseButton).position
+		kind = "down" if (ev as InputEventMouseButton).pressed else "up"
+	elif _use_mouse and ev is InputEventMouseMotion and _touching:
+		pos = (ev as InputEventMouseMotion).position
+		kind = "move"
+	else:
+		return
+	get_viewport().set_input_as_handled()
+	match kind:
+		"down":
+			_touching = true
+			_pts = PackedVector2Array([pos])
+			_t_down = Time.get_ticks_msec()
+		"move":
+			if not _touching: return
+			if _pts.size() < 96: _pts.append(pos)
+			else: _pts[_pts.size() - 1] = pos
+			if stage == "C": _update_aim_preview()
+		"up":
+			if not _touching: return
+			_touching = false
+			if _pts.size() == 0 or _pts[_pts.size() - 1].distance_to(pos) > 0.5: _pts.append(pos)
+			var dur := (Time.get_ticks_msec() - _t_down) / 1000.0
+			var moved := _pts[0].distance_to(pos)
+			if stage == "C":
+				_power_bg.visible = false
+				swipe(_pts, dur)
+			elif moved < 24.0 and stage not in ["", "FIM"]:
+				skip()
+
+## Mira ao vivo: anel no gol, linha pontilhada e barra de força.
+func _update_aim_preview() -> void:
+	if _pts.size() < 2: return
+	var dur := maxf((Time.get_ticks_msec() - _t_down) / 1000.0, 0.05)
+	var s := P3DShot.from_swipe(_pts, dur, size.y, aim)
+	if not bool(s.valid):
+		_reticle.visible = false
+		_preview.visible = false
+		return
+	var tgt: Vector3 = s.target
+	_reticle.visible = true
+	_reticle.global_position = Vector3(tgt.x, tgt.y, 0.02)
+	var v := P3DShot.launch(ball.position, tgt, float(s.speed), float(s.curve))
+	var t_end := P3DShot.time_to_z(ball.position, v, 0.0)
+	var pts := P3DShot.preview(ball.position, v, float(s.curve), _preview.multimesh.instance_count, maxf(t_end, 0.1))
+	for i in pts.size():
+		_preview.multimesh.set_instance_transform(i, Transform3D(Basis(), pts[i]))
+	_preview.visible = true
+	_power_bg.visible = true
+	_power_fill.anchor_right = float(s.power)
+	_power_fill.color = Color("#ff6b6b") if float(s.power) > 0.86 else Color("#ffd21f")
+
+func _update_dev() -> void:
+	var rs := sv.size
+	_dev_lbl.text = "FPS %d (média %d) · render %dx%d · %s\nchamadas %d · objetos %d · nós %d · %s" % [
+		int(round(fps_now)), int(round(fps_avg)), rs.x, rs.y, PROFILE_TXT[profile_name],
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		"reduzidas" if reduced else "completas"]
+
+## Média de FPS durante `seconds` (para o relatório de desempenho).
+func measure(seconds: float) -> Dictionary:
+	var t0 := Time.get_ticks_usec()
+	var frames := 0
+	var worst := 0.0
+	var last := t0
+	while (Time.get_ticks_usec() - t0) < int(seconds * 1000000.0):
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		worst = maxf(worst, (now - last) / 1000.0)
+		last = now
+		frames += 1
+	var el := (Time.get_ticks_usec() - t0) / 1000000.0
+	return {"fps": frames / el, "worst_ms": worst, "frames": frames, "render": sv.size, "profile": profile_name,
+		"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))}

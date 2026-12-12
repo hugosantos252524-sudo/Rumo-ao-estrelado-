@@ -1,0 +1,15 @@
+{
+  "ECONOMICO": {
+    "chamadas_de_desenho": 87,
+    "fps": 60.0,
+    "pior_quadro_ms": 17.0,
+    "render": "180x320"
+  },
+  "EQUILIBRADO": {
+    "chamadas_de_desenho": 237,
+    "fps": 50.4,
+    "pior_quadro_ms": 31.6,
+    "render": "240x426"
+  },
+  "condicoes": "xvfb + Mesa llvmpipe (renderização por software, CPU), 720x1280; NÃO representa um celular"
+}
