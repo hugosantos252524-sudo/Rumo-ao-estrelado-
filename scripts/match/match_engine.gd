@@ -437,6 +437,13 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 	if play_intent and not bool(intent.get("neutral", false)):
 		use_intent = true
 		imod = P3DPlayBridge.intent_mod(intent, s, o)
+	# v22.6 (Fase 04): a defesa também recebe a intenção do jogador (tipo de entrada e tempo do bote,
+	# ±6 pontos). Revide, reclamação e bola parada ficam de fora.
+	var def_intent := not intent.is_empty() and String(o[1]) == "def" and String(intent.get("kind", "")) == "def" \
+		and tag == "" and sp_kind == ""
+	if def_intent and not bool(intent.get("neutral", false)):
+		use_intent = true
+		imod = P3DDefenseBridge.intent_mod(intent, s, o)
 	if use_intent: p = clampf(p + imod, 0.03, 0.96)
 	var fk_risk := String(fk.get("risk", "")) if use_fk else ""
 	var fk_route := String(fk.get("route", "")) if use_fk else ""
@@ -564,8 +571,11 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 		if ok and not direct_red: t = "Você responde no corpo e ganha a dividida." + ("" if R() < 0.5 else " O estádio inteiro reage.")
 	elif tag == "reclama" and not ok: card_ch = 0.5 * tm
 	elif o[1] == "def" and not ok:
-		card_ch = 0.22 * tm
-		direct_red = R() < 0.012 * tm
+		# v22.6: o tipo de entrada (carrinho, bote, interceptação...) pesa no MESMO risco de antes;
+		# sem intenção da defesa 3D o peso é 1.0 (igual à v22.5). A sequência de sorteios não muda.
+		var dmul := P3DDefenseBridge.foul_mult(intent) if def_intent else 1.0
+		card_ch = minf(0.22 * tm * dmul, 0.6)
+		direct_red = R() < 0.012 * tm * dmul
 	if direct_red:
 		st.red = 1
 		out = true
@@ -613,6 +623,11 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 		if ptype == "": ptype = P3DPlayBridge.type_of(String(o[0]), String(o[1]))
 		r.play = _play_info(String(o[1]), ok, fx, idx, p, ptype, int(st.off) > off0, play_intent)
 	if r.has("play") and bool(r.play.chain): r.t = String(r.t) + " A jogada abre espaço para você finalizar!"
+	if String(o[1]) == "def" and tag == "" and sp_kind == "":
+		var dtype := String(intent.get("type", "")) if def_intent else ""
+		if dtype == "": dtype = P3DDefenseBridge.type_of(String(o[0]))
+		r.defense = _def_info(ok, fx, idx, p, dtype, "adversário marca" in t, def_intent)
+		if bool(r.defense.chain): r.t = String(r.t) + " A bola recuperada vira contra-ataque!"
 	if r.has("play") and fx == "assist" and "Passe perfeito! " in t: r.play.mate = t.get_slice("Passe perfeito! ", 1).get_slice(" marca", 0)
 	if sp_kind == "falta" and String(o[1]) == "shot": r.fk = {"route": fk_route, "miss": fk_miss, "angle": bool(fk.get("angle", false)), "mod": float(fk.get("mod", 0.0)) if use_fk else 0.0, "used": use_fk}
 	if fx in ["gol", "assist"] or (ok and o[1] in ["shot", "dribble"]) or "adversário marca" in t:
@@ -684,6 +699,32 @@ func _play_info(kind: String, ok: bool, fx: String, idx: int, p: float, type: St
 			chain_used += 1
 			ev.insert(i, {"m": minute, "dec": pool[posmod(h, pool.size())], "chain": true})
 	return {"kind": kind, "type": type, "dispute": dispute, "chain": chain, "mate": _mate_of(h, fx)}
+
+## v22.6 (Fase 04): o que aconteceu no lance defensivo (para a cena 3D e a narração).
+## Como o lance aparece (desarme, carrinho, goleiro, cobertura...) e o goleiro do seu time saem de
+## um resumo do estado (hash), SEM chamar R(): a sequência de sorteios da partida não muda.
+## Uma bola recuperada na cena 3D pode virar CONTRA-ATAQUE: o próximo lance é uma chance de
+## jogada/finalização (Fases 03 e 02), no mesmo limite por partida da Fase 03 (chain_used).
+## Só acontece em lance feito na cena 3D (in3d): no minicampo e na simulação a partida é a de antes.
+func _def_info(ok: bool, fx: String, idx: int, p: float, type: String, conceded: bool, in3d: bool) -> Dictionary:
+	var h := hash([minute, sc[0], sc[1], i, idx, int(round(p * 1000.0)), int(st.tk), int(st.er), "def"])
+	var outcome := P3DDefenseBridge.outcome_name(ok, type, conceded, fx, h)
+	var keeper := ""
+	var dist := ""
+	if outcome in ["GOLEIRO", "GOL_SOFRIDO"]:
+		var own := P3DDefenseBridge.own_keeper(String(s.get("club", "")), T)
+		keeper = P3DDefenseBridge.keeper_action(own, h) if outcome == "GOLEIRO" else ("mergulho" if posmod(h, 2) == 0 else "rasteira")
+		if outcome == "GOLEIRO": dist = P3DDefenseBridge.distribution_of(keeper, h)
+	var chain := false
+	if in3d and ok and not out and minute <= 88 and chain_used < P3DPlayBridge.CHAIN_MAX \
+			and posmod(h / 100, 100) < P3DDefenseBridge.COUNTER_PCT:
+		var sp: Dictionary = Data.match_events.get("special", {})
+		var pool: Array = sp.get("counter", sp.get("buildup", []))
+		if not pool.is_empty():
+			chain = true
+			chain_used += 1
+			ev.insert(i, {"m": minute, "dec": pool[posmod(h, pool.size())], "chain": true})
+	return {"kind": "def", "type": type, "outcome": outcome, "keeper": keeper, "dist": dist, "chain": chain, "in3d": in3d}
 
 ## Companheiro da jogada: um do elenco escolhido pelo resumo do lance (sem sortear).
 ## Na assistência, choose() troca pelo nome que a narração citou.

@@ -5963,6 +5963,95 @@
      ]
     ]
    ]
+  ],
+  "counter": [
+   [
+    "Você rouba a bola e o time sai em contra-ataque: o campo está aberto na sua frente!",
+    [
+     [
+      "Conduzir e finalizar",
+      "shot",
+      "fin",
+      0.3
+     ],
+     [
+      "Lançar quem corre nas costas",
+      "pass",
+      "vis",
+      0.5
+     ],
+     [
+      "Arrancar no espaço",
+      "dribble",
+      "vel",
+      0.42
+     ],
+     [
+      "Segurar e esperar o time",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "A bola recuperada vira contra-ataque rápido: três contra dois!",
+    [
+     [
+      "Tocar para o companheiro livre",
+      "pass",
+      "pas",
+      0.52
+     ],
+     [
+      "Chutar de longe",
+      "shot",
+      "for",
+      0.24
+     ],
+     [
+      "Partir para cima do último zagueiro",
+      "dribble",
+      "dri",
+      0.38
+     ],
+     [
+      "Segurar e esperar o time",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ],
+   [
+    "Contra-ataque! A bola chega em você na entrada da área adversária.",
+    [
+     [
+      "Bater colocado no canto",
+      "shot",
+      "fin",
+      0.3
+     ],
+     [
+      "Rolar para quem chega",
+      "pass",
+      "pas",
+      0.48
+     ],
+     [
+      "Cortar o zagueiro",
+      "dribble",
+      "dri",
+      0.36
+     ],
+     [
+      "Segurar e esperar o time",
+      "hold",
+      "dec",
+      0.85
+     ]
+    ]
+   ]
   ]
  },
  "flavor_home": [

@@ -2,6 +2,17 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 22.6 (12/12/2026): Fase 04, defesa em 3D
+
+- `P3DDefenseBridge` (`scripts/match/pixel3d_defense_bridge.gd`): tipo da ação defensiva pelo lance que o motor já oferecia (bote, carrinho, interceptação, bloqueio, corpo, pressão, acompanhar, afastar), botões por posição, gesto -> tipo, tempo do bote, intenção (ajuste de ±6 pontos com os atributos reais), peso do tipo de entrada no risco de cartão que o motor já tinha, bloco defensivo, goleiro do seu time (KeeperSys) e nome do resultado.
+- `MatchEngine.choose()`: a intenção "def" ajusta a chance do lance de defesa; `r.defense` descreve o que aconteceu (resultado, ação do goleiro, reposição, contra-ataque) por hash, sem novo sorteio. Contra-ataque só na cena 3D, no mesmo limite por partida das jogadas armadas (`chain_used`).
+- `special.counter` em `match_events.json`: três lances de contra-ataque (chute, passe, drible, segurar).
+- Cena `pixel3d_defense_lab` (estende a da Fase 03) e `Defense3D` (pool próprio, mesmo contrato do `Play3D`): atacante conduzindo, herói temporizando, marcação por zona e individual, linha do bloco, anel do tempo do bote, gestos, botões e a apresentação de cada resultado.
+- `P3DRig`: rotação do quadril nas animações; novas animações bote, carrinho, interceptação, bloqueio, ombro, queda, levantar, desequilíbrio; goleiro: saída, pés, lançamento, tiro e corrida.
+- `match_screen`: ramo `def3d` depois do `play3d`; se a cena falhar, o lance segue por `ms.choose(i)`.
+- Testes: `p3d_def_shots` (galeria de resultados + partida de verdade) e bloco v22.6 no `test_runner`.
+- Sem mudança de save nem de `SAVE_VERSION`.
+
 ## 22.5 (12/12/2026): HUB 2.0, experiência imersiva
 
 - `ImmersiveMode` (`scripts/ui/immersive_mode_manager.gd`): decide o que aparece em volta de cada tela (HUB, módulo, partida ou clássica), guarda a origem para o VOLTAR e a rolagem de cada tela, bloqueia o VOLTAR durante minigames e lances 3D e aplica a tela cheia do Android (opcional). Não é uma segunda navegação: `main.go()` continua sendo a única porta.

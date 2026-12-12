@@ -13,7 +13,7 @@ extends RefCounted
 
 ## Camadas de atividade em andamento (minigames e lances): enquanto uma delas está aberta,
 ## o VOLTAR do Android não troca a tela de baixo (a atividade não pode ser abandonada sem querer).
-const ACTIVITY_LAYERS := ["TrainDrill", "FreeKick", "Shootout", "Lance3D", "Jogada3D", "LineupScene", "HalftimeScene"]
+const ACTIVITY_LAYERS := ["TrainDrill", "FreeKick", "Shootout", "Lance3D", "Jogada3D", "Defesa3D", "LineupScene", "HalftimeScene"]
 
 ## Título e subtítulo da barra de contexto de cada módulo.
 const TITLES := {

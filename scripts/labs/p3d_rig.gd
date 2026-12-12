@@ -219,6 +219,42 @@ const G_BLOCK := {"spine": Vector3(-0.15, 0, 0), "arm_l": Vector3(1.2, 0, -0.25)
 const G_FIST := {"arm_l": Vector3(0.0, 0, -2.4), "arm_r": Vector3(0.0, 0, 2.4), "fore_l": Vector3(0, 0, 1.1), "fore_r": Vector3(0, 0, -1.1),
 	"head": Vector3(-0.3, 0, 0), "spine": Vector3(0.15, 0, 0), "_y": 0.12}
 
+## defesa (Fase 04). "_hr" gira o quadril inteiro (x positivo = corpo para trás, z = de lado).
+const D_LUNGE := {"spine": Vector3(-0.38, 0, 0), "head": Vector3(0.25, 0, 0), "arm_l": Vector3(-0.3, 0, -0.7), "arm_r": Vector3(0.4, 0, 0.6),
+	"fore_l": Vector3(0.4, 0, 0), "fore_r": Vector3(0.4, 0, 0), "leg_l": Vector3(-0.35, 0, 0), "shin_l": Vector3(-0.7, 0, 0),
+	"leg_r": Vector3(1.1, 0, 0.05), "shin_r": Vector3(-0.1, 0, 0), "_y": -0.2}
+const D_SLIDE := {"_hr": Vector3(1.15, 0, 0.1), "_y": -0.6, "spine": Vector3(-0.55, 0, 0), "head": Vector3(0.35, 0, 0),
+	"arm_l": Vector3(-0.7, 0, -0.6), "arm_r": Vector3(-0.4, 0, 0.9), "fore_l": Vector3(0.3, 0, 0), "fore_r": Vector3(0.3, 0, 0),
+	"leg_l": Vector3(0.15, 0, -0.1), "shin_l": Vector3(-1.1, 0, 0), "leg_r": Vector3(0.35, 0, 0.05), "shin_r": Vector3(0.0, 0, 0)}
+const D_REACH := {"spine": Vector3(-0.2, 0, -0.2), "head": Vector3(0.1, 0, 0.1), "arm_l": Vector3(0, 0, -1.1), "arm_r": Vector3(0.2, 0, 0.5),
+	"leg_l": Vector3(0.3, 0, -0.1), "shin_l": Vector3(-0.8, 0, 0), "leg_r": Vector3(0.25, 0, 0.75), "shin_r": Vector3(-0.05, 0, 0), "_y": -0.2}
+const D_BLOCK := {"spine": Vector3(-0.12, 0, 0), "head": Vector3(0.2, 0, 0), "arm_l": Vector3(-0.55, 0, -0.18), "arm_r": Vector3(-0.55, 0, 0.18),
+	"fore_l": Vector3(0.3, 0, 0), "fore_r": Vector3(0.3, 0, 0), "leg_l": Vector3(0.1, 0, -0.05), "shin_l": Vector3(-0.3, 0, 0),
+	"leg_r": Vector3(0.55, 0, 0.3), "shin_r": Vector3(-0.2, 0, 0), "_y": -0.06}
+const D_SHOULDER := {"_hr": Vector3(0, 0, 0.12), "spine": Vector3(-0.25, 0, 0.32), "head": Vector3(0.1, 0, -0.15),
+	"arm_l": Vector3(0.3, 0, -0.15), "fore_l": Vector3(1.1, 0, 0), "arm_r": Vector3(0.1, 0, 0.55), "fore_r": Vector3(0.5, 0, 0),
+	"leg_l": Vector3(0.45, 0, -0.2), "shin_l": Vector3(-0.6, 0, 0), "leg_r": Vector3(-0.2, 0, 0.2), "shin_r": Vector3(-0.5, 0, 0), "_y": -0.1}
+const D_FALL_MID := {"_hr": Vector3(0.6, 0, 0.15), "_y": -0.35, "spine": Vector3(0.2, 0, 0), "arm_l": Vector3(-1.0, 0, -0.9), "arm_r": Vector3(-1.0, 0, 0.9),
+	"leg_l": Vector3(0.7, 0, -0.1), "shin_l": Vector3(-0.5, 0, 0), "leg_r": Vector3(0.9, 0, 0.1), "shin_r": Vector3(-0.3, 0, 0)}
+const D_DOWN := {"_hr": Vector3(1.45, 0, 0.1), "_y": -0.74, "spine": Vector3(0.05, 0, 0), "head": Vector3(0.2, 0, 0),
+	"arm_l": Vector3(-0.2, 0, -1.3), "arm_r": Vector3(-0.2, 0, 1.3), "leg_l": Vector3(0.1, 0, -0.15), "shin_l": Vector3(-0.6, 0, 0),
+	"leg_r": Vector3(0.05, 0, 0.12), "shin_r": Vector3(-0.1, 0, 0)}
+const D_KNEEL := {"_hr": Vector3(0.15, 0, 0), "_y": -0.42, "spine": Vector3(-0.35, 0, 0), "arm_l": Vector3(0.6, 0, -0.3), "arm_r": Vector3(0.6, 0, 0.3),
+	"leg_l": Vector3(1.4, 0, 0), "shin_l": Vector3(-1.5, 0, 0), "leg_r": Vector3(0.1, 0, 0), "shin_r": Vector3(-1.6, 0, 0)}
+const D_WOBBLE := {"_hr": Vector3(0.08, 0, -0.22), "spine": Vector3(0.15, 0, -0.18), "head": Vector3(-0.15, 0, 0.1),
+	"arm_l": Vector3(0.2, 0, -1.3), "arm_r": Vector3(-0.2, 0, 1.5), "fore_l": Vector3(0.2, 0, 0), "fore_r": Vector3(0.2, 0, 0),
+	"leg_l": Vector3(-0.3, 0, -0.25), "shin_l": Vector3(-0.3, 0, 0), "leg_r": Vector3(0.2, 0, 0.1), "shin_r": Vector3(-0.5, 0, 0), "_y": -0.05}
+## goleiro (Fase 04)
+const G_SPREAD := {"spine": Vector3(-0.2, 0, 0), "head": Vector3(0.15, 0, 0), "arm_l": Vector3(0.2, 0, -1.25), "arm_r": Vector3(0.2, 0, 1.25),
+	"fore_l": Vector3(0, 0, 0), "fore_r": Vector3(0, 0, 0), "leg_l": Vector3(0.35, 0, -0.5), "shin_l": Vector3(-0.5, 0, 0),
+	"leg_r": Vector3(0.35, 0, 0.5), "shin_r": Vector3(-0.5, 0, 0), "_y": -0.16}
+const G_FEET := {"spine": Vector3(-0.15, 0, -0.25), "arm_l": Vector3(0.3, 0, -1.2), "arm_r": Vector3(0.3, 0, 0.9),
+	"leg_l": Vector3(0.3, 0, -0.15), "shin_l": Vector3(-1.0, 0, 0), "leg_r": Vector3(0.15, 0, 1.0), "shin_r": Vector3(0, 0, 0), "_y": -0.3}
+const G_THROW_BACK := {"spine": Vector3(0.18, 0, 0.1), "arm_r": Vector3(-2.4, 0, 0.3), "fore_r": Vector3(0.6, 0, 0), "arm_l": Vector3(0.9, 0, -0.3),
+	"leg_l": Vector3(0.45, 0, 0), "shin_l": Vector3(-0.2, 0, 0), "leg_r": Vector3(-0.3, 0, 0), "shin_r": Vector3(-0.4, 0, 0)}
+const G_THROW_REL := {"spine": Vector3(-0.35, 0, -0.1), "arm_r": Vector3(1.7, 0, 0.1), "fore_r": Vector3(0.1, 0, 0), "arm_l": Vector3(-0.4, 0, -0.4),
+	"leg_l": Vector3(0.5, 0, 0), "shin_l": Vector3(-0.35, 0, 0), "leg_r": Vector3(-0.45, 0, 0), "shin_r": Vector3(-0.7, 0, 0), "_y": -0.06}
+
 func _pose_rot(p: Dictionary, jn: String) -> Quaternion:
 	return Quaternion.from_euler(p.get(jn, Vector3.ZERO))
 
@@ -230,6 +266,10 @@ func _anim(keys: Array, length: float, loop: bool) -> Animation:
 		var tr := a.add_track(Animation.TYPE_ROTATION_3D)
 		a.track_set_path(tr, get_path_to(j[jn]))
 		for k in keys: a.rotation_track_insert_key(tr, float(k[0]), _pose_rot(k[1], jn))
+	# rotação do quadril ("_hr"): identidade quando ausente; permite deitar o corpo (carrinho, queda)
+	var th := a.add_track(Animation.TYPE_ROTATION_3D)
+	a.track_set_path(th, get_path_to(j.hips))
+	for k in keys: a.rotation_track_insert_key(th, float(k[0]), Quaternion.from_euler((k[1] as Dictionary).get("_hr", Vector3.ZERO)))
 	var tp := a.add_track(Animation.TYPE_POSITION_3D)
 	a.track_set_path(tp, get_path_to(j.hips))
 	for k in keys:
@@ -256,6 +296,11 @@ func _build_anims() -> void:
 		lib.add_animation("espalmada_dir", _anim([[0.0, G_READY], [0.2, mirror(G_PARRY_L)], [0.9, mirror(G_PARRY_L)]], 0.9, false))
 		lib.add_animation("bloqueio", _anim([[0.0, G_READY], [0.18, G_BLOCK], [0.9, G_BLOCK]], 0.9, false))
 		lib.add_animation("comemora", _anim([[0.0, G_READY], [0.3, G_FIST], [0.6, G_READY], [0.9, G_FIST], [1.2, G_READY]], 1.2, true))
+		lib.add_animation("saida", _anim([[0.0, G_READY], [0.14, P_RUN_A], [0.28, mirror(P_RUN_B)], [0.42, mirror(P_RUN_A)], [0.6, G_SPREAD], [1.0, G_SPREAD]], 1.0, false))
+		lib.add_animation("pes", _anim([[0.0, G_READY], [0.16, G_FEET], [0.9, G_FEET]], 0.9, false))
+		lib.add_animation("lancamento", _anim([[0.0, G_READY], [0.25, G_THROW_BACK], [0.42, G_THROW_REL], [0.8, G_READY]], 0.8, false))
+		lib.add_animation("tiro", _anim([[0.0, P_RUN_B], [0.14, P_KICK_BACK], [KICK_HIT, P_KICK_HIT], [0.42, P_KICK_FOLLOW], [0.8, P_IDLE]], 0.8, false))
+		lib.add_animation("corrida", _anim([[0.0, P_RUN_A], [0.15, P_RUN_B], [0.3, mirror(P_RUN_A)], [0.45, mirror(P_RUN_B)], [0.6, P_RUN_A]], 0.6, true))
 	else:
 		lib.add_animation("idle", _anim([[0.0, P_IDLE], [0.9, P_IDLE2], [1.8, P_IDLE]], 1.8, true))
 		lib.add_animation("preparo", _anim([[0.0, P_PREP], [0.5, P_PREP2], [1.0, P_PREP]], 1.0, true))
@@ -264,6 +309,15 @@ func _build_anims() -> void:
 		lib.add_animation("comemora", _anim([[0.0, P_IDLE], [0.25, P_CEL_UP], [0.55, P_IDLE], [0.85, P_PLANE_L], [1.35, mirror(P_PLANE_L)],
 			[1.85, P_PLANE_L], [2.2, P_CEL_UP], [2.6, P_IDLE]], 2.6, true))
 		lib.add_animation("lamento", _anim([[0.0, P_IDLE], [0.35, P_LAMENT], [1.6, P_LAMENT]], 1.6, false))
+		# defesa (Fase 04)
+		lib.add_animation("bote", _anim([[0.0, P_PREP], [0.16, D_LUNGE], [0.5, D_LUNGE], [0.8, P_PREP]], 0.8, false))
+		lib.add_animation("carrinho", _anim([[0.0, P_RUN_B], [0.12, D_FALL_MID], [0.26, D_SLIDE], [0.9, D_SLIDE]], 0.9, false))
+		lib.add_animation("intercepta", _anim([[0.0, P_PREP], [0.18, D_REACH], [0.55, D_REACH], [0.8, P_PREP]], 0.8, false))
+		lib.add_animation("bloqueio", _anim([[0.0, P_PREP], [0.14, D_BLOCK], [0.7, D_BLOCK]], 0.7, false))
+		lib.add_animation("ombro", _anim([[0.0, P_PREP], [0.16, D_SHOULDER], [0.4, D_SHOULDER], [0.7, P_PREP]], 0.7, false))
+		lib.add_animation("queda", _anim([[0.0, D_WOBBLE], [0.18, D_FALL_MID], [0.36, D_DOWN], [1.2, D_DOWN]], 1.2, false))
+		lib.add_animation("levanta", _anim([[0.0, D_DOWN], [0.35, D_KNEEL], [0.7, P_PREP], [0.9, P_IDLE]], 0.9, false))
+		lib.add_animation("desequilibrio", _anim([[0.0, P_RUN_B], [0.15, D_WOBBLE], [0.35, mirror(D_WOBBLE)], [0.55, D_WOBBLE], [0.85, P_PREP]], 0.85, false))
 	ap.add_animation_library("", lib)
 	ap.play("espera" if keeper else "idle")
 	ap.advance(0.0)

@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_226",
+   "version": "22.6",
+   "type": "update",
+   "title": "Atualização 22.6: a defesa em 3D",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "Agora você também defende na cena 3D:\n\n• O atacante vem com a bola e você se posiciona entre ele e o gol. O anel embaixo dele fica VERDE na hora certa do bote.\n• Deslize até o atacante para dar o bote; deslize longo para o carrinho; deslize até a linha do passe para interceptar; segure o dedo para ganhar no corpo. Ou toque num botão.\n• Os botões dependem da sua posição: zagueiro bloqueia e dá carrinho, atacante pressiona e acompanha.\n• Seus companheiros marcam por zona e no homem, e a linha de defesa fica na altura do bloco do time (pressão alta, bloco médio ou bloco baixo).\n• Carrinho atrasado arrisca falta e cartão; interceptação arrisca menos. O cartão é o mesmo de sempre do jogo.\n• O goleiro do seu time sai do gol, encaixa, mergulha, defende com os pés, espalma e repõe com as mãos ou com os pés.\n• Bola recuperada pode virar CONTRA-ATAQUE: o próximo lance é a sua chance de passe ou chute.\n• A mesma opção de Configurações > Passes e dribles em 3D vale para a defesa (só os importantes, todos ou nenhum).\n\nSua carreira e seus saves continuam exatamente como estavam."
+  },
+  {
    "id": "update_225",
    "version": "22.5",
    "type": "update",
    "title": "Atualização 22.5: HUB 2.0, a carreira em tela cheia",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "O INÍCIO virou o HUB da sua carreira:\n\n• Cabeçalho com seu jogador: posição, idade, clube, OVR, energia e saldo.\n• Próximo compromisso com os escudos, data, horário e estádio, e o botão IR PARA A PARTIDA no dia do jogo.\n• Notícias e eventos lado a lado, resumo da carreira e atalhos para Jogador, Treinamento, Partida, Clube, Vida pessoal e Calendário.\n• Nas atividades a barra de baixo some: a tela é toda do módulo, com um botão discreto de voltar em cima.\n• A partida ocupa a tela: placar de transmissão compacto, campo maior, seu cartão no canto do campo e pausa (botão II ou VOLTAR do celular).\n• Ao voltar para o HUB, a tela continua onde você parou.\n• Prefere como era? Configurações > Interface > CLÁSSICA.\n\nSua carreira e seus saves continuam exatamente como estavam."
   },
   {

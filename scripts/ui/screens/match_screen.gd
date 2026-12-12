@@ -282,6 +282,7 @@ func build() -> void:
 	if GameManager.match_session:
 		Lance3D.preload_scene()   # v22.3: a cena 3D carrega em segundo plano enquanto o jogo começa
 		Play3D.preload_scene()    # v22.4: e a da construção de jogadas (passe e drible)
+		Defense3D.preload_scene()  # v22.6: e a da defesa
 		_live()
 		return
 	var e := GameManager.today()
@@ -1218,6 +1219,7 @@ func _exit_tree() -> void:
 	Engine.time_scale = 1.0   # v22.0: um replay interrompido não deixa o jogo em câmera lenta
 	Lance3D.dispose()         # v22.3: solta a cena 3D guardada para os lances desta partida
 	Play3D.dispose()          # v22.4: idem para a construção de jogadas
+	Defense3D.dispose()       # v22.6: idem para a defesa
 
 const WEAK_TXT := {"shot": "o goleiro (chutes rendem mais)", "dribble": "a zaga lenta (dribles rendem mais)",
 	"pass": "a marcação no meio (passes rendem mais)", "def": "o ataque previsível (desarmes rendem mais)"}
@@ -1372,8 +1374,12 @@ func _choose(i: int) -> void:
 	# v22.4 (Fase 03): passe e drible viram construção de jogada em 3D (só os lances importantes,
 	# por padrão: o jogador não precisa controlar todo passe). Mesmo contrato da finalização.
 	var play3d := P3DPlayBridge.can_interact(ms, i) if (not fk_game and _spd() < 2.0 and not bool(live3d.get("ok", false))) else {}
+	# v22.6 (Fase 04): lance de defesa vira defesa em 3D (marcação, bote, carrinho, interceptação,
+	# bloqueio, disputa e goleiro). Mesmo contrato; se a cena falhar, o lance segue pela simulação.
+	var def3d := P3DDefenseBridge.can_interact(ms, i) if (not fk_game and _spd() < 2.0 and not bool(live3d.get("ok", false)) and not bool(play3d.get("ok", false))) else {}
 	var live_shown := false
 	var play_shown := false
+	var def_shown := false
 	_play_finish = false
 	if fk_game:
 		UI.clear(action_box)
@@ -1427,6 +1433,29 @@ func _choose(i: int) -> void:
 		if res.is_empty():
 			refresh()
 			return
+	elif bool(def3d.get("ok", false)):
+		UI.clear(action_box)
+		var msr5: MatchEngine = ms
+		var o5 := _lance3d_opts(kind, "", {"mt": ms.minute_txt, "choice": opt_txt})
+		o5.merge(Lance3D.settings_opts(), true)
+		o5.types = def3d.types
+		o5.base = String(def3d.base)
+		o5.block = String(def3d.block)
+		o5.pos = String(s.get("pos", "Volante"))
+		o5.foe_kit = _foe_kit(o5.kit)
+		# sem ação do jogador: intenção neutra (sem ajuste de chance), para o motor saber que foi na cena 3D
+		var r5: Dictionary = await Defense3D.play_live(main.overlay, o5, func(it: Dictionary) -> Dictionary:
+			return msr5.choose(i, {}, it if not it.is_empty() else P3DDefenseBridge.intent_neutral()))
+		if bool(r5.resolved):
+			res = r5.res
+			live_shown = String(r5.result) != ""
+			def_shown = live_shown
+		else:
+			res = ms.choose(i)      # a cena 3D não abriu (ou demorou): o lance segue como antes
+		if not is_inside_tree(): return
+		if res.is_empty():
+			refresh()
+			return
 	else:
 		res = ms.choose(i)
 	# v16: retorno do ritmo e da jogada especial
@@ -1449,7 +1478,7 @@ func _choose(i: int) -> void:
 		var sc_ag: bool = "adversário marca" in res.t
 		# v22.1: sua finalização em 3D (visual pixel). O resultado já veio do MatchEngine; a cena só mostra.
 		var o3d := ""
-		if live_shown: o3d = Play3D.last_result if play_shown else Lance3D.last_result   # v22.3/v22.4: já mostrado na cena 3D interativa
+		if live_shown: o3d = Defense3D.last_result if def_shown else (Play3D.last_result if play_shown else Lance3D.last_result)   # v22.3/v22.4/v22.6: já mostrado na cena 3D interativa
 		elif not fk_game and Lance3D.enabled() and _spd() < 2.0: o3d = Lance3D.outcome_of(kind, res)
 		if live_shown:
 			if sc_for:
@@ -1623,6 +1652,7 @@ func _halftime(r: Dictionary) -> void:
 var _simulated := false   # "simular o resto": empate no mata-mata vai para o sorteio, sem disputa
 
 func _finish() -> void:
+	if GameManager.match_session == null: return     # v22.6: fim de jogo já registrado (nunca registra duas vezes)
 	var s := S()
 	for lt in get_children():
 		if lt.has_meta("lower_third"): lt.queue_free()   # fim de jogo: tarjas de lance saem de cena

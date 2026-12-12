@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 88. Versão 22.6 (Fase 04: defesa em 3D)
+
+- `match_screen._choose()`: `def3d := P3DDefenseBridge.can_interact(ms, i)` (só se não for falta, chute 3D nem jogada 3D); abre `Defense3D.play_live(overlay, opts, resolve)`; `resolve` chama `ms.choose(i, {}, intent)` uma vez (intenção vazia vira `intent_neutral()`). `o3d = Defense3D.last_result` quando a defesa foi mostrada.
+- `MatchEngine.choose()`: `def_intent` (kind "def", sem tag nem bola parada) → `imod = P3DDefenseBridge.intent_mod()`; `card_ch = minf(0.22 * tm * foul_mult, 0.6)` e `direct_red` com o mesmo peso (1.0 sem intenção: igual à 22.5; o número de sorteios não muda); `r.defense = _def_info()`.
+- `_def_info()`: hash do estado → resultado, goleiro (`KeeperSys.of(clube, T)` → `keeper_action`), reposição; contra-ataque insere `special.counter` em `ev` (só na cena 3D, `chain_used < CHAIN_MAX`).
+- `P3DRig._anim()`: trilha de rotação do quadril ("_hr", identidade quando ausente).
+- Nada novo no save; o modo da defesa 3D usa `settings.lance3d_play` (o mesmo das jogadas).
+
 ## 87. Versão 22.5 (HUB 2.0: experiência imersiva)
 
 - `main.go()` chama `imm.on_go(de, para, tela_antiga)` (guarda rolagem e origem) e `imm.layout(tela, barras)` → `{top: full/hub/ctx/none, nav, profile}` → `_apply_layout()`. `relayout()` refaz o layout quando a tela muda de estado (partida começa/termina).

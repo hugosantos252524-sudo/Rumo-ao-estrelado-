@@ -2556,6 +2556,8 @@ func _ready() -> void:
 	await _v224_tests(main)
 	_p("== HUB 2.0: modo imersivo, origem do VOLTAR e reversão para a clássica (v22.5)")
 	await _v225_tests(main)
+	_p("== Fase 04: defesa em 3D (marcação, desarme, carrinho, goleiro, contra-ataque) (v22.6)")
+	await _v226_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -4945,3 +4947,350 @@ func _v225_tests(main: Node) -> void:
 	else: SaveManager.settings.ui_hub = keep_ui
 	if keep_fs == null: SaveManager.settings.erase("android_fs")
 	else: SaveManager.settings.android_fs = keep_fs
+
+## v22.6 (Fase 04): defesa em 3D ligada ao MatchEngine (marcação, desarme, carrinho, interceptação,
+## bloqueio, disputa física, falta/cartão do motor, goleiro e contra-ataque).
+func _v226_tests(main: Node) -> void:
+	var keep := {}
+	for k in ["lance3d", "anim", "lance3d_ctrl", "lance3d_cine", "lance3d_play", "match_speed"]:
+		if SaveManager.settings.has(k): keep[k] = SaveManager.settings[k]
+	SaveManager.settings.lance3d = true
+	SaveManager.settings.anim = "full"
+	SaveManager.settings.lance3d_ctrl = "deslizar"
+	SaveManager.settings.lance3d_cine = false
+	SaveManager.settings.lance3d_play = "sempre"
+	GameManager.new_career({"hero": "M01", "slot": 3, "seed": 226})
+	var s: Dictionary = GameManager.s
+	s.pos = "Volante"
+	var sig0 := _p3d_sig()
+	var D := P3DDefenseBridge
+	# --- tipo da ação pelo lance que o motor oferece (os lances "def" que já existiam)
+	ok(D.type_of("Dar o carrinho") == "carrinho" and D.type_of("Antecipar o passe") == "antecipar" and D.type_of("Bloquear o chute") == "bloqueio"
+		and D.type_of("Dar o bote") == "bote" and D.type_of("Ganhar no corpo") == "corpo" and D.type_of("Pressionar a saída") == "pressao"
+		and D.type_of("Afastar o perigo") == "afastar" and D.type_of("Acompanhar a corrida") == "acompanhar",
+		"tipo da defesa sai do lance (bote, carrinho, interceptação, bloqueio, corpo, pressão, afastar, acompanhar)")
+	ok(D.type_of("Fazer falta tática") == "" and D.type_of("Formar a barreira") == "" and D.type_of("Cabecear para longe") == ""
+		and D.type_of("Revidar") == "" and D.type_of("Responder ao rival") == "" and D.type_of("Apertar sem fazer falta") == "pressao",
+		"falta tática, barreira, bola aérea e revide ficam no minicampo (não abrem a defesa 3D)")
+	var nd := 0
+	var n3 := 0
+	var tseen := {}
+	for e in _all_def_opts(Data.match_events):
+		nd += 1
+		var tp := D.type_of(String(e[0]))
+		if tp != "":
+			n3 += 1
+			tseen[tp] = true
+	ok(nd >= 150 and n3 >= 120 and tseen.size() == D.DEF_TYPES.size(), "os lances de defesa do jogo viram ações 3D (%d de %d)" % [n3, nd], str(tseen.keys()))
+	# --- botões por posição: nada impossível para a posição
+	var bz := D.buttons_for("bote", "Zagueiro")
+	var ba := D.buttons_for("pressao", "Atacante")
+	ok("bloqueio" in bz and "carrinho" in bz and not "carrinho" in ba and not "bloqueio" in ba and ba[0] == "pressao"
+		and D.buttons_for("afastar", "Zagueiro")[0] == "afastar" and D.buttons_for("afastar", "Zagueiro").size() <= D.MAX_BUTTONS,
+		"botões de defesa da posição (atacante não dá carrinho de zagueiro; o lance oferecido vem primeiro)")
+	# --- gesto -> tipo e tempo do bote
+	var tz: Array = D.buttons_for("bote", "Volante")
+	ok(D.type_from_gesture(false, false, false, 0.1, "bote", tz) == "bote" and D.type_from_gesture(false, false, false, 0.3, "bote", tz) == "carrinho"
+		and D.type_from_gesture(true, false, false, 0.2, "bote", tz) == "antecipar" and D.type_from_gesture(false, false, true, 0.0, "bote", tz) == "corpo"
+		and D.type_from_gesture(false, true, false, 0.2, "bote", tz) == "bote" and D.type_from_gesture(false, true, false, 0.2, "acompanhar", ["acompanhar", "bote"]) == "acompanhar"
+		and D.type_from_gesture(false, false, false, 0.3, "bloqueio", D.buttons_for("bloqueio", "Zagueiro")) == "bloqueio",
+		"gesto de defesa: curto = bote, longo = carrinho, na linha = interceptação, segurar = corpo, para trás = acompanhar")
+	ok(is_equal_approx(D.timing_precision(D.IDEAL_DIST), 1.0) and D.timing_precision(D.IDEAL_DIST) > D.timing_precision(0.6) and D.timing_precision(D.IDEAL_DIST) > D.timing_precision(6.0),
+		"tempo do bote: na distância certa a precisão é máxima; cedo ou tarde demais, menor")
+	ok(D.defense_intent("bote", "deslizar", NAN).is_empty() and D.defense_intent("voadora", "deslizar", 0.5).is_empty(), "gesto inválido não vira intenção (o motor nunca recebe lixo)")
+	# --- ajuste limitado, determinístico, ligado aos atributos reais
+	var def_o: Array = ["Dar o bote", "def", "mar", 0.5]
+	var shot_o: Array = ["Chutar", "shot", "fin", 0.3]
+	var bounded := true
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 226
+	var tl: Array = D.DEF_TYPES.keys()
+	for j in 300:
+		var it := D.defense_intent(String(tl[j % tl.size()]), "deslizar", rr.randf())
+		var md := D.intent_mod(it, s, def_o)
+		if absf(md) > D.MOD_MAX + 0.0001 or md != D.intent_mod(it, s, def_o): bounded = false
+	ok(bounded, "o gesto só ajusta a chance (no máximo 6 pontos) e o ajuste é sempre o mesmo para o mesmo gesto")
+	ok(D.intent_mod(D.defense_intent("bote", "deslizar", 0.95), s, def_o) > D.intent_mod(D.defense_intent("bote", "deslizar", 0.1), s, def_o)
+		and D.intent_mod(D.defense_intent("carrinho", "deslizar", 0.9), s, def_o) > D.intent_mod(D.defense_intent("carrinho", "deslizar", 0.15), s, def_o),
+		"bote/carrinho na hora certa ajudam; atrasados atrapalham")
+	ok(D.intent_mod(D.defense_intent("bote", "deslizar", 0.9), s, shot_o) == 0.0 and D.intent_mod(D.intent_neutral(), s, def_o) == 0.0,
+		"intenção de defesa não mexe em lance de chute; sem ação (neutra) não mexe em nada")
+	var s_hi: Dictionary = s.duplicate(true)
+	var s_lo: Dictionary = s.duplicate(true)
+	s_hi.a["for"] = 95
+	s_lo.a["for"] = 30
+	var corpo := D.intent_simple("corpo")
+	ok(D.intent_mod(corpo, s_hi, def_o) > D.intent_mod(corpo, s_lo, def_o), "disputa no corpo usa a Força real do jogador (nenhum atributo novo)")
+	# --- falta e cartão: o mesmo risco do motor, só pesado pelo tipo de entrada
+	ok(D.foul_mult({}) == 1.0 and D.foul_mult(D.intent_neutral()) == 1.0 and D.foul_mult(D.intent_simple("carrinho")) > D.foul_mult(D.intent_simple("bote"))
+		and D.foul_mult(D.intent_simple("antecipar")) < 1.0 and D.foul_mult(D.defense_intent("bote", "deslizar", 0.1)) > D.foul_mult(D.defense_intent("bote", "deslizar", 0.8)),
+		"risco de falta/cartão: carrinho arrisca mais, interceptação menos, bote atrasado mais; sem a cena é o de antes")
+	# --- quando abre a defesa 3D
+	var dec := ["O atacante arranca na sua direção.", [["Dar o bote", "def", "mar", 0.5], ["Dar o carrinho", "def", "mar", 0.45], ["Fazer falta tática", "def", "mar", 0.7], ["Segurar a posição", "hold", "dec", 0.8], ["Revidar", "def", "for", 0.5, "revide"]]]
+	var dec_plain := ["Saída de bola deles.", [["Dar o bote", "def", "mar", 0.5], ["Segurar", "hold", "dec", 0.85]]]
+	var mk := func(day_add: int, d: Array) -> MatchEngine:
+		var sj: Dictionary = s.duplicate(true)
+		sj.day = int(sj.day) + day_add
+		var m := MatchEngine.new(sj, {"t": "PARTIDA", "comp": "liga", "round": 1 + day_add % 9})
+		m.minute = 30
+		m.minute_txt = "30"
+		m.cur = {"m": 30, "dec": d}
+		return m
+	var m0: MatchEngine = mk.call(0, dec)
+	var ci := D.can_interact(m0, 0)
+	ok(bool(ci.ok) and String(ci.base) == "bote" and bool(D.can_interact(m0, 1).ok) and not bool(D.can_interact(m0, 2).ok)
+		and not bool(D.can_interact(m0, 3).ok) and not bool(D.can_interact(m0, 4).ok) and (ci.types as Array).size() >= 3,
+		"bote e carrinho abrem a defesa 3D; falta tática, segurar e revide não", str(ci))
+	SaveManager.settings.lance3d_play = "importantes"
+	m0.sc = [0, 3]
+	m0.minute = 30
+	m0.cur = {"m": 30, "dec": dec_plain}
+	var imp_no := not bool(D.can_interact(m0, 0).ok)
+	m0.sc = [1, 1]
+	var imp_yes := bool(D.can_interact(m0, 0).ok)
+	SaveManager.settings.lance3d_play = "nunca"
+	var never := not bool(D.can_interact(m0, 0).ok)
+	SaveManager.settings.lance3d_play = "sempre"
+	SaveManager.settings.lance3d_ctrl = "assistir"
+	var watch := not bool(D.can_interact(m0, 0).ok)
+	SaveManager.settings.lance3d_ctrl = "deslizar"
+	ok(imp_no and imp_yes and never and watch, "a defesa usa a mesma configuração das jogadas 3D (importantes, todas, nenhuma; 'só assistir')")
+	m0.cur = {"m": 30, "sp": "escanteio", "dec": dec}
+	ok(not bool(D.can_interact(m0, 0).ok), "bola parada fica no minicampo")
+	# bloco defensivo (planos que já existiam)
+	var mb0: MatchEngine = mk.call(1, dec)
+	mb0.role = "marcacao"
+	var b1 := D.block_of(mb0)
+	mb0.role = "ataque"
+	var b2 := D.block_of(mb0)
+	mb0.role = "plano"
+	mb0.sc = [0, 0]
+	var b3 := D.block_of(mb0)
+	ok(b1 == "baixo" and b2 == "alto" and b3 == "medio", "bloco do time: baixo (marcação), alto (ataque), médio (plano)")
+	# --- motor: determinístico e sem gastar sorteio
+	var bi := D.defense_intent("bote", "deslizar", 0.9)
+	var ma: MatchEngine = mk.call(2, dec)
+	var mb: MatchEngine = mk.call(2, dec)
+	var mc: MatchEngine = mk.call(2, dec)
+	var ra := ma.choose(0, {}, bi)
+	var rb := mb.choose(0, {}, bi)
+	var rc := mc.choose(0)
+	ok(ra.ok == rb.ok and String(ra.fx) == String(rb.fx) and ma.rng.state == mb.rng.state and String(ra.defense.outcome) == String(rb.defense.outcome)
+		and String(ra.defense.keeper) == String(rb.defense.keeper) and bool(ra.defense.chain) == bool(rb.defense.chain),
+		"mesma intenção no mesmo lance dá o mesmo resultado (defesa)")
+	ok(ma.rng.state == mc.rng.state and absf(float(ra.p) - float(rc.p)) <= D.MOD_MAX + 0.0001 and ra.has("intent") and not rc.has("intent") and rc.has("defense") and not bool(rc.defense.in3d),
+		"a intenção só ajusta a chance da defesa: a sequência de sorteios da partida não muda", "%.3f vs %.3f" % [float(ra.p), float(rc.p)])
+	# --- estatística e resultado (400 lances)
+	var seen := {}
+	var stats_ok := true
+	var map_ok := true
+	var keepers := {}
+	var dists := {}
+	var cards := 0
+	var chain_n := 0
+	var chain_ok := true
+	for j in 400:
+		var mj: MatchEngine = mk.call(20 + j, dec)
+		mj.tb = 1.0 if j % 3 == 0 else (-1.0 if j % 3 == 1 else 0.0)
+		var tk0 := int(mj.st.tk)
+		var er0 := int(mj.st.er)
+		var sc1 := int(mj.sc[1])
+		var yc0 := int(mj.st.yc)
+		var ev_n := mj.ev.size()
+		var rj := mj.choose(j % 2, {}, D.defense_intent(["bote", "carrinho", "antecipar", "corpo"][j % 4], "deslizar", 0.2 + 0.6 * float(j % 5) / 4.0))
+		var oc := D.outcome_of(rj)
+		seen[oc] = int(seen.get(oc, 0)) + 1
+		if bool(rj.ok) and (int(mj.st.tk) != tk0 + 1 or int(mj.st.er) != er0): stats_ok = false
+		if not bool(rj.ok) and (int(mj.st.er) != er0 + 1 or int(mj.st.tk) != tk0): stats_ok = false
+		var conceded := "adversário marca" in String(rj.t)
+		if int(mj.sc[1]) != sc1 + (1 if conceded else 0): stats_ok = false
+		if (oc == "GOL_SOFRIDO") != (conceded and not String(rj.fx) in ["amarelo", "vermelho"]): map_ok = false
+		if (oc == "FALTA") != (String(rj.fx) in ["amarelo", "vermelho"]): map_ok = false
+		if String(rj.fx) == "amarelo":
+			cards += 1
+			if int(mj.st.yc) != yc0 + 1: stats_ok = false
+		if oc == "GOLEIRO":
+			keepers[String(rj.defense.keeper)] = true
+			if String(rj.defense.keeper) == "": map_ok = false
+			dists[String(rj.defense.dist)] = true
+		if bool(rj.defense.chain):
+			chain_n += 1
+			if not bool(rj.ok) or mj.ev.size() != ev_n + 1 or not bool(mj.ev[mj.i].get("chain", false)) or mj.chain_used != 1: chain_ok = false
+			var has_shot := false
+			for o in (mj.ev[mj.i].dec[1] as Array): has_shot = has_shot or String(o[1]) == "shot"
+			if not has_shot: chain_ok = false
+	ok(seen.has("DESARME") and seen.has("CARRINHO") and seen.has("INTERCEPTACAO") and seen.has("DISPUTA") and seen.has("GOLEIRO")
+		and seen.has("COBERTURA") and seen.has("GOL_SOFRIDO") and seen.has("FALTA"), "defesa: o motor decide desarme, carrinho, interceptação, disputa, goleiro, cobertura, gol sofrido e falta", str(seen))
+	ok(stats_ok, "desarme (st.tk), erro (st.er), gol sofrido e cartão (st.yc) contados uma vez nas estatísticas que já existem")
+	ok(map_ok, "a cena nomeia exatamente o que o motor decidiu (falta = cartão do motor; gol sofrido = gol do adversário)")
+	ok(keepers.size() >= 4 and dists.has("mao") and dists.has("pe"), "goleiro: saída, alta, rasteira, mergulho, pés, espalmada, com reposição de mão e de pé", "%s %s" % [str(keepers.keys()), str(dists.keys())])
+	ok(cards > 0, "carrinho/bote atrasado pode dar cartão (o sistema disciplinar do motor)", str(cards))
+	ok(chain_n > 0 and chain_ok, "contra-ataque: a bola recuperada vira o próximo lance, com chance de finalização (Fase 02)", "%d de 400" % chain_n)
+	# goleiro do seu time pelos atributos (KeeperSys)
+	var acts := {}
+	var own := D.own_keeper("Santos", 70.0)
+	for h in 300: acts[D.keeper_action(own, h * 7919)] = true
+	ok(acts.size() == 6 and D.own_keeper("Santos", 70.0) == own and D.distribution_of("espalmada", 3) == "" and D.distribution_of("pes", 3) == "",
+		"goleiro do seu time pelos atributos (reflexo, posicionamento, saída, mergulho), sem sortear", str(acts.keys()))
+	# o contra-ataque só existe na cena 3D; sem ação (neutra) a chance é a original
+	var free_chain := 0
+	var neutral_chain := 0
+	var neutral_same := true
+	for j in 200:
+		var mf0: MatchEngine = mk.call(3000 + j, dec)
+		mf0.tb = 1.0
+		var r0 := mf0.choose(0)
+		if bool(r0.defense.chain): free_chain += 1
+		var mf1: MatchEngine = mk.call(3000 + j, dec)
+		mf1.tb = 1.0
+		var r1 := mf1.choose(0, {}, D.intent_neutral())
+		if bool(r1.defense.chain): neutral_chain += 1
+		if bool(r0.ok) != bool(r1.ok) or String(r0.fx) != String(r1.fx) or mf0.rng.state != mf1.rng.state or r1.has("intent"): neutral_same = false
+	ok(free_chain == 0, "sem a cena 3D não há contra-ataque novo (minicampo e simulação iguais às de antes)", str(free_chain))
+	ok(neutral_same and neutral_chain > 0, "na cena 3D sem ação (intenção neutra) a chance e o cartão são os originais, e o contra-ataque ainda pode sair", "%d de 200" % neutral_chain)
+	# limite compartilhado com a jogada armada da Fase 03
+	var mx: MatchEngine = mk.call(5000, dec)
+	var pdec := ["Meio-campo.", [["Tocar para o companheiro", "pass", "pas", 0.5], ["Segurar", "hold", "dec", 0.85]]]
+	for j in 60:
+		mx.cur = {"m": 30, "dec": dec if j % 2 == 0 else pdec}
+		mx.tb = 1.0
+		mx.choose(0, {}, bi if j % 2 == 0 else P3DPlayBridge.pass_intent("curto", "deslizar", 0.9, 0.6, 0, 12.0))
+	ok(mx.chain_used <= P3DPlayBridge.CHAIN_MAX, "contra-ataques e jogadas armadas dividem o mesmo limite por partida (%d)" % P3DPlayBridge.CHAIN_MAX, str(mx.chain_used))
+	# revide e bola parada continuam iguais (sem intenção de defesa)
+	var mr: MatchEngine = mk.call(6000, dec)
+	var mr2: MatchEngine = mk.call(6000, dec)
+	var rr1 := mr.choose(4, {}, bi)
+	var rr2 := mr2.choose(4)
+	ok(not rr1.has("defense") and not rr1.has("intent") and rr1.ok == rr2.ok and String(rr1.fx) == String(rr2.fx) and mr.rng.state == mr2.rng.state,
+		"revide continua no sistema disciplinar antigo (a defesa 3D não mexe)")
+	# --- a cena de defesa: abre antes, resolve uma vez, anti-gesto duplo, resultado do motor
+	var calls := [0]
+	var cfg := {"fake": {"ok": true, "fx": "defesa", "t": "Você corta a jogada.", "sp": "", "off": false, "defense": {"kind": "def", "type": "antecipar", "outcome": "INTERCEPTACAO", "keeper": "", "dist": "", "chain": false, "in3d": true}}}
+	var job := {"r": {}, "intent": null}
+	var resolver := func(it: Dictionary) -> Dictionary:
+		calls[0] += 1
+		job.intent = it
+		return cfg.fake
+	var built0 := Defense3D.built
+	var opts := {"caption": "30' · TESTE", "types": D.buttons_for("bote", "Volante"), "base": "bote", "block": "medio", "ctrl": "deslizar", "cine": false}
+	var run := func(o: Dictionary, rs: Callable) -> void:
+		job.r = await Defense3D.play_live(main.overlay, o, rs)
+	run.call(opts, resolver)
+	var lab: Control = await _def_stage("C", 8.0)
+	ok(lab != null and calls[0] == 0, "a defesa abre ANTES do resultado: o motor ainda não resolveu")
+	if lab:
+		var row := lab.get_node_or_null("Acoes")
+		ok(row != null and row.visible and row.get_child_count() == (opts.types as Array).size() and String((row.get_child(0) as Button).text) == "DESARME", "botões de defesa na tela (DESARME, CARRINHO, INTERCEPTAR, NO CORPO, PRESSIONAR)")
+		var h0: Vector3 = lab.hero.position
+		var c0: Vector3 = lab.foes[0].position
+		await get_tree().create_timer(0.6).timeout
+		ok((lab.foes[0] as Node3D).position.distance_to(c0) > 0.2 and (lab.foes[0] as Node3D).position.z < c0.z, "o atacante conduz a bola na direção do seu gol")
+		ok((lab.hero as Node3D).position.z < (lab.foes[0] as Node3D).position.z and absf((lab.hero as Node3D).position.z - h0.z) < 3.0, "o herói fica entre o atacante e o gol (temporiza, não corre atrás da bola)")
+		var mind := 99.0
+		for a in [lab.hero] + lab.mates:
+			for b in [lab.hero] + lab.mates:
+				if a != b: mind = minf(mind, (a as Node3D).position.distance_to((b as Node3D).position))
+		ok(mind >= 1.2, "defensores sem se amontoar (marcação individual, por zona e cobertura)", "%.2f m" % mind)
+		var hs: Vector2 = lab.screen_of(lab.hero.position)
+		var cs: Vector2 = lab.screen_of(lab.foes[0].position)
+		var bad_sw: Dictionary = lab.swipe(PackedVector2Array([hs, hs + Vector2(2, 2)]), 0.1)
+		ok(not bool(bad_sw.valid) and calls[0] == 0 and String(lab.stage) == "C", "toque rápido: a cena espera outro e o motor não é chamado")
+		var sw: Dictionary = lab.swipe(PackedVector2Array([hs, hs.lerp(cs, 0.5), cs]), 0.25)
+		var sw2: Dictionary = lab.swipe(PackedVector2Array([hs, cs]), 0.25)
+		var bt: Dictionary = lab.press_action("carrinho")
+		ok(bool(sw.valid) and not bool(sw2.valid) and not bool(bt.get("valid", true)) and calls[0] == 1 and int(lab.gestures) == 1, "anti-gesto duplo: o segundo gesto e o botão depois da defesa não chamam o motor de novo")
+		ok(String(lab.forced) == "INTERCEPTACAO" and String((job.intent as Dictionary).get("kind", "")) == "def", "a cena recebe o resultado do motor (INTERCEPTACAO)")
+	var tw0 := Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 15000: await get_tree().process_frame
+	ok(bool(job.r.get("resolved", false)) and String(job.r.get("result", "")) == "INTERCEPTACAO" and calls[0] == 1, "INTERCEPTAÇÃO: o herói corta a linha do passe, como o motor decidiu", str(job.r.get("result", "")))
+	ok(lab != null and "anim:intercepta" in lab.events, "animação de interceptação na cena")
+	await get_tree().create_timer(0.8).timeout
+	ok(main.overlay.get_node_or_null("Defesa3D") == null, "depois da defesa a cena some (fica guardada para a próxima)")
+	# botão (modo simplificado) + goleiro + reposição + cena reaproveitada
+	calls[0] = 0
+	job.r = {}
+	cfg.fake = {"ok": false, "fx": "defesa", "t": "Você falha, mas o time se recupera a tempo.", "sp": "", "off": false, "defense": {"kind": "def", "type": "bote", "outcome": "GOLEIRO", "keeper": "mergulho", "dist": "mao", "chain": false, "in3d": true}}
+	var o2 := opts.duplicate()
+	o2.ctrl = "toque"
+	run.call(o2, resolver)
+	lab = await _def_stage("C", 8.0)
+	if lab: lab.press_action("bote")
+	tw0 = Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 15000: await get_tree().process_frame
+	ok(String(job.r.get("result", "")) == "GOLEIRO" and calls[0] == 1 and String((job.intent as Dictionary).get("mode", "")) == "toque"
+		and lab != null and "goleiro:mergulho" in lab.events and "reposicao:mao" in lab.events,
+		"botão DESARME: o atacante passa, o goleiro defende (mergulho) e repõe com as mãos, como o motor decidiu")
+	ok(Defense3D.built <= built0 + 1, "a cena de defesa é montada uma vez e reaproveitada", "%d montagens" % (Defense3D.built - built0))
+	# sem ação: o herói defende sozinho (intenção neutra)
+	calls[0] = 0
+	job.r = {}
+	job.intent = null
+	cfg.fake = {"ok": true, "fx": "defesa", "t": "Você corta a jogada.", "sp": "", "off": false, "defense": {"kind": "def", "type": "bote", "outcome": "DESARME", "keeper": "", "dist": "", "chain": true, "in3d": true}}
+	run.call(opts.duplicate(), resolver)
+	tw0 = Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 20000: await get_tree().process_frame
+	ok(String(job.r.get("result", "")) == "DESARME" and calls[0] == 1 and job.intent is Dictionary and bool((job.intent as Dictionary).get("neutral", false)),
+		"sem ação o herói defende sozinho (intenção neutra) e a cena mostra o DESARME decidido")
+	ok(lab != null and "contra-ataque" in lab.events, "bola recuperada com contra-ataque: a cena anuncia e o herói sai em velocidade")
+	# PULAR antes da ação
+	calls[0] = 0
+	job.r = {}
+	run.call(opts, resolver)
+	lab = await _def_stage("C", 8.0)
+	if lab: lab.skip()
+	tw0 = Time.get_ticks_msec()
+	while (job.r as Dictionary).is_empty() and Time.get_ticks_msec() - tw0 < 8000: await get_tree().process_frame
+	ok(bool(job.r.get("resolved", false)) and calls[0] == 1 and Time.get_ticks_msec() - tw0 < 4000, "PULAR: a defesa é resolvida uma vez e termina na hora")
+	# falha ao abrir e tempo esgotado: a partida segue pela simulação original
+	calls[0] = 0
+	Defense3D.fail_next = true
+	var rf: Dictionary = await Defense3D.play_live(main.overlay, opts, resolver)
+	ok(bool(rf.failed) and not bool(rf.resolved) and calls[0] == 0, "falha ao carregar o 3D: a partida resolve pelo caminho antigo")
+	Defense3D.max_ms = 400
+	var rt: Dictionary = await Defense3D.play_live(main.overlay, opts, resolver)
+	Defense3D.max_ms = Defense3D.MAX_MS
+	await get_tree().create_timer(7.0).timeout
+	ok(bool(rt.failed) and not bool(rt.resolved) and calls[0] == 0, "tempo esgotado antes da ação: volta ao fluxo antigo e a cena não resolve mais nada")
+	Defense3D.dispose()
+	# rig: animações novas da defesa e do goleiro
+	var rig := P3DRig.make({})
+	var gk := P3DRig.make({}, true)
+	add_child(rig)
+	add_child(gk)
+	var missing: Array = []
+	for a in ["bote", "carrinho", "intercepta", "bloqueio", "ombro", "queda", "levanta", "desequilibrio", "corrida"]:
+		if not rig.ap.has_animation(a): missing.append(a)
+	for a in ["saida", "pes", "lancamento", "tiro", "mergulho_esq", "rasteira_dir", "espalmada_esq", "alta"]:
+		if not gk.ap.has_animation(a): missing.append("goleiro:" + a)
+	rig.play("carrinho", 0.0)
+	rig.step(0.5)
+	var low := (rig.j.hips as Node3D).position.y < P3DRig.HIPS_Y - 0.4 and absf((rig.j.hips as Node3D).rotation.x) > 0.8
+	rig.queue_free()
+	gk.queue_free()
+	ok(missing.is_empty() and low, "animações de defesa (bote, carrinho deitado, interceptação, bloqueio, ombro, queda, levantar, desequilíbrio) e do goleiro (saída, pés, lançamento, tiro)", str(missing))
+	# saves
+	ok(_p3d_sig() == sig0 and not "\"defense\"" in JSON.stringify(GameManager.s) and not "chain_used" in JSON.stringify(GameManager.s), "saves intactos: nada da defesa 3D é gravado (SAVE_VERSION igual)")
+	for k in ["lance3d_ctrl", "lance3d_cine", "lance3d_play"]: SaveManager.settings.erase(k)
+	for k in keep: SaveManager.settings[k] = keep[k]
+
+## Todas as opções "def" dos lances do jogo.
+func _all_def_opts(x: Variant) -> Array:
+	var out: Array = []
+	if x is Array:
+		var a: Array = x
+		if a.size() >= 4 and a[0] is String and a[1] is String and String(a[1]) == "def":
+			out.append(a)
+			return out
+		for y in a: out.append_array(_all_def_opts(y))
+	elif x is Dictionary:
+		for y in (x as Dictionary).values(): out.append_array(_all_def_opts(y))
+	return out
+
+## Espera a cena de defesa 3D chegar a uma etapa. null se não chegou.
+func _def_stage(st: String, secs: float) -> Control:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(secs * 1000.0):
+		var lab: Control = get_tree().root.find_child("Defesa3D", true, false) as Control
+		if lab and lab.visible and String(lab.stage) == st: return lab
+		await get_tree().process_frame
+	return null
