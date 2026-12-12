@@ -225,3 +225,13 @@ As partidas não mudaram. As diferenças estão dentro da variação aleatória 
 | `test_runner` | 848 OK, 0 falhas, com 12 verificações novas (desfechos, poses, bola nas luvas, encaixe segura, rasteira rente à grama, câmera e animações reduzidas, retorno do jogo corrido) |
 | `save_shots` | 13 capturas e 37 verificações, 0 falhas (encaixe, espalmada e rasteira nos dois gols, mais o goleiro vencido) |
 | Demais suítes | ver o relatório da entrega |
+
+
+## Versão 22.0
+
+| Teste | Resultado |
+|---|---|
+| `test_runner` | 862 OK, 0 falhas, com 14 verificações novas (replay gravado, câmera lenta e volta ao normal, toque pula, cartões amarelo e vermelho, expulso sai, substituição com placa, reserva na vaga, herói volta para o lance, herói expulso, ninguém passa para o expulso) |
+| `replay_card_shots` | 8 capturas e 23 verificações, 0 falhas |
+| Demais suítes | `save_shots`, `shot_kinds_shots`, `match_shots`, `celebration_shots`, `hd_anim_shots`, `nav_audit`, `layout_audit` (0 falhas), `touch_audit` e `monkey`: todas sem erro de script |
+| Correções durante os testes | tela remontada no meio de um replay não fica mais presa; `nav_audit` espera o menu até 8 s em vez de 3,6 s fixos (a abertura leva ~4 s com renderização por software, também na v21.9) |

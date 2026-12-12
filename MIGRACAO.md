@@ -1803,6 +1803,19 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 82. Versão 22.0 (replay, cartões e substituições no campo)
+
+- `PitchView`:
+  - replay: `live_replay()`, `skip_replay()`, `_snap()/_restore()`, `_last_play` (tipo, lado, jogada, sorteio e posições), `REPLAY_SPEED`, `replays_shown`; `goal_anim`/`chance_anim` gravam o lance e, no replay, marcam o fim sem repetir comemoração nem contagem;
+  - cartões: `card_anim(team, red, idx)`, `_send_off()`, `sent_off`, `_leaving`, `cards_shown`; árbitro com pose 6 e o cartão desenhado na mão;
+  - substituição: `sub_anim(hero_in, out, in)`, `bench_hero()`, `hero_on_now()`, `_hero_free()`, `_hero_handoff()`, `hero_off`, `hero_gone`, `subs_shown`; placa do quarto árbitro em `_draw_board()`;
+  - `anim_busy()`; `_exit_tree` devolve `Engine.time_scale = 1`.
+- `match_screen`:
+  - `_replay_wanted()`, `_narrated_replay()` (etapa `REPLAY` do `MatchFlow`), depois de cada linha narrada;
+  - `_sub_num()`, `_bench_check()`; cartão do lance de decisão e expulsão adversária ligados ao campo.
+- Cena de captura `scenes/tests/replay_card_shots.tscn`.
+- Sem mudança de save nem de resultado: o `MatchEngine` continua decidindo tudo.
+
 ## 81. Versão 21.9 (defesas do goleiro)
 
 - `PitchView`:

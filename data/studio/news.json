@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_220",
+   "version": "22.0",
+   "type": "update",
+   "title": "Atualização 22.0: replay, cartões e substituições no campo",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "A transmissão ficou mais completa:\n\n• REPLAY: depois de cada gol narrado (dos dois times) e de até duas grandes defesas por partida, o lance passa de novo em câmera lenta. Toque no campo para pular. O relógio da partida não anda durante o replay.\n• CARTÕES: o árbitro corre até o jogador e levanta o cartão amarelo ou vermelho.\n• EXPULSÃO: quem leva o vermelho anda até a lateral e sai, e o time segue com um a menos.\n• SUBSTITUIÇÃO: o quarto árbitro levanta a placa (sai em vermelho, entra em verde) e quem sai caminha para fora. Se você começa no banco, um reserva joga na sua vaga até você entrar.\n\nAs cenas só mostram o que a partida já decidiu; o replay fica fora no modo Turbo e com animações reduzidas."
+  },
+  {
    "id": "update_219",
    "version": "21.9",
    "type": "update",
    "title": "Atualização 21.9: o goleiro ganhou defesas de verdade",
    "date": "2026-12-11",
-   "featured": true,
+   "featured": false,
    "body": "Os quase-gols agora mostram o goleiro trabalhando:\n\n• ENCAIXE: ele segura a bola junto ao peito, espera um instante e repõe com um chutão para o meio-campo.\n• ESPALMADA: salto no canto, a ponta dos dedos desvia e a bola passa por fora da trave.\n• DEFESA RASTEIRA: mergulho rente à grama, e a bola rebate para a área.\n• CÂMERA NO GOLEIRO: a transmissão fecha nele durante a defesa (menos com animações reduzidas).\n• REAÇÕES: depois da defesa ele vibra; quando leva o gol, levanta e fica de mãos na cintura.\n\nNada disso muda o placar: as cenas só mostram o que a partida já decidiu."
   },
   {

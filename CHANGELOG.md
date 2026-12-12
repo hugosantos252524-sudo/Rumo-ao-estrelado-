@@ -2,6 +2,28 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 22.0 (12/12/2026): replay, cartões e substituições no campo
+
+Etapas 11 e 13 do plano da partida (`AUDITORIA_PARTIDA.md`).
+
+- **Replay:**
+  - depois dos gols narrados dos dois times e de até duas grandes defesas (espalmada ou rasteira) por partida;
+  - mesmas posições e mesmo sorteio do lance original, em câmera lenta, com o selo REPLAY;
+  - toque no campo pula;
+  - o relógio da partida não anda e o placar não muda;
+  - desligado no Turbo e com animações reduzidas.
+- **Cartões no campo:**
+  - o árbitro corre até o jogador e levanta o cartão (amarelo ou vermelho);
+  - o expulso anda até a lateral e sai, e o time joga com um a menos;
+  - vale para o adversário expulso, para o cartão do herói e para a expulsão do herói.
+- **Substituição:**
+  - o quarto árbitro levanta a placa (sai em vermelho, entra em verde);
+  - quem sai caminha para a lateral e ninguém passa a bola para ele;
+  - se o herói começa no banco, um reserva joga na vaga dele até ele entrar (no segundo tempo, ou na hora se vier um lance dele).
+- **Testes:**
+  - bloco v22.0 no `test_runner`;
+  - cena `replay_card_shots`, com 8 capturas e 23 verificações.
+
 ## 21.9 (11/12/2026): defesas do goleiro
 
 Etapa 12 do plano da partida (`AUDITORIA_PARTIDA.md`).

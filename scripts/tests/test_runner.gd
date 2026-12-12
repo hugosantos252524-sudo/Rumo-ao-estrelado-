@@ -2365,7 +2365,11 @@ func _ready() -> void:
 		var i0 := mse.i
 		main.current.refresh()
 		await get_tree().create_timer(0.6).timeout
-		ok(mse.i == i0 and main.current.action_box.find_children("*", "Button", true, false).size() >= 2, "tela da partida remontada mostra de novo a decisão pendente (não pula)")
+		# v22.0: se a remontagem pegou um replay no meio, ele é cortado e a decisão vem logo depois
+		var tq := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - tq < 12000 and main.current.action_box.find_children("*", "Button", true, false).size() < 2:
+			await get_tree().create_timer(0.2).timeout
+		ok(mse.i == i0 and main.current.action_box.find_children("*", "Button", true, false).size() >= 2 and Engine.time_scale == 1.0, "tela da partida remontada mostra de novo a decisão pendente (não pula)")
 	GameManager.match_session.simulate_rest()
 	main.current._finish()
 	await get_tree().create_timer(0.5).timeout
@@ -2540,6 +2544,8 @@ func _ready() -> void:
 	_v218_tests()
 	_p("== Defesas do goleiro: encaixe, espalmada, rasteira e reação (v21.9)")
 	await _v219_tests(main)
+	_p("== Replay, cartões e substituições no campo (v22.0)")
+	await _v220_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -4140,4 +4146,80 @@ func _v219_tests(main: Node) -> void:
 		if pv.free_play and Time.get_ticks_msec() - t1 > 900: break
 	ok(zr < 1.01 and pv.free_play, "com animações reduzidas não há zoom e o lance termina", "%.2f" % zr)
 	SaveManager.settings.anim = keep_anim
+	pv.queue_free()
+
+func _v220_tests(main: Node) -> void:
+	var keep_anim := String(SaveManager.settings.get("anim", "full"))
+	SaveManager.settings.anim = "full"
+	var pv := PitchView.new()
+	pv.size = Vector2(680, 900)
+	main.overlay.add_child(pv)
+	await get_tree().process_frame
+	pv.live_start("Atacante", [Color("#c4182c"), Color("#0b0709")], [Color("#f2f2f2"), Color("#2f6fd6")], 0.55)
+	pv.kickoff(0)
+	pv.free_play = true
+	await get_tree().create_timer(0.3).timeout
+	ok(not await pv.live_replay(), "sem lance gravado não há replay")
+	# gol gravado e repetido em câmera lenta
+	pv.goal_anim(0, "chute")
+	var tg := Time.get_ticks_msec()
+	while pv.anim_busy() and Time.get_ticks_msec() - tg < 9000: await get_tree().process_frame
+	ok(not pv._last_play.is_empty() and String(pv._last_play.t) == "gol", "o gol fica gravado para o replay")
+	var score_before := pv.replays_shown
+	var slow := [1.0]
+	var ended := [false]
+	var run := func():
+		await pv.live_replay()
+		ended[0] = true
+	run.call()
+	var tr := Time.get_ticks_msec()
+	while not ended[0] and Time.get_ticks_msec() - tr < 12000:
+		await get_tree().process_frame
+		slow[0] = minf(slow[0], Engine.time_scale)
+	ok(ended[0] and pv.replays_shown == score_before + 1, "o replay roda e termina sozinho")
+	ok(absf(slow[0] - PitchView.REPLAY_SPEED) < 0.01 and Engine.time_scale == 1.0, "replay em câmera lenta e a velocidade volta ao normal", "%.2f" % slow[0])
+	ok(pv.free_play and pv.mouse_filter == Control.MOUSE_FILTER_IGNORE and not pv._replaying, "depois do replay o jogo corrido volta e o campo não segura toques")
+	# toque pula
+	ended[0] = false
+	run.call()
+	await get_tree().create_timer(0.4).timeout
+	var ts := Time.get_ticks_msec()
+	pv.skip_replay()
+	while not ended[0] and Time.get_ticks_msec() - ts < 3000: await get_tree().process_frame
+	ok(ended[0] and Time.get_ticks_msec() - ts < 1500 and Engine.time_scale == 1.0, "um toque pula o replay na hora", "%d ms" % (Time.get_ticks_msec() - ts))
+	# cartões
+	var c0 := pv.cards_shown
+	await pv.card_anim(1, false)
+	ok(pv.cards_shown == c0 + 1 and pv.sent_off.is_empty() and pv._leaving.is_empty(), "amarelo: o árbitro mostra o cartão e ninguém sai")
+	await pv.card_anim(1, true, 5)
+	var tl := Time.get_ticks_msec()
+	while not pv.sent_off.has(5) and Time.get_ticks_msec() - tl < 8000: await get_tree().process_frame
+	ok(pv.sent_off.has(5) and pv.hidden_a.has(5), "vermelho: o expulso anda até a lateral e sai do campo")
+	# substituição: o herói sai, ninguém passa para ele
+	var s0 := pv.subs_shown
+	pv.sub_anim(false, "10", "12")
+	ok(pv.subs_shown == s0 + 1 and pv._board_t > 0.0 and not pv._hero_free(), "substituição: placa do quarto árbitro e o herói deixa de receber passes")
+	var tw := Time.get_ticks_msec()
+	while not pv.hero_off and Time.get_ticks_msec() - tw < 10000: await get_tree().process_frame
+	ok(pv.hero_off and pv._hero_walk.x < -0.5, "o herói chega à lateral e o reserva joga na vaga")
+	pv.hero_on_now()
+	ok(not pv.hero_off and pv._hero_free(), "um lance de decisão traz o herói de volta na hora")
+	# expulsão do herói
+	pv.card_anim(0, true, -1)
+	var th := Time.get_ticks_msec()
+	var bad := 0
+	while not pv.hero_gone and Time.get_ticks_msec() - th < 10000:
+		await get_tree().process_frame
+		if pv._hero_red and pv.poss == 0 and pv.holder == -1 and pv._card_t <= 0.0: bad += 1
+	ok(pv.hero_gone, "herói expulso sai de campo")
+	pv.sub_anim(true, "12", "10")
+	pv.card_anim(0, false, -1)
+	ok(pv.hero_gone and pv.subs_shown == s0 + 1, "expulso não volta nem recebe cartão de novo")
+	await get_tree().create_timer(1.5).timeout
+	for i in 90:
+		await get_tree().process_frame
+		if pv.poss == 0 and pv.holder == -1: bad += 1
+	ok(bad == 0, "ninguém passa a bola para o expulso", "%d quadros" % bad)
+	SaveManager.settings.anim = keep_anim
+	Engine.time_scale = 1.0
 	pv.queue_free()

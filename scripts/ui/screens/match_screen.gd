@@ -597,6 +597,7 @@ func _live_play(to_m: int, kind: String = "") -> void:
 		return
 	# v17.5: o jogo rola mais (antes 0,9 a 2,3 s) e, se vem uma decisão, termina com a bola no seu pé
 	var dur := clampf(delta * 0.22, 3.2, 6.5) / _spd()
+	if kind != "": _bench_check(to_m, true)   # v22.0: lance seu: o herói tem que estar em campo
 	_skip_live = false
 	_scroll_to_pitch()
 	if _live_hint and is_instance_valid(_live_hint):
@@ -751,13 +752,24 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 	if it.has("chance") and is_instance_valid(pitch):
 		# quase-gol narrado: a jogada aparece no campo (trave/defesa) e mexe na pressão
 		var cs := int(it.chance)
+		var shown0 := pitch.saves_shown
 		pitch.chance_anim(cs)
+		if pitch.saves_shown > shown0: it["_save"] = pitch.last_save   # para o replay da grande defesa
 		AudioManager.sfx("ooh")   # quase-gol: a torcida inteira faz "uuuh"
 		if cs == 1 and "goleiro" in String(it.t): FX.faixa(self, "grande_defesa", size.y * 0.3, 0.9, 0.9)
 		_push_mom(0.04 if cs == 0 else -0.04)
 		if cs == 0 and is_instance_valid(crowd): crowd.cheer()
 	elif "substituído" in String(it.t) or "entra no segundo tempo" in String(it.t):
-		FX.faixa(self, "substituicao", size.y * 0.3, 0.9, 0.9)
+		if "entra no segundo tempo" in String(it.t):
+			# v22.0: um reserva joga na vaga do herói até o intervalo
+			_hero_benched = true
+			if is_instance_valid(pitch) and pitch.live: pitch.bench_hero()
+		else:
+			FX.faixa(self, "substituicao", size.y * 0.3, 0.9, 0.9)
+			if is_instance_valid(pitch) and pitch.live: pitch.sub_anim(false, str(int(S().num)), _sub_num())
+	elif it.get("opp_red", false) and is_instance_valid(pitch) and pitch.live:
+		pitch.card_anim(1, true)   # v22.0: o árbitro mostra o vermelho no campo e o expulso sai
+	_bench_check(int(it.get("m", 0)))
 	var g := int(it.get("goal", -1))
 	var gn: Array = ["", "", ""]
 	if g == 0 or g == 1:
@@ -902,9 +914,69 @@ func _spd() -> float:
 
 func _drain() -> void:
 	while not queue.is_empty():
-		_add_line(queue.pop_front())
+		var it: Dictionary = queue.pop_front()
+		_add_line(it)
 		await get_tree().create_timer(speed / _spd()).timeout
 		if not is_inside_tree(): return
+		if _replay_wanted(it):
+			await _narrated_replay()
+			if not is_inside_tree(): return
+
+## v22.0: replay depois dos gols narrados (dos dois times) e de até duas grandes defesas por partida
+## (espalmada ou rasteira). Não no Turbo nem com animações reduzidas. O relógio fica parado.
+var _save_replays := 0
+func _replay_wanted(it: Dictionary) -> bool:
+	if Motion.reduced() or _spd() >= 2.0 or not is_instance_valid(pitch) or not pitch.live: return false
+	var g := int(it.get("goal", -1))
+	if g == 0 or g == 1: return true
+	if String(it.get("_save", "")) in ["espalmada", "rasteira"] and _save_replays < 2:
+		_save_replays += 1
+		return true
+	return false
+
+func _narrated_replay() -> void:
+	var t0 := Time.get_ticks_msec()
+	while is_instance_valid(pitch) and pitch.anim_busy() and Time.get_ticks_msec() - t0 < 9000:
+		await get_tree().process_frame
+	if not is_inside_tree() or not is_instance_valid(pitch): return
+	if not flow.begin("REPLAY"): return
+	# sem await direto no campo: se a tela for remontada no meio, o campo antigo some e o
+	# replay acaba aqui (a sequência da partida segue, sem ficar presa esperando)
+	var pv := pitch
+	pv.live_replay()
+	var t1 := Time.get_ticks_msec()
+	await get_tree().process_frame
+	while is_inside_tree() and is_instance_valid(pv) and pv.is_inside_tree() and pv._replaying and Time.get_ticks_msec() - t1 < 12000:
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	if not is_inside_tree(): return
+	flow.end("REPLAY")
+	flow.mark("MATCH_RESUME")
+
+## v22.0: número de quem entra no lugar do herói (primeiro reserva do banco), para a placa.
+func _sub_num() -> String:
+	if _lineup_data.is_empty() and ms != null:
+		var entry := _today_entry(S())
+		if not entry.is_empty(): _lineup_data = _lineups(S(), entry, String(ms.opp), ms.home)
+	if not _lineup_data.is_empty():
+		for p in _lineup_data.mine.lineup.get("bench", []):
+			if not p.get("hero", false): return str(int(p.get("num", 12)))
+	return "12"
+
+## v22.0: começou no banco: entra no segundo tempo (placa e caminhada), ou na hora se vier um lance seu.
+var _hero_benched := false
+func _bench_check(m: int, now: bool = false) -> void:
+	if not _hero_benched or not is_instance_valid(pitch) or not pitch.live: return
+	if now:
+		_hero_benched = false
+		pitch.hero_on_now()
+	elif m >= 46:
+		_hero_benched = false
+		pitch.sub_anim(true, _sub_num(), str(int(S().num)))
+		FX.faixa(self, "substituicao", size.y * 0.3, 0.9, 0.9)
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0   # v22.0: um replay interrompido não deixa o jogo em câmera lenta
 
 const WEAK_TXT := {"shot": "o goleiro (chutes rendem mais)", "dribble": "a zaga lenta (dribles rendem mais)",
 	"pass": "a marcação no meio (passes rendem mais)", "def": "o ataque previsível (desarmes rendem mais)"}
@@ -1137,6 +1209,7 @@ func _choose(i: int) -> void:
 		FX.shake(self, 8)
 		AudioManager.sfx("whistle")
 		var red: bool = res.fx == "vermelho"
+		if is_instance_valid(pitch) and pitch.live: pitch.card_anim(0, red, -1)   # v22.0: o árbitro mostra o cartão no campo
 		_lt(("CARTÃO VERMELHO · %s'" if red else "CARTÃO AMARELO · %s'") % _ilab(res), String(s.nick), UI.RED if red else UI.GOLD, Assets.fx(res.fx), 1.5)
 	elif res.ok:
 		AudioManager.sfx("ok")

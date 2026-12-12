@@ -144,6 +144,29 @@ var _gk_hold := 0            # goleiro com a bola nas mãos depois do encaixe: 1
 var _gk_hold_t := 0.0
 var _gk_sad := 0             # goleiro que levou o gol fica de mãos na cintura
 var _gk_sad_t := 0.0
+# v22.0: replay do lance narrado, cartões e substituições no campo (etapas 11 e 13 do plano)
+var hero_off := false        # o herói está fora (substituído ou no banco): um reserva ocupa a vaga dele
+var hero_gone := false       # o herói foi expulso: a vaga fica vazia
+var _hero_walk := Vector2(-1, -1)   # o herói (ou o reserva) andando até a lateral
+var _walk_in := false        # ao chegar na lateral, o herói entra (true) ou sai (false)
+var _hero_red := false
+var sent_off := {}           # adversários expulsos (índice -> true): o time joga com um a menos
+var _leaving := {}           # adversário expulso andando para fora: índice -> destino
+var _card_t := 0.0           # árbitro com o cartão levantado
+var _card_red := false
+var _card_who := -1          # id de quem levou o cartão (mãos na cabeça)
+var _card_run := Vector2(-1, -1)    # o árbitro corre até o jogador
+var cards_shown := 0
+var _board_t := 0.0          # placa do quarto árbitro
+var _board_out := ""
+var _board_in := ""
+var subs_shown := 0
+var _last_play := {}         # último gol/defesa narrado, para o replay (tipo, lado, sorteio e posições)
+var _replaying := false
+var _replay_mark := false    # o lance do replay chegou ao fim (bola na rede ou nas mãos)
+var _replay_skip := false
+var replays_shown := 0
+const REPLAY_SPEED := 0.45   # câmera lenta do replay (a partida inteira desacelera, o relógio não anda)
 var _run_wait := Vector2(-1, -1)   # onde o artilheiro espera a bola (cabeceio e de primeira)
 var reactions := 0           # reações mostradas (testes)
 
@@ -269,6 +292,13 @@ func live_start(my_pos: String, home_cols: Array, away_cols: Array, home_share: 
 	ap = away_base.duplicate()
 	hidden_h.clear()
 	hidden_a.clear()
+	sent_off.clear()
+	_leaving.clear()
+	hero_off = false
+	hero_gone = false
+	_hero_walk = Vector2(-1, -1)
+	_hero_red = false
+	_last_play = {}
 	_abs_h.clear()
 	_abs_a.clear()
 	mates = []
@@ -331,7 +361,7 @@ func _nearest(team: int, p: Vector2, special: bool = false) -> int:
 			bd = d
 			best = i
 	if special:
-		var cands := [-2] if team == 1 else [-1, -2]
+		var cands := [-2] if (team == 1 or not _hero_free()) else [-1, -2]
 		for c in cands:
 			var d2 := _pos(team, c).distance_squared_to(p)
 			if d2 < bd:
@@ -377,6 +407,14 @@ func _process(dt: float) -> void:
 		else: hp[i] = _steer(i, hp[i] as Vector2, _clampw(t), dt, _vmax(i, i == press_h, _cel_team == 0))
 	for i in ap.size():
 		if hidden_a.has(i): continue
+		if _leaving.has(i):
+			# v22.0: expulso: anda até a lateral e sai do campo
+			ap[i] = _steer(20 + i, ap[i] as Vector2, _leaving[i], dt, 0.3)
+			if (ap[i] as Vector2).distance_to(_leaving[i]) < 0.025:
+				_leaving.erase(i)
+				sent_off[i] = true
+				hidden_a[i] = true
+			continue
 		var t2: Vector2 = (away_base[i] as Vector2) + Vector2(sx, shift + push_a) + _wob(i, 1)
 		if i == press_a: t2 = ball + Vector2(0.0, -0.05)
 		if free_play and poss == 1 and holder == i and not _pass_on: t2 = (ap[i] as Vector2) + Vector2(0.0, 0.03)
@@ -390,13 +428,24 @@ func _process(dt: float) -> void:
 			th = me + Vector2(0.0, -0.03)
 			if _cut_t > 0.0: th += _cut
 		if celebrate > 0.0 and _cel_team == 0 and _run_team == 0: th = cel_c + Vector2(0.0, 0.07)   # o herói também vai abraçar
-		me = _steer(99, me, _clampw(th), dt, _vmax(99, false, _cel_team == 0))
+		if hero_gone:
+			pass
+		elif _hero_walk.x > -0.5:
+			# v22.0: substituição/expulsão: anda até a lateral (sem correr)
+			me = _steer(99, me, _hero_walk, dt, 0.3)
+			if me.distance_to(_hero_walk) < 0.025:
+				_hero_walk = Vector2(-1, -1)
+				if _hero_red: hero_gone = true
+				else: hero_off = not _walk_in   # quem chega à lateral sai; o outro entra pela mesma vaga
+		else:
+			me = _steer(99, me, _clampw(th), dt, _vmax(99, false, _cel_team == 0))
 		keeper = keeper.lerp(Vector2(0.5 + (ball.x - 0.5) * 0.35, 0.05), k)
 	gk2 = gk2.lerp(Vector2(0.5 + (ball.x - 0.5) * 0.35, 1.95), k)
 	# arbitragem: o juiz fica na diagonal do lance (sem atrapalhar a bola); cada bandeirinha corre
 	# pela lateral acompanhando a linha da bola na sua metade do campo
 	var rside := 1.0 if ball.x < 0.5 else -1.0
-	ref = ref.lerp(_clampw(ball + Vector2(0.16 * rside, 0.13)), clampf(dt * 1.6, 0.0, 1.0))
+	if _card_run.x > -0.5: ref = _steer(77, ref, _card_run, dt, 0.7)   # v22.0: vai até quem levou o cartão
+	else: ref = ref.lerp(_clampw(ball + Vector2(0.16 * rside, 0.13)), clampf(dt * 1.6, 0.0, 1.0))
 	ast1 = ast1.lerp(Vector2(-0.025, clampf(ball.y, 0.1, 1.0)), clampf(dt * 2.0, 0.0, 1.0))
 	ast2 = ast2.lerp(Vector2(1.025, clampf(ball.y, 1.0, 1.9)), clampf(dt * 2.0, 0.0, 1.0))
 	if free_play:
@@ -707,11 +756,12 @@ func _do_pass() -> void:
 	var cands := []
 	var lst: Array = hp if poss == 0 else ap
 	var idxs: Array = range(lst.size())
-	if poss == 0: idxs.append(-1)
+	if poss == 0 and _hero_free(): idxs.append(-1)
 	if (poss == 0 and from.y > 1.45) or (poss == 1 and from.y < 0.55): idxs.append(-2)
 	var tot := 0.0
+	var hid_now: Dictionary = hidden_h if poss == 0 else hidden_a
 	for i in idxs:
-		if i == holder: continue
+		if i == holder or (i >= 0 and hid_now.has(i)): continue
 		var p := _pos(poss, i)
 		var d := from.distance_to(p)
 		if d > 0.75 or d < 0.05: continue
@@ -785,6 +835,7 @@ func _feed_pass(from: Vector2) -> bool:
 	return true
 
 func _start_pass(team: int, idx: int) -> void:
+	if team == 0 and idx == -1 and not _hero_free(): idx = _nearest(0, ball)   # v22.0: quem sai não recebe
 	_pass_on = true
 	_pass_from = ball
 	_pass_team = team
@@ -864,6 +915,7 @@ func _unabsorb() -> void:
 	_abs_a.clear()
 	hidden_h.clear()
 	hidden_a.clear()
+	for j in sent_off: hidden_a[j] = true   # v22.0: o expulso não volta
 
 ## Depois do lance volta o jogo corrido. mode: "" segue de onde parou (fica com a bola quem
 ## estiver mais perto), "gol" = saída do adversário, "sofreu" = saída do seu time.
@@ -918,6 +970,7 @@ func goal_anim(side: int, kind: String = "", who: String = "", ast: String = "")
 	goal_tag = who
 	goal_sub = ast
 	_tag_t = 0.0
+	if not _replaying: _last_play = {"t": "gol", "side": side, "kind": kind, "who": who, "ast": ast, "rng": _rng.state, "snap": _snap()}
 	var top := side == 0
 	var fy := 1.0 if top else -1.0   # para onde o ataque vai (y diminui atacando para cima)
 	var start := Vector2(0.32 + _rng.randf() * 0.36, 0.24 if top else 1.76)
@@ -982,6 +1035,9 @@ func goal_anim(side: int, kind: String = "", who: String = "", ast: String = "")
 	else: net2_hit()
 	_goal_burst(top, UI.GOLD if top else UI.RED)
 	_flash(UI.GREEN if top else UI.RED)
+	if _replaying:
+		_replay_mark = true   # no replay o lance termina na rede (sem a festa de novo)
+		return
 	# quem levou o gol fica de mãos na cintura, devagar, enquanto o outro time comemora
 	_sad_team = 1 - side
 	_sad_t = 2.8
@@ -1064,6 +1120,7 @@ func _strike(side: int, kind: String = "") -> void:
 ## goleiro durante a defesa (menos com animações reduzidas). Só mostra: o lance já foi decidido.
 func chance_anim(side: int, save: String = "") -> void:
 	if not live or in_scene: return
+	if not _replaying and (_card_run.x > -0.5 or _card_t > 0.0): return   # o árbitro está mostrando um cartão
 	if _anim_tw and _anim_tw.is_valid(): return   # um gol/quase-gol já está sendo mostrado
 	if _scene_tw and _scene_tw.is_valid(): _scene_tw.kill()
 	_end_run()
@@ -1074,8 +1131,10 @@ func chance_anim(side: int, save: String = "") -> void:
 	if kind == "":
 		var r := _rng.randf()
 		kind = "trave" if r < 0.22 else ("encaixe" if r < 0.5 else ("espalmada" if r < 0.78 else "rasteira"))
-	last_save = kind
-	saves_shown += 1
+	if not _replaying:
+		last_save = kind
+		saves_shown += 1
+		_last_play = {"t": "defesa", "side": side, "kind": kind, "rng": _rng.state, "snap": _snap()}
 	var cine := not Motion.reduced()
 	var fy := 1.0 if top else -1.0          # para dentro do campo, visto do gol
 	var gy := 0.0 if top else 2.0           # linha do gol
@@ -1154,6 +1213,9 @@ func chance_anim(side: int, save: String = "") -> void:
 	if not _chance_alive(tok): return
 	if kind != "encaixe": ball_h = 0.0
 	_flash(Color.WHITE if kind == "trave" else (UI.GOLD if top else UI.BLUE))
+	if _replaying:
+		_replay_mark = true
+		return
 	# v21.7: quem finalizou leva as mãos à cabeça; na defesa, o goleiro vibra
 	var shooter := _run_idx if _run_team == side else _nearest(side, start)
 	if shooter >= 0:
@@ -1345,6 +1407,8 @@ func _fx_step(dt: float) -> void:
 	_lament_t = maxf(0.0, _lament_t - dt)
 	_gk_joy_t = maxf(0.0, _gk_joy_t - dt)
 	_gk_sad_t = maxf(0.0, _gk_sad_t - dt)
+	_card_t = maxf(0.0, _card_t - dt)
+	_board_t = maxf(0.0, _board_t - dt)
 	if _gk_hold_t > 0.0:
 		_gk_hold_t = maxf(0.0, _gk_hold_t - dt)
 		var top_h := _gk_hold == 1
@@ -1473,12 +1537,32 @@ func _draw() -> void:
 	for oi in opps.size(): _player(P(opps[oi]), away_body, away_edge, "", false, 0.0, 20 + (int(_abs_a[oi]) if oi < _abs_a.size() and int(_abs_a[oi]) >= 0 else 9 + oi))
 	_keeper_draw(P(keeper), gk_away, kd, true, 11.0 if live else 13.0)
 	for mi in mates.size(): _player(P(mates[mi]), home_body, home_edge, "", false, 0.0, int(_abs_h[mi]) if mi < _abs_h.size() and int(_abs_h[mi]) >= 0 else 11 + mi)
-	_player(P(me), home_body.lightened(0.12), Color.WHITE, str(number), true, 0.0, 99)
+	if hero_gone and live: pass   # expulso: a vaga fica vazia
+	elif hero_off and live: _player(P(me), home_body, home_edge, "", false, 11.0, 99)   # o reserva na vaga
+	else: _player(P(me), home_body.lightened(0.12), Color.WHITE, str(number), true, 0.0, 99)
 	_flush_figs()
 	_draw_ball()
+	if _board_t > 0.0 and live: _draw_board()
 	if _tag_t > 0.0: _draw_tag()
 	if cer_on: _draw_cer()
 	if replay_on: _draw_replay()
+
+## v22.0: placa do quarto árbitro na lateral (meio-campo): número que sai em vermelho, que entra em verde.
+func _draw_board() -> void:
+	var a := clampf(_board_t / 0.3, 0.0, 1.0) * clampf((3.2 - _board_t) / 0.25, 0.0, 1.0)
+	var base := P(Vector2(0.0, 1.0))
+	base.x = maxf(base.x, 8.0)
+	var w := 92.0 * clampf(zoom, 0.9, 1.4)
+	var h := w * 0.9
+	var rc := Rect2(base + Vector2(4.0, -h - 26.0 * zoom), Vector2(w, h))
+	draw_line(rc.position + Vector2(w * 0.5, h), base + Vector2(w * 0.5 + 4.0, 0), Color(0.75, 0.75, 0.75, a), 4.0)
+	draw_rect(rc.grow(3.0), Color(0, 0, 0, 0.6 * a))
+	draw_rect(rc, Color(0.08, 0.08, 0.09, a))
+	var f := UI.display()
+	var fs := int(h * 0.36)
+	draw_string(f, rc.position + Vector2(0, h * 0.44), _board_out, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(1.0, 0.25, 0.3, a))
+	draw_string(f, rc.position + Vector2(0, h * 0.9), _board_in, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(0.3, 1.0, 0.45, a))
+	draw_line(rc.position + Vector2(6, h * 0.52), rc.position + Vector2(w - 6, h * 0.52), Color(1, 1, 1, 0.15 * a), 1.0)
 
 ## v21.7: placa com o nome de quem marcou (e de quem deu o passe) sobre o artilheiro.
 func _draw_tag() -> void:
@@ -1769,6 +1853,9 @@ func _player_now(p: Vector2, body: Color, edge: Color, label: String, hero: bool
 		pose = 8   # mãos na cintura
 		run = minf(run, 0.3)
 	if _lament_t > 0.0 and id == _lament_id: pose = 7   # mãos na cabeça
+	if id == 77 and _card_t > 0.0:
+		pose = 6   # v22.0: o árbitro levanta o cartão
+		run = 0.14
 	var kicking := id == _kick_id and t < _kick_until
 	var kp := clampf((t - _kick_from) / maxf(_kick_until - _kick_from, 0.01), 0.0, 1.0) if kicking else -1.0
 	var hid := absi(id) if id >= 0 else int(absf(body.h * 97.0 + edge.v * 31.0))
@@ -1845,6 +1932,18 @@ func _referee_now(p: Vector2, assistant: bool, side: float) -> void:
 	if p.y < -20 or p.y > size.y + 70: return
 	var r := 9.5 if assistant else 10.5
 	_player_now(p, Color("#161616"), Color("#f5c542"), "", false, r, 77 if not assistant else 78)
+	if not assistant and _card_t > 0.0:
+		# v22.0: o cartão na mão levantada (mão esquerda da pose 6), com um brilho quando aparece
+		var uc := r * zoom * 1.1
+		var hand_c := p + Vector2(-0.5, -3.05) * uc
+		var cw := uc * 0.5
+		var ch := uc * 0.72
+		var rc := Rect2(hand_c + Vector2(-cw * 0.5, -ch * 0.95), Vector2(cw, ch))
+		var pop := clampf((1.7 - _card_t) / 0.18, 0.0, 1.0)
+		if pop < 1.0: draw_circle(rc.get_center(), uc * (0.6 + 1.4 * pop), Color(1, 1, 1, 0.35 * (1.0 - pop)))
+		draw_rect(rc.grow(1.5), Color(0, 0, 0, 0.55))
+		draw_rect(rc, Color("#e0283c") if _card_red else Color("#ffd21f"))
+		draw_rect(Rect2(rc.position, Vector2(cw, ch * 0.22)), Color(1, 1, 1, 0.22))
 	if assistant:
 		var u := r * zoom
 		var hand := p + Vector2(side * u * 0.62, -u * 1.45)
@@ -1905,6 +2004,194 @@ func glove_point(top: bool) -> Vector2:
 	var u := 11.0 * zoom * 1.05
 	return gk + Vector2(signf(dv) * u * (DIVE_TRAVEL + DIVE_REACH) * ad / w, 0.0)
 
+# ======================================================================
+# v22.0: CARTÕES, SUBSTITUIÇÕES E REPLAY DO LANCE NARRADO
+# ======================================================================
+
+## Cartão no campo: o jogo para, o árbitro corre até o jogador e levanta o cartão; quem levou leva
+## as mãos à cabeça. No vermelho o jogador sai pela lateral (o adversário fica com um a menos; o herói
+## deixa a vaga vazia). team 0: idx -1 = herói; team 1: idx fora da faixa = o mais perto da bola.
+## Só mostra: quem decide o cartão é o MatchEngine.
+func card_anim(team: int, red: bool, idx: int = -99) -> void:
+	if not live: return
+	if team == 1 and (idx < 0 or idx >= ap.size() or hidden_a.has(idx)): idx = _nearest(1, ball)
+	if team == 0 and (idx < -1 or idx >= hp.size()): idx = -1
+	if team == 0 and idx == -1 and (hero_off or hero_gone): return
+	var at := _pos(team, idx)
+	cards_shown += 1
+	_card_red = red
+	_card_who = (99 if idx == -1 else idx) if team == 0 else 20 + idx
+	_card_run = _clampw(at + Vector2(0.07 if at.x < 0.5 else -0.07, 0.035))
+	_card_t = 0.0
+	var resume_after := free_play
+	free_play = false
+	_pass_on = false
+	AudioManager.sfx("whistle")
+	var t0 := Time.get_ticks_msec()
+	while is_inside_tree() and ref.distance_to(_card_run) > 0.03 and Time.get_ticks_msec() - t0 < 1500:
+		await get_tree().process_frame
+	if not is_inside_tree(): return
+	_card_t = 1.7
+	_lament_id = _card_who
+	_lament_t = 1.9
+	reactions += 1
+	await get_tree().create_timer(1.7).timeout
+	if not is_inside_tree(): return
+	_card_run = Vector2(-1, -1)
+	if red: _send_off(team, idx)
+	if resume_after and not (_anim_tw and _anim_tw.is_valid()) and not in_scene: free_play = true
+
+func _send_off(team: int, idx: int) -> void:
+	var side_x := -0.06 if _pos(team, idx).x < 0.5 else 1.06
+	if team == 1:
+		_leaving[idx] = Vector2(side_x, (ap[idx] as Vector2).y)
+		if poss == 1 and holder == idx:
+			holder = _nearest(1, ball)
+	elif idx == -1:
+		_hero_red = true
+		_walk_in = false
+		_hero_walk = Vector2(side_x, me.y)
+		_hero_handoff()
+	else:
+		hidden_h[idx] = true
+
+## Substituição: o quarto árbitro levanta a placa (sai em vermelho, entra em verde) e quem sai anda
+## até a lateral; quem entra ocupa a mesma vaga. hero_in: o herói entra (estava no banco) ou sai.
+func sub_anim(hero_in: bool, out_num: String, in_num: String) -> void:
+	if not live or hero_gone: return
+	subs_shown += 1
+	_board_t = 3.2
+	_board_out = out_num
+	_board_in = in_num
+	_walk_in = hero_in
+	_hero_walk = Vector2(-0.05, clampf(me.y, 0.35, 1.65))
+	_hero_handoff()
+
+## O herói (ou o reserva na vaga dele) pode receber a bola? Não enquanto anda para a lateral nem expulso.
+func _hero_free() -> bool:
+	return not hero_gone and _hero_walk.x < -0.5
+
+## Quem sai de campo larga a bola: ela fica com o companheiro mais perto (também um passe a caminho).
+func _hero_handoff() -> void:
+	if poss == 0 and holder == -1: holder = _nearest(0, ball)
+	if _pass_on and _pass_team == 0 and _pass_owner == -1: _pass_owner = _nearest(0, ball)
+
+## Começa no banco: um reserva joga na vaga do herói até ele entrar.
+func bench_hero() -> void:
+	hero_off = true
+	_hero_walk = Vector2(-1, -1)
+
+## O herói tem que estar em campo para um lance de decisão: entra na hora, se ainda estiver fora.
+func hero_on_now() -> void:
+	if hero_gone: return
+	hero_off = false
+	_hero_walk = Vector2(-1, -1)
+
+## Algum lance/cena ainda está rodando no campo?
+func anim_busy() -> bool:
+	return (_anim_tw != null and _anim_tw.is_valid() and _anim_tw.is_running()) or celebrate > 0.0 or not free_play or _gk_hold_t > 0.0 or _card_t > 0.0 or _card_run.x > -0.5
+
+func _snap() -> Dictionary:
+	return {"hp": hp.duplicate(), "ap": ap.duplicate(), "me": me, "ball": ball, "keeper": keeper, "gk2": gk2,
+		"ref": ref, "cam": cam_y, "poss": poss, "holder": holder}
+
+func _restore(sn: Dictionary) -> void:
+	if sn.is_empty(): return
+	var h0: Array = sn.hp
+	var a0: Array = sn.ap
+	if h0.size() == hp.size(): hp = h0.duplicate()
+	if a0.size() == ap.size(): ap = a0.duplicate()
+	if not hero_gone: me = sn.me
+	ball = sn.ball
+	keeper = sn.keeper
+	gk2 = sn.gk2
+	ref = sn.ref
+	cam_y = float(sn.cam)
+	poss = int(sn.poss)
+	holder = int(sn.holder)
+	if poss == 0 and holder == -1 and hero_gone: holder = _nearest(0, ball)
+	ball_h = 0.0
+	trail.clear()
+
+## Replay do último gol (ou grande defesa) narrado: as mesmas posições e o mesmo sorteio, em câmera
+## lenta, com o selo REPLAY. Toque no campo pula. O relógio da partida não anda (a tela da partida
+## espera o replay acabar) e nada muda no placar. Devolve false se não havia o que repetir.
+func live_replay() -> bool:
+	if not live or _last_play.is_empty() or in_scene or _replaying: return false
+	var now := _snap()
+	_replaying = true
+	replay_on = true
+	_replay_mark = false
+	_replay_skip = false
+	replays_shown += 1
+	if _anim_tw and _anim_tw.is_valid(): _anim_tw.kill()
+	_anim_token += 1
+	_reset_reactions()
+	_restore(_last_play.snap)
+	_rng.state = int(_last_play.rng)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	Engine.time_scale = REPLAY_SPEED
+	_flash(Color.WHITE)
+	set_process(true)
+	if String(_last_play.t) == "gol":
+		goal_anim(int(_last_play.side), String(_last_play.kind), String(_last_play.get("who", "")), String(_last_play.get("ast", "")))
+	else:
+		chance_anim(int(_last_play.side), String(_last_play.kind))
+	var t0 := Time.get_ticks_msec()
+	while is_inside_tree() and not _replay_mark and not _replay_skip and Time.get_ticks_msec() - t0 < 9000:
+		await get_tree().process_frame
+	if is_inside_tree() and _replay_mark and not _replay_skip:
+		var t1 := Time.get_ticks_msec()
+		while is_inside_tree() and not _replay_skip and Time.get_ticks_msec() - t1 < 700:
+			await get_tree().process_frame
+	_end_replay(now)
+	return true
+
+func skip_replay() -> void:
+	if _replaying: _replay_skip = true
+
+func _end_replay(now: Dictionary) -> void:
+	Engine.time_scale = 1.0
+	if _anim_tw and _anim_tw.is_valid(): _anim_tw.kill()
+	_anim_token += 1
+	_replaying = false
+	replay_on = false
+	_replay_mark = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not is_inside_tree(): return
+	_reset_reactions()
+	_restore(now)
+	_cam_target = -1.0
+	free_play = true
+	queue_redraw()
+
+func _reset_reactions() -> void:
+	_end_run()
+	goal_cam("")
+	celebrate = 0.0
+	_tag_t = 0.0
+	_sad_t = 0.0
+	_lament_t = 0.0
+	_gk_joy_t = 0.0
+	_gk_sad_t = 0.0
+	_gk_hold = 0
+	_gk_hold_t = 0.0
+	kd = 0.0
+	kd2 = 0.0
+	kl = 0.0
+	kl2 = 0.0
+	led_goal = 0.0
+	ball_h = 0.0
+
+func _gui_input(e: InputEvent) -> void:
+	if not _replaying: return
+	if (e is InputEventMouseButton and (e as InputEventMouseButton).pressed) or (e is InputEventScreenTouch and (e as InputEventScreenTouch).pressed):
+		_replay_skip = true
+		accept_event()
+
+func _exit_tree() -> void:
+	if _replaying: Engine.time_scale = 1.0   # nunca deixa o jogo em câmera lenta
+
 ## Replay do gol em câmera lenta (v17.6): o lance roda de novo a 40% da velocidade, com selo
 ## REPLAY, faixas de cinema e um leve tom de TV. Devolve quando termina (use com await).
 func replay(kind: String, ok: bool, scored: bool, conceded: bool = false) -> void:
@@ -1932,6 +2219,7 @@ func _draw_replay() -> void:
 	if fmod(_t(), 1.0) < 0.6: draw_circle(tag.position + Vector2(17, 15), 6.0, Color.WHITE)
 	draw_string(f, tag.position + Vector2(30, 24), "REPLAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
 	draw_string(f, Vector2(0, size.y - bh * 0.5 + 9), "CÂMERA LENTA", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 22, Color(1, 1, 1, 0.75))
+	if _replaying: draw_string(f, Vector2(16, size.y - bh * 0.5 + 9), "TOQUE PARA PULAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.55 + 0.25 * sin(_t() * 4.0)))
 
 ## Padrão da camisa (0 lisa · 1 listras · 2 faixa diagonal · 3 faixa no peito), fixo por uniforme.
 func _kit_pattern(body: Color, edge: Color) -> int:

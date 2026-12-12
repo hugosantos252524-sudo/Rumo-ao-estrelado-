@@ -91,6 +91,9 @@ func _ready() -> void:
 	main = load("res://scenes/main/main.tscn").instantiate()
 	add_child(main)
 	await wait(3.6)
+	# a abertura dura ~3 s; com renderização lenta (software), espera o menu até 8 s
+	var t_menu := Time.get_ticks_msec()
+	while main.current_name != "menu" and Time.get_ticks_msec() - t_menu < 4400: await wait(0.1)
 	ok(main.current_name == "menu" and main.current_game_state == "MAIN_MENU" and not main.has_active_career, "o jogo abre no MENU PRINCIPAL", main.current_game_state)
 	await wait(1.6)   # animações de entrada do menu
 

@@ -59,7 +59,7 @@ Cada versão passa pela bateria completa (testes um de cada vez), gera APK assin
 | 21.4 (entregue) | 8 e parte da 9 | Câmera com zoom no chute, na rede e acompanhando o artilheiro (sem sair do campo); comemorações animadas na cena do gol (joelhada, salto, aviãozinho, céu) com companheiros |
 | 21.7 (entregue) | 7, 9 e 10 | Tipos de chute com trajetória própria no gol narrado (colocado com curva, forte, rasteiro, de primeira e cabeceio depois de cruzamento); placa com o autor e o passe; reações (quem levou o gol de mãos na cintura, quem perdeu a chance com as mãos na cabeça, goleiro vibrando na defesa). As versões 21.5 e 21.6 foram usadas nas animações novas do herói |
 | 21.9 (entregue) | 12 | Goleiro com encaixe, espalmada, defesa rasteira, levantar e reação; câmera fechando nele na defesa |
-| 21.6 | 11 e 13 | Replay depois dos gols narrados e das grandes defesas (pula com toque, não mexe no relógio); substituição e cartão animados no campo |
+| 22.0 (entregue) | 11 e 13 | Replay depois dos gols narrados e das grandes defesas (pula com toque, não mexe no relógio); substituição e cartão animados no campo, com o árbitro mostrando o cartão e a placa do quarto árbitro |
 | 21.7 | 14 e 15 | Estatísticas acumuladas (intervalo e fim com os mesmos números), melhor jogador da partida, cenas de classificação e eliminação |
 | 21.8 | 16, 19 e 20 | Áudio (passe, controle de repetição), desempenho e a rodada final de testes de todas as etapas |
 
