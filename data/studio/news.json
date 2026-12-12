@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_227",
+   "version": "22.7",
+   "type": "update",
+   "title": "Atualização 22.7: estádios, torcida, clima e a grande final",
+   "date": "2026-12-12",
+   "featured": true,
+   "body": "As cenas 3D agora acontecem no estádio e no tempo do seu jogo:\n\n• Quatro estádios: pequeno (base e torneio regional), médio, grande (copa a partir da semifinal, continental, seleção e jogos contra times fortes em casa) e o estádio da final.\n• O horário do jogo muda o céu: dia, tarde ou noite com refletores. O clima também: sol, nublado, calor ou chuva caindo no gramado.\n• A torcida veste as cores dos dois times, com bandeiras que balançam no lance. Na final tem fogos.\n• Placar compacto no alto da cena (sigla, placar, minuto, tempo e clima). Nos estádios grandes o telão mostra o placar.\n• Entrada em campo em 3D: plano do estádio, saída pelo túnel inflável nos jogos grandes e o alinhamento dos dois times.\n• Ganhou um título? O herói ergue a taça no pódio do estádio da final, com confete e fogos.\n• Tudo pode ser pulado com PULAR. Com Lances em 3D desligado, ficam as cenas de antes.\n\nSua carreira e seus saves continuam exatamente como estavam."
+  },
+  {
    "id": "update_226",
    "version": "22.6",
    "type": "update",
    "title": "Atualização 22.6: a defesa em 3D",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "Agora você também defende na cena 3D:\n\n• O atacante vem com a bola e você se posiciona entre ele e o gol. O anel embaixo dele fica VERDE na hora certa do bote.\n• Deslize até o atacante para dar o bote; deslize longo para o carrinho; deslize até a linha do passe para interceptar; segure o dedo para ganhar no corpo. Ou toque num botão.\n• Os botões dependem da sua posição: zagueiro bloqueia e dá carrinho, atacante pressiona e acompanha.\n• Seus companheiros marcam por zona e no homem, e a linha de defesa fica na altura do bloco do time (pressão alta, bloco médio ou bloco baixo).\n• Carrinho atrasado arrisca falta e cartão; interceptação arrisca menos. O cartão é o mesmo de sempre do jogo.\n• O goleiro do seu time sai do gol, encaixa, mergulha, defende com os pés, espalma e repõe com as mãos ou com os pés.\n• Bola recuperada pode virar CONTRA-ATAQUE: o próximo lance é a sua chance de passe ou chute.\n• A mesma opção de Configurações > Passes e dribles em 3D vale para a defesa (só os importantes, todos ou nenhum).\n\nSua carreira e seus saves continuam exatamente como estavam."
   },
   {

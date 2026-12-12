@@ -217,7 +217,14 @@ func _pre_kickoff() -> void:
 		if not is_inside_tree(): return
 	var big := _big_match()
 	var entered := false
-	if not big.is_empty() and HeroAnim.available() and not Motion.reduced() and not turbo and flow.begin("PLAYER_ENTRANCE"):
+	# v22.7 (Fase 05): entrada em campo no estádio 3D (porte, céu, clima e torcida do jogo, os mesmos
+	# dos lances). Jogo grande: completa (túnel inflável e alinhamento); jogo comum: curta (plano geral
+	# e alinhamento). Se a cena não abrir, segue a entrada de antes (cinema 2D / minicampo).
+	if Stadium3D.enabled() and not turbo and flow.begin("PLAYER_ENTRANCE"):
+		entered = await Stadium3D.play(main.overlay, _stadium_opts("entrada" if not big.is_empty() else "curta"))
+		flow.end("PLAYER_ENTRANCE")
+		if not is_inside_tree(): return
+	if not entered and not big.is_empty() and HeroAnim.available() and not Motion.reduced() and not turbo and flow.begin("PLAYER_ENTRANCE"):
 		var mine: String = s.club if String(big.comp) != "selecao" else "Seleção"
 		await GoalScene.play_entrance(main.overlay, String(s.hero), Data.team_colors(mine), String(big.title), "%s x %s" % [mine, big.opp], Data.team_colors(String(big.opp)))
 		flow.end("PLAYER_ENTRANCE")
@@ -283,6 +290,7 @@ func build() -> void:
 		Lance3D.preload_scene()   # v22.3: a cena 3D carrega em segundo plano enquanto o jogo começa
 		Play3D.preload_scene()    # v22.4: e a da construção de jogadas (passe e drible)
 		Defense3D.preload_scene()  # v22.6: e a da defesa
+		Stadium3D.preload_scene()  # v22.7: e a do estádio (entrada em campo e cerimônia)
 		_live()
 		return
 	var e := GameManager.today()
@@ -1220,6 +1228,7 @@ func _exit_tree() -> void:
 	Lance3D.dispose()         # v22.3: solta a cena 3D guardada para os lances desta partida
 	Play3D.dispose()          # v22.4: idem para a construção de jogadas
 	Defense3D.dispose()       # v22.6: idem para a defesa
+	Stadium3D.dispose()       # v22.7: idem para o estádio
 
 const WEAK_TXT := {"shot": "o goleiro (chutes rendem mais)", "dribble": "a zaga lenta (dribles rendem mais)",
 	"pass": "a marcação no meio (passes rendem mais)", "def": "o ataque previsível (desarmes rendem mais)"}
@@ -1347,7 +1356,8 @@ func _lance3d_opts(kind: String, outcome: String, res: Dictionary) -> Dictionary
 	if String(hc.get("skin", "")) != "": kit.skin = Color(String(hc.skin))
 	if String(hc.get("hair", "")) != "": kit.hair = Color(String(hc.hair))
 	return {"outcome": outcome, "kind": "pen" if kind == "pen" else "shot", "kit": kit,
-		"caption": "%s' · %s" % [str(res.get("mt", ms.minute)), String(res.get("choice", "")).to_upper()]}
+		"caption": "%s' · %s" % [str(res.get("mt", ms.minute)), String(res.get("choice", "")).to_upper()],
+		"atmos": P3DAtmosphere.of(ms, s)}   # v22.7 (Fase 05): estádio, horário, clima e torcida do jogo
 
 func _choose(i: int) -> void:
 	var s := S()
@@ -1592,6 +1602,26 @@ func _choose(i: int) -> void:
 		_step.call_deferred()
 
 ## v22.4: uniforme dos marcadores na construção 3D (cores do adversário; sem escudo, sem marca).
+## v22.7 (Fase 05): dados da entrada em campo / cerimônia no estádio 3D (a mesma atmosfera dos lances:
+## clima, noite e horário do MatchEngine; porte pela competição e fase).
+func _stadium_opts(mode: String) -> Dictionary:
+	var s := S()
+	var o := _lance3d_opts("shot", "", {"mt": ms.minute_txt})
+	var a: Dictionary = o.get("atmos", {})
+	var home_name := String(a.get("home_name", ""))
+	var est := String(Data.league_team(home_name).get("estadio", ""))
+	if est == "": est = "Estádio · " + home_name
+	var comp: String = Data.stage(s.stage).n if ms.comp == "liga" else ("Copa Nacional" if ms.comp == "copa" else ("Copa Continental" if ms.comp == "continental" else (RegionalSys.NAME if ms.comp == "regional" else "Seleção")))
+	if P3DAtmosphere.is_final(ms.comp, s): comp += " · Final"
+	var us: String = s.club if ms.comp != "selecao" else "Seleção"
+	o.mode = mode
+	o.foe_kit = _foe_kit(o.kit)
+	o.title = est.to_upper()
+	o.sub = "%s · %s · %s · %s" % [comp.to_upper(), ms.kick, P3DAtmosphere.TIME_TXT.get(String(a.get("time", "")), ""), P3DAtmosphere.WEATHER_TXT.get(String(a.get("weather", "")), "")]
+	o.teams = "%s x %s" % [us.to_upper(), String(ms.opp).to_upper()]
+	o.banner_sub = String(P3DAtmosphere.TIER_TXT.get(String(a.get("tier", "")), ""))
+	return o
+
 func _foe_kit(mine: Dictionary) -> Dictionary:
 	var k := Lance3D.kit_for(Data.team_colors(String(ms.opp)), 4)
 	var a: Color = k.shirt
@@ -1692,7 +1722,15 @@ func _finish() -> void:
 			var comp_s := String(sm.get("comp", "liga"))
 			ed.trophy = {"copa": "res://assets/trophies/copa_nacional.png", "continental": "res://assets/trophies/copa_continental.png"}.get(comp_s, "res://assets/trophies/liga.png")
 			ed.name = {"copa": "Copa Nacional", "continental": "Copa Continental", "regional": RegionalSys.NAME}.get(comp_s, "Título")
-			await GoalScene.play_end(main.overlay, "titulo", ed)
+			# v22.7 (Fase 05): a taça levantada no estádio 3D da final; se não abrir, a cena 2D de antes
+			var cer3d := false
+			if Stadium3D.enabled():
+				var oc := _stadium_opts("cerimonia")
+				oc.cup = String(ed.name).to_upper()
+				oc.sub = "%s %d x %d %s" % [my_team, int(sm.sc[0]), int(sm.sc[1]), String(sm.opp)]
+				cer3d = await Stadium3D.play(main.overlay, oc)
+				if not is_inside_tree(): return
+			if not cer3d: await GoalScene.play_end(main.overlay, "titulo", ed)
 		running = false
 		if not is_inside_tree(): return
 	# v19.5: lesão no jogo vira cena (o herói cai segurando a perna) antes do resumo

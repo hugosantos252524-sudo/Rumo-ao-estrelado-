@@ -2558,6 +2558,8 @@ func _ready() -> void:
 	await _v225_tests(main)
 	_p("== Fase 04: defesa em 3D (marcação, desarme, carrinho, goleiro, contra-ataque) (v22.6)")
 	await _v226_tests(main)
+	_p("== Fase 05: estádios, torcida, clima, entrada em campo e cerimônia em 3D (v22.7)")
+	await _v227_tests(main)
 
 	_p("")
 	_p("RESULTADO: %d OK, %d FALHAS (%.1fs)" % [passes, fails, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -5250,7 +5252,7 @@ func _v226_tests(main: Node) -> void:
 	var rt: Dictionary = await Defense3D.play_live(main.overlay, opts, resolver)
 	Defense3D.max_ms = Defense3D.MAX_MS
 	await get_tree().create_timer(7.0).timeout
-	ok(bool(rt.failed) and not bool(rt.resolved) and calls[0] == 0, "tempo esgotado antes da ação: volta ao fluxo antigo e a cena não resolve mais nada")
+	ok(bool(rt.failed) and not bool(rt.resolved) and calls[0] == 0, "tempo esgotado antes da ação: volta ao fluxo antigo e a cena não resolve mais nada", "failed %s resolved %s calls %d" % [str(rt.failed), str(rt.resolved), calls[0]])
 	Defense3D.dispose()
 	# rig: animações novas da defesa e do goleiro
 	var rig := P3DRig.make({})
@@ -5294,3 +5296,32 @@ func _def_stage(st: String, secs: float) -> Control:
 		if lab and lab.visible and String(lab.stage) == st: return lab
 		await get_tree().process_frame
 	return null
+
+## v22.7 (Fase 05): a atmosfera vem do que a partida já tem (clima, noite, horário, competição e fase);
+## o estádio 3D da entrada e da cerimônia segue a opção "Lances em 3D" e cai para a cena antiga se falhar.
+func _v227_tests(main: Node) -> void:
+	ok(P3DAtmosphere.time_of("21:30", true) == "noite" and P3DAtmosphere.time_of("19:30", false) == "tarde" and P3DAtmosphere.time_of("16:00", false) == "dia" and P3DAtmosphere.time_of("", false) == "dia", "v22.7: horário da cena = horário do jogo (dia / tarde / noite)")
+	var s0 := {"cup": {"st": 0}, "cont": {"st": 0}}
+	var sf := {"cup": {"st": 2}, "cont": {"st": 3}}
+	ok(not P3DAtmosphere.is_final("copa", s0) and P3DAtmosphere.is_final("copa", sf) and P3DAtmosphere.is_final("continental", sf) and not P3DAtmosphere.is_final("liga", sf), "v22.7: final = última fase da copa / continental (fases que já existem)")
+	ok(P3DAtmosphere.tier_of("liga", "sub17", s0, 90.0) == "pequeno" and P3DAtmosphere.tier_of("regional", "pro", s0, 90.0) == "pequeno", "v22.7: base e regional jogam em estádio pequeno")
+	ok(P3DAtmosphere.tier_of("liga", "pro", s0, 60.0) == "medio" and P3DAtmosphere.tier_of("liga", "pro", s0, 80.0) == "grande", "v22.7: liga: médio, grande quando o time da casa é forte")
+	ok(P3DAtmosphere.tier_of("copa", "pro", s0, 50.0) == "medio" and P3DAtmosphere.tier_of("copa", "pro", {"cup": {"st": 1}}, 50.0) == "grande" and P3DAtmosphere.tier_of("copa", "pro", sf, 50.0) == "final", "v22.7: copa: médio, semifinal grande, final no estádio da final")
+	ok(P3DAtmosphere.tier_of("continental", "pro", s0, 50.0) == "grande" and P3DAtmosphere.tier_of("selecao", "pro", s0, 50.0) == "grande", "v22.7: continental e seleção em grande estádio")
+	ok(P3DAtmosphere.abbr("Lobos FC") == "LOB" and P3DAtmosphere.abbr("FC Tigres") == "TIG" and P3DAtmosphere.abbr("São Paulo") == "SAO" and P3DAtmosphere.abbr("AC") .length() == 2, "v22.7: sigla de 3 letras sem acento para o placar compacto")
+	var a := {"tier": "medio", "time": "noite", "weather": "chuva", "score": {"h": "LOB", "a": "TIG", "gh": 1, "ga": 0, "min": "36", "half": "1ºT"}}
+	var tx := P3DAtmosphere.text_of(a)
+	ok("LOB 1-0 TIG" in tx and "36'" in tx and "CHUVA" in tx, "v22.7: placar compacto (LOB 1-0 TIG, minuto, clima)", tx)
+	ok(Stadium3D.enabled() == Lance3D.enabled(), "v22.7: estádio 3D liga e desliga junto com os lances em 3D (sem opção nova)")
+	var keep: Variant = SaveManager.settings.get("lance3d", true)
+	SaveManager.settings.lance3d = false
+	ok(not Stadium3D.enabled(), "v22.7: com os lances 3D desligados, a entrada e a cerimônia ficam as de antes")
+	SaveManager.settings.lance3d = keep
+	Stadium3D.fail_next = true
+	var r: bool = await Stadium3D.play(main.overlay, {"mode": "curta"})
+	ok(not r and main.overlay.get_node_or_null("Estadio3D") == null, "v22.7: se a cena do estádio não abrir, play() devolve false e nada fica na tela")
+	ok("Estadio3D" in ImmersiveMode.ACTIVITY_LAYERS, "v22.7: a cena do estádio conta como atividade (o modo imersivo não a cobre)")
+	var src := FileAccess.get_file_as_string("res://scripts/ui/screens/match_screen.gd")
+	ok("await GoalScene.play_end(main.overlay, \"titulo\", ed)" in src and "if not cer3d:" in src, "v22.7: a cerimônia antiga continua como reserva se a 3D não abrir")
+	ok("if not entered and not big.is_empty()" in src, "v22.7: a entrada antiga (cinema 2D) continua como reserva")
+

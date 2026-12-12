@@ -41,16 +41,42 @@ render_mode diffuse_toon, specular_disabled;
 uniform float excite = 0.2;
 uniform vec3 skin = vec3(0.86, 0.64, 0.48);
 varying vec3 vcol;
+varying vec3 vskin;
 varying float ly;
 void vertex() {
 	vcol = COLOR.rgb;
 	ly = VERTEX.y;
+	// v22.7: tons de pele variados na torcida (sorteados por instância)
+	float sk = INSTANCE_CUSTOM.z;
+	vskin = sk < 0.3 ? skin : (sk < 0.55 ? vec3(0.62, 0.42, 0.28) : (sk < 0.8 ? vec3(0.42, 0.27, 0.17) : vec3(0.95, 0.78, 0.64)));
 	float ph = INSTANCE_CUSTOM.x * 6.2831;
 	float hop = max(0.0, sin(TIME * (4.0 + INSTANCE_CUSTOM.y * 5.0) + ph));
 	VERTEX.y += hop * 0.24 * excite;
 }
 void fragment() {
-	ALBEDO = ly > 0.1 ? skin : vcol;
+	ALBEDO = ly > 0.1 ? vskin : vcol;
+}
+"""
+
+## v22.7: bandeira da torcida. Cor principal na instância, secundária no INSTANCE_CUSTOM.rgb (listras),
+## fase no .a. Tremula mais quando a torcida vibra.
+const FLAG_SHADER := """
+shader_type spatial;
+render_mode diffuse_toon, specular_disabled, cull_disabled;
+uniform float excite = 0.2;
+varying vec3 c0;
+varying vec3 c1;
+void vertex() {
+	c0 = COLOR.rgb;
+	c1 = INSTANCE_CUSTOM.rgb;
+	float u = UV.x;
+	float sp = 5.0 + excite * 6.0;
+	VERTEX.z += sin(TIME * sp + u * 5.0 + INSTANCE_CUSTOM.a * 6.2831) * 0.16 * u * (0.5 + excite);
+	VERTEX.y += sin(TIME * sp * 0.5 + INSTANCE_CUSTOM.a * 9.0) * 0.25 * excite;
+}
+void fragment() {
+	float band = step(0.5, fract(UV.y * 1.5));
+	ALBEDO = mix(c0, c1, band * 0.85);
 }
 """
 

@@ -1246,6 +1246,7 @@ var fx_k := 1.0
 var _skip_all := false
 var _panel: PanelContainer
 var _caption: Label
+var _scoreboard: Control
 var _skip_btn: Button
 var _type_row: HBoxContainer
 var _corner_row: HBoxContainer
@@ -1277,8 +1278,23 @@ func play_match(opts: Dictionary) -> void:
 	elif q == "alta": set_profile("EQUILIBRADO")
 	elif auto_profile != "": set_profile(auto_profile)
 	_match_ui(String(opts.get("caption", "")))
+	_apply_atmos(opts)
 	restart()
 	_run_match(_seq)
+
+## v22.7 (Fase 05): estádio, horário, clima e torcida da partida (opts.atmos, montado pelo
+## P3DAtmosphere com os dados do MatchEngine) e o placar compacto no alto. Sem atmos: o estádio de sempre.
+func _apply_atmos(opts: Dictionary) -> void:
+	var a: Dictionary = opts.get("atmos", {})
+	world.set_atmosphere(a)
+	if _scoreboard == null:
+		_scoreboard = P3DAtmosphere.scoreboard(a)
+		_scoreboard.position = Vector2(12, 8)
+		add_child(_scoreboard)
+	var txt := P3DAtmosphere.text_of(a)
+	(_scoreboard.get_node("Texto") as Label).text = txt
+	_scoreboard.visible = txt != ""
+	if _caption: _caption.offset_top = 62 if txt != "" else 34
 
 func _place_for(kind: String) -> void:
 	if kind == "pen":
@@ -1312,7 +1328,7 @@ func _match_ui(caption: String) -> void:
 		_type_row = HBoxContainer.new()
 		_type_row.name = "TiposDeChute"
 		_type_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
-		_type_row.offset_top = 96
+		_type_row.offset_top = 112
 		_type_row.offset_left = 20
 		_type_row.offset_right = -20
 		_type_row.alignment = BoxContainer.ALIGNMENT_CENTER

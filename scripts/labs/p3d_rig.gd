@@ -255,6 +255,22 @@ const G_THROW_BACK := {"spine": Vector3(0.18, 0, 0.1), "arm_r": Vector3(-2.4, 0,
 const G_THROW_REL := {"spine": Vector3(-0.35, 0, -0.1), "arm_r": Vector3(1.7, 0, 0.1), "fore_r": Vector3(0.1, 0, 0), "arm_l": Vector3(-0.4, 0, -0.4),
 	"leg_l": Vector3(0.5, 0, 0), "shin_l": Vector3(-0.35, 0, 0), "leg_r": Vector3(-0.45, 0, 0), "shin_r": Vector3(-0.7, 0, 0), "_y": -0.06}
 
+## v22.7 (Fase 05): entrada em campo e cerimônia
+const P_WALK_A := {"leg_l": Vector3(0.42, 0, 0), "shin_l": Vector3(-0.12, 0, 0), "leg_r": Vector3(-0.32, 0, 0), "shin_r": Vector3(-0.32, 0, 0),
+	"arm_l": Vector3(-0.32, 0, -0.12), "arm_r": Vector3(0.32, 0, 0.12), "fore_l": Vector3(0.2, 0, 0), "fore_r": Vector3(0.25, 0, 0), "_y": -0.02}
+const P_WALK_B := {"leg_l": Vector3(0.04, 0, 0), "shin_l": Vector3(-0.1, 0, 0), "leg_r": Vector3(0.0, 0, 0), "shin_r": Vector3(-0.22, 0, 0),
+	"arm_l": Vector3(0, 0, -0.12), "arm_r": Vector3(0, 0, 0.12), "fore_l": Vector3(0.2, 0, 0), "fore_r": Vector3(0.2, 0, 0)}
+const P_CLAP_O := {"arm_l": Vector3(1.15, 0, -0.42), "arm_r": Vector3(1.15, 0, 0.42), "fore_l": Vector3(0.35, 0, 0.2), "fore_r": Vector3(0.35, 0, -0.2), "head": Vector3(-0.1, 0, 0)}
+const P_CLAP_C := {"arm_l": Vector3(1.2, 0, -0.08), "arm_r": Vector3(1.2, 0, 0.08), "fore_l": Vector3(0.4, 0, 0.45), "fore_r": Vector3(0.4, 0, -0.45), "head": Vector3(-0.1, 0, 0)}
+const P_TROPHY := {"arm_l": Vector3(0.2, 0, -2.88), "arm_r": Vector3(0.2, 0, 2.88), "fore_l": Vector3(0, 0, -0.42), "fore_r": Vector3(0, 0, 0.42),
+	"head": Vector3(-0.32, 0, 0), "spine": Vector3(0.1, 0, 0)}
+const P_TROPHY2 := {"arm_l": Vector3(0.12, 0, -2.95), "arm_r": Vector3(0.12, 0, 2.95), "fore_l": Vector3(0, 0, -0.36), "fore_r": Vector3(0, 0, 0.36),
+	"head": Vector3(-0.38, 0, 0), "spine": Vector3(0.14, 0, 0), "_y": 0.05}
+const P_CROUCH := {"leg_l": Vector3(0.7, 0, 0), "shin_l": Vector3(-1.2, 0, 0), "leg_r": Vector3(0.7, 0, 0), "shin_r": Vector3(-1.2, 0, 0),
+	"spine": Vector3(-0.3, 0, 0), "arm_l": Vector3(0.3, 0, -0.5), "arm_r": Vector3(0.3, 0, 0.5), "_y": -0.28}
+const P_JUMP := {"leg_l": Vector3(0.25, 0, 0), "shin_l": Vector3(-0.5, 0, 0), "leg_r": Vector3(0.1, 0, 0), "shin_r": Vector3(-0.6, 0, 0),
+	"arm_l": Vector3(0, 0, -2.7), "arm_r": Vector3(0, 0, 2.7), "head": Vector3(-0.25, 0, 0), "_y": 0.42}
+
 func _pose_rot(p: Dictionary, jn: String) -> Quaternion:
 	return Quaternion.from_euler(p.get(jn, Vector3.ZERO))
 
@@ -317,6 +333,11 @@ func _build_anims() -> void:
 		lib.add_animation("ombro", _anim([[0.0, P_PREP], [0.16, D_SHOULDER], [0.4, D_SHOULDER], [0.7, P_PREP]], 0.7, false))
 		lib.add_animation("queda", _anim([[0.0, D_WOBBLE], [0.18, D_FALL_MID], [0.36, D_DOWN], [1.2, D_DOWN]], 1.2, false))
 		lib.add_animation("levanta", _anim([[0.0, D_DOWN], [0.35, D_KNEEL], [0.7, P_PREP], [0.9, P_IDLE]], 0.9, false))
+		lib.add_animation("caminha", _anim([[0.0, P_WALK_A], [0.28, P_WALK_B], [0.56, mirror(P_WALK_A)], [0.84, mirror(P_WALK_B)], [1.12, P_WALK_A]], 1.12, true))
+		lib.add_animation("aplaude", _anim([[0.0, P_CLAP_O], [0.14, P_CLAP_C], [0.28, P_CLAP_O]], 0.28, true))
+		lib.add_animation("taca", _anim([[0.0, P_IDLE], [0.3, P_CROUCH], [0.6, P_TROPHY], [1.0, P_TROPHY2], [1.4, P_TROPHY], [1.8, P_TROPHY2]], 1.8, false))
+		lib.add_animation("taca_loop", _anim([[0.0, P_TROPHY], [0.4, P_TROPHY2], [0.8, P_TROPHY]], 0.8, true))
+		lib.add_animation("pula", _anim([[0.0, P_CROUCH], [0.2, P_JUMP], [0.42, P_CEL_UP], [0.6, P_CROUCH]], 0.6, true))
 		lib.add_animation("desequilibrio", _anim([[0.0, P_RUN_B], [0.15, D_WOBBLE], [0.35, mirror(D_WOBBLE)], [0.55, D_WOBBLE], [0.85, P_PREP]], 0.85, false))
 	ap.add_animation_library("", lib)
 	ap.play("espera" if keeper else "idle")

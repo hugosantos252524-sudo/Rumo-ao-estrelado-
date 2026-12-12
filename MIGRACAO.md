@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 89. Versão 22.7 (Fase 05: estádios, torcida, clima e grande final)
+
+- `match_screen._lance3d_opts()`: chave nova `atmos = P3DAtmosphere.of(ms, s)`; os laboratórios chamam `world.set_atmosphere()` (remonta o estádio só se porte ou cores mudarem).
+- `match_screen._pre_kickoff()`: com `Stadium3D.enabled()` e velocidade normal, `Stadium3D.play(overlay, _stadium_opts("entrada" | "curta"))` dentro da etapa PLAYER_ENTRANCE; `entered` true pula o cinema 2D e o minicampo começa do alinhamento.
+- `match_screen._finish()`: título → `Stadium3D.play(overlay, _stadium_opts("cerimonia"))`; se false, `GoalScene.play_end("titulo")` como antes.
+- `ImmersiveModeManager.ACTIVITY_LAYERS` inclui "Estadio3D".
+- Nada novo no save.
+
 ## 88. Versão 22.6 (Fase 04: defesa em 3D)
 
 - `match_screen._choose()`: `def3d := P3DDefenseBridge.can_interact(ms, i)` (só se não for falta, chute 3D nem jogada 3D); abre `Defense3D.play_live(overlay, opts, resolve)`; `resolve` chama `ms.choose(i, {}, intent)` uma vez (intenção vazia vira `intent_neutral()`). `o3d = Defense3D.last_result` quando a defesa foi mostrada.

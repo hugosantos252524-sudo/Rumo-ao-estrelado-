@@ -2,6 +2,16 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 22.7 (12/12/2026): Fase 05, estádios, torcida, clima e grande final em 3D
+
+- `P3DAtmosphere` (`scripts/match/pixel3d_atmosphere.gd`): porte do estádio (pequeno, médio, grande, final) pela competição, categoria e fase; horário (dia, tarde, noite) por `ms.kick` / `ms.night`; clima de `ms.weather`; cores de `Data.team_colors`; placar compacto. Só lê; nada sorteado, nada gravado.
+- `P3DWorld`: estádio por porte (arquibancadas, coberturas, telão, placas só do estúdio), torcida com as cores dos dois times e tons de pele, bandeiras (shader), céu procedural de dia e de tarde, nublado, calor, chuva em partículas e gramado molhado, fogos na final. Sem atmosfera: o estádio de antes.
+- Cenas de chute, jogada e defesa recebem `atmos` em `_lance3d_opts()` e mostram o placar compacto.
+- Cena nova `pixel3d_stadium_lab` + `Stadium3D` (pool próprio, `play()` devolve false se não abrir): entrada em campo (plano geral, túnel inflável, alinhamento) em `_pre_kickoff` e cerimônia de campeão (pódio, taça, confete, fogos) em `_finish`. Reserva: entrada 2D e cena antiga do título.
+- `P3DRig`: caminhar, aplaudir, erguer a taça, pular.
+- Testes: `p3d_atmos_shots`, `p3d_stadium_shots` e bloco v22.7 no `test_runner`.
+- Sem mudança de save nem de `SAVE_VERSION`.
+
 ## 22.6 (12/12/2026): Fase 04, defesa em 3D
 
 - `P3DDefenseBridge` (`scripts/match/pixel3d_defense_bridge.gd`): tipo da ação defensiva pelo lance que o motor já oferecia (bote, carrinho, interceptação, bloqueio, corpo, pressão, acompanhar, afastar), botões por posição, gesto -> tipo, tempo do bote, intenção (ajuste de ±6 pontos com os atributos reais), peso do tipo de entrada no risco de cartão que o motor já tinha, bloco defensivo, goleiro do seu time (KeeperSys) e nome do resultado.

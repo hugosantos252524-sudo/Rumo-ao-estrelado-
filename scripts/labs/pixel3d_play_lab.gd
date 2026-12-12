@@ -69,6 +69,7 @@ var _marker: MeshInstance3D            # anel no destino do passe / do drible
 var _mate_ring: MeshInstance3D         # anel embaixo de quem vai receber
 var _line: MultiMeshInstance3D         # trajetória pontilhada
 var _caption: Label
+var _scoreboard: Control
 var _hint: Label
 var _banner: Label
 var _banner_sub: Label
@@ -319,9 +320,24 @@ func play_match(opts: Dictionary) -> void:
 	if q == "economico" or (q == "auto" and GOAL_LAB.auto_profile == "ECONOMICO"): set_profile("ECONOMICO")
 	else: set_profile("EQUILIBRADO")
 	_caption.text = String(opts.get("caption", ""))
+	_apply_atmos(opts)
 	_build_actions()
 	_setup_positions()
 	_run(_seq)
+
+## v22.7 (Fase 05): estádio, horário, clima e torcida da partida (opts.atmos, montado pelo
+## P3DAtmosphere com os dados do MatchEngine) e o placar compacto no alto. Sem atmos: o estádio de sempre.
+func _apply_atmos(opts: Dictionary) -> void:
+	var a: Dictionary = opts.get("atmos", {})
+	world.set_atmosphere(a)
+	if _scoreboard == null:
+		_scoreboard = P3DAtmosphere.scoreboard(a)
+		_scoreboard.position = Vector2(12, 8)
+		add_child(_scoreboard)
+	var txt := P3DAtmosphere.text_of(a)
+	(_scoreboard.get_node("Texto") as Label).text = txt
+	_scoreboard.visible = txt != ""
+	if _caption: _caption.offset_top = 62 if txt != "" else 34
 
 func _build_actions() -> void:
 	for ch in _act_row.get_children(): ch.queue_free()
