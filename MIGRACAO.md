@@ -1803,6 +1803,18 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 97. Versão 23.5 (Visual Upgrade 2.0, Fase 5: estádios)
+
+- `P3DWorld._stand_back()` e `_stand_side()`:
+  - degrau `i` escurece `0,035 * i`;
+  - escadas a cada `AISLE` (12 m) a partir do meio da arquibancada (`_in_aisle()` tira os lugares da torcida nelas);
+  - mureta da frente (`#151821`) com filete na cor `_accent()` (primeira cor de `atmos.home`) e parede de fundo.
+- Placas: moldura contínua atrás, filete claro em cima e, fora do pequeno, placas nas laterais (x = ±35,6, de z = 3 a 34).
+- Refletores: a moldura vai na malha das arquibancadas; as lâmpadas (`Refletores`) são uma grade de caixas por painel (`cols = long / 0,8`, `rows = altura / 0,65`). Brilho: `pixel_size` 0,9 → 0,6 (pequeno 0,6 → 0,42).
+- Tudo continua em duas malhas (arquibancadas e refletores); só sobem os vértices.
+- Testes: `p3d_atmos_shots` +3 checagens da Fase 5 (lâmpadas separadas, ninguém nas escadas, mureta na cor da casa).
+- Save: nada muda.
+
 ## 96. Versão 23.4 (Visual Upgrade 2.0, Fase 4: gramado e linhas)
 
 - `P3DArt.grass_tex()`: 128x128 px = `GRASS_TILE_M` (44 m); o pixel continua com 0,34 m. Faixas de 16 px (5,5 m), ruído por pixel ±0,02 (era ±0,035), manchas de uma grade periódica 4x4 interpolada (sem costura). `P3DArt.grass_uv(w, h)` dá a escala de UV; `P3DWorld` e `LiveWorld` usam.

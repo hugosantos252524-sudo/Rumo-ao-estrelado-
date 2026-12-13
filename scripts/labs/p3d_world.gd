@@ -309,31 +309,73 @@ func _rebuild() -> void:
 	_build_stadium()
 	_set_screen()
 
+## Visual Upgrade 2.0, Fase 5: profundidade nas arquibancadas.
+##  - fileiras de trás um pouco mais escuras (sombra da cobertura / distância);
+##  - escadas de acesso (corredores mais claros, sem torcida) a cada AISLE metros;
+##  - mureta na frente com faixa na cor do clube da casa e parede no fundo.
+const AISLE := 12.0
+
+func _accent() -> Color:
+	var h: Array = atmos.home as Array
+	return _col(h[0] if h.size() > 0 else null, Color("#c4182c"))
+
+func _in_aisle(v: float, a: float, b: float) -> bool:
+	var mid := (a + b) * 0.5
+	var k := roundf((v - mid) / AISLE)
+	return absf(v - (mid + k * AISLE)) < 0.7 and absf(k) >= 1.0 and absf(v - a) > 2.0 and absf(v - b) > 2.0
+
 ## Arquibancada atrás do gol: `rows` degraus indo para -Z a partir de z0, de x0 a x1.
 func _stand_back(st: SurfaceTool, spots: Array, rows: int, x0: float, x1: float, z0: float, y0: float, gap := 0.62, sc := 1.0) -> void:
 	var concrete := Color("#262b38")
 	var step_c := Color("#1d2130")
+	var stair := Color("#3b4152")
+	var mid := (x0 + x1) * 0.5
 	for i in rows:
 		var z := z0 - i * 1.1
 		var top := y0 + 0.8 + i * 0.75
-		P3DArt.box(st, Transform3D(Basis(), Vector3((x0 + x1) * 0.5, top * 0.5, z)), Vector3(x1 - x0, top, 1.1), step_c if i % 2 else concrete)
+		var c: Color = (step_c if i % 2 else concrete).darkened(0.035 * i)
+		P3DArt.box(st, Transform3D(Basis(), Vector3(mid, top * 0.5, z)), Vector3(x1 - x0, top, 1.1), c)
+		var k := 1.0
+		while mid + k * AISLE < x1 - 2.0:
+			for sgn in [-1.0, 1.0]:
+				P3DArt.box(st, Transform3D(Basis(), Vector3(mid + sgn * k * AISLE, top * 0.5 + 0.03, z)), Vector3(1.2, top + 0.06, 1.12), stair.darkened(0.03 * i))
+			k += 1.0
 		var x := x0 + 1.0
 		while x < x1 - 1.0:
-			spots.append([Vector3(x, top + 0.25 * sc, z), 0.0, sc])
+			if not _in_aisle(x, x0, x1): spots.append([Vector3(x, top + 0.25 * sc, z), 0.0, sc])
 			x += gap
+	var front := z0 + 0.7
+	P3DArt.box(st, Transform3D(Basis(), Vector3(mid, y0 + 0.55, front)), Vector3(x1 - x0, 1.1, 0.25), Color("#151821"))
+	P3DArt.box(st, Transform3D(Basis(), Vector3(mid, y0 + 1.1, front + 0.01)), Vector3(x1 - x0, 0.16, 0.27), _accent())
+	var back_top := y0 + 0.8 + (rows - 1) * 0.75 + 1.6
+	P3DArt.box(st, Transform3D(Basis(), Vector3(mid, back_top * 0.5, z0 - rows * 1.1 + 0.4)), Vector3(x1 - x0, back_top, 0.3), Color("#141720"))
 	
 ## Arquibancada lateral (sx = -1 esquerda, +1 direita), degraus indo para fora a partir de x_in.
 func _stand_side(st: SurfaceTool, spots: Array, sx: float, rows: int, x_in: float, za: float, zb: float, y0: float, gap := 0.62, sc := 1.0) -> void:
 	var concrete := Color("#262b38")
 	var step_c := Color("#1d2130")
+	var stair := Color("#3b4152")
+	var mid := (za + zb) * 0.5
 	for i in rows:
 		var x: float = sx * (x_in + i * 1.1)
 		var top := y0 + 0.8 + i * 0.75
-		P3DArt.box(st, Transform3D(Basis(), Vector3(x, top * 0.5, (za + zb) * 0.5)), Vector3(1.1, top, zb - za), step_c if i % 2 else concrete)
+		var c: Color = (step_c if i % 2 else concrete).darkened(0.035 * i)
+		P3DArt.box(st, Transform3D(Basis(), Vector3(x, top * 0.5, mid)), Vector3(1.1, top, zb - za), c)
+		var k := 1.0
+		while mid + k * AISLE < zb - 2.0:
+			for sgn in [-1.0, 1.0]:
+				if mid + sgn * k * AISLE > za + 2.0:
+					P3DArt.box(st, Transform3D(Basis(), Vector3(x, top * 0.5 + 0.03, mid + sgn * k * AISLE)), Vector3(1.12, top + 0.06, 1.2), stair.darkened(0.03 * i))
+			k += 1.0
 		var z := za + 1.0
 		while z < zb - 1.0:
-			spots.append([Vector3(x, top + 0.25 * sc, z), -sx * PI * 0.5, sc])
+			if not _in_aisle(z, za, zb): spots.append([Vector3(x, top + 0.25 * sc, z), -sx * PI * 0.5, sc])
 			z += gap
+	var fx: float = sx * (x_in - 0.7)
+	P3DArt.box(st, Transform3D(Basis(), Vector3(fx, y0 + 0.55, mid)), Vector3(0.25, 1.1, zb - za), Color("#151821"))
+	P3DArt.box(st, Transform3D(Basis(), Vector3(fx - sx * 0.01, y0 + 1.1, mid)), Vector3(0.27, 0.16, zb - za), _accent())
+	var back_top := y0 + 0.8 + (rows - 1) * 0.75 + 1.6
+	P3DArt.box(st, Transform3D(Basis(), Vector3(sx * (x_in + rows * 1.1 - 0.4), back_top * 0.5, mid)), Vector3(0.3, back_top, zb - za), Color("#141720"))
 
 func _tree(st: SurfaceTool, p: Vector3, h: float) -> void:
 	P3DArt.box(st, Transform3D(Basis(), p + Vector3(0, h * 0.25, 0)), Vector3(0.5, h * 0.5, 0.5), Color("#4a3426"))
@@ -408,8 +450,25 @@ func _build_stadium() -> void:
 	var boards := [Color("#c4182c"), Color("#14204a"), Color("#ffd21f"), Color("#14204a")]
 	var nb := 6 if tier == "pequeno" else (8 if tier == "medio" else 10)
 	var bx0 := -float(nb) * 4.0 + 4.0
+	# Fase 5: moldura escura contínua atrás das placas e placas também nas laterais (sem texto)
+	P3DArt.box(st, Transform3D(Basis(), Vector3(bx0 + (nb - 1) * 4.0, 0.5, -4.34)), Vector3(nb * 8.0 + 0.3, 1.08, 0.12), Color("#0b0d13"))
 	for i in nb:
 		P3DArt.box(st, Transform3D(Basis(), Vector3(bx0 + i * 8, 0.45, -4.2)), Vector3(7.8, 0.9, 0.2), boards[i % 4])
+		P3DArt.box(st, Transform3D(Basis(), Vector3(bx0 + i * 8, 0.93, -4.2)), Vector3(7.8, 0.06, 0.22), (boards[i % 4] as Color).lightened(0.35))
+	if tier != "pequeno":
+		for sx in [-1.0, 1.0]:
+			var zz := -1.0
+			var j := 0
+			while zz < 34.0:
+				P3DArt.box(st, Transform3D(Basis(), Vector3(sx * 35.6, 0.45, zz + 3.9)), Vector3(0.2, 0.9, 7.8), boards[(j + 1) % 4])
+				P3DArt.box(st, Transform3D(Basis(), Vector3(sx * 35.6, 0.93, zz + 3.9)), Vector3(0.22, 0.06, 7.8), (boards[(j + 1) % 4] as Color).lightened(0.35))
+				zz += 8.0
+				j += 1
+	# Fase 5: moldura escura atrás de cada refletor (as lâmpadas vão na malha "Refletores")
+	for l in lamps:
+		var fsz: Vector3 = l[1]
+		var back: Vector3 = -(l[2] as Vector3).normalized() * 0.12
+		P3DArt.box(st, Transform3D(Basis(), (l[0] as Vector3) + back), fsz + Vector3(0.3 if fsz.x > 0.2 else 0.12, 0.3, 0.3 if fsz.z > 0.2 else 0.12), Color("#1e2129"))
 	var stad := MeshInstance3D.new()
 	stad.name = "Arquibancadas"
 	stad.mesh = st.commit()
@@ -422,8 +481,20 @@ func _build_stadium() -> void:
 	_lamp_mat.albedo_color = Color("#fff6d8")
 	var lst := SurfaceTool.new()
 	lst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Fase 5: cada refletor é uma moldura escura com lâmpadas separadas (antes: um painel liso)
 	for l in lamps:
-		P3DArt.box(lst, Transform3D(Basis(), l[0]), l[1], Color.WHITE)
+		var sz: Vector3 = l[1]
+		var along_x := sz.x >= sz.z
+		var long := sz.x if along_x else sz.z
+		var cols := maxi(2, roundi(long / 0.8))
+		var rws := maxi(1, roundi(sz.y / 0.65))
+		for ci in cols:
+			for ri in rws:
+				var u := (ci + 0.5) / cols * long - long * 0.5
+				var v := (ri + 0.5) / rws * sz.y - sz.y * 0.5
+				var off := Vector3(u, v, 0) if along_x else Vector3(0, v, u)
+				var cs := Vector3(long / cols * 0.72, sz.y / rws * 0.66, 0.12) if along_x else Vector3(0.12, sz.y / rws * 0.66, long / cols * 0.72)
+				P3DArt.box(lst, Transform3D(Basis(), (l[0] as Vector3) + off), cs, Color.WHITE)
 	var lm := MeshInstance3D.new()
 	lm.name = "Refletores"
 	lm.mesh = lst.commit()
@@ -436,7 +507,7 @@ func _build_stadium() -> void:
 		var f := Sprite3D.new()
 		f.texture = P3DArt.blob_tex(true)
 		f.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		f.pixel_size = 0.9 if tier != "pequeno" else 0.6
+		f.pixel_size = 0.6 if tier != "pequeno" else 0.42   # Fase 5: brilho menor, o refletor aparece
 		f.modulate = Color(1.0, 0.95, 0.8, 0.55)
 		f.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		f.shaded = false

@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_235",
+   "version": "23.5",
+   "type": "update",
+   "title": "Atualização 23.5: estádios mais caprichados",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "Os estádios 3D ganharam detalhes.\n\n• Arquibancadas com escadas de acesso, mureta na cor do seu clube e fileiras com profundidade.\n• Placas com moldura e também nas laterais do campo.\n• Refletores com as lâmpadas aparecendo, em vez de uma mancha de luz.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_234",
    "version": "23.4",
    "type": "update",
    "title": "Atualização 23.4: gramado e linhas do campo",
    "date": "2026-12-13",
-   "featured": true,
    "body": "O campo 3D ficou mais bonito e mais limpo.\n\n• As linhas do campo não se quebram mais de longe: a grande área e a linha de fundo aparecem inteiras, sem tracejado.\n• O gramado tem faixas de corte bem visíveis e não repete o mesmo desenho a cada poucos metros.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
   },
   {

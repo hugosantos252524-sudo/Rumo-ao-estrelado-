@@ -2,6 +2,16 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 23.5 (13/12/2026): Visual Upgrade 2.0, Fase 5 (estádios)
+
+- Arquibancadas com profundidade, nos 4 portes (pequeno, médio, grande e final):
+  - escadas de acesso a cada 12 m (corredores mais claros, sem torcedor em cima);
+  - fileiras de trás um pouco mais escuras;
+  - mureta na frente com faixa na cor do clube da casa e parede no fundo, para não ficar um vazio atrás da última fileira.
+- Placas: moldura escura contínua, filete claro no alto de cada placa e placas também nas laterais (médio, grande e final). As placas continuam só com o estúdio e o jogo, sem marcas reais.
+- Refletores: cada painel virou uma moldura escura com lâmpadas separadas, e o brilho em volta ficou menor, então dá para ver o refletor.
+- A torcida fica um pouco menor por causa das escadas; a ordem pequeno < médio < grande continua.
+
 ## 23.4 (13/12/2026): Visual Upgrade 2.0, Fase 4 (gramado e linhas)
 
 - Linhas do campo não se quebram mais de longe. Antes, a linha da grande área e a de fundo viravam um tracejado quando ficavam mais finas que um pixel. Agora cada linha tem pelo menos cerca de 1,5 px na tela; de perto continua com a largura real (12 cm).

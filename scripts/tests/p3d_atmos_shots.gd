@@ -107,6 +107,20 @@ func _gallery5() -> void:
 	await _wait_stage(lab, "C", 6.0)
 	_check(w._stad == st1 and is_instance_valid(st1), "a mesma atmosfera não remonta o estádio")
 	_check(w._screen_lbl != null and w._screen_lbl.text == "LOB 2 x 0 TIG", "o telão mostra o placar novo")
+	# Visual Upgrade 2.0, Fase 5: refletores com lâmpadas separadas, escadas sem torcida, mureta na cor do clube
+	var refl := w._stad.get_node("Refletores") as MeshInstance3D
+	var cells := (refl.mesh as ArrayMesh).surface_get_array_len(0) / 36
+	_check(cells >= 2 * w.flares.size() * 3 and cells > 60, "Fase 5: refletores com lâmpadas separadas (não um painel liso)", "%d lâmpadas" % cells)
+	var mm: MultiMesh = w.crowd.multimesh
+	var in_aisle := 0
+	for i in mm.instance_count:
+		var p := mm.get_instance_transform(i).origin
+		if p.z < -6.0 and absf(p.x) < 38.0:
+			var k := roundf(p.x / P3DWorld.AISLE)
+			if absf(k) >= 1.0 and absf(p.x - k * P3DWorld.AISLE) < 0.6: in_aisle += 1
+	_check(in_aisle == 0 and mm.instance_count > 0, "Fase 5: escadas de acesso sem torcedor em cima", "%d em escadas" % in_aisle)
+	var h0: Array = w.atmos.home as Array
+	_check(h0.size() > 0 and w._accent().is_equal_approx(P3DWorld._col(h0[0], Color.BLACK)), "Fase 5: mureta com a cor do clube da casa", w._accent().to_html(false))
 	# perfil econômico: menos torcedores e menos chuva
 	lab.play_match({"base": "bote", "outcome": "DESARME", "atmos": _atm("grande", "noite", "chuva"), "quality": "economico"})
 	await _wait_stage(lab, "C", 6.0)
