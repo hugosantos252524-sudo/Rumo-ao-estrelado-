@@ -2,6 +2,17 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 23.6 (13/12/2026): Visual Upgrade 2.0, Fase 6 (luz)
+
+- Luz de preenchimento suave em todas as cenas 3D com estádio (carregamento, menu, lance da partida, estádio e campo ao vivo). Ela vem do lado oposto ao refletor, é fraca e não faz sombra, então o lado escuro dos jogadores e da arquibancada deixa de virar uma mancha preta.
+- A cor muda com o horário do jogo:
+  - noite: azul frio;
+  - dia: azul-céu claro;
+  - tarde: lilás, contra o refletor laranja.
+- Com céu nublado ou chuva o preenchimento fica um pouco mais forte e acinzentado; no calor puxa para o quente.
+- Sombra só nos perfis médio e alto (EQUILIBRADO); o ECONÔMICO continua sem sombra. Agora isso é conferido nos testes para os quatro campos 3D.
+- Desempenho: o preenchimento é uma luz direcional sem sombra (custo muito baixo). Ainda falta medir em aparelho Android real.
+
 ## 23.5 (13/12/2026): Visual Upgrade 2.0, Fase 5 (estádios)
 
 - Arquibancadas com profundidade, nos 4 portes (pequeno, médio, grande e final):

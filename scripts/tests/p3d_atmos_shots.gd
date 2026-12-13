@@ -74,6 +74,7 @@ func _gallery5() -> void:
 		["final", "noite", "sol", "07_estadio_da_final"],
 	]
 	var counts := {}
+	var fills := {}
 	for c in cases:
 		lab.play_match({"base": "bote", "block": "medio", "pos": "Volante", "outcome": "DESARME", "atmos": _atm(c[0], c[1], c[2]), "caption": "36' · DAR O BOTE"})
 		await _wait_stage(lab, "C", 6.0)
@@ -84,6 +85,9 @@ func _gallery5() -> void:
 		_check(lit == (c[1] != "dia"), "refletores acesos de tarde e de noite, apagados de dia (%s)" % c[1])
 		_check((w._screen_lbl != null) == (c[0] in ["grande", "final"]), "telão só nos estádios grandes (%s)" % c[0])
 		_check(w.fireworks.is_empty() == (c[0] != "final"), "fogos só no estádio da final (%s)" % c[0])
+		if c[2] == "sol" or not fills.has(c[1]): fills[c[1]] = [w.fill.light_color, w.fill.light_energy, w.sun.light_color]
+		_check(w.fill != null and not w.fill.shadow_enabled and w.fill.light_energy > 0.1 and w.fill.light_energy < w.sun.light_energy, "Fase 6: preenchimento suave, sem sombra e mais fraco que o refletor (%s)" % c[1], "%.2f / %.2f" % [w.fill.light_energy if w.fill else 0.0, w.sun.light_energy])
+		_check(w.sun.shadow_enabled == bool(w._prof.get("shadows", true)), "Fase 6: sombra segue o perfil (%s)" % c[0])
 		_check(lab._scoreboard.visible and "LOB 1-0 TIG" in String((lab._scoreboard.get_node("Texto") as Label).text), "placar compacto no alto (LOB 1-0 TIG)")
 		if c[0] == "final":
 			w.launch_fireworks()
@@ -96,6 +100,18 @@ func _gallery5() -> void:
 		await _snap(c[3])
 		lab.skip()
 		await _wait_stage(lab, "FIM", 6.0)
+	# Fase 6: cor do preenchimento por horário
+	var fn: Color = fills.noite[0]
+	var fd: Color = fills.dia[0]
+	_check(fn.b > fn.r + 0.15, "Fase 6: preenchimento frio à noite", fn.to_html(false))
+	_check(fd.b >= fd.r and fd.get_luminance() > fn.get_luminance(), "Fase 6: preenchimento claro de céu durante o dia", fd.to_html(false))
+	if fills.has("tarde"):
+		var ft: Color = fills.tarde[0]
+		var st: Color = fills.tarde[2]
+		_check(ft.b > ft.r and st.r > st.b, "Fase 6: à tarde o refletor é quente e o preenchimento é frio", "%s / %s" % [st.to_html(false), ft.to_html(false)])
+	var fdir := -w.fill.global_transform.basis.z
+	var sdir := -w.sun.global_transform.basis.z
+	_check(Vector2(fdir.x, fdir.z).dot(Vector2(sdir.x, sdir.z)) < 0.0, "Fase 6: preenchimento vem do lado oposto ao refletor")
 	_check(int(counts.pequeno) < n_medio and n_medio < int(counts.grande), "torcida: pequeno < médio < grande", "%d / %d / %d" % [int(counts.pequeno), n_medio, int(counts.grande)])
 	# mesma atmosfera duas vezes: não remonta o estádio (só o placar e o céu, se mudarem)
 	var a1 := _atm("grande", "noite", "sol")
@@ -125,6 +141,13 @@ func _gallery5() -> void:
 	lab.play_match({"base": "bote", "outcome": "DESARME", "atmos": _atm("grande", "noite", "chuva"), "quality": "economico"})
 	await _wait_stage(lab, "C", 6.0)
 	_check(w.crowd.multimesh.visible_instance_count <= int(380 * 1.6) and w.rain.amount <= 320, "perfil ECONÔMICO: torcida e chuva reduzidas", "%d / %d" % [w.crowd.multimesh.visible_instance_count, w.rain.amount])
+	_check(not w.sun.shadow_enabled and w.fill.visible and not w.fill.shadow_enabled, "Fase 6: perfil ECONÔMICO sem sombra (o preenchimento continua)")
+	var sh_ok := true
+	for path in ["res://scripts/live/live_field.gd", "res://scripts/labs/pixel3d_goal_lab.gd", "res://scripts/labs/pixel3d_play_lab.gd", "res://scripts/labs/pixel3d_stadium_lab.gd"]:
+		var profs: Dictionary = (load(path) as GDScript).get_script_constant_map().get("PROFILES", {})
+		for pn in profs:
+			if bool(profs[pn].shadows) != (pn != "ECONOMICO"): sh_ok = false
+	_check(sh_ok, "Fase 6: sombra ligada só nos perfis médio/alto em todos os campos 3D")
 	lab.skip()
 	await _wait_stage(lab, "FIM", 6.0)
 	# torcida reage ao lance (a cena pede; o estádio só mostra)

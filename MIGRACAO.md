@@ -1803,6 +1803,24 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 98. Versão 23.6 (Visual Upgrade 2.0, Fase 6: luz)
+
+- `P3DWorld`: novo `fill: DirectionalLight3D` ("Preenchimento"), criado em `_build_env()` logo depois do sol: `shadow_enabled = false`, `light_specular = 0`.
+- Cor e força por horário em `FILL_COLORS` / `FILL_ENERGY` (noite `#7286c8` 0,30; dia `#bcd4ff` 0,22; tarde `#9a8ad8` 0,32). Em `_apply_sky()`:
+  - nublado ×1,3 e chuva ×1,35, com a cor puxada para cinza;
+  - calor puxa para `#ffe6c0`;
+  - a rotação acompanha o sol: `y = sol.y + PI`, inclinação −34°.
+- `apply_profile()`: a sombra continua vindo de `p.shadows` (EQUILIBRADO liga, ECONOMICO desliga); o preenchimento nunca faz sombra.
+- Testes: `p3d_atmos_shots` ganha as checagens da Fase 6:
+  - o preenchimento não faz sombra e é mais fraco que o sol;
+  - frio à noite e claro de dia;
+  - frio contra o sol quente à tarde;
+  - vem do lado oposto;
+  - a sombra segue o perfil;
+  - no ECONÔMICO não há sombra;
+  - os `PROFILES` dos quatro campos 3D só têm sombra fora do ECONOMICO.
+- Save: nada muda.
+
 ## 97. Versão 23.5 (Visual Upgrade 2.0, Fase 5: estádios)
 
 - `P3DWorld._stand_back()` e `_stand_side()`:

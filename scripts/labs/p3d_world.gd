@@ -11,6 +11,7 @@ const WHITE := Color("#f2f2ee")
 
 var env: WorldEnvironment
 var sun: DirectionalLight3D
+var fill: DirectionalLight3D   # Visual Upgrade 2.0, Fase 6: luz de preenchimento suave (sem sombra)
 var crowd: MultiMeshInstance3D
 var crowd_mat: ShaderMaterial
 var crowd_total := 0
@@ -51,6 +52,10 @@ func _ready() -> void:
 	_apply_sky()
 	_draw_net()
 
+## Fase 6: cor e força do preenchimento por horário (frio à noite, céu de dia, lilás contra o laranja da tarde)
+const FILL_COLORS := {"noite": Color("#7286c8"), "dia": Color("#bcd4ff"), "tarde": Color("#9a8ad8")}
+const FILL_ENERGY := {"noite": 0.30, "dia": 0.22, "tarde": 0.32}
+
 func _build_env() -> void:
 	env = WorldEnvironment.new()
 	var e := Environment.new()
@@ -75,6 +80,16 @@ func _build_env() -> void:
 	sun.directional_shadow_max_distance = 36.0
 	sun.shadow_blur = 0.0
 	add_child(sun)
+	# preenchimento: vem do lado oposto ao refletor, fraco e sem sombra, para o lado escuro
+	# dos jogadores não virar uma mancha preta (custa quase nada: luz direcional sem sombra)
+	fill = DirectionalLight3D.new()
+	fill.name = "Preenchimento"
+	fill.light_color = FILL_COLORS.noite
+	fill.light_energy = FILL_ENERGY.noite
+	fill.light_specular = 0.0
+	fill.shadow_enabled = false
+	fill.rotation = Vector3(deg_to_rad(-34), deg_to_rad(28) + PI, 0)
+	add_child(fill)
 
 func _build_pitch() -> void:
 	var g := MeshInstance3D.new()
@@ -758,6 +773,8 @@ func _apply_sky() -> void:
 	var fog_c := Color("#0b1022")
 	var fog_d := 0.008
 	var lights_on := true
+	var fill_c: Color = FILL_COLORS.get(tm, FILL_COLORS.noite)
+	var fill_e: float = FILL_ENERGY.get(tm, FILL_ENERGY.noite)
 	match tm:
 		"dia":
 			top = Color("#3f86d8"); hor = Color("#a9d4f5")
@@ -778,6 +795,8 @@ func _apply_sky() -> void:
 			hor = hor.lerp(Color("#aab2bd") if tm != "noite" else Color("#161a24"), 0.7)
 			sun_e *= 0.72
 			amb_e += 0.1
+			fill_e *= 1.3   # céu fechado: luz mais difusa
+			fill_c = fill_c.lerp(Color("#aab4c4"), 0.4)
 			fog_c = fog_c.lerp(Color("#9098a4") if tm != "noite" else Color("#141822"), 0.6)
 			fog_d *= 1.4
 		"chuva":
@@ -785,6 +804,8 @@ func _apply_sky() -> void:
 			hor = hor.lerp(Color("#7b8592") if tm != "noite" else Color("#141820"), 0.8)
 			sun_e *= 0.55
 			amb_e += 0.05
+			fill_e *= 1.35
+			fill_c = fill_c.lerp(Color("#93a0b4"), 0.45)
 			fog_c = fog_c.lerp(Color("#7d8794") if tm != "noite" else Color("#12161e"), 0.7)
 			fog_d = maxf(fog_d, 0.006) * 2.0
 		"calor":
@@ -792,6 +813,7 @@ func _apply_sky() -> void:
 				hor = hor.lerp(Color("#ffe1a0"), 0.6)
 				sun_c = sun_c.lerp(Color("#fff0c8"), 0.5)
 				sun_e *= 1.08
+				fill_c = fill_c.lerp(Color("#ffe6c0"), 0.35)
 				fog_c = Color("#e8d2a0")
 				fog_d = maxf(fog_d, 0.005)
 	if tm == "noite" and w == "sol":
@@ -820,6 +842,11 @@ func _apply_sky() -> void:
 	sun.light_color = sun_c
 	sun.light_energy = sun_e
 	sun.rotation = sun_rot
+	if fill:
+		fill.light_color = fill_c
+		fill.light_energy = fill_e
+		# sempre do lado oposto ao sol, um pouco mais baixo
+		fill.rotation = Vector3(deg_to_rad(-34), sun_rot.y + PI, 0)
 	sun.shadow_opacity = 0.55 if w in ["nublado", "chuva"] else 1.0
 	if _lamp_mat: _lamp_mat.albedo_color = Color("#fff6d8") if lights_on else Color("#b9bec6")
 	for f in flares: f.set_meta("lit", lights_on)
@@ -871,7 +898,9 @@ func _set_rain(on: bool) -> void:
 ## Perfil gráfico: sombras, névoa, brilho dos refletores, quantidade de torcedores e de chuva.
 func apply_profile(p: Dictionary) -> void:
 	_prof = p
+	# Fase 6: sombra só nos perfis médio e alto (o econômico desliga); o preenchimento nunca faz sombra
 	sun.shadow_enabled = bool(p.shadows)
+	if fill: fill.shadow_enabled = false
 	env.environment.fog_enabled = bool(p.fog)
 	for f in flares: f.visible = bool(p.flares) and bool(f.get_meta("lit", true))
 	# o estádio grande tem mais lugares: o orçamento sobe junto (ainda uma chamada de desenho só)
