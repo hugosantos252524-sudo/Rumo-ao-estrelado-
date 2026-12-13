@@ -2,7 +2,9 @@
 
 HUGO GAME STUDIO · The Football Life: Rumo ao Estrelato · Godot 4.7.2 (estável) · Android em pé (9:16)
 
-**Situação (v23.7):** Fases 7 e 8 feitas (pé de apoio preso ao chão: deslizamento abaixo de 20% no carregamento, no campo ao vivo e no `gait_test`; comemoração sem flutuar; goleiro, árbitro e bola com mais detalhe).
+**Situação (v23.8):** Fase 9 feita (rede do gol com molas: estufa, a onda corre e assenta sozinha; três comemorações novas escolhidas pelo tipo do gol). As Fases 10 a 12 aguardam.
+
+**v23.7:** Fases 7 e 8 feitas (pé de apoio preso ao chão: deslizamento abaixo de 20% no carregamento, no campo ao vivo e no `gait_test`; comemoração sem flutuar; goleiro, árbitro e bola com mais detalhe).
 
 **v23.6:** Fase 6 feita (luz de preenchimento suave sem sombra, cor por horário e clima; sombra só nos perfis médio e alto).
 

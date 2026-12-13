@@ -97,6 +97,7 @@ var _post_hit := false
 var _cel_from := Vector3.ZERO
 var _cel_to := Vector3.ZERO
 var _cel_t := 0.0
+var celebration := ""          # Fase 9: comemoração escolhida no último gol (os testes leem)
 var _result_time := 0.0
 # câmera
 var _shot_name := "orbit"
@@ -688,11 +689,18 @@ func _sim_step(dt: float) -> void:
 				shooter.play("idle", 0.2)
 		"cel_run":
 			_cel_t += dt
-			var k2 := clampf(_cel_t / 0.9, 0.0, 1.0)
-			shooter.position = _cel_from.lerp(_cel_to, k2)
-			if k2 >= 1.0:
-				_phase = "cel"
-				shooter.play("comemora", 0.15)
+			if celebration == "joelhos":
+				# corre e desliza de joelhos na grama, freando até parar
+				var kk := clampf(_cel_t / 1.3, 0.0, 1.0)
+				shooter.position = _cel_from.lerp(_cel_to, 1.0 - (1.0 - kk) * (1.0 - kk))
+				if kk >= 0.4 and shooter.current() != "joelhos": shooter.play("joelhos", 0.12)
+				if kk >= 1.0: _phase = "cel"
+			else:
+				var k2 := clampf(_cel_t / 0.9, 0.0, 1.0)
+				shooter.position = _cel_from.lerp(_cel_to, k2)
+				if k2 >= 1.0:
+					_phase = "cel"
+					shooter.play(celebration if celebration != "" else "comemora", 0.15)
 	if _launched and not _gk.get("reacted", false) and _sim_time - _launch_time >= _react_delay:
 		_keeper_react()
 	_keeper_step(dt)
@@ -951,6 +959,7 @@ func _celebrate() -> void:
 	if result == "GOL":
 		_phase = "cel_run"
 		_cel_t = 0.0
+		celebration = P3DRig.pick_celebration(result_detail, rng)
 		_cel_from = shooter.position
 		_cel_to = shooter.position + Vector3(3.6, 0, 2.4)
 		shooter.look_at(Vector3(_cel_to.x + 2.0, 0, _cel_to.z + 1.5), Vector3.UP)

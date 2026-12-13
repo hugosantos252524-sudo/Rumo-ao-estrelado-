@@ -251,7 +251,19 @@ const SOLE := Vector3(0, -0.425, -0.05)
 ## Altura da sola em pé, parado (a chuteira afunda 1,5 cm na grama).
 const GROUND_Y := -0.015
 ## Animações paradas que ficam com os pés no chão (sem flutuar); "_air" nas poses marca um salto de verdade.
-const GROUNDED := ["idle", "preparo", "comemora", "lamento", "aplaude", "taca", "taca_loop", "pula", "vitoria", "alonga", "pose", "giro", "espera"]
+const GROUNDED := ["idle", "preparo", "comemora", "lamento", "aplaude", "taca", "taca_loop", "pula", "vitoria", "alonga", "pose", "giro", "espera",
+	"cruza_bracos", "aponta"]
+## Fase 9: comemorações de gol disponíveis (a cena do gol escolhe uma pelo tipo de gol).
+const CELEBRATIONS := ["comemora", "joelhos", "cruza_bracos", "aponta", "vitoria", "pula"]
+
+## Escolhe a comemoração pelo jeito do gol (detalhe do lance) e por um sorteio do gerador da cena.
+## Só muda a animação: placar e estatísticas continuam vindo do MatchEngine.
+static func pick_celebration(detail: String, r: RandomNumberGenerator) -> String:
+	var roll := r.randf()
+	if detail.begins_with("NO ÂNGULO") and roll < 0.6: return "aponta"
+	if detail.begins_with("RASTEIRO") and roll < 0.55: return "joelhos"
+	if detail.begins_with("NA TRAVE") and roll < 0.5: return "cruza_bracos"
+	return String(CELEBRATIONS[r.randi() % CELEBRATIONS.size()])
 var _gait_last := Vector3.ZERO
 var _gait_have := false
 ## Última velocidade medida do corpo (m/s); a mistura entre passadas usa este valor (abaixo).
@@ -277,7 +289,7 @@ func play(n: String, blend := 0.12) -> void:
 
 ## v22.9: o rosto do jogador criado acompanha o momento (comemora sorrindo, lamenta triste...).
 const ANIM_EXPR := {"comemora": "comemorando", "pula": "comemorando", "taca": "comemorando", "taca_loop": "comemorando",
-	"vitoria": "comemorando", "aplaude": "sorrindo", "lamento": "triste", "chute": "determinado", "sprint": "determinado",
+	"vitoria": "comemorando", "joelhos": "comemorando", "aponta": "comemorando", "cruza_bracos": "confiante", "aplaude": "sorrindo", "lamento": "triste", "chute": "determinado", "sprint": "determinado",
 	"drible": "determinado", "passe": "determinado", "bote": "determinado", "carrinho": "determinado", "queda": "bravo",
 	"preparo": "determinado", "alonga": "serio", "pose": "confiante"}
 
@@ -434,6 +446,22 @@ const P_POSE2 := {"arm_l": Vector3(0.62, 0.35, -0.18), "fore_l": Vector3(1.7, 0,
 const P_KICK_LAND := {"spine": Vector3(-0.12, 0.08, 0), "arm_l": Vector3(-0.2, 0, -0.6), "arm_r": Vector3(0.2, 0, 0.4),
 	"fore_l": Vector3(0.3, 0, 0), "fore_r": Vector3(0.4, 0, 0), "leg_l": Vector3(-0.15, 0, 0), "shin_l": Vector3(-0.25, 0, 0),
 	"leg_r": Vector3(0.35, 0, 0), "shin_r": Vector3(-0.35, 0, 0), "_y": -0.05}
+## Fase 9 (Visual Upgrade 2.0): comemorações novas. Joelhos: desliza de joelhos com os braços abertos;
+## braços cruzados (peito estufado); apontar para a torcida.
+const P_KNEE_SLIDE := {"_y": -0.38, "_hr": Vector3(-0.05, 0, 0), "spine": Vector3(0.32, 0, 0), "head": Vector3(-0.3, 0, 0),
+	"arm_l": Vector3(0.15, 0, -2.3), "arm_r": Vector3(0.15, 0, 2.3), "fore_l": Vector3(0, 0, -0.25), "fore_r": Vector3(0, 0, 0.25),
+	"leg_l": Vector3(0.08, 0, -0.06), "shin_l": Vector3(-1.95, 0, 0), "leg_r": Vector3(0.08, 0, 0.06), "shin_r": Vector3(-1.95, 0, 0)}
+const P_KNEE_SLIDE2 := {"_y": -0.38, "_hr": Vector3(-0.05, 0, 0), "spine": Vector3(0.4, 0, 0), "head": Vector3(-0.4, 0, 0),
+	"arm_l": Vector3(0.1, 0, -2.6), "arm_r": Vector3(0.1, 0, 2.6), "fore_l": Vector3(0, 0, -0.15), "fore_r": Vector3(0, 0, 0.15),
+	"leg_l": Vector3(0.08, 0, -0.06), "shin_l": Vector3(-1.95, 0, 0), "leg_r": Vector3(0.08, 0, 0.06), "shin_r": Vector3(-1.95, 0, 0)}
+const P_ARMS_CROSS := {"spine": Vector3(0.08, 0, 0), "head": Vector3(-0.12, 0, 0), "arm_l": Vector3(0.6, 0, 0.32), "arm_r": Vector3(0.6, 0, -0.32),
+	"fore_l": Vector3(1.6, 0, 0.9), "fore_r": Vector3(1.6, 0, -0.9), "leg_l": Vector3(0, 0, -0.08), "leg_r": Vector3(0, 0, 0.08)}
+const P_ARMS_CROSS2 := {"spine": Vector3(0.1, 0, 0), "head": Vector3(-0.16, 0.18, 0), "arm_l": Vector3(0.6, 0, 0.32), "arm_r": Vector3(0.6, 0, -0.32),
+	"fore_l": Vector3(1.6, 0, 0.9), "fore_r": Vector3(1.6, 0, -0.9), "leg_l": Vector3(0, 0, -0.08), "leg_r": Vector3(0, 0, 0.08), "_y": 0.01}
+const P_POINT := {"spine": Vector3(0.06, 0.12, 0), "head": Vector3(-0.28, 0.1, 0), "arm_r": Vector3(2.35, 0, 0.12), "fore_r": Vector3(0.05, 0, 0),
+	"arm_l": Vector3(0.1, 0, -0.35), "fore_l": Vector3(0.3, 0, 0)}
+const P_POINT2 := {"spine": Vector3(0.06, -0.12, 0), "head": Vector3(-0.28, -0.12, 0), "arm_r": Vector3(2.35, 0, 0.45), "fore_r": Vector3(0.05, 0, 0),
+	"arm_l": Vector3(0.1, 0, -0.4), "fore_l": Vector3(0.3, 0, 0)}
 const P_LAMENT2 := {"arm_l": Vector3(-0.6, 0, -2.2), "arm_r": Vector3(-0.6, 0, 2.2), "fore_l": Vector3(0, 0, 2.3), "fore_r": Vector3(0, 0, -2.3),
 	"head": Vector3(0.38, 0, 0), "spine": Vector3(-0.18, 0, 0), "leg_l": Vector3(0.15, 0, 0), "shin_l": Vector3(-0.3, 0, 0),
 	"leg_r": Vector3(0.15, 0, 0), "shin_r": Vector3(-0.3, 0, 0), "_y": -0.04}
@@ -698,6 +726,10 @@ func _make_lib() -> AnimationLibrary:
 		_add(lib, "alonga", [[0.0, P_IDLE], [0.5, P_STRETCH_UP], [1.2, P_STRETCH_UP], [1.6, P_STRETCH_SIDE], [2.2, P_STRETCH_SIDE],
 			[2.6, mirror(P_STRETCH_SIDE)], [3.2, mirror(P_STRETCH_SIDE)], [3.6, P_STRETCH_QUAD], [4.3, P_STRETCH_QUAD], [4.8, P_IDLE]], 4.8, true, "ritmo")
 		_add(lib, "pose", [[0.0, P_POSE], [1.1, P_POSE2], [2.2, P_POSE]], 2.2, true)
+		# Fase 9: comemorações novas (os joelhos ficam no gramado: a pose já põe o joelho no chão)
+		_add(lib, "joelhos", [[0.0, P_RUN_B], [0.1, P_RUN_B.merged({"leg_l": Vector3(0.35, 0, 0), "shin_l": Vector3(-1.3, 0, 0), "leg_r": Vector3(0.3, 0, 0), "shin_r": Vector3(-1.3, 0, 0), "_y": -0.1})], [0.22, P_KNEE_SLIDE.merged({"_e": "out"})], [0.9, P_KNEE_SLIDE2], [1.6, P_KNEE_SLIDE], [2.3, P_KNEE_SLIDE2]], 2.3, false)
+		_add(lib, "cruza_bracos", [[0.0, P_IDLE], [0.3, P_ARMS_CROSS.merged({"_e": "out"})], [1.2, P_ARMS_CROSS2], [2.1, P_ARMS_CROSS]], 2.1, false)
+		_add(lib, "aponta", [[0.0, P_IDLE], [0.22, P_POINT.merged({"_e": "snap"})], [0.9, P_POINT2], [1.6, P_POINT], [2.3, P_POINT2]], 2.3, false)
 		_add(lib, "desequilibrio", [[0.0, P_RUN_B], [0.15, D_WOBBLE], [0.35, mirror(D_WOBBLE)], [0.55, D_WOBBLE], [0.85, P_PREP]], 0.85, false)
 	return lib
 

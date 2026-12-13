@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_238",
+   "version": "23.8",
+   "type": "update",
+   "title": "Atualização 23.8: rede do gol e comemorações novas",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "O gol ficou mais bonito.\n\n• A rede estufa onde a bola entra, balança até os cantos e para sozinha.\n• Três comemorações novas: deslizar de joelhos, braços cruzados e apontar para a torcida.\n• A comemoração combina com o gol: no ângulo o jogador aponta para a arquibancada, no rasteiro ele desliza de joelhos.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_237",
    "version": "23.7",
    "type": "update",
    "title": "Atualização 23.7: passadas, goleiro, árbitro e bola",
    "date": "2026-12-13",
-   "featured": true,
    "body": "Os jogadores 3D ganharam movimento mais firme.\n\n• O pé fica preso no gramado quando o jogador anda, corre ou dá sprint: não escorrega mais.\n• Trocar de caminhada para corrida ficou suave, sem tropeço.\n• Na comemoração o jogador não flutua: só sai do chão quando pula de verdade.\n• Goleiro com luva maior e punho colorido; árbitro com distintivo, apito e relógio; bola com gomos de bola de futebol.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
   },
   {

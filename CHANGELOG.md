@@ -2,6 +2,26 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 23.8 (13/12/2026): Visual Upgrade 2.0, Fase 9 (rede e comemorações)
+
+**Rede do gol com molas**
+- A rede agora é uma malha de molas (18 × 7 pontos): a bola estufa a rede no ponto onde entrou, a onda corre até os cantos e volta, e a rede para sozinha em 1 a 3 segundos.
+  - Medido: estufa 37 cm no ponto do chute; a onda chega ao canto oposto em 0,6 s; a rede assenta em 2,4 s.
+  - As traves e o chão seguram a rede (não se mexem); dois gols seguidos não fazem a rede explodir.
+
+**Comemorações novas**
+- Deslizar de joelhos: o jogador corre, cai de joelhos e desliza com os braços para cima.
+- Braços cruzados olhando para a torcida.
+- Apontar para a arquibancada com o braço esticado.
+- A comemoração é escolhida pelo tipo do gol (sem mudar quem decide o gol: continua sendo o MatchEngine):
+  - gol no ângulo → aponta para a torcida (60%);
+  - gol rasteiro → deslize de joelhos (55%);
+  - bola na trave e dentro → braços cruzados (50%);
+  - o resto sorteia entre as 6 comemorações.
+
+- Joelho no gramado e sola sem afundar; nas poses em pé os dois pés ficam no chão.
+- O estilo em blocos e o personagem continuam os mesmos. Carreira, saves, partidas e regras não mudam.
+
 ## 23.7 (13/12/2026): Visual Upgrade 2.0, Fases 7 e 8 (passadas, goleiro, árbitro e bola)
 
 **Fase 7: passadas e comemoração**

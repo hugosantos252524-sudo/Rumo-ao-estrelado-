@@ -933,7 +933,10 @@ func _show_result(id: int) -> void:
 		AudioManager.sfx("goal")
 		if fx_k > 0.0: world.set_excite(1.0)
 		mates[0].play("comemora")
-		(hero if forced == "GOL" else mates[clampi(_target_mate, 0, 1)]).play("comemora")
+		# Fase 9: quem marcou escolhe uma comemoração (a animação não muda o resultado)
+		var scorer: P3DRig = hero if forced == "GOL" else mates[clampi(_target_mate, 0, 1)]
+		var cel := P3DRig.pick_celebration(sub, rng)
+		scorer.play("comemora" if cel == "joelhos" else cel)
 	elif forced in ["DESARME", "INTERCEPTADO", "DUELO"]:
 		AudioManager.sfx("ooh")
 	if forced == "CHANCE" and not _skip_all:

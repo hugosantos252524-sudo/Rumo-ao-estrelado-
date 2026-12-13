@@ -1803,6 +1803,17 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 100. Versão 23.8 (Visual Upgrade 2.0, Fase 9: rede e comemorações)
+
+- `P3DWorld`: a rede vira uma malha de molas (`NET_NU` 18 × `NET_NV` 7, onda com `NET_C2` 45, mola de volta `NET_K` 18, amortecimento `NET_DAMP` 3,2, passo fixo `NET_SUB` 1/120 s). `_net_d`/`_net_v` guardam deslocamento e velocidade; `_net_sim(dt)` roda em `step()`.
+  - Bordas presas: traves (i = 0 e i = NU) e chão (k = 0); o travessão fica livre. Deslocamento limitado a −0,25…0,9 m.
+  - `net_hit()` soma um impulso gaussiano no ponto do gol; `net_disp_at(x, y)` (bilinear) e `net_peak()` são públicos. `_bulge()` usa `net_disp_at`.
+  - Assenta quando a energia fica abaixo de 0,006 depois de 0,5 s; trava de segurança zera tudo em 3 s.
+- `P3DRig`: poses `P_KNEE_SLIDE(2)`, `P_ARMS_CROSS(2)`, `P_POINT(2)`; animações `joelhos` (2,3 s), `cruza_bracos` (2,1 s) e `aponta` (2,3 s); as duas últimas entram em `GROUNDED`. `CELEBRATIONS` e `pick_celebration(detail, rng)` (ângulo → aponta, rasteiro → joelhos, trave → cruza_bracos, senão sorteio).
+- `pixel3d_goal_lab.gd`: `celebration` escolhida em `_celebrate` depois do resultado; `joelhos` desliza com ease-out por 1,3 s. `pixel3d_play_lab.gd`: o autor do gol usa `pick_celebration` (joelhos vira `comemora`, porque ali ele está parado).
+- Teste novo `goal_fx_test` (rede: pico, propagação, limite, assentamento, bordas presas, dois chutes; comemorações: existem, joelho no chão sem afundar, pés no chão, variedade, escolha por tipo, mesma semente = mesmo resultado, escolha depois do resultado). Ferramenta de foto `cel_shots`.
+- Save: nada muda.
+
 ## 99. Versão 23.7 (Visual Upgrade 2.0, Fases 7 e 8)
 
 - `P3DRig.step(dt)`: nas animações de `GAIT` (caminha, corrida, sprint, drible), avança `distância do corpo / GAIT.v` (no máximo 3·dt, dividido por `speed_scale`); abaixo de 0,25 m/s usa o dt (corre no lugar). `_gait_speed` guarda a última velocidade medida.

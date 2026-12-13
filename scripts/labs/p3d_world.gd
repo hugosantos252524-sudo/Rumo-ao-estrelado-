@@ -21,6 +21,18 @@ var _net_mat: StandardMaterial3D
 var _net_t := 0.0
 var _net_at := Vector3.ZERO
 var _net_amp := 0.0
+## Fase 9 (Visual Upgrade 2.0): a rede do fundo é uma grade de molas (deslocamento para trás em cada
+## nó). O impacto empurra os nós perto da bola, o movimento passa para os vizinhos e para sozinho.
+const NET_NU := 18            # vãos na largura (19 nós)
+const NET_NV := 7             # vãos na altura (8 nós)
+const NET_C2 := 45.0          # rigidez entre vizinhos (m²/s²)
+const NET_K := 18.0           # mola de volta ao lugar (1/s²)
+const NET_DAMP := 3.2         # amortecimento (1/s)
+const NET_SUB := 1.0 / 120.0  # passo da simulação
+var _net_d := PackedFloat32Array()     # deslocamento de cada nó (m, para trás)
+var _net_v := PackedFloat32Array()     # velocidade de cada nó
+var _net_acc := 0.0
+var net_sim_steps := 0                 # passos simulados (os testes conferem que a rede para)
 var flares: Array[Sprite3D] = []
 var excite := 0.2
 var _excite_to := 0.2
@@ -199,10 +211,57 @@ func _side(sx: float, w: float, v: float) -> Vector3:
 	return p + _bulge(p) * 0.5
 
 func _bulge(p: Vector3) -> Vector3:
-	if _net_amp <= 0.0: return Vector3.ZERO
-	var d2 := Vector2(p.x - _net_at.x, p.y - _net_at.y).length_squared()
-	var env_t := exp(-_net_t * 4.0) * cos(_net_t * 16.0)
-	return Vector3(0, 0, -_net_amp * exp(-d2 / 0.7) * env_t)
+	if _net_amp <= 0.0 or _net_d.is_empty(): return Vector3.ZERO
+	return Vector3(0, 0, -net_disp_at(p.x, p.y))
+
+## Deslocamento da rede (m) no ponto (x, y) do fundo, interpolado entre os nós.
+func net_disp_at(x: float, y: float) -> float:
+	if _net_d.is_empty(): return 0.0
+	var fu := clampf((x + HALF) / (HALF * 2.0), 0.0, 1.0) * NET_NU
+	var fv := clampf(y / H, 0.0, 1.0) * NET_NV
+	var i := mini(int(fu), NET_NU - 1)
+	var k := mini(int(fv), NET_NV - 1)
+	var a := fu - i
+	var b := fv - k
+	var w := NET_NU + 1
+	return lerpf(lerpf(_net_d[k * w + i], _net_d[k * w + i + 1], a), lerpf(_net_d[(k + 1) * w + i], _net_d[(k + 1) * w + i + 1], a), b)
+
+## Maior deslocamento atual da rede (m).
+func net_peak() -> float:
+	var m := 0.0
+	for x in _net_d: m = maxf(m, absf(x))
+	return m
+
+func _net_sim(dt: float) -> void:
+	var w := NET_NU + 1
+	var du := HALF * 2.0 / NET_NU
+	var dv := H / NET_NV
+	var cu := NET_C2 / (du * du)
+	var cv := NET_C2 / (dv * dv)
+	_net_acc += dt
+	var energy := 0.0
+	while _net_acc >= NET_SUB:
+		_net_acc -= NET_SUB
+		net_sim_steps += 1
+		energy = 0.0
+		for k in NET_NV + 1:
+			for i in NET_NU + 1:
+				var n := k * w + i
+				# presa nas traves e no chão; a borda de cima segue o teto (livre)
+				if i == 0 or i == NET_NU or k == 0:
+					_net_v[n] = 0.0
+					continue
+				var d := _net_d[n]
+				var up := _net_d[n + w] if k < NET_NV else d
+				var lap := cu * (_net_d[n - 1] + _net_d[n + 1] - 2.0 * d) + cv * (_net_d[n - w] + up - 2.0 * d)
+				_net_v[n] += (lap - NET_K * d - NET_DAMP * _net_v[n]) * NET_SUB
+		for n in _net_d.size():
+			_net_d[n] = clampf(_net_d[n] + _net_v[n] * NET_SUB, -0.25, 0.9)
+			energy = maxf(energy, absf(_net_d[n]) + absf(_net_v[n]) * 0.05)
+	if energy < 0.006 and _net_t > 0.5:
+		_net_d.fill(0.0)
+		_net_v.fill(0.0)
+		_net_amp = 0.0
 
 func _draw_net() -> void:
 	_net_mesh.clear_surfaces()
@@ -243,12 +302,27 @@ func net_hit(at: Vector3, amp: float) -> void:
 	_net_at = at
 	_net_amp = clampf(amp, 0.1, 0.7)
 	_net_t = 0.0
+	var w := NET_NU + 1
+	if _net_d.size() != w * (NET_NV + 1):
+		_net_d.resize(w * (NET_NV + 1))
+		_net_v.resize(w * (NET_NV + 1))
+		_net_d.fill(0.0)
+		_net_v.fill(0.0)
+	# o impacto dá velocidade aos nós perto da bola (mais forte no centro do toque)
+	for k in NET_NV + 1:
+		for i in NET_NU + 1:
+			var p := Vector2(lerpf(-HALF, HALF, float(i) / NET_NU), float(k) / NET_NV * H)
+			var g := exp(-p.distance_squared_to(Vector2(at.x, at.y)) / 0.35)
+			if g > 0.01: _net_v[k * w + i] += _net_amp * 16.0 * g
 
 func step(dt: float) -> void:
 	if _net_amp > 0.0:
 		_net_t += dt
-		if _net_t > 1.4:
+		_net_sim(dt)
+		if _net_t > 3.0:    # garantia: nunca fica balançando para sempre
 			_net_amp = 0.0
+			_net_d.fill(0.0)
+			_net_v.fill(0.0)
 		_draw_net()
 	excite = move_toward(excite, _excite_to, dt * 1.5)
 	if crowd_mat: crowd_mat.set_shader_parameter("excite", excite)
