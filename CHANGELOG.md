@@ -2,6 +2,14 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 24.9 (13/12/2026): marcador no Campo ao Vivo
+
+- Campo ao Vivo (Treino): agora tem um marcador. Ele fecha pelo lado do gol e dá o bote quando chega perto de quem está com a bola. Parado ou devagar, é fácil perder a bola ("DESARME!"); em disparo, ele quase não acerta ("PASSOU DO MARCADOR!"). Bola solta perto dele, ele afasta para longe do gol ("AFASTOU!").
+- O uniforme do marcador é sempre o que mais contrasta com a camisa do seu time.
+- Placar do treino no topo: gols, chutes, defesas do goleiro e bolas perdidas.
+- O texto "Protótipo · Fase 1" virou "Treino livre".
+- Nada muda no save nem na carreira; o Campo ao Vivo continua sem gravar nada.
+
 ## 24.8 (13/12/2026): Football Social, o que estão falando de você
 
 - Rede social: seção nova "O QUE ESTÃO FALANDO", com posts de outros perfis reagindo à sua carreira. O perfil oficial do seu clube comemora jogos e conquistas e manda força quando você se machuca. A imprensa (@bola_na_rede) aponta polêmicas, o @mercado_da_bola comenta propostas, o rival provoca e um companheiro de elenco elogia a sua evolução.

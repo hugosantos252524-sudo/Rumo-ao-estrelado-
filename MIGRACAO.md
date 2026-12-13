@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 111. Versão 24.9 (Campo ao Vivo: marcador)
+
+- `live_field.gd`: `marker` (P3DRig) com `set_marker(on)`, `_marker(dt)` e `tackle_try(force)`. Velocidade `MARK_SPEED` 5,6 m/s; bote a `TACKLE_R` 1,05 m, intervalo `TACKLE_COOL` 1,3 s; chance de 72% (devagar), 42% (correndo) ou 22% (disparo). Sorteio próprio (`_mrng`), sem tocar no da carreira. Eventos `tackle`, `beaten`, `clear`; contadores `goals`, `lost`, `beaten`.
+- `marker_kit(hero_kit)`: escolhe entre vermelho, azul e branco o que mais contrasta com a camisa do jogador.
+- O marcador fica desligado por padrão; `training_screen.gd` (`open_live_field`) liga. Assim as verificações antigas do `live_field_test` rodam como antes.
+- `live_field_test`: 12 verificações novas (76 no total).
+- Save: nada muda.
+
 ## 110. Versão 24.8 (Football Social: feed dos outros perfis)
 
 - `scripts/career/social_feed.gd` (`SocialFeed`): `build(s)` monta até 8 posts a partir de `s.news` (categoria → autor: clube, imprensa, mercado, torcida, rival, companheiro de `s.squad`). Cada notícia usa um `RandomNumberGenerator` próprio com semente no texto e no dia; `GameManager.rng` não é tocado e o resultado é estável. `handle()` gera perfis sem acento e sem espaço.

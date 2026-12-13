@@ -11,6 +11,8 @@ extends Control
 ##  - dois toques rápidos com a bola: toque longo para a frente.
 ##  - v24.7: com a bola, deslize o dedo rápido e solte: chute na direção do gesto. Quanto mais rápido
 ##    o gesto, mais forte e mais alto o chute. O goleiro defende o que chega ao alcance dele.
+##  - v24.9: um marcador (ligado pela tela de Treino) persegue quem está com a bola e tenta o bote.
+##    Em velocidade de disparo é mais difícil de desarmar; bola solta perto dele, ele afasta.
 ## A câmera acompanha o jogador, mantém a bola na tela e abre o plano quando ele dispara.
 ##
 ## Esta fase NÃO chama o MatchEngine e NÃO grava nada (nem save, nem configuração).
@@ -45,6 +47,26 @@ const SHOT_MIN := 15.0         # m/s do chute mais fraco
 const SHOT_MAX := 29.0         # m/s do chute mais forte
 const KEEPER_REACH := 1.9      # m: alcance do goleiro para os lados
 const KEEPER_TOP := 2.25       # m: altura que ele alcança
+const MARK_SPEED := 5.6        # v24.9: corrida do marcador (com a bola, só o disparo deixa ele para trás)
+const MARK_ACCEL := 9.0
+const TACKLE_R := 1.05         # m: distância do bote
+const TACKLE_COOL := 1.3       # s entre um bote e outro
+const KIT_MARK := {"shirt": Color("#c8202e"), "shorts": Color("#14141c"), "socks": Color("#c8202e"), "num": Color("#ffffff"), "number": "4"}
+const KIT_MARK_B := {"shirt": Color("#1f4fc8"), "shorts": Color("#f2f2f2"), "socks": Color("#1f4fc8"), "num": Color("#ffffff"), "number": "4"}
+const KIT_MARK_C := {"shirt": Color("#f2f2f2"), "shorts": Color("#14141c"), "socks": Color("#f2f2f2"), "num": Color("#14141c"), "number": "4"}
+
+## Uniforme do marcador: o que mais contrasta com a camisa do seu time.
+static func marker_kit(hero_kit: Dictionary) -> Dictionary:
+	var hc: Color = hero_kit.get("shirt", Color("#c8202e"))
+	var best: Dictionary = KIT_MARK
+	var bd := -1.0
+	for k in [KIT_MARK, KIT_MARK_B, KIT_MARK_C]:
+		var c: Color = k.shirt
+		var d := Vector3(c.r - hc.r, c.g - hc.g, c.b - hc.b).length()
+		if d > bd:
+			bd = d
+			best = k
+	return best
 const CAM_BACK := 12.5
 const CAM_UP := 13.0
 
@@ -94,7 +116,15 @@ var _hint: Label
 var _banner: Label
 var _speed_lbl: Label
 ## Medidas do protótipo (testes e relatório). Não vai para o save.
-var stats := {"dist": 0.0, "touches": 0, "max_speed": 0.0, "kicks": 0, "shots": 0, "saves": 0, "events": {}}
+var stats := {"dist": 0.0, "touches": 0, "max_speed": 0.0, "kicks": 0, "shots": 0, "saves": 0, "goals": 0, "lost": 0, "beaten": 0, "events": {}}
+# marcador (v24.9)
+var marker: P3DRig
+var marker_on := false
+var _mark_vel := Vector3.ZERO
+var _mark_cool := 0.0
+var _mark_anim := 0.0
+var _mrng := RandomNumberGenerator.new()   # sorteio próprio do bote (não mexe no da carreira)
+var _score_lbl: Label
 
 func _ready() -> void:
 	name = "CampoAoVivo"
@@ -170,6 +200,11 @@ func _build_scene() -> void:
 		g.rotation.y = float(k[2])
 		sv.add_child(g)
 		keepers.append(g)
+	marker = P3DRig.make(marker_kit(_hero_kit()))
+	marker.name = "Marcador"
+	marker.visible = false
+	sv.add_child(marker)
+	_mrng.seed = 2490
 	ring = _ring(0.62, 0.78, Color("#ffd21f"), 0.95)
 	sv.add_child(ring)
 	mark = _ring(0.28, 0.4, Color(1, 1, 1), 0.7)
@@ -230,16 +265,24 @@ func _build_hud() -> void:
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tv.add_child(UI.label("CAMPO AO VIVO", 34, UI.GOLD, true))
-	tv.add_child(UI.label("Protótipo · Fase 1", 20, UI.MUTED))
+	tv.add_child(UI.label("Treino livre", 20, UI.MUTED))
 	top.add_child(tv)
 	var bt := UI.button("SAIR", close, "ghost", 72)
 	bt.custom_minimum_size.x = 150
 	top.add_child(bt)
+	_score_lbl = UI.label("", 20, UI.WHITE, true)
+	_score_lbl.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_score_lbl.offset_left = 24
+	_score_lbl.offset_right = 560
+	_score_lbl.offset_top = 112
+	_score_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_score_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	add_child(_score_lbl)
 	_speed_lbl = UI.label("", 22, UI.WHITE, true, HORIZONTAL_ALIGNMENT_RIGHT)
 	_speed_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_speed_lbl.offset_left = -260
+	_speed_lbl.offset_left = -180
 	_speed_lbl.offset_right = -28
-	_speed_lbl.offset_top = 120
+	_speed_lbl.offset_top = 112
 	_speed_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_speed_lbl)
 	_banner = UI.label("", 64, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
@@ -277,6 +320,7 @@ func kickoff() -> void:
 	_shot_live = false
 	steering = false
 	_restart_t = -1.0
+	_place_marker()
 	hero.play("idle", 0.0)
 	_snap_camera()
 
@@ -303,6 +347,8 @@ func _process(dt: float) -> void:
 	if n == 6: _acc = 0.0
 	_camera(dt)
 	_speed_lbl.text = "%.1f m/s" % Vector3(hero_vel.x, 0, hero_vel.z).length()
+	if _score_lbl and (int(stats.shots) > 0 or marker_on):
+		_score_lbl.text = "Gols %d · Chutes %d · Defesas %d%s" % [int(stats.goals), int(stats.shots), int(stats.saves), (" · Perdeu %d" % int(stats.lost)) if marker_on else ""]
 
 ## Um passo fixo da simulação (também usado pelos testes, sem depender do quadro).
 func _sim(dt: float) -> void:
@@ -317,8 +363,10 @@ func _sim(dt: float) -> void:
 		ball.step(dt)
 		_try_pick()
 	_keepers(dt)
+	if marker_on: _marker(dt)
 	hero.step(dt)
 	for g in keepers: g.step(dt)
+	if marker_on: marker.step(dt)
 	world.step(dt)
 	ring.position = Vector3(hero.position.x, 0.03, hero.position.z)
 	mark.visible = steering and Vector2(target.x - hero.position.x, target.z - hero.position.z).length() > 0.6
@@ -406,6 +454,83 @@ func flick_shot(dir: Vector3, power: float) -> void:
 	stats.shots = int(stats.shots) + 1
 	_shot_live = true
 
+## v24.9: liga ou desliga o marcador (a tela de Treino liga; os testes antigos rodam sem ele).
+func set_marker(on: bool) -> void:
+	marker_on = on
+	marker.visible = on
+	_place_marker()
+
+func _place_marker() -> void:
+	if marker == null: return
+	_mark_vel = Vector3.ZERO
+	_mark_cool = 0.8
+	marker.position = Vector3(hero.position.x * 0.5, 0, maxf(6.0, hero.position.z - 9.0))
+	marker.rotation.y = PI
+	marker.play("idle", 0.0)
+
+## O marcador: com a bola no seu pé, vem pelo lado do gol e tenta o bote; bola solta perto dele,
+## ele afasta para longe do gol; sem lance, guarda posição entre a bola e o gol.
+func _marker(dt: float) -> void:
+	_mark_cool = maxf(0.0, _mark_cool - dt)
+	_mark_anim = maxf(0.0, _mark_anim - dt)
+	var mp := marker.position
+	var aim: Vector3
+	var free_ball := not has_ball and ball.carrier == null and not ball.scored and ball.out_kind == "" and _restart_t < 0.0
+	if has_ball:
+		# fecha pelo lado do gol: mira um pouco à frente da bola
+		aim = ball.position + Vector3(0, 0, -0.45)
+	elif free_ball and ball.position.y < 0.7 and Vector2(ball.position.x - mp.x, ball.position.z - mp.z).length() < 9.0:
+		aim = ball.position
+	else:
+		aim = Vector3(ball.position.x * 0.6, 0, clampf(ball.position.z - 7.0, 5.0, LiveWorld.LEN - 5.0))
+	var to := Vector3(aim.x - mp.x, 0, aim.z - mp.z)
+	var d := to.length()
+	var want := Vector3.ZERO
+	if d > 0.15: want = to / d * minf(MARK_SPEED, d * 2.5)
+	var dv := want - _mark_vel
+	if dv.length() > MARK_ACCEL * dt: dv = dv.normalized() * MARK_ACCEL * dt
+	_mark_vel += dv
+	mp += _mark_vel * dt
+	mp.x = clampf(mp.x, -LiveWorld.HW, LiveWorld.HW)
+	mp.z = clampf(mp.z, 1.5, LiveWorld.LEN - 1.5)
+	marker.position = mp
+	if _mark_vel.length() > 0.3: marker.rotation.y = atan2(-_mark_vel.x, -_mark_vel.z)
+	elif d > 0.1: marker.rotation.y = atan2(-to.x, -to.z)
+	if _mark_anim <= 0.0:
+		var sp := _mark_vel.length()
+		marker.play("idle" if sp < 0.3 else ("caminha" if sp < 3.2 else "corrida"), 0.15)
+	var bd := Vector2(ball.position.x - mp.x, ball.position.z - mp.z).length()
+	if has_ball and bd < TACKLE_R and _mark_cool <= 0.0:
+		tackle_try()
+	elif free_ball and bd < 0.8 and ball.position.y < 0.7 and _mark_cool <= 0.0:
+		# afasta: chuta para longe do gol dele
+		_mark_cool = TACKLE_COOL
+		_shot_live = false
+		ball.kick(Vector3(_mrng.randf_range(-6.0, 6.0), 4.0, 16.0), 0.0)
+		marker.play("chute", 0.05)
+		_mark_anim = 0.45
+		_on_ball_event("clear", ball.position)
+
+## Bote do marcador. Em disparo a chance cai bastante; parado ou devagar, é fácil perder a bola.
+func tackle_try(force := -1.0) -> bool:
+	_mark_cool = TACKLE_COOL
+	marker.play("bote", 0.05)
+	_mark_anim = 0.6
+	var sp := Vector3(hero_vel.x, 0, hero_vel.z).length()
+	var chance := 0.72 if sp < RUN else (0.42 if sp < SPRINT * 0.85 else 0.22)
+	var roll := force if force >= 0.0 else _mrng.randf()
+	if roll < chance:
+		has_ball = false
+		_pick_cool = 0.9
+		var side := signf(_mrng.randf() - 0.5)
+		ball.kick(Vector3(side * 5.0, 1.0, 7.0), 0.0)
+		stats.lost = int(stats.lost) + 1
+		_on_ball_event("tackle", ball.position)
+		return true
+	stats.beaten = int(stats.beaten) + 1
+	_on_ball_event("beaten", ball.position)
+	return false
+
 ## Goleiros: acompanham a bola de lado e, quando o chute chega ao alcance, seguram a bola.
 func _keepers(dt: float) -> void:
 	_keeper_cool = maxf(0.0, _keeper_cool - dt)
@@ -439,10 +564,17 @@ func _on_ball_event(kind: String, at: Vector3) -> void:
 	match kind:
 		"goal_a", "goal_b":
 			if kind == "goal_a":
+				stats.goals = int(stats.goals) + 1
 				world.net_hit(at, 1.0)
 				world.set_excite(1.0)
 			_show_banner("GOL!" if kind == "goal_a" else "GOL CONTRA!")
 			_schedule_restart(Vector3(0, LiveBall.R, LiveWorld.LEN * 0.5), 2.2)
+		"tackle":
+			_show_banner("DESARME!")
+		"beaten":
+			_show_banner("PASSOU DO MARCADOR!")
+		"clear":
+			_show_banner("AFASTOU!")
 		"save":
 			_show_banner("DEFESA DO GOLEIRO!")
 			world.set_excite(0.6)

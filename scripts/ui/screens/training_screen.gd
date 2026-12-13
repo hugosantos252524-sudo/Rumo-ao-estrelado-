@@ -70,13 +70,14 @@ func _challenge(s: Dictionary) -> void:
 ## o dia, não dá XP e não grava nada (a ligação com a carreira vem na Fase 6).
 func _live_field() -> void:
 	var v := UI.section(box, "CAMPO AO VIVO · TREINO LIVRE", UI.GOLD)
-	v.add_child(UI.small("Segure o dedo no campo para correr e encoste na bola para conduzir. Treino livre: não gasta o dia nem altera a carreira."))
+	v.add_child(UI.small("Segure o dedo no campo para correr, encoste na bola para conduzir e deslize rápido para chutar. Um marcador tenta tirar a bola de você. Treino livre: não gasta o dia nem altera a carreira."))
 	v.add_child(UI.button("ENTRAR NO CAMPO", open_live_field, "gold"))
 
 func open_live_field() -> Control:
 	if not ResourceLoader.exists(LIVE_SCENE): return null
 	var lf: Control = (load(LIVE_SCENE) as PackedScene).instantiate()
 	main.overlay.add_child(lf)
+	if lf.has_method("set_marker"): lf.call("set_marker", true)   # v24.9: treino com marcador
 	return lf
 
 const LIVE_SCENE := "res://scenes/live/live_field.tscn"

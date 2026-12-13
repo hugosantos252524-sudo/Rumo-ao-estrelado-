@@ -37,6 +37,7 @@ func _ready() -> void:
 	await _camera()
 	await _input_events()
 	await _flick_and_keeper()
+	await _marker_checks()
 	_perf()
 	check(_user_files() == files0, "nada gravado em user:// pelo campo ao vivo")
 	print("LIVE ok=%d fail=%d" % [ok, fail])
@@ -382,4 +383,53 @@ func _flick_and_keeper() -> void:
 		lf._sim(LiveField.STEP)
 		if lf.ball.out_kind != "": out = true; break
 	check(out and not lf.ball.scored, "chute torto: tiro de meta, sem gol")
+	lf.kickoff()
+
+## v24.9: marcador que tenta o bote (ligado pela tela de Treino).
+func _marker_checks() -> void:
+	print("-- marcador --")
+	check(not lf.marker_on and not lf.marker.visible, "sem pedir, o campo abre sem marcador (testes antigos intactos)")
+	var tsrc := FileAccess.get_file_as_string("res://scripts/ui/screens/training_screen.gd")
+	check("set_marker\", true)" in tsrc, "o Treino abre o campo com marcador")
+	_give_ball(Vector3(0, 0, 40.0))
+	lf.set_marker(true)
+	check(lf.marker.visible and lf.marker.position.z < lf.hero.position.z, "marcador aparece entre você e o gol")
+	var hk: Dictionary = lf._hero_kit()
+	var mk := LiveField.marker_kit({"shirt": Color("#c8202e")})
+	check(Color(mk.shirt) != Color("#c8202e"), "time de camisa vermelha: marcador com outra cor")
+	var mk2 := LiveField.marker_kit({"shirt": Color("#1f4fc8")})
+	check(Color(mk2.shirt) != Color("#1f4fc8"), "time de camisa azul: marcador com outra cor")
+	# parado com a bola: ele chega e tenta o bote
+	var tries0 := int(lf.stats.lost) + int(lf.stats.beaten)
+	for i in 360:
+		lf._sim(LiveField.STEP)
+		if int(lf.stats.lost) + int(lf.stats.beaten) > tries0: break
+	check(int(lf.stats.lost) + int(lf.stats.beaten) > tries0, "parado com a bola: o marcador chega e dá o bote")
+	# chance: devagar é fácil perder; em disparo é difícil
+	_give_ball(Vector3(0, 0, 40.0))
+	lf.hero_vel = Vector3.ZERO
+	var l0 := int(lf.stats.lost)
+	check(lf.tackle_try(0.5) and not lf.has_ball and int(lf.stats.lost) == l0 + 1, "devagar: bote médio tira a bola (DESARME)")
+	check(lf._banner.text == "DESARME!", "aviso de desarme")
+	_give_ball(Vector3(0, 0, 40.0))
+	lf.hero_vel = Vector3(0, 0, -LiveField.SPRINT * 0.9)
+	check(not lf.tackle_try(0.5) and lf.has_ball, "em disparo: o mesmo bote não pega (PASSOU)")
+	check(lf._banner.text == "PASSOU DO MARCADOR!", "aviso de drible no marcador")
+	# bola solta perto dele: afasta para longe do gol
+	lf.has_ball = false
+	lf.ball.carrier = null
+	lf._restart_t = -1.0
+	lf._mark_cool = 0.0
+	lf.ball.place(lf.marker.position + Vector3(0, LiveBall.R, -0.5))
+	var c0 := int(lf.stats.events.get("clear", 0))
+	for i in 90:
+		lf._sim(LiveField.STEP)
+		if int(lf.stats.events.get("clear", 0)) > c0: break
+	check(int(lf.stats.events.get("clear", 0)) > c0 and lf.ball.vel.z > 0.0, "bola solta perto do marcador: ele afasta para longe do gol")
+	# desligar
+	lf.set_marker(false)
+	_give_ball(Vector3(0, 0, 40.0))
+	var t1 := int(lf.stats.lost) + int(lf.stats.beaten)
+	for i in 240: lf._sim(LiveField.STEP)
+	check(not lf.marker.visible and int(lf.stats.lost) + int(lf.stats.beaten) == t1 and lf.has_ball, "sem marcador ninguém tira a bola")
 	lf.kickoff()
