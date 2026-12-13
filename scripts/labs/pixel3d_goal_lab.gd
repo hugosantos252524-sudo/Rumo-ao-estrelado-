@@ -83,6 +83,16 @@ var score_fn := Callable()
 var strip_text := ""
 var shot_log: Array[String] = []
 var _goal_at := Vector3.ZERO
+# v24.0 (Fase 10): efeitos discretos. Todos somem com "movimento reduzido"; o rastro também no ECONÔMICO.
+const TRAIL_N := 12
+const TRAIL_MIN_SPEED := 14.0
+var _trail: MeshInstance3D
+var _trail_im: ImmediateMesh
+var _trail_pts := PackedVector3Array()
+var trail_count := 0             # pontos do rastro no último quadro (testes)
+var _vig: ColorRect
+var vignette_k := 0.0            # força da borda escura da câmera lenta (testes)
+var _ui_t := 0.0
 var _hint: Label
 var _power_bg: ColorRect
 var _power_fill: ColorRect
@@ -178,6 +188,17 @@ func _build_view() -> void:
 	post.shader = sh
 	svc.material = post
 	add_child(svc)
+	_vig = ColorRect.new()
+	_vig.name = "VinhetaCameraLenta"
+	_vig.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vsh := Shader.new()
+	vsh.code = "shader_type canvas_item;\nuniform float k = 0.0;\nvoid fragment() {\n\tvec2 d = (UV - 0.5) * vec2(1.0, 0.72);\n\tfloat v = smoothstep(0.30, 0.68, length(d));\n\tCOLOR = vec4(0.0, 0.0, 0.0, v * k);\n}\n"
+	var vm := ShaderMaterial.new()
+	vm.shader = vsh
+	_vig.material = vm
+	_vig.visible = false
+	add_child(_vig)
 	sv = SubViewport.new()
 	sv.own_world_3d = true
 	sv.msaa_3d = Viewport.MSAA_DISABLED
@@ -505,6 +526,7 @@ func restart() -> void:
 	_strip.visible = false
 	strip_text = ""
 	shot_log.clear()
+	_trail_pts.clear()
 	_hint.visible = false
 	_power_bg.visible = false
 	world.set_excite(0.2)
@@ -710,6 +732,7 @@ func _process(delta: float) -> void:
 			f.speed_scale = time_k
 	_slowmo_check()
 	_update_camera(delta)
+	_update_fx_ui(delta)
 	# na partida: se o aparelho não aguenta, cai para o perfil econômico (vale até fechar o jogo)
 	if match_mode and profile_name == "EQUILIBRADO" and _fps_hist.size() >= 3 and fps_avg < 26.0:
 		auto_profile = "ECONOMICO"
@@ -995,6 +1018,14 @@ func _finish(r: String, detail: String) -> void:
 
 func _show_banner() -> void:
 	if result == "": return
+	if not _banner.visible:
+		# v24.0 (Fase 10): entra crescendo de leve e assenta (só aparece, com movimento reduzido)
+		_banner.pivot_offset = _banner.size * 0.5
+		_banner.modulate.a = 0.0
+		_banner.scale = Vector2.ONE if reduced else Vector2(1.35, 1.35)
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(_banner, "modulate:a", 1.0, 0.18)
+		if not reduced: tw.tween_property(_banner, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_banner.visible = true
 	_banner_sub.visible = true
 	_banner.text = {"GOL": "GOL!", "DEFESA": "DEFESA!", "ERRO": "ERROU!", "TRAVE": "NA TRAVE!", "IMPEDIMENTO": "IMPEDIMENTO"}.get(result, result)
@@ -1004,6 +1035,61 @@ func _show_banner() -> void:
 	if result == "IMPEDIMENTO": _banner_sub.text = result_detail
 	elif result == "DEFESA" and rebound_show: _banner_sub.text = "%s · A BOLA SOBRA NA ÁREA!" % result_detail
 	_show_strip()
+
+## v24.0 (Fase 10): efeitos discretos de interface e de lance.
+func _update_fx_ui(delta: float) -> void:
+	_ui_t += delta
+	# aviso do swipe: pulsa de leve enquanto espera o gesto
+	if _hint.visible and stage == "C" and not reduced:
+		_hint.modulate.a = 0.8 + 0.2 * sin(_ui_t * 3.4)
+	else:
+		_hint.modulate.a = 1.0
+	# câmera lenta: a borda da imagem escurece um pouco (some quando a velocidade volta)
+	vignette_k = 0.0 if reduced else clampf((1.0 - time_k) / 0.6, 0.0, 1.0) * 0.5
+	_vig.visible = vignette_k > 0.01
+	if _vig.visible: (_vig.material as ShaderMaterial).set_shader_parameter("k", vignette_k)
+	_update_trail()
+
+## Rastro da bola: fita fina e transparente atrás da bola rápida (nada de partícula: uma malha só).
+func _update_trail() -> void:
+	if _trail == null:
+		_trail_im = ImmediateMesh.new()
+		_trail = MeshInstance3D.new()
+		_trail.name = "RastroDaBola"
+		_trail.top_level = true
+		_trail.mesh = _trail_im
+		_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_trail.material_override = m
+		ball.get_parent().add_child(_trail)
+	var on := not reduced and profile_name != "ECONOMICO" and ball.flying and ball.vel.length() > TRAIL_MIN_SPEED
+	if on:
+		_trail_pts.append(ball.global_position)
+		while _trail_pts.size() > TRAIL_N: _trail_pts.remove_at(0)
+	elif _trail_pts.size() > 0:
+		_trail_pts.remove_at(0)       # some pela cauda em poucos quadros
+		if _trail_pts.size() > 0: _trail_pts.remove_at(0)
+	trail_count = _trail_pts.size()
+	_trail_im.clear_surfaces()
+	var n := _trail_pts.size()
+	if n < 3: return
+	var cp := cam.global_position
+	_trail_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in n:
+		var p := _trail_pts[i]
+		var a := float(i) / float(n - 1)
+		var d := (_trail_pts[mini(i + 1, n - 1)] - _trail_pts[maxi(i - 1, 0)])
+		var side := d.cross(cp - p)
+		side = side.normalized() * P3DBall.R * 0.7 * a if side.length() > 0.0001 else Vector3.ZERO
+		_trail_im.surface_set_color(Color(1.0, 0.98, 0.9, 0.38 * a * a))
+		_trail_im.surface_add_vertex(p + side)
+		_trail_im.surface_set_color(Color(1.0, 0.98, 0.9, 0.38 * a * a))
+		_trail_im.surface_add_vertex(p - side)
+	_trail_im.surface_end()
 
 ## v23.9 (Fase 9): faixa de TV com o autor do gol, o minuto e o placar atualizado.
 ## O placar vem do MatchEngine (score_fn); a cena nunca soma gol por conta própria.

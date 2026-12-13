@@ -1803,6 +1803,16 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 102. Versão 24.0 (Visual Upgrade 2.0, Fase 10: interface e efeitos discretos)
+
+- `pixel3d_goal_lab.gd`: `_update_fx_ui(delta)` roda depois de `_update_camera` em `_process`.
+  - Rastro: `RastroDaBola` (`MeshInstance3D` com `ImmediateMesh`, `top_level`, sem sombra, material sem luz e com transparência), faixa de triângulos virada para a câmera com os últimos `TRAIL_N` (12) pontos da bola, largura até 0,7·R e alfa 0,38·a². Liga com `ball.flying`, velocidade acima de `TRAIL_MIN_SPEED` (14 m/s), fora do `reduced` e do ECONOMICO; desliga tirando 2 pontos por quadro. `trail_count` exposto para os testes.
+  - Vinheta: `VinhetaCameraLenta` (`ColorRect` com shader de canvas, logo acima do `SubViewportContainer` e abaixo dos textos). `vignette_k = clamp((1 − time_k)/0,6)·0,5`, zero com `reduced`.
+  - Aviso do swipe: alfa `0,8 + 0,2·sin(3,4·t)` na etapa C (1 com `reduced`).
+  - `_show_banner()`: na primeira vez, o letreiro entra de 1,35× para 1× (TRANS_BACK, 0,32 s) com fade de 0,18 s; com `reduced`, só o fade.
+- `goal_cine_test` ganha 8 verificações (rastro aparece e some, letreiro assenta, vinheta segue a fórmula, sem vinheta depois do lance, aviso pulsa, movimento reduzido sem nada disso, ECONÔMICO sem rastro). Com `CINE_OUT`, salva também `rastro.png`.
+- Save: nada muda.
+
 ## 101. Versão 23.9 (Visual Upgrade 2.0, Fase 9: câmera e faixa do gol)
 
 - `pixel3d_goal_lab.gd`: enquadramento `net_back` (atrás do fundo da rede, na linha de `_goal_at`, olhando para o campo; FOV 52 para caber no retrato). Na etapa E, com gol, `cine` e sem `reduced`: 0,5 s em `goal_side` e 0,8 s em `net_back` (a etapa continua com 1,3 s). `_goal_at` guarda onde a bola cruzou a linha; `shot_log` registra os enquadramentos.

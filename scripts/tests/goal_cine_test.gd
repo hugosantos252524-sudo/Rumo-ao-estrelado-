@@ -6,6 +6,11 @@ var ok := 0
 var fail := 0
 var lab: Control
 var calls := 0
+# v24.0 (Fase 10): medidas dos efeitos discretos, coletadas a cada quadro
+var trail_max := 0
+var vig_max := 0.0
+var vig_bad := 0
+var hint_min := 1.0
 
 func _check(c: bool, msg: String, extra := "") -> void:
 	if c: ok += 1
@@ -59,6 +64,12 @@ func _ready() -> void:
 	_check(sr.position.y > r.y * 0.55 and sr.end.y < r.y * 0.85 and sr.size.x <= r.x, "faixa dentro da tela, abaixo do gol e longe dos botões", str(sr))
 	await _to_stage("FIM", 10.0)
 	_check(lab.stage == "FIM" and lab.result == "GOL", "o lance termina normalmente")
+	_check(trail_max >= 3, "rastro discreto atrás da bola rápida", str(trail_max))
+	_check(lab.trail_count == 0, "o rastro some quando a bola para", str(lab.trail_count))
+	_check(lab._banner.scale.is_equal_approx(Vector2.ONE) and is_equal_approx(lab._banner.modulate.a, 1.0), "o letreiro do gol entra crescendo e assenta no tamanho normal", str(lab._banner.scale))
+	_check(vig_bad == 0, "a borda escura acompanha a câmera lenta (some na velocidade normal)", "max %.2f, fora de hora %d" % [vig_max, vig_bad])
+	_check(not lab._vig.visible and lab.vignette_k == 0.0, "sem borda escura depois do lance")
+	_check(hint_min < 0.9, "o aviso do swipe pulsa de leve", "%.2f" % hint_min)
 	# 2) defesa: sem faixa e sem câmera atrás da rede
 	await _play({"outcome": "DEFESA", "scorer": "Teste", "minute": "40", "score_fn": score, "cine": true})
 	await _to_stage("FIM", 16.0)
@@ -81,15 +92,29 @@ func _ready() -> void:
 	await _to_stage("FIM", 14.0)
 	_check(lab.result == "GOL" and not lab.shot_log.has("net_back"), "movimento reduzido: sem o corte de câmera", str(lab.shot_log))
 	_check(lab.strip_text.begins_with("GOL DE TESTE · 88'"), "movimento reduzido: a faixa continua")
+	_check(trail_max == 0 and vig_max == 0.0 and hint_min >= 0.999, "movimento reduzido: sem rastro, sem borda escura e sem pulsar", "%d %.2f %.2f" % [trail_max, vig_max, hint_min])
 	lab.set_reduced(false)
+	# 6) perfil ECONÔMICO: sem rastro (custo zero no aparelho fraco)
+	lab.set_profile("ECONOMICO")
+	await _play({"outcome": "GOL", "cine": true, "quality": "economico"})
+	await _to_stage("FIM", 14.0)
+	_check(lab.result == "GOL" and trail_max == 0, "perfil econômico: sem rastro", str(trail_max))
+	lab.set_profile("EQUILIBRADO")
 	var src := FileAccess.get_file_as_string("res://scripts/labs/pixel3d_goal_lab.gd")
 	_check(not ("sc[0] +=" in src) and not ("sc[1] +=" in src), "a cena do gol não altera o placar")
 	print("CÂMERA E FAIXA DO GOL: %d verificações, %d falha(s) em %.1fs" % [ok + fail, fail, (Time.get_ticks_msec() - t0) / 1000.0])
 	get_tree().quit(1 if fail > 0 else 0)
 
 func _play(opts: Dictionary) -> void:
+	trail_max = 0
+	vig_max = 0.0
+	vig_bad = 0
+	hint_min = 1.0
 	lab.play_match(opts)
 	await _to_stage("C", 12.0)
+	for _k in 25:
+		await get_tree().process_frame
+		_sample()
 	var p0: Vector2 = lab.screen_of(lab.ball.position) + Vector2(0, 30)
 	var p1: Vector2 = lab.screen_of(Vector3(2.4, 1.3, 0.0))
 	var pts := PackedVector2Array()
@@ -102,7 +127,21 @@ func _to_stage(st: String, limit: float) -> void:
 	while lab.stage != st and t < limit:
 		if st != "FIM" and lab.stage == "FIM": return
 		await get_tree().process_frame
+		_sample()
 		t += get_process_delta_time()
+
+var _trail_shot := false
+
+func _sample() -> void:
+	trail_max = maxi(trail_max, lab.trail_count)
+	if not _trail_shot and lab.trail_count >= 8 and OS.get_environment("CINE_OUT") != "":
+		_trail_shot = true
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("CINE_OUT") + "/rastro.png")
+	vig_max = maxf(vig_max, lab.vignette_k)
+	# a borda acompanha a câmera lenta: 0 na velocidade normal, até 0,5 quando a cena está a 40%
+	var want := 0.0 if lab.reduced else clampf((1.0 - lab.time_k) / 0.6, 0.0, 1.0) * 0.5
+	if absf(lab.vignette_k - want) > 0.001: vig_bad += 1
+	if lab.stage == "C" and lab._hint.visible: hint_min = minf(hint_min, lab._hint.modulate.a)
 
 func _until_shot(n: String, limit: float) -> void:
 	var t := 0.0

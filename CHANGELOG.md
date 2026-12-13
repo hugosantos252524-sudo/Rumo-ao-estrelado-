@@ -2,9 +2,18 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 24.0 (13/12/2026): Visual Upgrade 2.0, Fase 10 (interface e efeitos discretos)
+
+- Rastro da bola: uma fita fina e clara atrás da bola nos chutes rápidos (acima de 50 km/h), que some em poucos quadros quando a bola para. Desligado no perfil ECONÔMICO.
+- Câmera lenta com a borda da imagem escurecendo de leve, na medida exata da lentidão; volta ao normal junto com a velocidade.
+- O letreiro "GOL!" (e "DEFESA!", "ERROU!"…) entra crescendo e assenta no tamanho normal.
+- O aviso "DESLIZE O DEDO…" pulsa devagar enquanto espera o chute.
+- Com "animações reduzidas" ligado, nada disso aparece (só o letreiro, sem crescer).
+- Carreira, saves, partidas e regras não mudam.
+
 ## 23.9 (13/12/2026): Visual Upgrade 2.0, Fase 9 (câmera e faixa do gol)
 
-- Câmera atrás da rede: no gol, depois da vista lateral, a câmera passa para trás do gol, na linha da bola, e mostra a rede balançando com o goleiro batido no chão e o atacante ao fundo. Com "movimento reduzido" ligado, o corte não acontece.
+- Câmera atrás da rede: no gol, depois da vista lateral, a câmera passa para trás do gol, na linha da bola, e mostra a rede balançando com o goleiro batido no chão e o atacante ao fundo. Com "animações reduzidas" ligado, o corte não acontece.
 - Faixa de TV do gol na partida: nome (ou apelido) do jogador, o minuto e o placar atualizado (ex.: "GOL DE RAFA · 11'" / "LOBOS FC 1 x 0 LEÕES FC"), na ordem mandante x visitante.
   - O placar é lido do MatchEngine na hora: a cena nunca soma gol por conta própria.
   - Gol de companheiro com passe seu aparece como "GOL! PASSE DE …".

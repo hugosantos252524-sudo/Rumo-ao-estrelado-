@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_240",
+   "version": "24.0",
+   "type": "update",
+   "title": "Atualização 24.0: detalhes no chute",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "Pequenos detalhes deixam o lance mais bonito.\n\n• A bola deixa um rastro leve nos chutes fortes.\n• Na câmera lenta, a borda da tela escurece um pouco.\n• O letreiro \"GOL!\" entra com um pulo.\n\nSe preferir menos movimento, ligue \"animações reduzidas\" nas Configurações. As suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_239",
    "version": "23.9",
    "type": "update",
    "title": "Atualização 23.9: o gol com cara de TV",
    "date": "2026-12-13",
-   "featured": true,
    "body": "O seu gol agora aparece como na transmissão.\n\n• Depois do chute, a câmera vai para trás da rede: dá para ver a rede balançando e o goleiro batido.\n• Uma faixa mostra quem marcou, o minuto e o placar atualizado.\n• Quando o gol sai de um passe seu, a faixa mostra a assistência.\n\nAs suas carreiras continuam exatamente como estavam."
   },
   {
