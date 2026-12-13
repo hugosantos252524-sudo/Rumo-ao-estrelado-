@@ -110,6 +110,23 @@ func slot_meta(slot: int) -> Dictionary:
 	if doc.is_empty(): doc = _read(path(slot) + ".bak")
 	return doc.get("meta", {})
 
+## v24.6: data e hora do último salvamento do espaço ("" se vazio). Lê o campo saved_at que o
+## arquivo já grava; o formato do save não muda.
+func slot_saved_at(slot: int) -> String:
+	var doc := _read(path(slot))
+	if doc.is_empty(): doc = _read(path(slot) + ".bak")
+	var t := float(doc.get("saved_at", 0.0))
+	if t <= 0.0: return ""
+	var d := Time.get_datetime_dict_from_unix_time(int(t + Time.get_time_zone_from_system().get("bias", 0) * 60))
+	return "%02d/%02d/%04d %02d:%02d" % [d.day, d.month, d.year, d.hour, d.minute]
+
+## v24.6: texto que identifica a carreira de um espaço (nome, posição, clube e temporada).
+func slot_label(slot: int) -> String:
+	var m := slot_meta(slot)
+	if m.is_empty(): return ""
+	var pos := String(m.get("pos", ""))
+	return "%s%s · %s · Temporada %d" % [String(m.get("n", "")), (" (%s)" % pos) if pos != "" else "", String(m.get("club", "")), int(m.get("seas", 1))]
+
 func has_slot(slot: int) -> bool:
 	return not slot_meta(slot).is_empty()
 

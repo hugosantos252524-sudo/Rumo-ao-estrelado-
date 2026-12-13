@@ -307,6 +307,12 @@ func _slots(new_game: bool) -> void:
 				box.add_child(UI.option("ESPAÇO %d · vazio" % i, "Começar aqui", func(): _start(n)))
 			continue
 		var d := "%s · OVR %d · %s · Temporada %d\n%s" % [meta.n, meta.ovr, meta.club, meta.seas, meta.date]
+		# v24.6: posição e quando foi o último salvamento
+		var extra := []
+		if String(meta.get("pos", "")) != "": extra.append(String(meta.pos))
+		var sv := SaveManager.slot_saved_at(i)
+		if sv != "": extra.append("salvo em " + sv)
+		if not extra.is_empty(): d += "\n" + " · ".join(extra)
 		var row := UI.hbox(10)
 		row.add_child(UI.option("ESPAÇO %d" % i, d, _confirm_overwrite.bind(n) if new_game else _load.bind(n)))
 		row.add_child(UI.tex(Assets.slot_face(meta), Vector2(90, 104)))
@@ -321,12 +327,18 @@ func _start(slot: int) -> void:
 	main.go("creation" if String(SaveManager.settings.get("creator", "editor")) == "classico" else "creator")
 
 func _confirm_overwrite(slot: int) -> void:
-	main.modal("Substituir carreira?", "O espaço %d já tem uma carreira. Ela será apagada." % slot, [
+	main.modal("Substituir carreira?", "O espaço %d tem a carreira de:\n%s\n\nEla será apagada quando a nova carreira começar. As outras carreiras não mudam." % [slot, SaveManager.slot_label(slot)], [
 		{"t": "SUBSTITUIR", "cb": func(): _start(slot)}, {"t": "CANCELAR", "style": "ghost"}])
 
+## v24.6: apagar pede duas confirmações e mostra de quem é a carreira (nome, clube e temporada).
+## Só os arquivos deste espaço são apagados; as outras carreiras e as configurações não mudam.
 func _confirm_delete(slot: int) -> void:
-	main.modal("Apagar carreira?", "Isso não pode ser desfeito.", [
-		{"t": "APAGAR", "cb": _delete.bind(slot)}, {"t": "CANCELAR", "style": "ghost"}])
+	main.modal("Apagar carreira?", "Espaço %d:\n%s\n\nA carreira, o save e a cópia de segurança deste espaço serão apagados para sempre. As outras carreiras não mudam." % [slot, SaveManager.slot_label(slot)], [
+		{"t": "CANCELAR", "style": "ghost"}, {"t": "CONTINUAR", "cb": func(): _confirm_delete2(slot)}])
+
+func _confirm_delete2(slot: int) -> void:
+	main.modal("Tem certeza?", "Apagar para sempre a carreira de %s?\nIsso não pode ser desfeito." % String(SaveManager.slot_meta(slot).get("n", "")), [
+		{"t": "CANCELAR", "style": "ghost"}, {"t": "SIM, APAGAR", "cb": _delete.bind(slot)}])
 
 func _delete(slot: int) -> void:
 	SaveManager.delete_slot(slot)

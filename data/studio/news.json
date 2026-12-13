@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_246",
+   "version": "24.6",
+   "type": "update",
+   "title": "Atualização 24.6: carreiras protegidas",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "As suas carreiras mais protegidas.\n\n• Para apagar uma carreira, o jogo mostra de quem ela é (nome, clube e temporada) e pede confirmação duas vezes.\n• Começar uma carreira num espaço ocupado também mostra quem vai sair.\n• Cada espaço mostra a data e a hora do último salvamento.\n\nApagar um espaço nunca mexe nas outras carreiras."
+  },
+  {
    "id": "update_245",
    "version": "24.5",
    "type": "update",
    "title": "Atualização 24.5: novas comemorações",
    "date": "2026-12-13",
-   "featured": true,
    "body": "Mais festa no gol!\n\n• Três comemorações novas: aviãozinho, pedir silêncio e dancinha.\n• A câmera da comemoração mostra o seu jogador inteiro, sem o letreiro cobrir o rosto.\n• Na preparação do chute, o jogador não sai mais da tela.\n\nAs suas carreiras continuam exatamente como estavam."
   },
   {

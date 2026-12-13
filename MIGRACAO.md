@@ -1803,6 +1803,13 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 108. Versão 24.6 (gerenciador de carreiras)
+
+- `save_manager.gd`: `slot_saved_at(slot)` (lê o `saved_at` que o arquivo já grava, no fuso do aparelho) e `slot_label(slot)` ("Nome (Pos) · Clube · Temporada N"). Só leitura; `SAVE_VERSION` continua 3.
+- `menu_screen.gd` (vale também para `menu3d_screen.gd`, que herda dele): `_confirm_delete` → `_confirm_delete2` → `_delete`; `_confirm_overwrite` mostra o rótulo. `delete_slot` continua apagando só `slot_N.json`, `.bak` e `.tmp` do espaço escolhido.
+- `scripts/tests/slots_test.gd` + `scenes/tests/slots_test.tscn`: guarda os saves existentes, cria carreiras nos espaços 1 e 2, apaga o 1 pelo fluxo do menu (cancelar, continuar, confirmar) e confere o espaço 2 byte a byte; devolve os saves no fim. Entrou na bateria.
+- O robô (`monkey`) já evitava botões "APAGAR".
+
 ## 107. Versão 24.5 (comemorações novas e câmeras)
 
 - `p3d_rig.gd`: animações `aviao`, `silencio` e `danca` (poses `P_PLANE_SOFT`, `P_SHH`, `P_SHH2`, `P_DANCE_A`), incluídas em `CELEBRATIONS`, `GROUNDED` e `ANIM_EXPR`. `goal_fx_test` passa a verificar os pés no chão das 9 comemorações (24 verificações).

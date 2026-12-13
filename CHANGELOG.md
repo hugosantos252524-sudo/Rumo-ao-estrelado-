@@ -2,6 +2,14 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 24.6 (13/12/2026): carreiras mais seguras ao apagar
+
+- Apagar carreira agora pede duas confirmações. A primeira mostra de quem é a carreira (nome, posição, clube e temporada) e explica que só aquele espaço some. A segunda pede "SIM, APAGAR". Um toque sem querer não apaga mais nada.
+- Substituir carreira (começar uma nova num espaço ocupado) mostra o nome e o clube da carreira que vai sair.
+- A lista de espaços mostra a posição e a data e hora do último salvamento de cada carreira.
+- Teste novo (`slots_test`): cria duas carreiras, apaga uma pelo menu e confere que a outra continua idêntica, byte a byte, no mesmo dia.
+- Nada muda no formato do save. A data mostrada já era gravada em todos os saves.
+
 ## 24.5 (13/12/2026): comemorações novas e câmeras mais bonitas
 
 - Três comemorações novas no gol do lance 3D: aviãozinho (braços abertos, inclinando de um lado para o outro), pedir silêncio (dedo na frente da boca) e dancinha. Agora são 9 comemorações sorteadas.
