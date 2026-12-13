@@ -2,6 +2,15 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 24.5 (13/12/2026): comemorações novas e câmeras mais bonitas
+
+- Três comemorações novas no gol do lance 3D: aviãozinho (braços abertos, inclinando de um lado para o outro), pedir silêncio (dedo na frente da boca) e dancinha. Agora são 9 comemorações sorteadas.
+- Comemoração do gol: a câmera ficou mais afastada. O jogador aparece inteiro e o letreiro "GOL!" não cobre mais o rosto (antes a câmera ficava colada no corpo e cortava os braços).
+- Preparação do chute: o giro da câmera ficou mais aberto e o jogador não sai mais pela borda da tela em nenhum momento do giro.
+- Menu: o título da novidade em destaque termina em "…" quando é comprido (antes era cortado no meio da palavra).
+- Treino: o card do Campo ao Vivo não fala mais em "protótipo".
+- Nada muda no save. Carreira, partidas e regras não mudam.
+
 ## 24.4 (13/12/2026): chutes e impedimento que fazem sentido no lance 3D
 
 - Chutes no lance 3D: um gesto bem feito (deslize na direção do gol) agora quase sempre leva a bola no alvo. Quando não vira gol, o mais comum passa a ser a defesa do goleiro, e não a bola para fora. Antes, mesmo com o gesto certo, cerca de 4 em cada 10 chutes iam para fora; agora são cerca de 2 em 10. Gesto torto continua errando mais. A chance de gol não mudou.

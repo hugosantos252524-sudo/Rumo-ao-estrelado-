@@ -311,6 +311,8 @@ func _carousel() -> void:
 	_car_title.position = Vector2(224, 58)
 	_car_title.size = Vector2(400, 30)
 	_car_title.clip_text = true
+	# v24.5: título comprido termina em reticências (antes era cortado no meio da palavra)
+	_car_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_car_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(_car_title)
 	_car_body = UI.label("", 17, UI.MUTED)

@@ -1279,8 +1279,8 @@ func _shot_xf(n: String, dt: float) -> Array:
 			# gira da lateral para trás do atacante: termina perto da câmera do swipe
 			var ang := 0.25 if reduced else maxf(0.12, 1.05 - _cam_clock * 0.34)
 			# centro puxado para o atacante e raio maior: o corpo inteiro cabe no retrato
-			var c := sp.lerp(ball_spot, 0.4) + Vector3(0, 0.75, 0)
-			return [_look(c + Vector3(sin(ang) * 7.6, 1.0, cos(ang) * 7.6), c), 40.0]
+			var c := sp.lerp(ball_spot, 0.45) + Vector3(0, 0.75, 0)
+			return [_look(c + Vector3(sin(ang) * 8.0, 1.05, cos(ang) * 8.0), c), 44.0]
 		"swipe":
 			match cam_mode:
 				# câmera por cima do ombro: a bola fica acima dos botões e o gol no terço de cima
@@ -1320,8 +1320,10 @@ func _shot_xf(n: String, dt: float) -> Array:
 			return [_look(mpos, gpt.lerp(kick_spot, 0.3)), 52.0]
 		"celebrate":
 			var a := 0.9 + (0.0 if reduced else _cam_clock * 0.3)
-			var c2 := sp + Vector3(0, 0.95, 0)
-			return [_look(c2 + Vector3(sin(a) * 4.2, 0.45, cos(a) * 4.2), c2), 40.0]
+			# v24.5: mais afastada e mirando acima da cabeça: o jogador inteiro fica na metade de baixo
+			# e o letreiro (GOL!/ERROU!) não cobre o rosto
+			var c2 := sp + Vector3(0, 1.35, 0)
+			return [_look(c2 + Vector3(sin(a) * 6.2, 0.95, cos(a) * 6.2), c2), 42.0]
 	return [cam.global_transform, cam.fov]
 
 func _update_camera(delta: float) -> void:

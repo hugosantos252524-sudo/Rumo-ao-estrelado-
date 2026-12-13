@@ -69,8 +69,8 @@ func _challenge(s: Dictionary) -> void:
 ## v23.0 GAMEPLAY AO VIVO (Fase 1): campo inteiro em 3D para correr com a bola. Treino livre: não gasta
 ## o dia, não dá XP e não grava nada (a ligação com a carreira vem na Fase 6).
 func _live_field() -> void:
-	var v := UI.section(box, "CAMPO AO VIVO · NOVO", UI.GOLD)
-	v.add_child(UI.small("Protótipo da nova partida jogável: segure o dedo no campo para correr, encoste na bola para conduzir. Treino livre: não gasta o dia nem altera a carreira."))
+	var v := UI.section(box, "CAMPO AO VIVO · TREINO LIVRE", UI.GOLD)
+	v.add_child(UI.small("Segure o dedo no campo para correr e encoste na bola para conduzir. Treino livre: não gasta o dia nem altera a carreira."))
 	v.add_child(UI.button("ENTRAR NO CAMPO", open_live_field, "gold"))
 
 func open_live_field() -> Control:

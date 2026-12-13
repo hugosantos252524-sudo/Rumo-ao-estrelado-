@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_245",
+   "version": "24.5",
+   "type": "update",
+   "title": "Atualização 24.5: novas comemorações",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "Mais festa no gol!\n\n• Três comemorações novas: aviãozinho, pedir silêncio e dancinha.\n• A câmera da comemoração mostra o seu jogador inteiro, sem o letreiro cobrir o rosto.\n• Na preparação do chute, o jogador não sai mais da tela.\n\nAs suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_244",
    "version": "24.4",
    "type": "update",
    "title": "Atualização 24.4: chutes e impedimento",
    "date": "2026-12-13",
-   "featured": true,
    "body": "O lance 3D ficou mais justo e mais bonito.\n\n• Chute bem feito vai no gol: quando não entra, o goleiro defende, em vez de a bola sair.\n• Impedimento agora é marcado na hora do chute, com bandeira e apito.\n• Câmeras novas: o seu jogador aparece inteiro, e no chute para fora você vê a bola passando do lado do gol.\n• A partida volta mais rápido depois de um lance sem gol.\n\nAs suas carreiras continuam exatamente como estavam."
   },
   {

@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 107. Versão 24.5 (comemorações novas e câmeras)
+
+- `p3d_rig.gd`: animações `aviao`, `silencio` e `danca` (poses `P_PLANE_SOFT`, `P_SHH`, `P_SHH2`, `P_DANCE_A`), incluídas em `CELEBRATIONS`, `GROUNDED` e `ANIM_EXPR`. `goal_fx_test` passa a verificar os pés no chão das 9 comemorações (24 verificações).
+- `pixel3d_goal_lab.gd`: câmera `celebrate` com raio 6,2, altura +0,95 m e mira em 1,35 m (antes raio 4,2, colada no corpo); `orbit` com raio 8,0 e campo de visão 44°.
+- `menu3d_screen.gd`: título do carrossel com `OVERRUN_TRIM_ELLIPSIS`. `training_screen.gd`: texto do Campo ao Vivo sem "protótipo".
+- A animação continua sem decidir nada: o resultado vem do MatchEngine.
+- Save: nada muda.
+
 ## 106. Versão 24.4 (chutes, impedimento, câmeras e ritmo do lance 3D)
 
 - `MatchEngine.choose()` (ramo do chute que não vira gol): com intenção vinda do gesto, o sorteio de defesa é multiplicado por `SAVE_ROLL_ON_TARGET` (0,55, gesto no alvo) ou `SAVE_ROLL_OFF_TARGET` (1,3, gesto torto). O impedimento no chute usa `OFFSIDE_SHOT_K` (0,6). A probabilidade de gol e o número de sorteios não mudam (as sementes antigas dão o mesmo placar quando o lance vira gol).

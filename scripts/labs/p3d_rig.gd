@@ -252,9 +252,9 @@ const SOLE := Vector3(0, -0.425, -0.05)
 const GROUND_Y := -0.015
 ## Animações paradas que ficam com os pés no chão (sem flutuar); "_air" nas poses marca um salto de verdade.
 const GROUNDED := ["idle", "preparo", "comemora", "lamento", "aplaude", "taca", "taca_loop", "pula", "vitoria", "alonga", "pose", "giro", "espera",
-	"cruza_bracos", "aponta"]
+	"cruza_bracos", "aponta", "aviao", "silencio", "danca"]
 ## Fase 9: comemorações de gol disponíveis (a cena do gol escolhe uma pelo tipo de gol).
-const CELEBRATIONS := ["comemora", "joelhos", "cruza_bracos", "aponta", "vitoria", "pula"]
+const CELEBRATIONS := ["comemora", "joelhos", "cruza_bracos", "aponta", "vitoria", "pula", "aviao", "silencio", "danca"]
 
 ## Escolhe a comemoração pelo jeito do gol (detalhe do lance) e por um sorteio do gerador da cena.
 ## Só muda a animação: placar e estatísticas continuam vindo do MatchEngine.
@@ -289,7 +289,7 @@ func play(n: String, blend := 0.12) -> void:
 
 ## v22.9: o rosto do jogador criado acompanha o momento (comemora sorrindo, lamenta triste...).
 const ANIM_EXPR := {"comemora": "comemorando", "pula": "comemorando", "taca": "comemorando", "taca_loop": "comemorando",
-	"vitoria": "comemorando", "joelhos": "comemorando", "aponta": "comemorando", "cruza_bracos": "confiante", "aplaude": "sorrindo", "lamento": "triste", "chute": "determinado", "sprint": "determinado",
+	"vitoria": "comemorando", "joelhos": "comemorando", "aviao": "comemorando", "silencio": "confiante", "danca": "sorrindo", "aponta": "comemorando", "cruza_bracos": "confiante", "aplaude": "sorrindo", "lamento": "triste", "chute": "determinado", "sprint": "determinado",
 	"drible": "determinado", "passe": "determinado", "bote": "determinado", "carrinho": "determinado", "queda": "bravo",
 	"preparo": "determinado", "alonga": "serio", "pose": "confiante"}
 
@@ -454,6 +454,16 @@ const P_KNEE_SLIDE := {"_y": -0.38, "_hr": Vector3(-0.05, 0, 0), "spine": Vector
 const P_KNEE_SLIDE2 := {"_y": -0.38, "_hr": Vector3(-0.05, 0, 0), "spine": Vector3(0.4, 0, 0), "head": Vector3(-0.4, 0, 0),
 	"arm_l": Vector3(0.1, 0, -2.6), "arm_r": Vector3(0.1, 0, 2.6), "fore_l": Vector3(0, 0, -0.15), "fore_r": Vector3(0, 0, 0.15),
 	"leg_l": Vector3(0.08, 0, -0.06), "shin_l": Vector3(-1.95, 0, 0), "leg_r": Vector3(0.08, 0, 0.06), "shin_r": Vector3(-1.95, 0, 0)}
+## v24.4+: mais comemorações. Aviãozinho: braços abertos, inclinando de um lado para o outro;
+## silêncio: dedo na frente da boca pedindo silêncio à torcida adversária; dança: quadril e braços no ritmo.
+const P_PLANE_SOFT := {"arm_l": Vector3(0.05, 0, -1.5), "arm_r": Vector3(0.05, 0, 1.5), "fore_l": Vector3(0, 0, -0.08), "fore_r": Vector3(0, 0, 0.08),
+	"spine": Vector3(-0.12, 0, 0.2), "head": Vector3(-0.12, 0, -0.08), "leg_l": Vector3(0, 0, -0.06), "leg_r": Vector3(0, 0, 0.06)}
+const P_SHH := {"spine": Vector3(-0.06, 0, 0), "head": Vector3(-0.05, 0, 0), "arm_r": Vector3(1.0, 0, -0.6), "fore_r": Vector3(2.2, 0, -0.25),
+	"arm_l": Vector3(-0.15, 0, -0.32), "fore_l": Vector3(0.25, 0, 0), "leg_l": Vector3(0, 0, -0.1), "leg_r": Vector3(0, 0, 0.1)}
+const P_SHH2 := {"spine": Vector3(-0.06, -0.22, 0), "head": Vector3(-0.05, -0.28, 0), "arm_r": Vector3(1.0, 0, -0.6), "fore_r": Vector3(2.2, 0, -0.25),
+	"arm_l": Vector3(-0.15, 0, -0.32), "fore_l": Vector3(0.25, 0, 0), "leg_l": Vector3(0, 0, -0.1), "leg_r": Vector3(0, 0, 0.1)}
+const P_DANCE_A := {"_hr": Vector3(0, 0.25, 0.06), "spine": Vector3(0, -0.2, -0.1), "head": Vector3(0, -0.1, 0.12), "arm_l": Vector3(1.0, 0, -0.5), "fore_l": Vector3(1.4, 0, 0),
+	"arm_r": Vector3(-0.3, 0, 0.6), "fore_r": Vector3(1.2, 0, 0), "leg_l": Vector3(0.25, 0, -0.08), "shin_l": Vector3(-0.45, 0, 0), "leg_r": Vector3(0, 0, 0.12), "_y": -0.03}
 const P_ARMS_CROSS := {"spine": Vector3(0.08, 0, 0), "head": Vector3(-0.12, 0, 0), "arm_l": Vector3(0.6, 0, 0.32), "arm_r": Vector3(0.6, 0, -0.32),
 	"fore_l": Vector3(1.6, 0, 0.9), "fore_r": Vector3(1.6, 0, -0.9), "leg_l": Vector3(0, 0, -0.08), "leg_r": Vector3(0, 0, 0.08)}
 const P_ARMS_CROSS2 := {"spine": Vector3(0.1, 0, 0), "head": Vector3(-0.16, 0.18, 0), "arm_l": Vector3(0.6, 0, 0.32), "arm_r": Vector3(0.6, 0, -0.32),
@@ -729,6 +739,9 @@ func _make_lib() -> AnimationLibrary:
 		# Fase 9: comemorações novas (os joelhos ficam no gramado: a pose já põe o joelho no chão)
 		_add(lib, "joelhos", [[0.0, P_RUN_B], [0.1, P_RUN_B.merged({"leg_l": Vector3(0.35, 0, 0), "shin_l": Vector3(-1.3, 0, 0), "leg_r": Vector3(0.3, 0, 0), "shin_r": Vector3(-1.3, 0, 0), "_y": -0.1})], [0.22, P_KNEE_SLIDE.merged({"_e": "out"})], [0.9, P_KNEE_SLIDE2], [1.6, P_KNEE_SLIDE], [2.3, P_KNEE_SLIDE2]], 2.3, false)
 		_add(lib, "cruza_bracos", [[0.0, P_IDLE], [0.3, P_ARMS_CROSS.merged({"_e": "out"})], [1.2, P_ARMS_CROSS2], [2.1, P_ARMS_CROSS]], 2.1, false)
+		_add(lib, "aviao", [[0.0, P_IDLE], [0.3, P_PLANE_SOFT.merged({"_e": "out"})], [1.0, mirror(P_PLANE_SOFT)], [1.7, P_PLANE_SOFT], [2.4, mirror(P_PLANE_SOFT)]], 2.4, false)
+		_add(lib, "silencio", [[0.0, P_IDLE], [0.25, P_SHH.merged({"_e": "out"})], [1.0, P_SHH2], [1.7, mirror(P_SHH2).merged({"arm_r": P_SHH.arm_r, "fore_r": P_SHH.fore_r, "arm_l": P_SHH.arm_l, "fore_l": P_SHH.fore_l})], [2.3, P_SHH]], 2.3, false)
+		_add(lib, "danca", [[0.0, P_DANCE_A], [0.3, mirror(P_DANCE_A)], [0.6, P_DANCE_A]], 0.6, true, "ritmo")
 		_add(lib, "aponta", [[0.0, P_IDLE], [0.22, P_POINT.merged({"_e": "snap"})], [0.9, P_POINT2], [1.6, P_POINT], [2.3, P_POINT2]], 2.3, false)
 		_add(lib, "desequilibrio", [[0.0, P_RUN_B], [0.15, D_WOBBLE], [0.35, mirror(D_WOBBLE)], [0.55, D_WOBBLE], [0.85, P_PREP]], 0.85, false)
 	return lib
