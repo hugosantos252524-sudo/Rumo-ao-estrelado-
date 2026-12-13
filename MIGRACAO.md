@@ -1803,6 +1803,48 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 94. Versão 23.2 (Visual Upgrade 2.0, Fase 2 + carregamento completo + menu novo)
+
+- `P3DArt.block_mat(c)`: material dos blocos dos jogadores.
+  - Toon, com `disable_receive_shadows`, para o corpo não receber a sombra do refletor.
+  - Contorno `box_outline_mat()`: shader que faz `VERTEX += sign(VERTEX) * width`, com casca fechada nos cantos. Só serve para caixas centradas na origem.
+  - `set_outline()` alterna entre os dois contornos pelo meta `box`.
+  - `P3DArt.mat()` não mudou: traves e bola continuam com o contorno antigo.
+- `P3DRig.set_kit()` usa `block_mat`. A placa do rosto também tem `disable_receive_shadows`.
+- Testes: `loading3d_test` (+4). `visual_audit_probe` com `palco=1`.
+- Save: nada muda.
+
+### 94.1 Carregamento completo (decisão do dono, substitui a regra "sem tempo mínimo" da 23.1)
+- `loading_screen_3d.gd`:
+  - `seq_t` conta o tempo da sequência, e só depois que a abertura do estúdio sai (`_sting_on()`);
+  - o fim do carregamento real marca `loaded`, sem sair na hora;
+  - quando `loaded` e o ciclo do palco chega a 9 s, chama `stage3d.finish()`; em seguida `_finish()` mostra 100% e "concluído", espera 0,7 s na pose e troca para o menu;
+  - a barra desenha `min(real, seq_t / 9)` e nunca passa do real.
+- `LoadingStage3D`: `CAM_DIST` 11 → 8 e `CAM_H` 2,0 → 1,7.
+- `loading3d_test`: em vez de "sem espera depois do fim", confere sequência ≥ 8,9 s, chute, pose `ld_cruza` e troca menos de 1,4 s depois da pose (40 checagens).
+
+### 94.2 Menu principal novo
+- `scenes/menu/menu_3d.tscn` + `scripts/ui/screens/menu3d_screen.gd`.
+  - Herda `menu_screen.gd`, de onde vêm os espaços, `_load`, `_start` e as confirmações.
+  - Fundo: `LoadingStage3D` com `menu = true` (modo vitrine).
+    - `_menu_setup()` posiciona o jogador, cria a estátua (`P3DRig` cinza, escala 3,4) e a câmera fixa com balanço leve.
+    - `auto_step` faz o palco avançar no próprio `_process`, porque o `_process` da `Screen` é da inércia da rolagem.
+  - `_career_go(alvo)`: entra pelo mesmo fluxo oficial do CONTINUAR (`_load` herdado: carrega o save e chama `main.enter_career()`) e, 0,75 s depois no INÍCIO, faz `main.go(alvo)`. Não chama `load_slot` nem `enter_career` por conta própria (regra do `nav_audit`).
+    - Alvos: COMPETIÇÕES → `club` (classificação); MERCADO → `transfers`; SOCIAL → `social`; PERSONALIZAR → `inventory`; sino → `notifs`.
+    - Sem save, só mostra um aviso.
+  - Presente e carta abrem a Central Oficial.
+  - O carrossel usa as 3 novidades de versão mais alta de `Studio.items()` e um `Timer` de 1 s.
+- `scripts/ui/menu_icon.gd` (`MenuIcon`): ícones vetoriais desenhados em `_draw`.
+- `main.menu_scene()`: configuração `menu` ("novo" é o padrão, "classico" o anterior). `go("menu")` recarrega a cena pela escolha.
+- `CrashGuard`: etapa `menu3d`. Se o jogo cair, grava `menu = "classico"`.
+- Configurações > Interface: chips NOVO / ANTERIOR.
+- Testes:
+  - `menu3d_test` (novo, 48 checagens);
+  - `nav_audit`, `hub2_nav` e o bloco Interface do `test_runner` fixam `menu = "classico"`, porque verificam os atalhos do menu anterior;
+  - o `test_runner` mantém `menu = "classico"` até o fim e devolve a escolha antiga antes do RESULTADO. Com o menu 3D por baixo (renderização por software nos testes), duas checagens que medem quadros do campo 2D falhavam por lentidão (câmera no chute, bola nas luvas). Com o menu anterior por baixo, as duas passam (prova: execução `menuclassico_test_runner`). As checagens não mudaram;
+  - os tempos de espera pelo menu subiram para 16 s (abertura completa).
+- Save: nada muda. `menu` e `loading` são configurações, fora dos saves.
+
 ## 93. Versão 23.1 (tela de carregamento 3D)
 
 - `scripts/loading/loading_stage_3d.gd` (`LoadingStage3D`): SubViewport próprio com `P3DWorld` (porte grande, noite), `P3DRig` e `P3DBall`. Três animações novas na biblioteca compartilhada do rig: `ld_olha`, `ld_olha_gol` e `ld_cruza` (braços cruzados).

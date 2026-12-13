@@ -2,6 +2,20 @@
 
 HUGO GAME STUDIO · The Football Life: Rumo ao Estrelato · Godot 4.7.2 (estável) · Android em pé (9:16)
 
+**Situação (v23.2):** Fase 1 feita. Fase 2 feita em parte:
+- sem a sombra do refletor no corpo;
+- contorno fechado nos cantos.
+
+Na 23.2 também entraram dois pedidos diretos do dono, fora das fases:
+- a tela de carregamento toca a sequência inteira antes do menu;
+- o menu principal novo da referência.
+
+A Fase 3 (uniformes: gola, punhos, faixa da meia e contorno do número) está pronta numa cópia de trabalho e entra na 23.3.
+
+Ficaram para depois desta fase as mãos, a legibilidade do rosto e o volume do cabelo H14 na frente.
+
+As Fases 3 a 12 aguardam aprovação.
+
 Esta fase só audita. Nenhum modelo, material, animação ou cena do jogo foi alterado por ela.
 
 Foram criados três itens:

@@ -4,6 +4,8 @@ HUGO GAME STUDIO · The Football Life: Rumo ao Estrelato · Godot 4.7.2 (estáve
 
 Este documento começou como auditoria e plano (Fase 1).
 
+**Atualização (v23.2), por decisão do dono:** a sequência de 9 s agora toca inteira antes do menu. Antes, a tela saía assim que o carregamento real acabava (cerca de 1,5 s), e no aparelho só aparecia a abertura do estúdio. A barra continua nunca passando do carregamento real. Teste: `loading3d_test`, 40 checagens.
+
 **Situação (v23.1):** Fases 2 a 5 feitas: tela 3D, animação de 9 s, carregamento real e estádio leve. Teste: `loading3d_test`, 33 checagens. As Fases 6 a 10 (gol cinematográfico) aguardam aprovação. Diferenças em relação ao plano:
 - **Sem braçadeira de capitão.** O `P3DRig` não tem esse acessório ainda.
 - **Tela anterior como reserva.** A tela anterior segue disponível em Configurações > Interface e é usada automaticamente se o jogo fechar durante a 3D.

@@ -22,10 +22,12 @@ func _ready() -> void:
 	GameManager.new_career({"hero": "M01", "slot": SLOT, "seed": 21})
 	for _k in 8: GameManager.auto_day()
 	GameManager.close_career()
+	# v23.2: confere os atalhos do menu anterior; o menu novo tem o menu3d_test
+	SaveManager.settings.menu = "classico"
 	main = load("res://scenes/main/main.tscn").instantiate()
 	add_child(main)
 	var t_menu := Time.get_ticks_msec()
-	while main.current_name != "menu" and Time.get_ticks_msec() - t_menu < 9000: await wait(0.1)
+	while main.current_name != "menu" and Time.get_ticks_msec() - t_menu < 16000: await wait(0.1)
 	await wait(1.6)
 	ok(ImmersiveMode.enabled() and main.current_name == "menu", "HUB 2.0 ligado e o jogo abre no MENU PRINCIPAL")
 	await test_shortcuts("menu")

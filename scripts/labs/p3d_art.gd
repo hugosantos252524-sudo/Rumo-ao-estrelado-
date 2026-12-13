@@ -15,6 +15,7 @@ const OUTLINE_COL := Color("#120a0c")
 static var outline_on := true
 static var _mats := {}
 static var _outline: StandardMaterial3D
+static var _box_outline: ShaderMaterial
 static var _tex := {}
 
 ## Pós-processo do quadro (no SubViewportContainer): paleta reduzida, sem dithering.
@@ -84,6 +85,7 @@ static func clear() -> void:
 	_mats.clear()
 	_tex.clear()
 	_outline = null
+	_box_outline = null
 
 static func outline_mat() -> StandardMaterial3D:
 	if _outline == null:
@@ -95,6 +97,51 @@ static func outline_mat() -> StandardMaterial3D:
 		o.grow_amount = 0.018
 		_outline = o
 	return _outline
+
+## Contorno dos blocos dos jogadores (Visual Upgrade 2.0). O `grow` empurra cada face da caixa pela
+## própria normal, e as faces se separam nos cantos: o contorno saía em degraus e com traço duplo.
+## Aqui cada vértice anda para fora pelo canto (sinal da posição no centro da caixa), e a casca
+## continua fechada. Só serve para caixas centradas na origem (BoxMesh), que é o caso dos jogadores.
+const BOX_OUTLINE_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_opaque, shadows_disabled;
+uniform vec4 col : source_color = vec4(0.07, 0.04, 0.05, 1.0);
+uniform float width = 0.013;
+void vertex() {
+	VERTEX += sign(VERTEX) * width;
+}
+void fragment() {
+	ALBEDO = col.rgb;
+}
+"""
+
+static func box_outline_mat() -> ShaderMaterial:
+	if _box_outline == null:
+		var sh := Shader.new()
+		sh.code = BOX_OUTLINE_SHADER
+		_box_outline = ShaderMaterial.new()
+		_box_outline.shader = sh
+		_box_outline.set_shader_parameter("col", OUTLINE_COL)
+	return _box_outline
+
+## Material dos blocos dos jogadores: toon, contorno fechado nos cantos e sem receber a sombra do
+## refletor no próprio corpo (a sombra suave da bermuda e dos braços virava manchas marrons
+## pontilhadas na coxa, na camisa e no pescoço). A sombra no gramado continua.
+static func block_mat(c: Color) -> StandardMaterial3D:
+	var key := "blk|" + c.to_html()
+	if _mats.has(key): return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.roughness = 1.0
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.disable_receive_shadows = true
+	m.set_meta("outlined", true)
+	m.set_meta("box", true)
+	if outline_on: m.next_pass = box_outline_mat()
+	_mats[key] = m
+	return m
 
 ## Um material por combinação (cor, contorno, sem luz): reaproveitado por todas as peças iguais.
 static func mat(c: Color, outlined := false, unshaded := false) -> StandardMaterial3D:
@@ -143,7 +190,8 @@ static func set_outline(on: bool) -> void:
 	for k in _mats:
 		var m: Material = _mats[k]
 		if m is StandardMaterial3D and bool(m.get_meta("outlined", false)):
-			(m as StandardMaterial3D).next_pass = outline_mat() if on else null
+			var box := bool(m.get_meta("box", false))
+			(m as StandardMaterial3D).next_pass = (box_outline_mat() if box else outline_mat()) if on else null
 
 ## --- texturas (todas minúsculas, nearest) ---
 

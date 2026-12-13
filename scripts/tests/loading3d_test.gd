@@ -114,7 +114,29 @@ func _stage_part() -> void:
 	for k in 30: st.step(dt)
 	check(st._anim == "ld_cruza" and st.hero.position.distance_to(p0) < 0.001, "fim do carregamento: braços cruzados no lugar")
 	if shots: await _snap("fim_bracos_cruzados")
+	# Visual Upgrade 2.0, Fase 2: blocos do jogador sem a sombra do refletor no próprio corpo
+	# (a mancha marrom da coxa) e com o contorno fechado nos cantos; a sombra no gramado continua.
+	var blocks := 0
+	var bad_recv := 0
+	var bad_outline := 0
+	var casts := 0
+	for role in st.hero.roles:
+		for mi in st.hero.roles[role]:
+			blocks += 1
+			var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
+			if m == null or not m.disable_receive_shadows: bad_recv += 1
+			if m == null or not (m.next_pass is ShaderMaterial): bad_outline += 1
+			if (mi as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: casts += 1
+	var face_m := st.hero.face_plate.material_override as StandardMaterial3D if st.hero.face_plate else null
+	check(blocks >= 30 and bad_recv == 0 and (face_m == null or face_m.disable_receive_shadows), "Fase 2: o corpo não recebe a sombra do refletor (sem mancha na coxa)", "%d blocos, %d com sombra no corpo" % [blocks, bad_recv])
+	check(casts == blocks, "Fase 2: o jogador continua projetando sombra no gramado", "%d de %d" % [casts, blocks])
+	check(bad_outline == 0, "Fase 2: contorno fechado nos cantos (shader de caixa)", "%d sem" % bad_outline)
 	st.set_low(true)
+	var any_outline := false
+	for role in st.hero.roles:
+		for mi in st.hero.roles[role]:
+			if ((mi as MeshInstance3D).material_override as StandardMaterial3D).next_pass != null: any_outline = true
+	check(not any_outline, "Fase 2: qualidade baixa desliga o contorno novo também")
 	check(st.stretch_shrink == 3 and not st.world.sun.shadow_enabled, "qualidade baixa: sem sombra e resolução menor")
 	st.queue_free()
 	await get_tree().process_frame
@@ -141,12 +163,22 @@ func _screen_part() -> void:
 	var t_prev := Time.get_ticks_usec()
 	var t_start := Time.get_ticks_msec()
 	var saw_mid := false
+	var seq_rec := 0.0
+	var kicks_rec := 0
+	var anim_rec := ""
+	var seq_end_rec := -1
+	var left_rec := -1
 	while main.current_name == "loading" and Time.get_ticks_msec() - t_start < 20000:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		max_frame = maxi(max_frame, now - t_prev)
 		t_prev = now
 		if not is_instance_valid(ld): break
+		seq_rec = float(ld.seq_t)
+		kicks_rec = int(ld.stage3d.kicks)
+		anim_rec = String(ld.stage3d._anim)
+		seq_end_rec = int(ld.t_seq_end_ms)
+		left_rec = int(ld.t_left_ms)
 		var sh := float(ld.shown)
 		if sh > float(ld.real) + 0.0001: ahead += 1
 		if sh < last_shown - 0.0001: back += 1
@@ -164,9 +196,15 @@ func _screen_part() -> void:
 	check(main.current_name == "menu", "termina no menu", main.current_name)
 	check(ahead == 0, "barra nunca à frente do carregamento real", "%d quadros" % ahead)
 	check(back == 0, "barra nunca volta", "%d quadros" % back)
-	var after := int(ld.t_left_ms) - int(ld.t_done_ms) if is_instance_valid(ld) else -1
-	print("LOADING3D tela: %d ms até o menu; %d ms entre o fim real e a troca; maior quadro %.1f ms" % [total_ms, after, max_frame / 1000.0])
-	check(after >= 0 and after < 900, "sem espera artificial depois do fim (só a transição)", "%d ms" % after)
+	if is_instance_valid(ld): left_rec = int(ld.t_left_ms)
+	var after := left_rec - seq_end_rec if left_rec > 0 and seq_end_rec > 0 else -1
+	var seq := seq_rec
+	print("LOADING3D tela: %d ms até o menu; sequência %.2f s; %d ms entre o fim da sequência e a troca; maior quadro %.1f ms" % [total_ms, seq, after, max_frame / 1000.0])
+	# v23.2 (decisão do dono): a sequência toca inteira antes do menu
+	check(seq >= 8.9, "sequência do jogador toca até o fim antes do menu", "%.2f s" % seq)
+	check(kicks_rec >= 1, "o chute aconteceu antes do menu")
+	check(anim_rec == "ld_cruza", "termina de braços cruzados", anim_rec)
+	check(after >= 0 and after < 1400, "menu logo depois da pose final (só a transição)", "%d ms" % after)
 	check(main._packed.size() >= 15, "telas pré-carregadas", str(main._packed.size()))
 	# a tela anterior continua disponível
 	SaveManager.settings.loading = "classico"

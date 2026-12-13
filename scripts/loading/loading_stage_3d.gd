@@ -37,6 +37,13 @@ var anchor := START       # onde o ciclo atual começou
 var dist := 0.0           # distância da corrida (calculada pela curva de velocidade)
 var finishing := false
 var low := false
+## v23.2: modo vitrine do MENU PRINCIPAL (jogador parado de perto + estátua cinza ao fundo, sem chute)
+var menu := false
+var statue: P3DRig
+var auto_step := false     # o próprio palco avança a cada quadro (o menu usa assim)
+
+func _process(dt: float) -> void:
+	if auto_step and is_visible_in_tree(): step(dt)
 var _kicked := false
 var _ball_live := false
 var _roll_from := Vector3.ZERO
@@ -95,6 +102,9 @@ func _ready() -> void:
 	sv.add_child(ball)
 	dist = _s(CYCLE)
 	set_low(low)
+	if menu:
+		_menu_setup()
+		return
 	_start_cycle(true)
 
 ## Qualidade baixa: sombra, neblina, brilhos e torcida reduzidos, resolução interna menor.
@@ -202,6 +212,9 @@ func _play(n: String, blend := 0.2) -> void:
 func step(dt: float) -> void:
 	dt = minf(dt, 0.1)
 	t += dt
+	if menu:
+		_menu_step(dt)
+		return
 	if finishing:
 		_play("ld_cruza", 0.35)
 	elif t < 1.0:
@@ -280,8 +293,8 @@ func _step_ball(dt: float) -> void:
 
 ## Câmera de três quartos à frente do jogador, um pouco abaixo da cabeça (o jogador fica grande e o
 ## fundo mostra a arquibancada). Segue o meio do caminho entre ele e a bola, com atraso suave.
-const CAM_H := 2.0           # altura da câmera
-const CAM_DIST := 11.0       # distância (na horizontal) do ponto de foco
+const CAM_H := 1.7           # altura da câmera
+const CAM_DIST := 8.0        # distância (na horizontal) do ponto de foco (v23.2: mais perto, jogador maior)
 const CAM_PITCH := 6.0       # graus para baixo: o horizonte (arquibancada) fica no terço de cima
 const CAM_SIDE := Vector3(0.17, 0.0, 0.985)    # de frente, um pouco de lado (rosto e camisa visíveis)
 
@@ -313,3 +326,43 @@ func on_screen(p: Vector3, margin := 0.0) -> bool:
 	var s := cam.unproject_position(p)
 	var vs := Vector2(sv.size)
 	return s.x >= vs.x * margin and s.x <= vs.x * (1.0 - margin) and s.y >= vs.y * margin and s.y <= vs.y * (1.0 - margin)
+
+# ---------------------------------------------------------------- vitrine do menu (v23.2)
+
+const MENU_POS := Vector3(9.0, 0.0, 12.0)    # fora da linha do gol: atrás dele só arquibancada
+
+## O jogador de frente, de perto (rosto e camisa), e a estátua cinza dele ao fundo, à esquerda.
+func _menu_setup() -> void:
+	hero.position = MENU_POS
+	hero.rotation = Vector3(0, PI - 0.22, 0)
+	_play("idle", 0.0)
+	ball.visible = false
+	statue = P3DRig.make({"shirt": Color("#6e6e74"), "shorts": Color("#5a5a60"), "socks": Color("#5a5a60"), "num": Color("#8a8a90"), "number": ""})
+	statue.name = "Estatua"
+	sv.add_child(statue)
+	var lk := _look().duplicate()
+	lk.merge({"skin": "#86868c", "hair_col": "#5e5e64", "kit_c1": "#76767c", "kit_c2": "#5a5a60", "boots_c1": "#6a6a70", "boots_c2": "#7a7a80"}, true)
+	statue.apply_look(lk)
+	statue.set_expr("confiante")
+	statue.position = MENU_POS + Vector3(-1.7, -3.3, -9.0)
+	statue.scale = Vector3.ONE * 3.4
+	statue.rotation = Vector3(0, PI + 0.3, 0)
+	statue.play("idle", 0.0)
+	statue.step(0.0)
+	statue.set_process(false)
+	cam.fov = 30.0
+	_menu_cam(0.0)
+
+func _menu_cam(x: float) -> void:
+	# respiração lenta da câmera (sem cortes): sobe e desce poucos centímetros e gira de leve
+	var sway := sin(x * 0.35) * 0.18
+	# enquadra do peito para cima no terço de cima da tela (os botões ficam embaixo)
+	cam.global_position = MENU_POS + Vector3(-0.1 + sway, 1.25, 5.2)
+	cam.look_at(MENU_POS + Vector3(-0.32, 0.8, 0.0), Vector3.UP)
+
+func _menu_step(dt: float) -> void:
+	hero.step(dt)
+	key_light.position = hero.position + Vector3(1.6, 2.3, 2.0)
+	rim_light.position = hero.position + Vector3(-1.4, 2.4, -1.2)
+	world.step(dt)
+	_menu_cam(t)

@@ -755,6 +755,15 @@ func loading_scene() -> String:
 	if mode == "classico" or not ResourceLoader.exists(LOADING_3D): return SCREENS["loading"]
 	return LOADING_3D
 
+const MENU_3D := "res://scenes/menu/menu_3d.tscn"
+
+## v23.2: qual menu principal abrir ("novo" = o da referência com o jogador 3D; "classico" = o de antes).
+func menu_scene() -> String:
+	var st: Variant = SaveManager.settings
+	var mode := String(st.get("menu", "novo")) if st is Dictionary else "novo"
+	if mode == "classico" or not ResourceLoader.exists(MENU_3D): return SCREENS["menu"]
+	return MENU_3D
+
 func go(name: String) -> bool:
 	if not SCREENS.has(name): return false
 	if _building:
@@ -777,6 +786,8 @@ func go(name: String) -> bool:
 	if name == "loading":
 		# v23.1: tela de carregamento 3D (a anterior volta pelas Configurações ou depois de uma queda)
 		_packed[name] = load(loading_scene())
+	elif name == "menu":
+		_packed[name] = load(menu_scene())
 	elif not _packed.has(name):
 		_packed[name] = load(SCREENS[name])
 	var scr: Control = _packed[name].instantiate()

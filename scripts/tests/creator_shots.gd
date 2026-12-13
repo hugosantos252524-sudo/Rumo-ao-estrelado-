@@ -43,7 +43,7 @@ func _ready() -> void:
 	main = load("res://scenes/main/main.tscn").instantiate()
 	add_child(main)
 	var t_menu := Time.get_ticks_msec()
-	while main.current_name != "menu" and Time.get_ticks_msec() - t_menu < 9000: await wait(0.1)
+	while main.current_name != "menu" and Time.get_ticks_msec() - t_menu < 16000: await wait(0.1)
 	await wait(1.2)
 
 	print("\n-- NOVA CARREIRA abre o editor novo --")

@@ -175,6 +175,7 @@ func set_expr(e: String) -> void:
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.disable_receive_shadows = true
 	face_plate.material_override = m
 
 ## Troca as cores do uniforme (camisa, calção, meias, chuteiras, luvas, número).
@@ -192,7 +193,7 @@ func set_kit(k: Dictionary) -> void:
 			"shirt2": c = kit.get("shirt2", kit.get("shorts", Color.WHITE))
 			_: c = lc[role] if (role in LOOK_ROLES and lc.has(role)) else kit.get(role, Color.MAGENTA)
 		for mi in roles[role]:
-			(mi as MeshInstance3D).material_override = P3DArt.mat(c, true)
+			(mi as MeshInstance3D).material_override = P3DArt.block_mat(c)
 	number_lbl.modulate = kit.get("num", Color.WHITE)
 	number_lbl.text = String(kit.get("number", "10"))
 

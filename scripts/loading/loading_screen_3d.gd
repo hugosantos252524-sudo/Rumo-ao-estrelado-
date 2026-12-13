@@ -6,8 +6,9 @@ extends "res://scripts/ui/screens/loading_screen.gd"
 ##  - o jogador 3D no estádio (LoadingStage3D) no lugar do herói em pixel art;
 ##  - as telas do jogo carregam em segundo plano (ResourceLoader.load_threaded_request) e o resto
 ##    (rostos, escudos, ícones) em lotes curtos por quadro, como antes;
-##  - a barra mostra SÓ o progresso real: ela suaviza a subida, mas nunca passa do real, não tem
-##    tempo mínimo e não segura os 100%. Acabou o carregamento, sai (com uma transição curta).
+##  - v23.2 (pedido do dono): a sequência do jogador (9 s) toca INTEIRA, depois da abertura do
+##    estúdio, e só então o menu aparece. A barra acompanha a sequência, mas nunca passa do
+##    carregamento real; se carregar mais devagar, o jogador repete o ciclo até terminar.
 ## Se o 3D falhar ou o jogo cair aqui, a proteção contra quedas volta para a tela anterior.
 
 const W_SCENE := 4.0                  # peso de uma tela (cena) no total do progresso
@@ -25,10 +26,13 @@ var real := 0.0                       # progresso real (0..1)
 var shown := 0.0                      # progresso desenhado (nunca maior que o real)
 var t_done_ms := -1                   # quando o carregamento real terminou (para o teste)
 var t_left_ms := -1                   # quando a tela pediu o menu
+var t_seq_end_ms := -1                # quando a sequência terminou (pose final)
 var threaded: Array = []              # [chave, caminho] em carregamento em segundo plano
 var _thr_prog := {}                   # caminho -> progresso 0..1
 var _main_total := 0.0
 var _main_done := 0.0
+var seq_t := 0.0                      # tempo da sequência do jogador (começa depois da abertura)
+var loaded := false                   # carregamento real concluído
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -232,17 +236,31 @@ func _load_all() -> void:
 		await get_tree().process_frame
 		if not is_inside_tree(): return
 	t_done_ms = Time.get_ticks_msec()
-	_finish()
+	loaded = true
 
 # ---------------------------------------------------------------- quadro a quadro
 
+## A abertura do estúdio ainda cobre a tela (o palco espera por ela para não perder a sequência).
+func _sting_on() -> bool:
+	return is_instance_valid(sting) and not sting.has_meta("ending")
+
 func _process(dt: float) -> void:
-	if stage3d: stage3d.step(dt)
-	# a barra sobe suave, mas nunca passa do real; quando o real chega a 100%, alcança na hora
-	var target := real
-	if target >= 1.0: shown = 1.0
-	else: shown = minf(target, move_toward(shown, target, dt * maxf(0.6, (target - shown) * 6.0)))
+	if _finishing:
+		if stage3d: stage3d.step(dt)
+		return
+	if not _sting_on():
+		seq_t += minf(dt, 0.1)
+		if stage3d:
+			# chegou ao fim do ciclo com tudo carregado: fecha na pose (sem começar outro ciclo)
+			if loaded and stage3d.t + dt >= LoadingStage3D.CYCLE - 0.02: stage3d.finish()
+			stage3d.step(dt)
+	# a barra acompanha a sequência e nunca passa do carregamento real
+	var target := minf(real, seq_t / LoadingStage3D.CYCLE) if not loaded or seq_t < LoadingStage3D.CYCLE else 1.0
+	if loaded and stage3d and stage3d.finishing: target = 1.0
+	shown = minf(minf(target, real), maxf(shown, move_toward(shown, target, dt * maxf(0.6, (target - shown) * 6.0))))
 	_draw_bar()
+	if loaded and (stage3d == null or stage3d.finishing) and not _finishing:
+		_finish()
 
 func _draw_bar() -> void:
 	if bar_back == null: return
@@ -274,12 +292,13 @@ func _finish() -> void:
 	_draw_bar()
 	if is_instance_valid(sting): _end_sting(0.12)
 	if stage3d: stage3d.finish()
+	t_seq_end_ms = Time.get_ticks_msec()
 	loading_l.text = "Pronto!"
 	stage_l.visible = false
 	var tw := create_tween()
 	tw.tween_property(done_l, "modulate:a", 1.0, 0.15)
 	tw.parallel().tween_property(bar_fill, "color", Color("#ff3344"), 0.15)
-	tw.tween_interval(0.12)
+	tw.tween_interval(0.7)    # a pose de braços cruzados fica um instante com o "concluído"
 	tw.tween_property(self, "modulate:a", 0.0, FADE_OUT).set_ease(Tween.EASE_IN)
 	await tw.finished
 	if is_inside_tree() and main.current_name == "loading":

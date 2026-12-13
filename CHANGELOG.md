@@ -2,6 +2,37 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 23.2 (13/12/2026): Visual Upgrade 2.0, Fase 2, carregamento completo e menu novo
+
+- Acabou a mancha marrom pontilhada na coxa, na camisa e no pescoço do jogador 3D.
+  - Era a sombra do refletor caindo no próprio corpo (bermuda e braços).
+  - Agora os blocos do jogador não recebem essa sombra no corpo, mas continuam projetando sombra no gramado.
+- Contorno preto fechado nos cantos. O contorno antigo crescia cada face pela própria normal, e os cantos abriam (traço em degraus ou duplo). O novo empurra cada vértice pelo canto da caixa e fica um pouco mais fino (1,3 cm).
+- Vale para todas as cenas 3D (carregamento, lance da partida, estádio, campo ao vivo e criador), porque o boneco é o mesmo.
+- O personagem, as proporções, as cores e as animações não mudaram.
+- Teste: `loading3d_test` com 4 checagens novas (37 no total). A sonda `visual_audit_probe` ganhou o modo `palco=1`, que fotografa a tela rodando com e sem a sombra.
+- Sem mudança de save nem de `SAVE_VERSION`.
+
+### Tela de carregamento: a sequência agora toca inteira (pedido do dono)
+- Problema no aparelho: o carregamento real terminava em cerca de 1,5 s e, nesse tempo, a abertura "HUGO GAME STUDIO apresenta" ficava por cima do estádio. Dava para ver só o escudo do estúdio, um piscar do estádio e o menu. O jogador nunca chegava a chutar.
+- Agora o palco só começa depois da abertura do estúdio, e a sequência de 9 s toca até o fim: parado com a bola, corrida, chute, olhar para o gol e braços cruzados. Só então o menu aparece.
+- A barra acompanha a sequência, mas nunca passa do carregamento real. Se o carregamento demorar mais, o jogador repete o ciclo até terminar.
+- A câmera ficou mais perto (8 m em vez de 11 m), e o jogador aparece maior.
+- O teste `loading3d_test` troca a checagem "sem espera depois do fim" (regra antiga) por: a sequência toca até o fim, o chute acontece, termina de braços cruzados e o menu vem logo depois da pose final.
+
+### Menu principal novo (referência enviada pelo dono)
+- Jogador 3D de perto no estádio à noite, com a estátua cinza dele ao fundo. É o mesmo boneco da partida e do criador; com carreira salva, é o jogador criado.
+- Barra de cima com o logo THE FOOTBALL LIFE / RUMO AO ESTRELATO e quatro botões: presente, mensagens (Central Oficial, com o número de novidades), avisos e configurações.
+- Botões grandes: CONTINUAR CARREIRA (quando há save), NOVA CARREIRA, CARREGAR CARREIRA, COMPETIÇÕES, MERCADO DA BOLA, FOOTBALL SOCIAL e PERSONALIZAR.
+- Carrossel DESTAQUES DA TEMPORADA com as três últimas novidades da Central Oficial. Troca sozinho a cada 5 s e tem setas.
+- COMPETIÇÕES, MERCADO, SOCIAL, PERSONALIZAR e avisos ficam dentro da carreira. O menu entra pela porta oficial (a última carreira salva) e abre o módulo. Sem carreira salva, o menu explica o caminho e não abre nada.
+- Ícones desenhados em vetor pelo próprio jogo, sem imagens nem marcas de terceiros. O símbolo de marca esportiva da imagem de referência não foi copiado.
+- O menu anterior continua no jogo: Configurações > Interface > Menu principal > ANTERIOR. Se o jogo cair no menu novo, a proteção contra quedas volta sozinha para o anterior.
+- Testes:
+  - novo `menu3d_test`;
+  - `nav_audit`, `hub2_nav` e o bloco de interface do `test_runner` conferem os atalhos do menu anterior e por isso pedem esse menu de forma explícita;
+  - o tempo de espera pelo menu subiu para caber a sequência completa da abertura.
+
 ## 23.1 (12/12/2026): tela de carregamento 3D
 
 - Tela de carregamento nova em 3D (`scenes/loading/loading_screen_3d.tscn`), Fases 2 a 5 do plano em `CARREGAMENTO_E_GOL.md`.

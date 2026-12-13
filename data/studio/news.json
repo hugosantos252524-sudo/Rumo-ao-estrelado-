@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_232",
+   "version": "23.2",
+   "type": "update",
+   "title": "Atualização 23.2: menu novo e abertura completa",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "Menu principal novo, no visual que vocês pediram, e a abertura do jogo agora aparece inteira.\n\n• Menu novo: o seu jogador em 3D de perto no estádio, com a estátua dele ao fundo, botões grandes e os destaques da temporada.\n• Abertura: o jogador corre, chuta, olha para o gol e cruza os braços antes do menu. Antes, o carregamento era tão rápido que só dava para ver o escudo do estúdio.\n• Acabou a mancha escura que aparecia na coxa e na camisa do jogador 3D, e o contorno preto ficou fechado nos cantos.\n\nO menu anterior continua em Configurações > Interface. As suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_231",
    "version": "23.1",
    "type": "update",
    "title": "Atualização 23.1: carregamento em 3D",
    "date": "2026-12-12",
-   "featured": true,
+   "featured": false,
    "body": "A tela de carregamento agora é em 3D, com o seu jogador num estádio à noite.\n\n• Ele olha a bola, ajeita o pé, corre, chuta e cruza os braços enquanto o jogo carrega.\n• A barra mostra o carregamento real: sem espera inventada. Acabou, entra no menu.\n• Prefere a tela antiga? Configurações > Interface > Tela de carregamento: ANTERIOR.\n\nSuas carreiras continuam exatamente como estavam."
   },
   {

@@ -470,6 +470,17 @@ func _settings() -> void:
 			main.toast("Tela de carregamento: " + ("3D" if lval == "3d" else "anterior"), "info")
 			refresh()))
 	iv.add_child(lr)
+	# v23.2: menu principal (o novo da referência ou o anterior)
+	iv.add_child(UI.small("Menu principal: NOVO mostra o jogador 3D no estádio com os botões grandes. ANTERIOR: o menu de antes."))
+	var mr := UI.hbox(8)
+	for opt in [["NOVO", "novo"], ["ANTERIOR", "classico"]]:
+		var mval: String = opt[1]
+		mr.add_child(UI.chip(String(opt[0]), String(st.get("menu", "novo")) == mval, func():
+			st.menu = mval
+			SaveManager.save_settings()
+			main.toast("Menu principal: " + ("novo" if mval == "novo" else "anterior"), "info")
+			refresh()))
+	iv.add_child(mr)
 	if OS.get_name() == "Android" or OS.has_feature("editor") or OS.has_feature("pc"):
 		var afs := ImmersiveMode.android_bars_mode()
 		iv.add_child(UI.chip("Barras do Android: " + ("SEMPRE OCULTAS" if afs == "sempre" else "SÓ OCULTAS NAS ATIVIDADES"), afs == "sempre", func():
