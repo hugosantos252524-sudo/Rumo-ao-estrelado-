@@ -2,6 +2,16 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 23.3 (13/12/2026): Visual Upgrade 2.0, Fase 3 (uniformes)
+
+- Acabamento do uniforme em todos os jogadores 3D (você, companheiros, adversários e goleiros):
+  - gola e punho da manga curta na segunda cor do uniforme;
+  - faixa no alto da meia. A cor é escolhida para aparecer: se a meia já é da segunda cor, a faixa usa a cor da camisa;
+  - número da camisa com contorno fino (camisa escurecida, ou clareada quando o número é escuro).
+- Os estilos que já tinham gola ou punho próprios (clássico, personalizado, moderno, manga longa) não ganham outro por cima. O goleiro (manga longa) não ganha punho.
+- O desenho 2D do jogador usa as mesmas peças, então mostra o mesmo acabamento.
+- Rosto, cabelo, proporções, cores e animações não mudaram. Saves não mudam.
+
 ## 23.2 (13/12/2026): Visual Upgrade 2.0, Fase 2, carregamento completo e menu novo
 
 - Acabou a mancha marrom pontilhada na coxa, na camisa e no pescoço do jogador 3D.

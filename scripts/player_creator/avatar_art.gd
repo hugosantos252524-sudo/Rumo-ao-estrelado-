@@ -253,7 +253,8 @@ static func _role_colors(look: Dictionary, kit: Dictionary) -> Dictionary:
 	var shorts: Color = k.get("shorts", Color("#f2f2f2"))
 	return {"skin": c.skin, "hair": c.hair, "hair_hi": c.hair_hi, "beard": c.beard, "acc": c.acc,
 		"boots": c.boots, "boots2": c.boots2, "shirt": shirt, "shirt2": k.get("shirt2", shorts), "shorts": shorts,
-		"socks": k.get("socks", shirt), "gloves": k.get("gloves", Color("#f2f2f2")), "eyes": DARK}
+		"socks": k.get("socks", shirt), "gloves": k.get("gloves", Color("#f2f2f2")), "eyes": DARK,
+		"sock_band": PlayerLook.sock_band_color(shirt, k.get("shirt2", shorts), k.get("socks", shirt))}
 
 ## Desenha as peças (projeção de frente). area = retângulo do mundo (metros) que vira a imagem.
 ## Devolve a imagem e onde ficou a frente da cabeça (para colar o rosto).

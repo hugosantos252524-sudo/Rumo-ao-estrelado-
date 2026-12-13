@@ -86,7 +86,7 @@ func _build() -> void:
 	number_lbl.text = String(kit.get("number", "10"))
 	number_lbl.pixel_size = 0.011
 	number_lbl.font_size = 24
-	number_lbl.outline_size = 0
+	number_lbl.outline_size = 5      # Fase 3: contorno fino na cor da camisa escurecida, número legível de longe
 	number_lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	number_lbl.shaded = false
 	number_lbl.double_sided = false
@@ -191,10 +191,13 @@ func set_kit(k: Dictionary) -> void:
 		match role:
 			"eyes": c = Color("#1a1012")
 			"shirt2": c = kit.get("shirt2", kit.get("shorts", Color.WHITE))
+			"sock_band": c = PlayerLook.sock_band_color(kit.get("shirt", Color.WHITE), kit.get("shirt2", kit.get("shorts", Color.WHITE)), kit.get("socks", kit.get("shirt", Color.WHITE)))
 			_: c = lc[role] if (role in LOOK_ROLES and lc.has(role)) else kit.get(role, Color.MAGENTA)
 		for mi in roles[role]:
 			(mi as MeshInstance3D).material_override = P3DArt.block_mat(c)
 	number_lbl.modulate = kit.get("num", Color.WHITE)
+	var sc: Color = kit.get("shirt", Color("#c4182c"))
+	number_lbl.outline_modulate = sc.darkened(0.6) if (kit.get("num", Color.WHITE) as Color).get_luminance() > 0.5 else sc.lightened(0.5)
 	number_lbl.text = String(kit.get("number", "10"))
 
 func _process(_dt: float) -> void:

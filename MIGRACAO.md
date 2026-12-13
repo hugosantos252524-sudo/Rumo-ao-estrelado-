@@ -1803,6 +1803,16 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 95. Versão 23.3 (Visual Upgrade 2.0, Fase 3: uniformes)
+
+- `PlayerLook._kit_trim()` (em `parts()`, para todo jogador): gola (`spine`, `shirt2`) quando o estilo não tem gola própria; punho (`arm_*`, `shirt2`) fora do goleiro e dos estilos com punho próprio (`classico`, `personalizado`, `moderno` ou manga longa); faixa da meia (`shin_*`).
+- A faixa da meia tem papel próprio, `sock_band`. A cor sai de `PlayerLook.sock_band_color(camisa, segunda cor, meia)`: a segunda cor, ou a da camisa quando a segunda é parecida demais com a meia (no uniforme listrado do herói, meia e segunda cor são pretas e a faixa seria invisível).
+  - `P3DRig.set_kit()` e `AvatarArt._role_colors()` pintam o papel novo.
+- `P3DRig`: `number_lbl.outline_size = 5` e `outline_modulate` = camisa escurecida (número claro) ou clareada (número escuro).
+- Custo: até 5 blocos a mais por jogador (caixas simples com o mesmo material de bloco).
+- Testes: `loading3d_test` ganhou 6 checagens da Fase 3 (46 no total).
+- Save: nada muda. `SAVE_VERSION` continua o mesmo.
+
 ## 94. Versão 23.2 (Visual Upgrade 2.0, Fase 2 + carregamento completo + menu novo)
 
 - `P3DArt.block_mat(c)`: material dos blocos dos jogadores.

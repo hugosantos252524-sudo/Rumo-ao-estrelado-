@@ -271,6 +271,7 @@ static func parts(look: Dictionary, keeper: bool) -> Array:
 		P.append(["shin_" + side, "boots", Vector3(0.14, 0.09, 0.27), Vector3(0, -0.38, -0.05)])
 		if custom: _boot_design(P, side, String(look.get("boots", "BT01")))
 		if custom: _kit_sleeve(P, side, String(look.get("kit", "classico")), l, long_sleeve)
+	_kit_trim(P, look, keeper, l, lg, long_sleeve)
 	if custom:
 		_kit_design(P, String(look.get("kit", "classico")), w, float(d.waist))
 		if "faixa" in acc:
@@ -289,6 +290,29 @@ static func _boot_design(P: Array, side: String, id: String) -> void:
 			P.append([j, "boots2", Vector3(0.146, 0.025, 0.06), Vector3(0, -0.36, -0.1)])
 			P.append([j, "boots2", Vector3(0.146, 0.025, 0.06), Vector3(0, -0.385, -0.06)])
 		"BT08": P.append([j, "boots2", Vector3(0.146, 0.012, 0.25), Vector3(0, -0.34, -0.05)])
+
+## Visual Upgrade 2.0, Fase 3: acabamento do uniforme em todos os jogadores (companheiros e
+## adversários também): gola, punho da manga curta e faixa no alto da meia, na segunda cor do
+## uniforme. Os estilos que já têm gola ou punho próprios não ganham outro por cima.
+## A faixa da meia tem papel próprio ("sock_band"): a cor é escolhida na hora de pintar
+## (sock_band_color), para não sumir quando a meia já é da segunda cor.
+static func _kit_trim(P: Array, look: Dictionary, keeper: bool, l: float, lg: float, long_sleeve: bool) -> void:
+	var custom := not look.is_empty()
+	var style := String(look.get("kit", "classico")) if custom else ""
+	if not custom or style in ["listrado", "moderno"]:
+		P.append(["spine", "shirt2", Vector3(0.15, 0.03, 0.256), Vector3(0, 0.436, 0)])
+	var own_cuff := custom and (long_sleeve or style in ["classico", "personalizado", "moderno"])
+	for side in ["l", "r"]:
+		if not keeper and not own_cuff:
+			P.append(["arm_" + side, "shirt2", Vector3(0.146 * l, 0.03, 0.146 * l), Vector3(0, -0.168, 0)])
+		P.append(["shin_" + side, "sock_band", Vector3(0.146 * lg, 0.028, 0.146 * lg), Vector3(0, -0.03, 0)])
+
+## Cor da faixa da meia: a segunda cor do uniforme, ou a da camisa quando a segunda é
+## parecida demais com a meia.
+static func sock_band_color(shirt: Color, shirt2: Color, socks: Color) -> Color:
+	var d2 := absf(shirt2.get_luminance() - socks.get_luminance()) + Vector3(shirt2.r - socks.r, shirt2.g - socks.g, shirt2.b - socks.b).length()
+	var d1 := absf(shirt.get_luminance() - socks.get_luminance()) + Vector3(shirt.r - socks.r, shirt.g - socks.g, shirt.b - socks.b).length()
+	return shirt2 if d2 >= 0.35 or d2 >= d1 else shirt
 
 static func _kit_sleeve(P: Array, side: String, style: String, l: float, long_sleeve: bool) -> void:
 	if long_sleeve:

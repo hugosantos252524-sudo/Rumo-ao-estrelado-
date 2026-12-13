@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_233",
+   "version": "23.3",
+   "type": "update",
+   "title": "Atualização 23.3: uniformes com acabamento",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "Os uniformes 3D ganharam acabamento, em você, nos companheiros e nos adversários.\n\n• Gola e punho da manga na segunda cor do uniforme.\n• Faixa no alto da meia, sempre numa cor que aparece (se a meia já é da segunda cor, a faixa usa a cor da camisa).\n• Número da camisa com contorno fino, legível de longe.\n\nO seu jogador continua o mesmo: rosto, cabelo, proporções e animações não mudaram. As suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_232",
    "version": "23.2",
    "type": "update",
    "title": "Atualização 23.2: menu novo e abertura completa",
    "date": "2026-12-13",
-   "featured": true,
    "body": "Menu principal novo, no visual que vocês pediram, e a abertura do jogo agora aparece inteira.\n\n• Menu novo: o seu jogador em 3D de perto no estádio, com a estátua dele ao fundo, botões grandes e os destaques da temporada.\n• Abertura: o jogador corre, chuta, olha para o gol e cruza os braços antes do menu. Antes, o carregamento era tão rápido que só dava para ver o escudo do estúdio.\n• Acabou a mancha escura que aparecia na coxa e na camisa do jogador 3D, e o contorno preto ficou fechado nos cantos.\n\nO menu anterior continua em Configurações > Interface. As suas carreiras continuam exatamente como estavam."
   },
   {

@@ -131,6 +131,36 @@ func _stage_part() -> void:
 	check(blocks >= 30 and bad_recv == 0 and (face_m == null or face_m.disable_receive_shadows), "Fase 2: o corpo não recebe a sombra do refletor (sem mancha na coxa)", "%d blocos, %d com sombra no corpo" % [blocks, bad_recv])
 	check(casts == blocks, "Fase 2: o jogador continua projetando sombra no gramado", "%d de %d" % [casts, blocks])
 	check(bad_outline == 0, "Fase 2: contorno fechado nos cantos (shader de caixa)", "%d sem" % bad_outline)
+	# Visual Upgrade 2.0, Fase 3: acabamento do uniforme (gola, punho, faixa da meia, número com contorno).
+	var cnt := func(look: Dictionary, keeper: bool, bone: String) -> int:
+		var n := 0
+		for p in PlayerLook.parts(look, keeper):
+			if String(p[1]) in ["shirt2", "sock_band"] and String(p[0]).begins_with(bone): n += 1
+		return n
+	var gen := {}
+	check(cnt.call(gen, false, "spine") == 1 and cnt.call(gen, false, "arm_") == 2 and cnt.call(gen, false, "shin_") == 2,
+		"Fase 3: companheiros e adversários ganham gola, punhos e faixa nas meias",
+		"gola %d punhos %d meias %d" % [cnt.call(gen, false, "spine"), cnt.call(gen, false, "arm_"), cnt.call(gen, false, "shin_")])
+	check(cnt.call(gen, true, "arm_") == 0 and cnt.call(gen, true, "shin_") == 2, "Fase 3: goleiro (manga longa) sem punho, com faixa na meia")
+	var classic := PlayerLook.defaults()
+	classic["kit"] = "classico"
+	var striped := classic.duplicate(true)
+	striped["kit"] = "listrado"
+	var spine_top := func(look: Dictionary) -> int:
+		var n := 0
+		for p in PlayerLook.parts(look, false):
+			if String(p[1]) == "shirt2" and String(p[0]) == "spine" and (p[3] as Vector3).y > 0.42: n += 1
+		return n
+	check(spine_top.call(classic) == 1 and cnt.call(classic, false, "arm_") == 2,
+		"Fase 3: estilo com gola e punho próprios não ganha outro por cima", "gola %d punhos %d" % [spine_top.call(classic), cnt.call(classic, false, "arm_")])
+	check(spine_top.call(striped) == 1, "Fase 3: listrado ganha a gola que não tinha")
+	var band: Array = st.hero.roles.get("sock_band", [])
+	var band_c: Color = ((band[0] as MeshInstance3D).material_override as StandardMaterial3D).albedo_color if band.size() > 0 else Color.BLACK
+	var sock_c: Color = st.hero.kit.get("socks", Color.BLACK)
+	check(band.size() == 2 and Vector3(band_c.r - sock_c.r, band_c.g - sock_c.g, band_c.b - sock_c.b).length() > 0.3,
+		"Fase 3: faixa da meia aparece mesmo quando a meia é da segunda cor", "faixa %s meia %s" % [band_c.to_html(false), sock_c.to_html(false)])
+	var nl: Label3D = st.hero.number_lbl
+	check(nl.outline_size > 0 and nl.outline_modulate != nl.modulate, "Fase 3: número da camisa com contorno legível", "contorno %d" % nl.outline_size)
 	st.set_low(true)
 	var any_outline := false
 	for role in st.hero.roles:
