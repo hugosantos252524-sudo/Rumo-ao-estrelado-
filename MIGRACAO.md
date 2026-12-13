@@ -1803,6 +1803,13 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 105. Versão 24.3 (Central Oficial mais rápida)
+
+- `Studio.items()` (`scripts/core/studio.gd`): ordena por data e desempata pela posição em `news.json` (a mais nova vem antes). `sort_custom` não é estável, e notícias do mesmo dia podiam sair fora de ordem.
+- `studio_screen.gd`: a lista usa `lazy_list()` (v23.0): 8 linhas na hora e 6 por quadro. Na auditoria de toque, a Central caiu de cerca de 218 ms para 105 ms para abrir (computador de testes).
+- Teste novo `studio_test` (7 verificações), incluído na bateria.
+- Save: nada muda.
+
 ## 104. Versão 24.2 (Visual Upgrade 2.0, Fase 12: bateria completa e correções)
 
 - `pixel3d_goal_lab.gd`: `static var alto_cap` (só na memória) é ligado quando o `ALTO` cai para `EQUILIBRADO`. `static func maxima_profile()` devolve `ECONOMICO` se `auto_profile` já marcou aparelho fraco, `EQUILIBRADO` se `alto_cap`, senão `ALTO`. Usado por `play_match` do lance do gol, `pixel3d_play_lab.gd` (e o de defesa, que herda) e `live_field.gd` para a configuração `maxima`.

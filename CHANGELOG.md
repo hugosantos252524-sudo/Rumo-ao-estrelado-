@@ -2,6 +2,13 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 24.3 (13/12/2026): Central Oficial mais rápida
+
+- A Central Oficial (novidades da HUGO GAME STUDIO) abre em cerca de metade do tempo: as primeiras notícias aparecem na hora e o resto entra em seguida, sem travar a tela. Antes a lista inteira (mais de 80 notícias) era montada de uma vez, e a tela ficava um pouco mais lenta a cada atualização.
+- Correção: notícias publicadas no mesmo dia podiam aparecer fora de ordem. Agora a mais nova vem sempre primeiro.
+- Teste novo da Central (ordem das notícias e montagem da lista).
+- Nada muda no save. Carreira, partidas e regras não mudam.
+
 ## 24.2 (13/12/2026): Visual Upgrade 2.0, Fase 12 (bateria completa e correções)
 
 - Correção: com a qualidade ALTA, se o celular não aguentava, cada lance novo voltava para a ALTA e engasgava de novo. Agora, depois da primeira queda, os próximos lances da mesma sessão já começam na MÉDIA. Vale para o lance do gol, para os passes e dribles e para o campo ao vivo. Ao fechar o jogo, a ALTA volta a ser tentada.

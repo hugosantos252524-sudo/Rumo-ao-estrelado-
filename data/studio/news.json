@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_243",
+   "version": "24.3",
+   "type": "update",
+   "title": "Atualização 24.3: Central mais rápida",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "A Central Oficial ficou mais leve.\n\n• As novidades aparecem na hora, mesmo com muitas atualizações acumuladas.\n• Notícias do mesmo dia agora ficam sempre na ordem certa, com a mais nova em cima.\n\nAs suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_242",
    "version": "24.2",
    "type": "update",
    "title": "Atualização 24.2: jogo mais estável",
    "date": "2026-12-13",
-   "featured": true,
    "body": "Uma atualização de cuidado com o seu celular.\n\n• Com a qualidade ALTA, se o celular não aguentar, o jogo desce para a MÉDIA e agora lembra disso até você fechar o jogo, sem engasgar a cada lance.\n• A troca automática de qualidade não se assusta mais com o engasgo normal da abertura do lance.\n• Revisamos o jogo inteiro com milhares de toques automáticos.\n\nAs suas carreiras continuam exatamente como estavam."
   },
   {

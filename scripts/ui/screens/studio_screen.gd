@@ -53,8 +53,9 @@ func _list() -> void:
 			Studio.mark_all()
 			main.refresh_nav_badges()
 			refresh(), "ghost", 72))
-	for it in Studio.items():
-		c.add_child(_row(it))
+	# v24.2: a lista cresce a cada versão (87 notícias). As primeiras saem na hora e o resto entra
+	# aos poucos (lazy_list da v23.0), então abrir a Central não fica mais lento a cada atualização.
+	lazy_list(Studio.items(), _row, c, 8, 6)
 
 func _row(it: Dictionary) -> Control:
 	var tp: Array = Studio.TYPES.get(String(it.get("type", "news")), Studio.TYPES.news)

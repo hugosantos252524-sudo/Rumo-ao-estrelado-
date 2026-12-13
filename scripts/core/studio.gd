@@ -18,8 +18,17 @@ const TYPES := {
 }
 
 static func items() -> Array:
-	var arr: Array = (Data.studio.get("news", []) as Array).duplicate()
-	arr.sort_custom(func(a, b): return String(a.get("date", "")) > String(b.get("date", "")))
+	var src: Array = Data.studio.get("news", []) as Array
+	# v24.2: desempate pela posição no arquivo (a mais nova vem primeiro). Antes, notícias do mesmo dia
+	# podiam sair em qualquer ordem, porque a ordenação não é estável.
+	var idx := []
+	for i in src.size(): idx.append(i)
+	idx.sort_custom(func(a, b):
+		var da := String(src[a].get("date", ""))
+		var db := String(src[b].get("date", ""))
+		return da > db if da != db else a < b)
+	var arr: Array = []
+	for i in idx: arr.append(src[i])
 	return arr
 
 static func is_read(id: String) -> bool:

@@ -1,6 +1,6 @@
 # Pendências e limitações
 
-Atualizado em 06/12/2026 (v20.5, branch `migration/godot-4.7.2`).
+Atualizado em 13/12/2026 (v24.3, branches `feature/pixel3d-lab` e `migration/godot-4.7.2`).
 
 ## Decisões que dependem de você
 
@@ -24,7 +24,10 @@ Atualizado em 06/12/2026 (v20.5, branch `migration/godot-4.7.2`).
 5. **Jogadores reais:** não há banco com licença compatível. Os elencos são gerados, e os clubes são reais (CC0).
 6. **CI no GitHub:** criado nesta rodada. Se o push do arquivo de workflow for recusado por falta de permissão, você pode criar o arquivo pelo site do GitHub (o conteúdo está no zip).
 7. **Tripo AI:** o código de autorização expira em cerca de 1 minuto. Por isso o login precisa ser feito com você presente.
-8. **Equilíbrio das missões:** o legado sobe cerca de 6% por temporada por causa das recompensas (medido na v20.2). Dá para reduzir se você quiser.
+8. **Qualidade ALTA do 3D (v24.1):** não medida em celular real. No computador de testes o estádio grande fica mais lento na ALTA do que na MÉDIA. Se o aparelho não aguentar, o jogo desce sozinho para a MÉDIA e lembra disso até fechar (v24.2).
+9. **Auditoria de navegação (`nav_audit`) com 7 falhas na interface HUB 2.0:** o teste foi escrito para a interface clássica, que mostra a barra de baixo em todas as telas. No HUB 2.0 as telas de módulo não têm essa barra de propósito. Na interface clássica o mesmo teste dá 0 falhas, e o teste próprio do HUB 2.0 (`hub2_nav`) também. Não é defeito do jogo; o teste antigo fica como está.
+10. **Robô de toques (`monkey`) acusa "dia não avança" de vez em quando:** analisado na v24.2 com o registro de cada toque. O robô passa muitas ações em menus que não avançam o dia e, no pós-jogo, nunca escolhe "VOLTAR AO INÍCIO". Com outras sementes (11, 23, 41) dá 0 problemas. Não é travamento do jogo.
+11. **Equilíbrio das missões:** o legado sobe cerca de 6% por temporada por causa das recompensas (medido na v20.2). Dá para reduzir se você quiser.
 
 ## Itens técnicos em aberto
 
