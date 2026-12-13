@@ -2,6 +2,13 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 24.7 (13/12/2026): chute por gesto no Campo ao Vivo
+
+- Campo ao Vivo (Treino): com a bola no pé, deslize o dedo rápido e solte para chutar na direção do gesto. Gesto rápido = chute forte e alto; gesto mais lento = chute colocado. Arrastar devagar continua sendo correr, e dois toques parados continuam dando o toque longo.
+- O goleiro agora defende: chute fraco ou no meio para nele ("DEFESA DO GOLEIRO!"); chute forte no canto passa. Ele só reage a chutes do jogador.
+- O jogador faz a animação do chute (antes a corrida cortava o movimento).
+- Nada muda no save nem na carreira; o Campo ao Vivo continua sem gravar nada.
+
 ## 24.6 (13/12/2026): carreiras mais seguras ao apagar
 
 - Apagar carreira agora pede duas confirmações. A primeira mostra de quem é a carreira (nome, posição, clube e temporada) e explica que só aquele espaço some. A segunda pede "SIM, APAGAR". Um toque sem querer não apaga mais nada.

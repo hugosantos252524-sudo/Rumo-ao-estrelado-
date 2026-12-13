@@ -8,7 +8,9 @@ extends Control
 ##  - segure o dedo no campo: o jogador corre até aquele ponto. Quanto mais longe o dedo, mais rápido
 ##    (caminha, corre, dispara). Soltou: ele freia.
 ##  - encostou na bola solta: ela fica no pé (condução) e vai junto na corrida;
-##  - dois toques rápidos com a bola: toque longo para a frente (provisório até a Fase 2 trazer os gestos).
+##  - dois toques rápidos com a bola: toque longo para a frente.
+##  - v24.7: com a bola, deslize o dedo rápido e solte: chute na direção do gesto. Quanto mais rápido
+##    o gesto, mais forte e mais alto o chute. O goleiro defende o que chega ao alcance dele.
 ## A câmera acompanha o jogador, mantém a bola na tela e abre o plano quando ele dispara.
 ##
 ## Esta fase NÃO chama o MatchEngine e NÃO grava nada (nem save, nem configuração).
@@ -37,6 +39,12 @@ const PICK_R := 0.85           # distância para dominar a bola solta
 const DRIB_AHEAD := 0.8        # bola à frente do pé na condução (fica visível na frente das pernas)
 const LONG_TOUCH := 13.0       # m/s do toque longo provisório
 const DOUBLE_TAP := 0.32       # s entre os dois toques
+const FLICK_T := 0.32          # v24.7: gesto de chute dura no máximo isto (s)
+const FLICK_PX := 70.0         # e anda pelo menos isto na tela (px)
+const SHOT_MIN := 15.0         # m/s do chute mais fraco
+const SHOT_MAX := 29.0         # m/s do chute mais forte
+const KEEPER_REACH := 1.9      # m: alcance do goleiro para os lados
+const KEEPER_TOP := 2.25       # m: altura que ele alcança
 const CAM_BACK := 12.5
 const CAM_UP := 13.0
 
@@ -64,6 +72,12 @@ var _use_mouse := false
 var _touching := false
 var _last_tap := -10.0
 var _last_tap_pos := Vector2.ZERO
+var _down_t := -10.0
+var _down_pos := Vector2.ZERO
+var _down_ball := false
+var _keeper_cool := 0.0
+var _shot_live := false        # v24.7: a bola em jogo saiu de um chute do jogador (o goleiro reage)
+var _kick_anim := 0.0          # v24.7: tempo restante da animação de chute (a corrida não a corta)
 var _clock := 0.0
 var _acc := 0.0
 # câmera
@@ -80,7 +94,7 @@ var _hint: Label
 var _banner: Label
 var _speed_lbl: Label
 ## Medidas do protótipo (testes e relatório). Não vai para o save.
-var stats := {"dist": 0.0, "touches": 0, "max_speed": 0.0, "kicks": 0, "events": {}}
+var stats := {"dist": 0.0, "touches": 0, "max_speed": 0.0, "kicks": 0, "shots": 0, "saves": 0, "events": {}}
 
 func _ready() -> void:
 	name = "CampoAoVivo"
@@ -237,7 +251,7 @@ func _build_hud() -> void:
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.visible = false
 	add_child(_banner)
-	_hint = UI.label("Segure o dedo no campo para correr até lá.\nCom a bola: dois toques rápidos dão um toque longo.", 22, UI.WHITE, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_hint = UI.label("Segure o dedo no campo para correr até lá.\nCom a bola: deslize rápido para chutar · dois toques: toque longo.", 22, UI.WHITE, false, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_left = 24
 	_hint.offset_right = -24
@@ -260,6 +274,7 @@ func kickoff() -> void:
 	facing = Vector3(0, 0, -1)
 	hero.rotation.y = 0.0
 	has_ball = false
+	_shot_live = false
 	steering = false
 	_restart_t = -1.0
 	hero.play("idle", 0.0)
@@ -344,11 +359,13 @@ func _move_hero(dt: float) -> void:
 	hero.rotation.y = atan2(-facing.x, -facing.z)
 	var sp2 := hv.length()
 	var anim := "idle" if sp2 < 0.3 else ("caminha" if sp2 < 3.2 else ("corrida" if sp2 < 6.6 else "sprint"))
-	hero.play(anim, 0.15)
+	_kick_anim = maxf(0.0, _kick_anim - dt)
+	if _kick_anim <= 0.0: hero.play(anim, 0.15)
 	# Fase 7: o ritmo da passada vem do deslocamento do corpo (P3DRig.step), com o pé preso ao chão
 	if hero.ap: hero.ap.speed_scale = 1.0
 
 func _try_pick() -> void:
+	if not ball.flying: _shot_live = false
 	if _pick_cool > 0.0 or _restart_t >= 0.0 or ball.scored or ball.out_kind != "": return
 	if ball.position.y > 0.6: return
 	var d := Vector2(ball.position.x - hero.position.x, ball.position.z - hero.position.z).length()
@@ -368,12 +385,52 @@ func long_touch() -> void:
 	ball.kick(v + Vector3(hero_vel.x, 0, hero_vel.z) * 0.4, 0.0)
 	stats.kicks = int(stats.kicks) + 1
 
-## Goleiros parados no gol, acompanhando a bola de lado (a IA de verdade vem na Fase 3/4).
+## v24.7: chute por gesto. `dir` é a direção no chão; `power` vai de 0 (toque colocado) a 1 (bomba).
+## A física da bola decide se entra, bate na trave, vai para fora ou para no goleiro.
+func flick_shot(dir: Vector3, power: float) -> void:
+	if not has_ball: return
+	dir = Vector3(dir.x, 0, dir.z)
+	if dir.length() < 0.01: dir = facing
+	dir = dir.normalized()
+	power = clampf(power, 0.0, 1.0)
+	has_ball = false
+	_pick_cool = 0.5
+	var sp := lerpf(SHOT_MIN, SHOT_MAX, power)
+	var lift := lerpf(1.2, 5.2, power * power)
+	ball.kick(dir * sp + Vector3(0, lift, 0) + Vector3(hero_vel.x, 0, hero_vel.z) * 0.25, 0.0)
+	facing = dir
+	hero.rotation.y = atan2(-facing.x, -facing.z)
+	hero.play("chute", 0.05)
+	_kick_anim = 0.45
+	stats.kicks = int(stats.kicks) + 1
+	stats.shots = int(stats.shots) + 1
+	_shot_live = true
+
+## Goleiros: acompanham a bola de lado e, quando o chute chega ao alcance, seguram a bola.
 func _keepers(dt: float) -> void:
-	for g in keepers:
+	_keeper_cool = maxf(0.0, _keeper_cool - dt)
+	for i in keepers.size():
+		var g: P3DRig = keepers[i]
+		var gz := g.position.z
 		var gx := clampf(ball.position.x * 0.25, -2.4, 2.4)
 		g.position.x = move_toward(g.position.x, gx, 3.0 * dt)
-		g.play("espera")
+		var bp := ball.position
+		var near_line := absf(bp.z - gz) < 0.9
+		var coming := _shot_live and ball.flying and ball.carrier == null and not ball.scored and ball.out_kind == ""
+		# chute forte encurta o alcance: no canto e com força ele não chega
+		var reach := KEEPER_REACH * lerpf(1.0, 0.5, clampf((ball.vel.length() - SHOT_MIN) / (SHOT_MAX - SHOT_MIN), 0.0, 1.0))
+		if coming and near_line and _keeper_cool <= 0.0 and absf(bp.x - g.position.x) < reach and bp.y < KEEPER_TOP:
+			# segurou: a bola para na frente dele e volta a rolar devagar para o campo
+			var out := 1.0 if i == 0 else -1.0
+			ball.place(Vector3(g.position.x, LiveBall.R, gz + out * 1.6))
+			ball.kick(Vector3(0, 1.5, out * 7.0), 0.0)
+			_keeper_cool = 1.0
+			_shot_live = false
+			stats.saves = int(stats.saves) + 1
+			_on_ball_event("save", bp)
+			g.play("alta" if bp.y > 1.3 else "bloqueio", 0.05)
+		elif _keeper_cool <= 0.0:
+			g.play("espera")
 
 func _on_ball_event(kind: String, at: Vector3) -> void:
 	last_event = kind
@@ -386,6 +443,10 @@ func _on_ball_event(kind: String, at: Vector3) -> void:
 				world.set_excite(1.0)
 			_show_banner("GOL!" if kind == "goal_a" else "GOL CONTRA!")
 			_schedule_restart(Vector3(0, LiveBall.R, LiveWorld.LEN * 0.5), 2.2)
+		"save":
+			_show_banner("DEFESA DO GOLEIRO!")
+			world.set_excite(0.6)
+			_restart_t = -1.0
 		"lateral":
 			_show_banner("LATERAL")
 			_schedule_restart(Vector3(signf(at.x) * (LiveWorld.HW - 1.0), LiveBall.R, clampf(at.z, 1.0, LiveWorld.LEN - 1.0)), 1.2)
@@ -405,6 +466,7 @@ func _do_restart() -> void:
 		kickoff()
 		return
 	ball.place(_restart_at)
+	_shot_live = false
 	has_ball = false
 	_pick_cool = 0.0
 
@@ -509,6 +571,9 @@ func _on_input(ev: InputEvent) -> void:
 	match kd:
 		"down":
 			_touching = true
+			_down_t = _clock
+			_down_pos = pos
+			_down_ball = has_ball
 			if has_ball and _clock - _last_tap < DOUBLE_TAP and pos.distance_to(_last_tap_pos) < 90.0:
 				long_touch()
 				_last_tap = -10.0
@@ -521,6 +586,18 @@ func _on_input(ev: InputEvent) -> void:
 		"up":
 			_touching = false
 			release()
+			if _down_ball and has_ball and _clock - _down_t <= FLICK_T and pos.distance_to(_down_pos) >= FLICK_PX:
+				flick_from_screen(_down_pos, pos, maxf(_clock - _down_t, 0.04))
+
+## v24.7: gesto na tela vira chute. A direção é a do dedo projetada no gramado; a força vem da
+## velocidade do gesto (px/s, relativo à altura da tela).
+func flick_from_screen(a: Vector2, b: Vector2, dur: float) -> void:
+	var ga: Variant = ground_at(a)
+	var gb: Variant = ground_at(b)
+	var dir := facing
+	if ga != null and gb != null: dir = (gb as Vector3) - (ga as Vector3)
+	var px_s := b.distance_to(a) / dur / maxf(size.y, 1.0)
+	flick_shot(dir, inverse_lerp(0.6, 3.2, px_s))
 
 ## Dedo no campo (posição na tela): o jogador corre até o ponto do chão embaixo dele.
 func press_at(screen: Vector2) -> void:

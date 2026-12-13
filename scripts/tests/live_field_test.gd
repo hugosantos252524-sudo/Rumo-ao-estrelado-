@@ -36,6 +36,7 @@ func _ready() -> void:
 	await _out_of_bounds()
 	await _camera()
 	await _input_events()
+	await _flick_and_keeper()
 	_perf()
 	check(_user_files() == files0, "nada gravado em user:// pelo campo ao vivo")
 	print("LIVE ok=%d fail=%d" % [ok, fail])
@@ -295,3 +296,90 @@ func _user_files() -> Dictionary:
 		if f.ends_with(".json") or f.ends_with(".sav") or f.ends_with(".save") or f.ends_with(".cfg"):
 			r[f] = FileAccess.get_modified_time("user://" + f)
 	return r
+
+## v24.7: chute por gesto e goleiro que defende.
+func _touch(kind: String, pos: Vector2) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = 0
+	e.pressed = kind == "down"
+	e.position = pos
+	lf._on_input(e)
+
+func _give_ball(at: Vector3) -> void:
+	lf.kickoff()
+	lf.hero.position = at
+	lf.facing = Vector3(0, 0, -1)
+	lf.ball.place(at + Vector3(0, LiveBall.R, -0.8))
+	lf.has_ball = true
+	lf.ball.carrier = lf.hero
+	for i in 30:
+		lf._sim(LiveField.STEP)
+		lf._camera(LiveField.STEP)
+
+func _flick_and_keeper() -> void:
+	print("-- chute por gesto e goleiro --")
+	var c := lf.size * Vector2(0.5, 0.6)
+	# 1) dois toques parados continuam dando o toque longo (não viram chute)
+	_give_ball(Vector3(0, 0, 40.0))
+	var s0 := int(lf.stats.shots)
+	var k0 := int(lf.stats.kicks)
+	for n in 2:
+		_touch("down", c)
+		_touch("up", c)
+		lf._clock += 0.1
+	check(int(lf.stats.kicks) == k0 + 1 and int(lf.stats.shots) == s0, "dois toques parados: toque longo, não chute")
+	# 2) arrastar devagar não chuta (é correr)
+	_give_ball(Vector3(0, 0, 40.0))
+	s0 = int(lf.stats.shots)
+	_touch("down", c)
+	lf._clock += 0.6
+	_touch("up", c + Vector2(0, -200))
+	check(int(lf.stats.shots) == s0 and lf.has_ball, "arrastar devagar não chuta")
+	# 3) deslizar rápido para cima chuta para a frente (rumo ao gol de ataque)
+	_give_ball(Vector3(0, 0, 40.0))
+	s0 = int(lf.stats.shots)
+	_touch("down", c)
+	lf._clock += 0.12
+	_touch("up", c + Vector2(0, -260))
+	check(int(lf.stats.shots) == s0 + 1 and not lf.has_ball, "deslizar rápido com a bola: chute")
+	check(lf.ball.flying and lf.ball.vel.z < -LiveField.SHOT_MIN * 0.8, "o chute vai para a frente (%.1f m/s)" % -lf.ball.vel.z)
+	# 4) gesto mais rápido = chute mais forte
+	_give_ball(Vector3(0, 0, 40.0))
+	_touch("down", c)
+	lf._clock += 0.3
+	_touch("up", c + Vector2(0, -120))
+	var slow := lf.ball.vel.length()
+	_give_ball(Vector3(0, 0, 40.0))
+	_touch("down", c)
+	lf._clock += 0.08
+	_touch("up", c + Vector2(0, -320))
+	var fast := lf.ball.vel.length()
+	check(fast > slow + 4.0, "gesto rápido chuta mais forte (%.1f > %.1f m/s)" % [fast, slow])
+	# 5) chute fraco no meio: o goleiro segura
+	_give_ball(Vector3(0, 0, 14.0))
+	var sv0 := int(lf.stats.saves)
+	lf.flick_shot(Vector3(0, 0, -1), 0.15)
+	var saved := false
+	for i in 120:
+		lf._sim(LiveField.STEP)
+		if int(lf.stats.saves) > sv0: saved = true; break
+	check(saved and not lf.ball.scored, "chute fraco no meio: o goleiro defende")
+	check(lf._banner.visible and lf._banner.text == "DEFESA DO GOLEIRO!", "aviso de defesa")
+	# 6) chute forte no canto: o goleiro não alcança, é gol
+	_give_ball(Vector3(0, 0, 14.0))
+	sv0 = int(lf.stats.saves)
+	lf.flick_shot(Vector3(3.0, 0, -14.0), 1.0)
+	var scored := false
+	for i in 120:
+		lf._sim(LiveField.STEP)
+		if lf.ball.scored: scored = true; break
+	check(scored and int(lf.stats.saves) == sv0, "chute forte no canto: gol")
+	# 7) chute torto vai para fora (não vira gol nem impedimento)
+	_give_ball(Vector3(0, 0, 14.0))
+	lf.flick_shot(Vector3(9.0, 0, -14.0), 0.8)
+	var out := false
+	for i in 150:
+		lf._sim(LiveField.STEP)
+		if lf.ball.out_kind != "": out = true; break
+	check(out and not lf.ball.scored, "chute torto: tiro de meta, sem gol")
+	lf.kickoff()

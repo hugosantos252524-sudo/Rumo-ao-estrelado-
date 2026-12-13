@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 109. Versão 24.7 (Campo ao Vivo: chute por gesto e goleiro)
+
+- `live_field.gd`: `flick_shot(dir, power)` (15 a 29 m/s, elevação 1,2 a 5,2 m/s) e `flick_from_screen(a, b, dur)`; o gesto conta como chute se durar até `FLICK_T` (0,32 s) e andar pelo menos `FLICK_PX` (70 px). A força vem da velocidade do dedo relativa à altura da tela.
+- Goleiros: `_keepers` segura a bola quando um chute do jogador (`_shot_live`) chega à linha dentro do alcance (`KEEPER_REACH` 1,9 m, menor com chute forte, até 2,25 m de altura); evento `save`, contador `stats.saves`.
+- `_kick_anim`: a animação "chute" não é trocada pela corrida por 0,45 s.
+- `live_field_test`: 9 verificações novas (dois toques parados, arrastar devagar, gesto rápido, força pelo gesto, defesa, gol no canto, chute torto para fora). As 55 antigas não mudaram.
+- Save: nada muda.
+
 ## 108. Versão 24.6 (gerenciador de carreiras)
 
 - `save_manager.gd`: `slot_saved_at(slot)` (lê o `saved_at` que o arquivo já grava, no fuso do aparelho) e `slot_label(slot)` ("Nome (Pos) · Clube · Temporada N"). Só leitura; `SAVE_VERSION` continua 3.

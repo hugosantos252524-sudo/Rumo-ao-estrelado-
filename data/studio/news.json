@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_247",
+   "version": "24.7",
+   "type": "update",
+   "title": "Atualização 24.7: chute por gesto",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "O Campo ao Vivo ganhou chute!\n\n• Com a bola no pé, deslize o dedo rápido e solte: o chute vai na direção do gesto.\n• Quanto mais rápido o gesto, mais forte o chute.\n• O goleiro agora defende. Para fazer o gol, capriche no canto.\n\nEncontre em Treino > Campo ao Vivo. As suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_246",
    "version": "24.6",
    "type": "update",
    "title": "Atualização 24.6: carreiras protegidas",
    "date": "2026-12-13",
-   "featured": true,
    "body": "As suas carreiras mais protegidas.\n\n• Para apagar uma carreira, o jogo mostra de quem ela é (nome, clube e temporada) e pede confirmação duas vezes.\n• Começar uma carreira num espaço ocupado também mostra quem vai sair.\n• Cada espaço mostra a data e a hora do último salvamento.\n\nApagar um espaço nunca mexe nas outras carreiras."
   },
   {
