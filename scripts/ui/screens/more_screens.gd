@@ -857,7 +857,33 @@ func _social() -> void:
 				GameManager.changed()
 				AudioManager.sfx("notify")
 				main.result(r, refresh), Color("#ff5fa2")))
-	var fs := UI.section(box, "FEED")
+	# v24.8: o que os outros perfis falam da carreira (simulado, sem gravar nada)
+	var feed := SocialFeed.build(s)
+	var ws := UI.section(box, "O QUE ESTÃO FALANDO", Color("#ff5fa2"))
+	if feed.is_empty(): ws.add_child(UI.small("Ainda ninguém comentou. Jogue, treine e apareça!"))
+	var tone_c := {"good": Color("#7ee08a"), "bad": Color("#ff6b6b"), "care": Color("#7fc8ff"), "rival": Color("#ffb347")}
+	var k1 := 0
+	for it in feed:
+		var wc := UI.card(Color("#2a1a3a"), Color("#100a16"))
+		var wv := UI.vbox(4)
+		var wh := UI.hbox(8)
+		var who := UI.label(String(it.who), UI.FS - 3, tone_c.get(String(it.tone), UI.WHITE), true)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wh.add_child(who)
+		var wd := UI.label("dia %d" % int(it.at), 18, UI.MUTED)
+		wd.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		wh.add_child(wd)
+		wv.add_child(wh)
+		var wt := UI.label(String(it.text), UI.FS - 3)
+		wt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wv.add_child(wt)
+		wv.add_child(UI.label("%d curtidas" % int(it.likes), 18, Color("#ff5fa2"), true))
+		for cm in it.c: wv.add_child(UI.small(cm))
+		wc.add_child(wv)
+		ws.add_child(wc)
+		if k1 < 3: FX.slide_in(wc, 0.1 + 0.06 * k1)
+		k1 += 1
+	var fs := UI.section(box, "SEUS POSTS")
 	if s.soc.posts.is_empty(): fs.add_child(UI.small("Nada por aqui ainda. Poste algo ou jogue bem!"))
 	var k2 := 0
 	for p in s.soc.posts:

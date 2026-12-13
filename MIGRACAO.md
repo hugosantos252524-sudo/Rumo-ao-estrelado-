@@ -1803,6 +1803,13 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 110. Versão 24.8 (Football Social: feed dos outros perfis)
+
+- `scripts/career/social_feed.gd` (`SocialFeed`): `build(s)` monta até 8 posts a partir de `s.news` (categoria → autor: clube, imprensa, mercado, torcida, rival, companheiro de `s.squad`). Cada notícia usa um `RandomNumberGenerator` próprio com semente no texto e no dia; `GameManager.rng` não é tocado e o resultado é estável. `handle()` gera perfis sem acento e sem espaço.
+- `more_screens.gd` (`_social`): seção "O QUE ESTÃO FALANDO" com cor por tom (elogio, crítica, cuidado, rivalidade); "FEED" virou "SEUS POSTS".
+- `scripts/tests/social_feed_test.gd`: 15 verificações (sorteio da carreira intacto, feed estável, autores por categoria, comentários distintos e coerentes, tela, nada novo no save). Entrou na bateria.
+- Save: nada muda (`SAVE_VERSION` 3).
+
 ## 109. Versão 24.7 (Campo ao Vivo: chute por gesto e goleiro)
 
 - `live_field.gd`: `flick_shot(dir, power)` (15 a 29 m/s, elevação 1,2 a 5,2 m/s) e `flick_from_screen(a, b, dur)`; o gesto conta como chute se durar até `FLICK_T` (0,32 s) e andar pelo menos `FLICK_PX` (70 px). A força vem da velocidade do dedo relativa à altura da tela.

@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_248",
+   "version": "24.8",
+   "type": "update",
+   "title": "Atualização 24.8: Football Social",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "A rede social ficou viva!\n\n• Nova seção \"O que estão falando\": o seu clube, a imprensa, o mercado, o rival e os companheiros comentam a sua carreira.\n• A torcida comenta de acordo com o assunto: festa no gol, força na lesão, cobrança na polêmica.\n\nTudo acontece dentro do jogo, sem internet, e as suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_247",
    "version": "24.7",
    "type": "update",
    "title": "Atualização 24.7: chute por gesto",
    "date": "2026-12-13",
-   "featured": true,
    "body": "O Campo ao Vivo ganhou chute!\n\n• Com a bola no pé, deslize o dedo rápido e solte: o chute vai na direção do gesto.\n• Quanto mais rápido o gesto, mais forte o chute.\n• O goleiro agora defende. Para fazer o gol, capriche no canto.\n\nEncontre em Treino > Campo ao Vivo. As suas carreiras continuam como estavam."
   },
   {

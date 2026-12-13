@@ -2,6 +2,13 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 24.8 (13/12/2026): Football Social, o que estão falando de você
+
+- Rede social: seção nova "O QUE ESTÃO FALANDO", com posts de outros perfis reagindo à sua carreira. O perfil oficial do seu clube comemora jogos e conquistas e manda força quando você se machuca. A imprensa (@bola_na_rede) aponta polêmicas, o @mercado_da_bola comenta propostas, o rival provoca e um companheiro de elenco elogia a sua evolução.
+- Cada post tem curtidas e comentários da torcida que combinam com o assunto: força na lesão, crítica na polêmica, torcida pedindo para ficar no mercado.
+- Tudo simulado e offline, com perfis fictícios. O feed é montado a partir das notícias que a carreira já guarda: nada novo vai para o save, e abrir a tela não muda seguidores nem o sorteio da carreira.
+- A lista dos seus próprios posts passa a se chamar "SEUS POSTS".
+
 ## 24.7 (13/12/2026): chute por gesto no Campo ao Vivo
 
 - Campo ao Vivo (Treino): com a bola no pé, deslize o dedo rápido e solte para chutar na direção do gesto. Gesto rápido = chute forte e alto; gesto mais lento = chute colocado. Arrastar devagar continua sendo correr, e dois toques parados continuam dando o toque longo.
