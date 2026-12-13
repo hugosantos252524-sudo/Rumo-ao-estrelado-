@@ -1361,7 +1361,18 @@ func _lance3d_opts(kind: String, outcome: String, res: Dictionary) -> Dictionary
 		kit.hair = Color(String(s.look.get("hair_col", "#2b1a12")))
 	return {"outcome": outcome, "kind": "pen" if kind == "pen" else "shot", "kit": kit,
 		"caption": "%s' · %s" % [str(res.get("mt", ms.minute)), String(res.get("choice", "")).to_upper()],
-		"atmos": P3DAtmosphere.of(ms, s)}   # v22.7 (Fase 05): estádio, horário, clima e torcida do jogo
+		"atmos": P3DAtmosphere.of(ms, s),   # v22.7 (Fase 05): estádio, horário, clima e torcida do jogo
+		# v23.9 (Fase 9): faixa do gol. O placar é lido do motor na hora (já com o gol que ele decidiu).
+		"scorer": String(s.get("nick", "")) if String(s.get("nick", "")) != "" else String(s.get("n", "")),
+		"minute": str(res.get("mt", ms.minute)),
+		"assist": String(res.get("fx", "")) == "assist",   # gol de um companheiro com passe seu
+		"score_fn": _score_now}
+
+## v23.9: placar atual na ordem mandante x visitante, para a faixa do gol.
+func _score_now() -> Array:
+	if ms == null: return []
+	var us: String = S().club if ms.comp != "selecao" else "Seleção"
+	return [us, int(ms.sc[0]), int(ms.sc[1]), String(ms.opp)] if ms.home else [String(ms.opp), int(ms.sc[1]), int(ms.sc[0]), us]
 
 func _choose(i: int) -> void:
 	var s := S()

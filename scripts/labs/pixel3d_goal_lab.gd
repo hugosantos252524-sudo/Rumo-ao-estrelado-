@@ -72,6 +72,17 @@ var _stage_lbl: Label
 var _dev_lbl: Label
 var _banner: Label
 var _banner_sub: Label
+# v23.9 (Fase 9): faixa do autor do gol (só na partida) e ponto onde a bola entrou
+var _strip: PanelContainer
+var _strip_top: Label
+var _strip_bot: Label
+var scorer := ""
+var minute_txt := ""
+var assist := false
+var score_fn := Callable()
+var strip_text := ""
+var shot_log: Array[String] = []
+var _goal_at := Vector3.ZERO
 var _hint: Label
 var _power_bg: ColorRect
 var _power_fill: ColorRect
@@ -272,6 +283,33 @@ func _build_ui() -> void:
 	_banner_sub.offset_top = 150
 	_banner_sub.visible = false
 	add_child(_banner_sub)
+	_strip = PanelContainer.new()
+	_strip.name = "FaixaDoGol"
+	var strip_sb := StyleBoxFlat.new()
+	strip_sb.bg_color = Color(0.04, 0.06, 0.12, 0.86)
+	strip_sb.border_color = Color("#ffd21f")
+	strip_sb.border_width_left = 10
+	strip_sb.corner_radius_top_right = 10
+	strip_sb.corner_radius_bottom_right = 10
+	strip_sb.content_margin_left = 26
+	strip_sb.content_margin_right = 26
+	strip_sb.content_margin_top = 10
+	strip_sb.content_margin_bottom = 12
+	_strip.add_theme_stylebox_override("panel", strip_sb)
+	_strip.anchor_left = 0.0
+	_strip.anchor_top = 0.66
+	_strip.anchor_bottom = 0.66
+	_strip.offset_left = 0
+	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_strip_top = _label("", _font_big, 40, Color("#ffd21f"), 6)
+	_strip_bot = _label("", _font_big, 32, Color.WHITE, 6)
+	vb.add_child(_strip_top)
+	vb.add_child(_strip_bot)
+	_strip.add_child(vb)
+	_strip.visible = false
+	add_child(_strip)
 	_hint = _label("DESLIZE O DEDO EM DIREÇÃO AO GOL", _font_big, 40, Color("#ffd21f"), 8)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -464,6 +502,9 @@ func restart() -> void:
 	_preview.visible = false
 	_banner.visible = false
 	_banner_sub.visible = false
+	_strip.visible = false
+	strip_text = ""
+	shot_log.clear()
 	_hint.visible = false
 	_power_bg.visible = false
 	world.set_excite(0.2)
@@ -577,10 +618,18 @@ func _kick_seq(id: int) -> void:
 	if stage == "FIM": return
 	_set_stage("E")
 	_show_banner()
-	if not await _wait_sim(1.3, id):
+	# v23.9 (Fase 9): no gol, a câmera passa para trás da rede e mostra a rede estufando
+	var net_cut := result == "GOL" and cine and not reduced
+	if not await _wait_sim(0.5 if net_cut else 1.3, id):
 		if id != _seq: return
 		_fast_forward()
 		return
+	if net_cut:
+		_cam("net_back", 0.3)
+		if not await _wait_sim(0.8, id):
+			if id != _seq: return
+			_fast_forward()
+			return
 	_set_stage("F")
 	_celebrate()
 	if not await _wait_sim(1.6 if (reduced or not cine) else (2.2 if match_mode else 3.0), id):
@@ -899,6 +948,7 @@ func _on_ball(kind: String, at: Vector3) -> void:
 				_finish("DEFESA", "TIROU EM CIMA DA LINHA")
 				_cam("keeper", 0.35)
 				return
+			_goal_at = at
 			var det := "NA TRAVE E PARA DENTRO" if _post_hit else _goal_detail(at)
 			_finish("GOL", det)
 			_sfx("goal", 0.0)
@@ -953,6 +1003,26 @@ func _show_banner() -> void:
 	_banner_sub.text = "%s · %d KM/H · FORÇA %d%%" % [result_detail, kmh, int(round(float(shot.get("power", 0.0)) * 100.0))]
 	if result == "IMPEDIMENTO": _banner_sub.text = result_detail
 	elif result == "DEFESA" and rebound_show: _banner_sub.text = "%s · A BOLA SOBRA NA ÁREA!" % result_detail
+	_show_strip()
+
+## v23.9 (Fase 9): faixa de TV com o autor do gol, o minuto e o placar atualizado.
+## O placar vem do MatchEngine (score_fn); a cena nunca soma gol por conta própria.
+func _show_strip() -> void:
+	if not match_mode or result != "GOL" or scorer == "":
+		_strip.visible = false
+		return
+	_strip_top.text = "%s %s%s" % ["GOL! PASSE DE" if assist else "GOL DE", scorer.to_upper(), (" · %s'" % minute_txt) if minute_txt != "" else ""]
+	var sc: Array = score_fn.call() if score_fn.is_valid() else []
+	_strip_bot.text = ("%s %d x %d %s" % [String(sc[0]).to_upper(), int(sc[1]), int(sc[2]), String(sc[3]).to_upper()]) if sc.size() >= 4 else ""
+	_strip_bot.visible = _strip_bot.text != ""
+	strip_text = _strip_top.text + ("\n" + _strip_bot.text if _strip_bot.visible else "")
+	if not _strip.visible:
+		_strip.visible = true
+		_strip.modulate.a = 0.0
+		_strip.position.x = -60.0
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(_strip, "modulate:a", 1.0, 0.25)
+		tw.tween_property(_strip, "position:x", 0.0, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 ## Etapa F: o atacante corre para a lateral e comemora (gol); o goleiro vibra (defesa); lamento (erro).
 func _celebrate() -> void:
@@ -1063,6 +1133,7 @@ func _cam(n: String, dur: float) -> void:
 	_blend_from = cam.global_transform
 	_fov_from = cam.fov
 	if n != _shot_name: _cam_clock = 0.0
+	shot_log.append(n)
 	_shot_name = n
 	if n == "chase": _chase_pos = cam.global_position
 	_blend_dur = maxf(dur * (0.5 if reduced else 1.0), 0.0)
@@ -1095,6 +1166,13 @@ func _shot_xf(n: String, dt: float) -> Array:
 		"goal_side":
 			var sx := -1.0 if ball.global_position.x > 0.0 else 1.0
 			return [_look(Vector3(sx * 5.4, 1.35, 3.0), Vector3(-sx * 0.4, 1.0, -0.4)), 46.0]
+		"net_back":
+			# atrás do gol, um pouco de lado: a rede estufa na frente da câmera e o atacante aparece ao fundo
+			var gx := clampf(_goal_at.x, -3.2, 3.2)
+			var side := 1.0 if gx <= 0.0 else -1.0
+			# retrato: o campo de visão horizontal é estreito, então a câmera fica na linha da bola
+			var pos := Vector3(gx * 0.85 + side * 0.5, 2.4, -P3DBall.NET_DEPTH_BOTTOM - 3.0 - (0.0 if reduced else _cam_clock * 0.3))
+			return [_look(pos, Vector3(gx * 0.55, 0.55, 3.2)), 52.0]
 		"keeper":
 			var kp := keeper.global_position
 			var s2 := 1.0 if kp.x <= 0.0 else -1.0
@@ -1279,6 +1357,10 @@ func play_match(opts: Dictionary) -> void:
 	shot_type = String(opts.get("type", types[0] if not types.is_empty() else "colocado"))
 	cine = bool(opts.get("cine", true))
 	fx_k = clampf(float(opts.get("fx", 1.0)), 0.0, 1.0)
+	scorer = String(opts.get("scorer", ""))
+	minute_txt = String(opts.get("minute", ""))
+	assist = bool(opts.get("assist", false))
+	score_fn = opts.get("score_fn", Callable())
 	if seed_value >= 0: rng.seed = seed_value
 	else: rng.randomize()
 	_place_for(String(opts.get("kind", "shot")))

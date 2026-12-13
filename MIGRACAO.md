@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 101. Versão 23.9 (Visual Upgrade 2.0, Fase 9: câmera e faixa do gol)
+
+- `pixel3d_goal_lab.gd`: enquadramento `net_back` (atrás do fundo da rede, na linha de `_goal_at`, olhando para o campo; FOV 52 para caber no retrato). Na etapa E, com gol, `cine` e sem `reduced`: 0,5 s em `goal_side` e 0,8 s em `net_back` (a etapa continua com 1,3 s). `_goal_at` guarda onde a bola cruzou a linha; `shot_log` registra os enquadramentos.
+- Faixa `FaixaDoGol` (`PanelContainer`, âncora 0,66 da altura, entra deslizando): `_show_strip()` chamada por `_show_banner()`. Lê `opts.scorer`, `opts.minute`, `opts.assist` e `opts.score_fn` (Callable → [mandante, gols, gols, visitante]); `play_match()` zera os dados a cada lance (a cena é reaproveitada). `strip_text` exposto para os testes.
+- `match_screen._lance3d_opts()`: passa `scorer` (`nick` ou `n`), `minute`, `assist` (`res.fx == "assist"`) e `score_fn = _score_now` (lê `ms.sc` e `ms.home`).
+- Teste novo `goal_cine_test` (19 verificações: sequência da câmera, câmera atrás da rede com o gol no quadro, faixa com autor/minuto/placar, defesa sem faixa, assistência, cena reaproveitada, movimento reduzido, a cena não altera placar). Com `CINE_OUT` salva a foto `rede_atras.png`.
+- Save: nada muda.
+
 ## 100. Versão 23.8 (Visual Upgrade 2.0, Fase 9: rede e comemorações)
 
 - `P3DWorld`: a rede vira uma malha de molas (`NET_NU` 18 × `NET_NV` 7, onda com `NET_C2` 45, mola de volta `NET_K` 18, amortecimento `NET_DAMP` 3,2, passo fixo `NET_SUB` 1/120 s). `_net_d`/`_net_v` guardam deslocamento e velocidade; `_net_sim(dt)` roda em `step()`.

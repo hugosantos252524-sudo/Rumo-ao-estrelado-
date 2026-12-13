@@ -2,6 +2,15 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 23.9 (13/12/2026): Visual Upgrade 2.0, Fase 9 (câmera e faixa do gol)
+
+- Câmera atrás da rede: no gol, depois da vista lateral, a câmera passa para trás do gol, na linha da bola, e mostra a rede balançando com o goleiro batido no chão e o atacante ao fundo. Com "movimento reduzido" ligado, o corte não acontece.
+- Faixa de TV do gol na partida: nome (ou apelido) do jogador, o minuto e o placar atualizado (ex.: "GOL DE RAFA · 11'" / "LOBOS FC 1 x 0 LEÕES FC"), na ordem mandante x visitante.
+  - O placar é lido do MatchEngine na hora: a cena nunca soma gol por conta própria.
+  - Gol de companheiro com passe seu aparece como "GOL! PASSE DE …".
+  - Defesa, erro e impedimento não mostram a faixa.
+- Carreira, saves, partidas e regras não mudam.
+
 ## 23.8 (13/12/2026): Visual Upgrade 2.0, Fase 9 (rede e comemorações)
 
 **Rede do gol com molas**

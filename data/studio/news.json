@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_239",
+   "version": "23.9",
+   "type": "update",
+   "title": "Atualização 23.9: o gol com cara de TV",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "O seu gol agora aparece como na transmissão.\n\n• Depois do chute, a câmera vai para trás da rede: dá para ver a rede balançando e o goleiro batido.\n• Uma faixa mostra quem marcou, o minuto e o placar atualizado.\n• Quando o gol sai de um passe seu, a faixa mostra a assistência.\n\nAs suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_238",
    "version": "23.8",
    "type": "update",
    "title": "Atualização 23.8: rede do gol e comemorações novas",
    "date": "2026-12-13",
-   "featured": true,
    "body": "O gol ficou mais bonito.\n\n• A rede estufa onde a bola entra, balança até os cantos e para sozinha.\n• Três comemorações novas: deslizar de joelhos, braços cruzados e apontar para a torcida.\n• A comemoração combina com o gol: no ângulo o jogador aponta para a arquibancada, no rasteiro ele desliza de joelhos.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
   },
   {
