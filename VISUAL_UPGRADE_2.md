@@ -2,7 +2,9 @@
 
 HUGO GAME STUDIO · The Football Life: Rumo ao Estrelato · Godot 4.7.2 (estável) · Android em pé (9:16)
 
-**Situação (v24.0):** Fase 10 feita (rastro da bola, borda escura na câmera lenta, letreiro do gol com entrada e aviso do swipe pulsando; tudo desligado com animações reduzidas). As Fases 11 e 12 aguardam.
+**Situação (v24.1):** Fase 11 feita no código (qualidade BAIXA, MÉDIA e ALTA; a ALTA tem mais torcida, partículas e sombra nítida com o mesmo pixel). **Desempenho no Android não medido em aparelho real**: falta testar num celular antes de considerar aprovado. A Fase 12 aguarda.
+
+**v24.0:** Fase 10 feita (rastro da bola, borda escura na câmera lenta, letreiro do gol com entrada e aviso do swipe pulsando; tudo desligado com animações reduzidas).
 
 **v23.9:** Fase 9 concluída: câmera atrás da rede no gol e faixa de TV com o autor do gol e o placar lido do MatchEngine.
 

@@ -10,6 +10,7 @@ extends Control
 ## PULAR (ou tocar na tela) encerra na hora. Com animações reduzidas a cena nem abre (Stadium3D).
 
 const PROFILES := {
+	"ALTO": {"shrink": 3, "shadows": true, "fog": true, "flares": true, "crowd": 1750, "outline": true, "particles": 1.3, "shadow_hi": true},
 	"EQUILIBRADO": {"shrink": 3, "shadows": true, "fog": true, "flares": true, "crowd": 1100, "outline": true, "particles": 1.0},
 	"ECONOMICO": {"shrink": 4, "shadows": false, "fog": false, "flares": false, "crowd": 380, "outline": false, "particles": 0.4},
 }
@@ -363,6 +364,7 @@ func play_match(opts: Dictionary) -> void:
 	world.set_atmosphere(a)
 	var q := String(opts.get("quality", "auto"))
 	if q == "economico" or (q == "auto" and GOAL_LAB.auto_profile == "ECONOMICO"): set_profile("ECONOMICO")
+	elif q == "maxima": set_profile("ALTO")
 	else: set_profile("EQUILIBRADO")
 	var kit: Dictionary = opts.get("kit", {})
 	var fkit: Dictionary = opts.get("foe_kit", AWAY_DEFAULT)

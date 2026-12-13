@@ -2,6 +2,17 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 24.1 (13/12/2026): Visual Upgrade 2.0, Fase 11 (qualidade do 3D em três níveis)
+
+- Configurações → "Qualidade do 3D" agora tem AUTOMÁTICA, BAIXA, MÉDIA e ALTA.
+  - BAIXA é a antiga ECONÔMICA (pixel maior, sem sombra, menos torcida).
+  - MÉDIA é a antiga ALTA (mesmo visual de antes). Quem tinha escolhido ALTA continua com o mesmo visual, agora com o nome MÉDIA.
+  - ALTA é nova, para celular forte: mesmo tamanho de pixel (o estilo não muda), até 60% mais torcida, 30% mais partículas e sombra mais nítida perto da câmera.
+- AUTOMÁTICA continua igual: começa na MÉDIA e cai para a BAIXA se o aparelho não aguenta.
+- No lance do gol, se a ALTA ficar abaixo de 28 quadros/s, a cena desce sozinha para a MÉDIA.
+- **Desempenho no Android não medido em aparelho real.** No computador de testes (sem placa de vídeo), o estádio grande ficou com 26 quadros/s na ALTA e 32 na MÉDIA; o lance do gol, 40 e 38.
+- Carreira, saves, partidas e regras não mudam.
+
 ## 24.0 (13/12/2026): Visual Upgrade 2.0, Fase 10 (interface e efeitos discretos)
 
 - Rastro da bola: uma fita fina e clara atrás da bola nos chutes rápidos (acima de 50 km/h), que some em poucos quadros quando a bola para. Desligado no perfil ECONÔMICO.

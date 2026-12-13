@@ -527,9 +527,8 @@ func _settings() -> void:
 			SaveManager.save_settings()
 			refresh()))
 		var qv := String(st.get("lance3d_q", "auto"))
-		var qtxt := {"auto": "AUTOMÁTICA", "alta": "ALTA", "economico": "ECONÔMICA (aparelho fraco)"}
-		gv.add_child(UI.chip("Qualidade do 3D: " + String(qtxt.get(qv, "AUTOMÁTICA")), qv != "economico", func():
-			st.lance3d_q = {"auto": "alta", "alta": "economico", "economico": "auto"}.get(String(st.get("lance3d_q", "auto")), "auto")
+		gv.add_child(UI.chip("Qualidade do 3D: " + String(Lance3D.QUALITY_TXT.get(qv, "AUTOMÁTICA")), qv != "economico", func():
+			st.lance3d_q = Lance3D.next_quality(String(st.get("lance3d_q", "auto")))
 			SaveManager.save_settings()
 			refresh()))
 	gv.add_child(UI.chip("Treino individual: " + ("INTERATIVO (minigame)" if st.get("drill_play", true) else "SIMULADO"), st.get("drill_play", true), func():

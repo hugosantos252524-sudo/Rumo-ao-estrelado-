@@ -974,6 +974,10 @@ func apply_profile(p: Dictionary) -> void:
 	_prof = p
 	# Fase 6: sombra só nos perfis médio e alto (o econômico desliga); o preenchimento nunca faz sombra
 	sun.shadow_enabled = bool(p.shadows)
+	# v24.1 (Fase 11): no perfil ALTO a sombra usa 2 faixas (mais nítida perto da câmera)
+	var hi := bool(p.get("shadow_hi", false))
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if hi else DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 48.0 if hi else 36.0
 	if fill: fill.shadow_enabled = false
 	env.environment.fog_enabled = bool(p.fog)
 	for f in flares: f.visible = bool(p.flares) and bool(f.get_meta("lit", true))

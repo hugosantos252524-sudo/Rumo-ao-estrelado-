@@ -46,6 +46,14 @@ static func kit_for(cols: Array, number: int) -> Dictionary:
 	return {"shirt": c0, "shorts": c1, "socks": c0, "num": Color("#14204a") if c0.get_luminance() > 0.6 else Color.WHITE, "number": str(number)}
 
 ## Opções das Configurações que a cena usa (controle, cinemáticas, efeitos, qualidade).
+## v24.1 (Fase 11): qualidade do 3D em quatro níveis. Os valores guardados continuam os mesmos
+## ("auto", "economico", "alta") e ganham "maxima"; o antigo "alta" passa a se chamar MÉDIA.
+const QUALITY_CYCLE := {"auto": "economico", "economico": "alta", "alta": "maxima", "maxima": "auto"}
+const QUALITY_TXT := {"auto": "AUTOMÁTICA", "economico": "BAIXA (aparelho fraco)", "alta": "MÉDIA", "maxima": "ALTA (aparelho forte)"}
+
+static func next_quality(q: String) -> String:
+	return String(QUALITY_CYCLE.get(q, "auto"))
+
 static func settings_opts() -> Dictionary:
 	var st: Dictionary = SaveManager.settings
 	return {"ctrl": P3DMatchBridge.control_mode(), "cine": bool(st.get("lance3d_cine", true)),

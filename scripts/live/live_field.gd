@@ -17,6 +17,7 @@ extends Control
 signal closed
 
 const PROFILES := {
+	"ALTO": {"shrink": 3, "shadows": true, "fog": true, "flares": true, "crowd": 1750, "outline": true, "particles": 1.3, "shadow_hi": true},
 	"EQUILIBRADO": {"shrink": 3, "shadows": true, "fog": true, "flares": true, "crowd": 1100, "outline": true, "particles": 1.0},
 	"ECONOMICO": {"shrink": 4, "shadows": false, "fog": false, "flares": false, "crowd": 380, "outline": false, "particles": 0.4},
 }
@@ -90,7 +91,7 @@ func _ready() -> void:
 	_build_scene()
 	_build_hud()
 	var q := String(SaveManager.settings.get("lance3d_q", "auto")) if SaveManager.settings is Dictionary else "auto"
-	set_profile("ECONOMICO" if q == "economico" else "EQUILIBRADO")
+	set_profile("ECONOMICO" if q == "economico" else ("ALTO" if q == "maxima" else "EQUILIBRADO"))
 	kickoff()
 
 func set_profile(n: String) -> void:

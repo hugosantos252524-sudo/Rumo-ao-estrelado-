@@ -19,6 +19,7 @@ const KEEPER_KIT := {"shirt": Color("#f08a1c"), "shorts": Color("#1c1c24"), "soc
 	"num": Color("#1c1c24"), "number": "1", "skin": Color("#b97a52"), "hair": Color("#111111")}
 const FOE_KIT := {"shirt": Color("#f2f2f2"), "shorts": Color("#1d2a5c"), "socks": Color("#f2f2f2"), "num": Color("#1d2a5c"), "number": "4"}
 const PROFILES := {
+	"ALTO": {"shrink": 3, "shadows": true, "fog": true, "flares": true, "crowd": 1750, "outline": true, "particles": 1.3, "shadow_hi": true},
 	"EQUILIBRADO": {"shrink": 3, "shadows": true, "fog": true, "flares": true, "crowd": 1100, "outline": true, "particles": 1.0},
 	"ECONOMICO": {"shrink": 4, "shadows": false, "fog": false, "flares": false, "crowd": 380, "outline": false, "particles": 0.4},
 }
@@ -322,6 +323,7 @@ func play_match(opts: Dictionary) -> void:
 		for f in foes: f.set_kit((opts.foe_kit as Dictionary).merged({"number": f.kit.get("number", "4")}, true))
 	var q := String(opts.get("quality", "auto"))
 	if q == "economico" or (q == "auto" and GOAL_LAB.auto_profile == "ECONOMICO"): set_profile("ECONOMICO")
+	elif q == "maxima": set_profile("ALTO")
 	else: set_profile("EQUILIBRADO")
 	_caption.text = String(opts.get("caption", ""))
 	_apply_atmos(opts)

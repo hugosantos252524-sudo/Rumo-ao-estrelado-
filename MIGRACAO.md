@@ -1803,6 +1803,15 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 103. Versão 24.1 (Visual Upgrade 2.0, Fase 11: perfis BAIXA / MÉDIA / ALTA)
+
+- `PROFILES` de `pixel3d_goal_lab.gd`, `pixel3d_play_lab.gd` (e `pixel3d_defense_lab.gd`, que herda), `pixel3d_stadium_lab.gd` e `live_field.gd` ganham `ALTO`: `shrink` 3 (igual ao EQUILIBRADO), sombra, neblina, brilho, contorno, `crowd` 2200 (lance do gol) ou 1750, `particles` 1,3 e `shadow_hi`.
+- `P3DWorld.apply_profile()`: com `shadow_hi`, o sol usa `SHADOW_PARALLEL_2_SPLITS` e alcance de 48 m; sem, `SHADOW_ORTHOGONAL` e 36 m (como antes).
+- Configuração `lance3d_q`: os valores guardados continuam (`auto`, `economico`, `alta`) e ganham `maxima` → perfil `ALTO`. `Lance3D.QUALITY_CYCLE`, `QUALITY_TXT` e `next_quality()` centralizam o ciclo e os nomes (BAIXA, MÉDIA, ALTA); valor desconhecido volta para `auto`. `more_screens.gd` usa os dois.
+- `pixel3d_goal_lab.gd`: na partida, `ALTO` com média abaixo de 28 q/s desce para `EQUILIBRADO` (sem marcar `auto_profile`). O botão de perfil do laboratório percorre ALTO → EQUILIBRADO → ECONÔMICO.
+- Teste novo `profiles_test` (37 verificações: tabelas dos quatro scripts, mesmo pixel no ALTO, ECONÔMICO inalterado, ciclo e nomes da configuração, sombra em 2 faixas só no ALTO, torcida maior no estádio grande). Imprime quadros/s do computador de testes, marcados "não medido em aparelho".
+- Save: nada muda (a configuração fica em `settings.json`, só ganha um valor novo no campo que já existia).
+
 ## 102. Versão 24.0 (Visual Upgrade 2.0, Fase 10: interface e efeitos discretos)
 
 - `pixel3d_goal_lab.gd`: `_update_fx_ui(delta)` roda depois de `_update_camera` em `_process`.

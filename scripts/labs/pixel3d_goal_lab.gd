@@ -13,10 +13,11 @@ extends Control
 signal done(result: String)
 
 const PROFILES := {
+	"ALTO": {"shrink": 3, "shadows": true, "fog": true, "flares": true, "crowd": 2200, "outline": true, "particles": 1.3, "shadow_hi": true},
 	"EQUILIBRADO": {"shrink": 3, "shadows": true, "fog": true, "flares": true, "crowd": 1400, "outline": true, "particles": 1.0},
 	"ECONOMICO": {"shrink": 4, "shadows": false, "fog": false, "flares": false, "crowd": 450, "outline": false, "particles": 0.4},
 }
-const PROFILE_TXT := {"EQUILIBRADO": "EQUILIBRADO", "ECONOMICO": "ECONÔMICO"}
+const PROFILE_TXT := {"ALTO": "ALTO", "EQUILIBRADO": "EQUILIBRADO", "ECONOMICO": "ECONÔMICO"}
 const KITS := [
 	{"name": "VERMELHO", "shirt": Color("#c4182c"), "shorts": Color("#f2f2f2"), "socks": Color("#c4182c"), "num": Color("#ffffff")},
 	{"name": "AZUL", "shirt": Color("#2a5fc9"), "shorts": Color("#f2f2f2"), "socks": Color("#2a5fc9"), "num": Color("#ffffff")},
@@ -441,7 +442,7 @@ func _on_button(id: String) -> void:
 		"kit": cycle_kit()
 		"cam": cycle_camera()
 		"reduced": set_reduced(not reduced)
-		"profile": set_profile("ECONOMICO" if profile_name == "EQUILIBRADO" else "EQUILIBRADO")
+		"profile": set_profile({"ALTO": "EQUILIBRADO", "EQUILIBRADO": "ECONOMICO"}.get(profile_name, "ALTO"))
 		"dev":
 			dev = not dev
 			_refresh_buttons()
@@ -450,7 +451,7 @@ func _refresh_buttons() -> void:
 	if _btn.is_empty(): return
 	(_btn.cam as Button).text = "CÂM: " + String(CAMS[cam_mode])
 	(_btn.reduced as Button).text = "REDUZ.: " + ("SIM" if reduced else "NÃO")
-	(_btn.profile as Button).text = "ECONÔMICO" if profile_name == "ECONOMICO" else "EQUILIBRADO"
+	(_btn.profile as Button).text = String(PROFILE_TXT.get(profile_name, profile_name))
 	(_btn.dev as Button).text = "DEV: " + ("SIM" if dev else "NÃO")
 	(_btn.kit as Button).text = String(KITS[kit_i].name)
 	(_btn.start as Button).disabled = stage not in ["", "FIM"]
@@ -734,6 +735,10 @@ func _process(delta: float) -> void:
 	_update_camera(delta)
 	_update_fx_ui(delta)
 	# na partida: se o aparelho não aguenta, cai para o perfil econômico (vale até fechar o jogo)
+	# v24.1: o ALTO desce para o EQUILIBRADO se o aparelho não aguenta (sem marcar o aparelho como fraco)
+	if match_mode and profile_name == "ALTO" and _fps_hist.size() >= 3 and fps_avg < 28.0:
+		set_profile("EQUILIBRADO")
+		_fps_hist.clear()
 	if match_mode and profile_name == "EQUILIBRADO" and _fps_hist.size() >= 3 and fps_avg < 26.0:
 		auto_profile = "ECONOMICO"
 		set_profile("ECONOMICO")
@@ -1460,6 +1465,7 @@ func play_match(opts: Dictionary) -> void:
 	var q := String(opts.get("quality", "auto"))
 	if q == "economico": set_profile("ECONOMICO")
 	elif q == "alta": set_profile("EQUILIBRADO")
+	elif q == "maxima": set_profile("ALTO")
 	elif auto_profile != "": set_profile(auto_profile)
 	_match_ui(String(opts.get("caption", "")))
 	_apply_atmos(opts)

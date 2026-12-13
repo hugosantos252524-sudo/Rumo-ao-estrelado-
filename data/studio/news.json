@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_241",
+   "version": "24.1",
+   "type": "update",
+   "title": "Atualização 24.1: qualidade do 3D",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "Agora você escolhe o quanto o 3D pede do seu celular.\n\n• Em Configurações → Qualidade do 3D: AUTOMÁTICA, BAIXA, MÉDIA e ALTA.\n• A ALTA é para celular forte: estádio mais cheio, mais efeitos e sombras mais nítidas, com o mesmo estilo em blocos.\n• Quem usava a qualidade ALTA antiga continua com o mesmo visual, que agora se chama MÉDIA.\n\nSe o jogo ficar lento, volte para AUTOMÁTICA. As suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_240",
    "version": "24.0",
    "type": "update",
    "title": "Atualização 24.0: detalhes no chute",
    "date": "2026-12-13",
-   "featured": true,
    "body": "Pequenos detalhes deixam o lance mais bonito.\n\n• A bola deixa um rastro leve nos chutes fortes.\n• Na câmera lenta, a borda da tela escurece um pouco.\n• O letreiro \"GOL!\" entra com um pulo.\n\nSe preferir menos movimento, ligue \"animações reduzidas\" nas Configurações. As suas carreiras continuam exatamente como estavam."
   },
   {
