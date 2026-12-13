@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_242",
+   "version": "24.2",
+   "type": "update",
+   "title": "Atualização 24.2: jogo mais estável",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "Uma atualização de cuidado com o seu celular.\n\n• Com a qualidade ALTA, se o celular não aguentar, o jogo desce para a MÉDIA e agora lembra disso até você fechar o jogo, sem engasgar a cada lance.\n• A troca automática de qualidade não se assusta mais com o engasgo normal da abertura do lance.\n• Revisamos o jogo inteiro com milhares de toques automáticos.\n\nAs suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_241",
    "version": "24.1",
    "type": "update",
    "title": "Atualização 24.1: qualidade do 3D",
    "date": "2026-12-13",
-   "featured": true,
    "body": "Agora você escolhe o quanto o 3D pede do seu celular.\n\n• Em Configurações → Qualidade do 3D: AUTOMÁTICA, BAIXA, MÉDIA e ALTA.\n• A ALTA é para celular forte: estádio mais cheio, mais efeitos e sombras mais nítidas, com o mesmo estilo em blocos.\n• Quem usava a qualidade ALTA antiga continua com o mesmo visual, que agora se chama MÉDIA.\n\nSe o jogo ficar lento, volte para AUTOMÁTICA. As suas carreiras continuam exatamente como estavam."
   },
   {

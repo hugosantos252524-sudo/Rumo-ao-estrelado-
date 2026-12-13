@@ -146,6 +146,10 @@ var _amb: AudioStreamPlayer
 var _streams := {}
 var _fps_frames := 0
 var _fps_time := 0.0
+## v24.2 (Fase 12): amostras ignoradas no começo do lance (carregamento e compilação de sombreadores
+## engasgam o primeiro segundo e não dizem nada sobre o aparelho)
+const FPS_WARMUP := 2
+var _fps_skip := 0
 var _fps_hist: Array[float] = []
 
 func _ready() -> void:
@@ -701,11 +705,12 @@ func _process(delta: float) -> void:
 	_fps_time += delta
 	if _fps_time >= 0.5:
 		fps_now = _fps_frames / _fps_time
-		_fps_hist.append(fps_now)
+		if _fps_skip > 0: _fps_skip -= 1
+		else: _fps_hist.append(fps_now)
 		if _fps_hist.size() > 20: _fps_hist.pop_front()
 		var s := 0.0
 		for f in _fps_hist: s += f
-		fps_avg = s / _fps_hist.size()
+		fps_avg = s / maxf(_fps_hist.size(), 1)
 		_fps_frames = 0
 		_fps_time = 0.0
 		if dev: _update_dev()
@@ -737,6 +742,7 @@ func _process(delta: float) -> void:
 	# na partida: se o aparelho não aguenta, cai para o perfil econômico (vale até fechar o jogo)
 	# v24.1: o ALTO desce para o EQUILIBRADO se o aparelho não aguenta (sem marcar o aparelho como fraco)
 	if match_mode and profile_name == "ALTO" and _fps_hist.size() >= 3 and fps_avg < 28.0:
+		alto_cap = true
 		set_profile("EQUILIBRADO")
 		_fps_hist.clear()
 	if match_mode and profile_name == "EQUILIBRADO" and _fps_hist.size() >= 3 and fps_avg < 26.0:
@@ -1411,6 +1417,14 @@ func measure(seconds: float) -> Dictionary:
 ## resultado que voltou: GOL, DEFESA (com rebote), ERRO, TRAVE ou IMPEDIMENTO. A animação nunca decide.
 
 static var auto_profile := ""   # "ECONOMICO" depois que um aparelho fraco foi detectado
+## v24.2 (Fase 12): o ALTO caiu uma vez nesta sessão? Então os próximos lances já começam no
+## EQUILIBRADO (antes cada lance voltava ao ALTO e engasgava de novo). Só na memória: não vai para o save.
+static var alto_cap := false
+
+## Perfil para a qualidade escolhida em Configurações "maxima" (ALTA), respeitando a queda da sessão.
+static func maxima_profile() -> String:
+	if auto_profile == "ECONOMICO": return "ECONOMICO"
+	return "EQUILIBRADO" if alto_cap else "ALTO"
 const FORCED_DETAIL := {"GOL": "NA REDE", "DEFESA": "O GOLEIRO PEGA", "ERRO": "PARA FORA", "TRAVE": "NA TRAVE", "IMPEDIMENTO": "A BANDEIRA SUBIU"}
 const SWIPE_WAIT := 3.5    # segundos esperando o dedo; depois o herói chuta sozinho
 const TOUCH_WAIT := 6.0    # modo simplificado: um pouco mais de tempo para escolher o canto
@@ -1437,6 +1451,11 @@ var _corner_row: HBoxContainer
 ## Começa o lance da partida. Não espera: quem chama acompanha `stage` até "FIM" (ou o sinal done).
 func play_match(opts: Dictionary) -> void:
 	match_mode = true
+	# v24.2: cada lance mede o aparelho do zero, sem os quadros do carregamento
+	_fps_hist.clear()
+	_fps_frames = 0
+	_fps_time = 0.0
+	_fps_skip = FPS_WARMUP
 	resolver = opts.get("resolve", Callable())
 	resolved = false
 	res_out = {}
@@ -1465,7 +1484,7 @@ func play_match(opts: Dictionary) -> void:
 	var q := String(opts.get("quality", "auto"))
 	if q == "economico": set_profile("ECONOMICO")
 	elif q == "alta": set_profile("EQUILIBRADO")
-	elif q == "maxima": set_profile("ALTO")
+	elif q == "maxima": set_profile(maxima_profile())
 	elif auto_profile != "": set_profile(auto_profile)
 	_match_ui(String(opts.get("caption", "")))
 	_apply_atmos(opts)

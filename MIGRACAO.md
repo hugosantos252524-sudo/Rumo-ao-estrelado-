@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 104. Versão 24.2 (Visual Upgrade 2.0, Fase 12: bateria completa e correções)
+
+- `pixel3d_goal_lab.gd`: `static var alto_cap` (só na memória) é ligado quando o `ALTO` cai para `EQUILIBRADO`. `static func maxima_profile()` devolve `ECONOMICO` se `auto_profile` já marcou aparelho fraco, `EQUILIBRADO` se `alto_cap`, senão `ALTO`. Usado por `play_match` do lance do gol, `pixel3d_play_lab.gd` (e o de defesa, que herda) e `live_field.gd` para a configuração `maxima`.
+- `pixel3d_goal_lab.gd`: `play_match` zera `_fps_hist`, `_fps_frames` e `_fps_time` e ignora as `FPS_WARMUP` (2) primeiras amostras de 0,5 s. Antes a média carregava amostras de antes do lance e do carregamento.
+- `profiles_test`: 37 → 45 verificações (queda simulada com média de 12 q/s, lembrança da queda no lance seguinte, mesmo caminho nos outros cenários, aparelho fraco, nada no save, medição zerada a cada lance).
+- Robô (`monkey`) com sementes 11, 23 e 41, 1.500 passos cada: 0 problemas.
+- Save: nada muda.
+
 ## 103. Versão 24.1 (Visual Upgrade 2.0, Fase 11: perfis BAIXA / MÉDIA / ALTA)
 
 - `PROFILES` de `pixel3d_goal_lab.gd`, `pixel3d_play_lab.gd` (e `pixel3d_defense_lab.gd`, que herda), `pixel3d_stadium_lab.gd` e `live_field.gd` ganham `ALTO`: `shrink` 3 (igual ao EQUILIBRADO), sombra, neblina, brilho, contorno, `crowd` 2200 (lance do gol) ou 1750, `particles` 1,3 e `shadow_hi`.

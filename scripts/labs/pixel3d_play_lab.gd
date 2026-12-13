@@ -323,7 +323,7 @@ func play_match(opts: Dictionary) -> void:
 		for f in foes: f.set_kit((opts.foe_kit as Dictionary).merged({"number": f.kit.get("number", "4")}, true))
 	var q := String(opts.get("quality", "auto"))
 	if q == "economico" or (q == "auto" and GOAL_LAB.auto_profile == "ECONOMICO"): set_profile("ECONOMICO")
-	elif q == "maxima": set_profile("ALTO")
+	elif q == "maxima": set_profile(GOAL_LAB.maxima_profile())
 	else: set_profile("EQUILIBRADO")
 	_caption.text = String(opts.get("caption", ""))
 	_apply_atmos(opts)

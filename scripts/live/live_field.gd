@@ -91,7 +91,8 @@ func _ready() -> void:
 	_build_scene()
 	_build_hud()
 	var q := String(SaveManager.settings.get("lance3d_q", "auto")) if SaveManager.settings is Dictionary else "auto"
-	set_profile("ECONOMICO" if q == "economico" else ("ALTO" if q == "maxima" else "EQUILIBRADO"))
+	# v24.2: com ALTA, respeita a queda do ALTO já medida nesta sessão
+	set_profile("ECONOMICO" if q == "economico" else (preload("res://scripts/labs/pixel3d_goal_lab.gd").maxima_profile() if q == "maxima" else "EQUILIBRADO"))
 	kickoff()
 
 func set_profile(n: String) -> void:

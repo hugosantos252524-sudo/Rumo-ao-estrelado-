@@ -4,6 +4,7 @@ extends Control
 ## Desempenho medido aqui é do computador de testes. NÃO é medição em aparelho Android.
 var ok := 0
 var fail := 0
+const GL := preload("res://scripts/labs/pixel3d_goal_lab.gd")
 const SCRIPTS := ["res://scripts/labs/pixel3d_goal_lab.gd", "res://scripts/labs/pixel3d_play_lab.gd",
 	"res://scripts/labs/pixel3d_stadium_lab.gd", "res://scripts/live/live_field.gd"]
 
@@ -23,6 +24,7 @@ func _ready() -> void:
 	_tables()
 	_setting()
 	await _goal_lab()
+	await _fallback()
 	await _stadium()
 	print("PERFIS: %d verificações, %d falha(s) em %.1fs" % [ok + fail, fail, (Time.get_ticks_msec() - t0) / 1000.0])
 	get_tree().quit(1 if fail > 0 else 0)
@@ -91,6 +93,53 @@ func _goal_lab() -> void:
 	print("  DESEMPENHO (computador de testes, não medido em aparelho): ALTO %.1f q/s · MÉDIA %.1f q/s" % [f_alto, f_med])
 	lab.queue_free()
 	await get_tree().process_frame
+
+## v24.2 (Fase 12): a queda do ALTO vale para a sessão inteira (antes cada lance voltava ao ALTO).
+func _fallback() -> void:
+	var keep_auto: String = GL.auto_profile
+	GL.auto_profile = ""
+	GL.alto_cap = false
+	_check(GL.maxima_profile() == "ALTO", "sessão nova: ALTA começa no perfil ALTO")
+	var lab: Control = (load(Lance3D.SCENE) as PackedScene).instantiate()
+	lab.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lab.seed_value = 5
+	add_child(lab)
+	await get_tree().process_frame
+	lab._fps_hist = [5.0, 5.0, 5.0, 5.0] as Array[float]
+	lab.play_match({"outcome": "GOL", "quality": "maxima", "cine": true})
+	_check(lab._fps_hist.is_empty() and lab._fps_skip == lab.FPS_WARMUP, "cada lance mede do zero e ignora o primeiro segundo (carregamento)")
+	await get_tree().process_frame
+	# simula um aparelho lento: média de quadros abaixo de 28 por segundo
+	var slow: Array[float] = [12.0, 12.0, 12.0]
+	lab._fps_hist = slow
+	lab.fps_avg = 12.0
+	var t := 0.0
+	while lab.profile_name == "ALTO" and t < 3.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_check(lab.profile_name == "EQUILIBRADO", "aparelho lento: o ALTO desce para MÉDIA", lab.profile_name)
+	_check(GL.alto_cap and GL.auto_profile == "", "a queda fica lembrada só nesta sessão, sem marcar o aparelho como fraco")
+	lab.queue_free()
+	await get_tree().process_frame
+	var lab2: Control = (load(Lance3D.SCENE) as PackedScene).instantiate()
+	lab2.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lab2.seed_value = 6
+	add_child(lab2)
+	await get_tree().process_frame
+	lab2.play_match({"outcome": "DEFESA", "quality": "maxima", "cine": true})
+	await get_tree().process_frame
+	_check(lab2.profile_name == "EQUILIBRADO", "próximo lance já começa em MÉDIA (não engasga de novo)", lab2.profile_name)
+	lab2.queue_free()
+	await get_tree().process_frame
+	var play_src := FileAccess.get_file_as_string("res://scripts/labs/pixel3d_play_lab.gd")
+	var live_src := FileAccess.get_file_as_string("res://scripts/live/live_field.gd")
+	_check("maxima_profile()" in play_src and "maxima_profile()" in live_src, "passes/dribles e campo ao vivo seguem a mesma queda")
+	GL.auto_profile = "ECONOMICO"
+	_check(GL.maxima_profile() == "ECONOMICO", "aparelho já marcado como fraco: ALTA também fica leve")
+	GL.auto_profile = keep_auto
+	GL.alto_cap = false
+	var save_src := FileAccess.get_file_as_string("res://scripts/save/save_manager.gd")
+	_check(not ("alto_cap" in save_src), "nada disso vai para o save")
 
 func _stadium() -> void:
 	var st: Control = (load("res://scenes/labs/pixel3d_stadium_lab.tscn") as PackedScene).instantiate()

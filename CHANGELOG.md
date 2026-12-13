@@ -2,6 +2,15 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 24.2 (13/12/2026): Visual Upgrade 2.0, Fase 12 (bateria completa e correções)
+
+- Correção: com a qualidade ALTA, se o celular não aguentava, cada lance novo voltava para a ALTA e engasgava de novo. Agora, depois da primeira queda, os próximos lances da mesma sessão já começam na MÉDIA. Vale para o lance do gol, para os passes e dribles e para o campo ao vivo. Ao fechar o jogo, a ALTA volta a ser tentada.
+- Correção: a medição de quadros por segundo do lance não era zerada entre um lance e outro e contava o carregamento da cena. Um engasgo normal de abertura podia baixar a qualidade sem o aparelho ser fraco. Agora cada lance mede do zero e ignora o primeiro segundo.
+- Robô de toques rodado com três sementes novas (4.500 ações): nenhum problema e nenhum travamento de "dia não avança".
+- Bateria completa refeita.
+- Nada disso vai para o save. Carreira, saves, partidas e regras não mudam.
+- **Desempenho no Android continua não medido em aparelho real.**
+
 ## 24.1 (13/12/2026): Visual Upgrade 2.0, Fase 11 (qualidade do 3D em três níveis)
 
 - Configurações → "Qualidade do 3D" agora tem AUTOMÁTICA, BAIXA, MÉDIA e ALTA.
