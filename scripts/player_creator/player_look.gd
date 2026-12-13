@@ -259,7 +259,13 @@ static func parts(look: Dictionary, keeper: bool) -> Array:
 		P.append(["fore_" + side, up_role, Vector3(0.1 * l, 0.24, 0.1 * l), Vector3(0, -0.11, 0)])
 		var hs := 0.14 if keeper else 0.1
 		var hand_role := "gloves" if keeper else ("acc" if "luvas" in acc else "skin")
-		P.append(["hand_" + side, hand_role, Vector3(hs, hs, hs), Vector3.ZERO])
+		if keeper:
+			# Fase 8: luva de goleiro maior (palma larga) com punho em outra cor e cotoveleira
+			P.append(["hand_" + side, hand_role, Vector3(0.155, 0.17, 0.13), Vector3(0, -0.01, 0)])
+			P.append(["fore_" + side, "gloves2", Vector3(0.118 * l, 0.06, 0.118 * l), Vector3(0, -0.2, 0)])
+			P.append(["fore_" + side, "shirt2", Vector3(0.112 * l, 0.06, 0.112 * l), Vector3(0, -0.02, 0)])
+		else:
+			P.append(["hand_" + side, hand_role, Vector3(hs, hs, hs), Vector3.ZERO])
 		if "munhequeira" in acc and not keeper:
 			P.append(["fore_" + side, "acc", Vector3(0.112 * l, 0.06, 0.112 * l), Vector3(0, -0.2, 0)])
 		P.append(["leg_" + side, "skin", Vector3(0.15 * lg, 0.36, 0.16 * lg), Vector3(0, -0.22, 0)])
@@ -272,6 +278,7 @@ static func parts(look: Dictionary, keeper: bool) -> Array:
 		if custom: _boot_design(P, side, String(look.get("boots", "BT01")))
 		if custom: _kit_sleeve(P, side, String(look.get("kit", "classico")), l, long_sleeve)
 	_kit_trim(P, look, keeper, l, lg, long_sleeve)
+	if keeper: P.append(["spine", "shirt2", Vector3(0.446 * w, 0.05, 0.254), Vector3(0, 0.36, 0)])   # Fase 8: faixa no peito do goleiro
 	if custom:
 		_kit_design(P, String(look.get("kit", "classico")), w, float(d.waist))
 		if "faixa" in acc:

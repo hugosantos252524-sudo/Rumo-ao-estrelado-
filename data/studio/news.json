@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_237",
+   "version": "23.7",
+   "type": "update",
+   "title": "Atualização 23.7: passadas, goleiro, árbitro e bola",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "Os jogadores 3D ganharam movimento mais firme.\n\n• O pé fica preso no gramado quando o jogador anda, corre ou dá sprint: não escorrega mais.\n• Trocar de caminhada para corrida ficou suave, sem tropeço.\n• Na comemoração o jogador não flutua: só sai do chão quando pula de verdade.\n• Goleiro com luva maior e punho colorido; árbitro com distintivo, apito e relógio; bola com gomos de bola de futebol.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_236",
    "version": "23.6",
    "type": "update",
    "title": "Atualização 23.6: luz do estádio",
    "date": "2026-12-13",
-   "featured": true,
    "body": "A luz dos jogos 3D ficou mais natural.\n\n• Uma luz suave do outro lado do refletor: o lado escuro dos jogadores não vira mais uma mancha preta.\n• A cor da luz muda com o horário: azul de noite, céu claro de dia e lilás no fim de tarde. Nublado e chuva deixam a luz mais cinza.\n• No modo econômico continua sem sombra, para o celular rodar leve.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
   },
   {

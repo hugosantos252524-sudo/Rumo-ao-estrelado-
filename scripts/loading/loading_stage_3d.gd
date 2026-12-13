@@ -222,9 +222,9 @@ func step(dt: float) -> void:
 	elif t < T_WALK:
 		_play("ld_olha", 0.25)
 	elif t < T_RUN + 0.2:
-		_play("caminha", 0.25)
+		_play("caminha", 0.18)
 	elif t < T_KICK:
-		_play("corrida", 0.2)
+		_play("corrida", 0.12)    # mesma fase da caminhada (P3DRig.play): mistura curta basta
 	elif t < T_LOOK:
 		_play("chute", 0.12)
 	elif t < T_CROSS:
@@ -234,11 +234,11 @@ func step(dt: float) -> void:
 	# animação: o passo das pernas acompanha a velocidade do corpo (pé não desliza)
 	var v := 0.0 if finishing else _v(t)
 	var k := 1.0
-	# ritmo da passada pela velocidade do corpo. Limite conhecido (auditoria do Visual Upgrade 2.0):
-	# nas animações caminha/corrida o pé de apoio não fica parado em relação ao corpo, então ainda há
-	# deslizamento; a correção é refazer as passadas (Fase 7), não mudar este número.
-	if _anim == "caminha": k = clampf(v / 1.8, 0.35, 1.2)
-	elif _anim == "corrida": k = clampf(v / 5.6, 0.32, 1.0)
+	# Fase 7: nas passadas (caminha/corrida) o P3DRig usa o deslocamento do corpo e o pé fica preso
+	# ao chão, então recebe o dt real (um dt escalado distorcia a velocidade medida e esticava a
+	# mistura entre caminhada e corrida). Parado no lugar, o fator ainda acalma o ritmo.
+	if _anim == "caminha": k = 1.0 if v > 0.25 else 0.35
+	elif _anim == "corrida": k = 1.0 if v > 0.25 else 0.32
 	elif _anim == "chute": k = KICK_K
 	hero.step(dt * k)
 	if not finishing:

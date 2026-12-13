@@ -2,6 +2,25 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 23.7 (13/12/2026): Visual Upgrade 2.0, Fases 7 e 8 (passadas, goleiro, árbitro e bola)
+
+**Fase 7: passadas e comemoração**
+- O pé de apoio fica preso ao gramado na caminhada, corrida, sprint e drible. O ritmo das pernas passa a vir da distância que o corpo andou, e as pernas foram refeitas com cálculo de alcance (IK): o pé vai para trás no chão na mesma velocidade em que o corpo vai para frente.
+  - Deslizamento medido: caminhada 98% → 6%; corrida 81% → 9–10%; sprint 23–42% → 11%; drible 9–10%; goleiro correndo 9%.
+  - Campo ao vivo: 12% andando e 9% em sprint. Tela de carregamento: 19%.
+- A corrida agora toca o chão (antes o pé mais baixo ficava 3 cm no ar).
+- Troca caminhada ↔ corrida ↔ sprint sem o pé "correr": a nova passada começa na mesma fase do ciclo, e a mistura dura o mesmo tempo real em qualquer velocidade.
+- Saída e pouso do pé com curva suave: o pé sai do chão ainda indo para trás e pousa já acompanhando o chão.
+- Em câmera lenta o pé continua preso; parado no lugar, a corrida roda no tempo normal.
+- Comemoração, pulos, lamento, aplauso, taça e espera: os pés ficam no chão. Só sai do chão nos pulos de verdade (até 20–30 cm). Antes a comemoração ficava até 42 cm no ar mais da metade do tempo, e o pulo afundava 17 cm no gramado.
+
+**Fase 8: goleiro, árbitro e bola**
+- Bola com gomos pretos arredondados de bola de futebol (textura 64 × 32, sem marca) e esfera mais redonda (16 × 10 faces, era 10 × 6).
+- Goleiro: luva maior (palma larga) com punho em outra cor, cotoveleira e faixa no peito.
+- Árbitro: distintivo amarelo no peito, bolso, apito no cordão e relógio no pulso; continua sem número.
+
+- O estilo em blocos e o personagem continuam os mesmos. Carreira, saves, partidas e regras não mudam.
+
 ## 23.6 (13/12/2026): Visual Upgrade 2.0, Fase 6 (luz)
 
 - Luz de preenchimento suave em todas as cenas 3D com estádio (carregamento, menu, lance da partida, estádio e campo ao vivo). Ela vem do lado oposto ao refletor, é fraca e não faz sombra, então o lado escuro dos jogadores e da arquibancada deixa de virar uma mancha preta.

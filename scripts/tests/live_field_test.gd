@@ -90,6 +90,33 @@ func _movement() -> void:
 	lf.release()
 	_sim(1.0)
 	check(lf.hero.current() == "idle", "parado: animação parada (%s)" % lf.hero.current())
+	# Fase 7 (Visual Upgrade 2.0): sonda do campo ao vivo. Andando e correndo de verdade (toque na
+	# tela), o pé de apoio desliza menos de 20% do caminho do corpo.
+	for c in [[Vector3(0, 0, -2.6), "caminha"], [Vector3(10, 0, -34), "sprint"]]:
+		var st0 := lf.hero.position
+		lf.press_world(st0 + (c[0] as Vector3))
+		var slide := 0.0
+		var moved := 0.0
+		var prev_foot := ""
+		var prev_fp := Vector3.ZERO
+		var prev_hp := lf.hero.position
+		for i in int(1.6 / LiveField.STEP):
+			lf._sim(LiveField.STEP)
+			var fl: Vector3 = (lf.hero.j.shin_l as Node3D).global_transform * P3DRig.SOLE
+			var fr: Vector3 = (lf.hero.j.shin_r as Node3D).global_transform * P3DRig.SOLE
+			var low := "l" if fl.y < fr.y else "r"
+			var fp: Vector3 = fl if low == "l" else fr
+			if fp.y > P3DRig.GROUND_Y + 0.008 or lf.hero.current() != c[1]: low = ""
+			if low != "" and low == prev_foot:
+				slide += Vector2(fp.x - prev_fp.x, fp.z - prev_fp.z).length()
+				moved += Vector2(lf.hero.position.x - prev_hp.x, lf.hero.position.z - prev_hp.z).length()
+			prev_foot = low
+			prev_fp = fp
+			prev_hp = lf.hero.position
+		print("LIVE deslizamento %s: %.0f%% de %.1f m" % [c[1], slide / maxf(moved, 0.001) * 100.0, moved])
+		check(moved > 0.3 and slide / maxf(moved, 0.001) < 0.2, "Fase 7: no campo ao vivo (%s) o pé de apoio desliza menos de 20%% (%.0f%% de %.1f m)" % [c[1], slide / maxf(moved, 0.001) * 100.0, moved])
+		lf.release()
+		_sim(0.8)
 	# não sai do mapa
 	lf.press_world(Vector3(200, 0, 52))
 	_sim(12.0)

@@ -32,8 +32,8 @@ func _ready() -> void:
 	var sm := SphereMesh.new()
 	sm.radius = R
 	sm.height = R * 2.0
-	sm.radial_segments = 10
-	sm.rings = 6
+	sm.radial_segments = 16    # Fase 8: mais redonda (era 10 x 6); ainda poucos triângulos
+	sm.rings = 10
 	mesh.mesh = sm
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = P3DArt.ball_tex()

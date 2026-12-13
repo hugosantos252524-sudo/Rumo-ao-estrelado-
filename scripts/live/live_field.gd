@@ -343,8 +343,8 @@ func _move_hero(dt: float) -> void:
 	var sp2 := hv.length()
 	var anim := "idle" if sp2 < 0.3 else ("caminha" if sp2 < 3.2 else ("corrida" if sp2 < 6.6 else "sprint"))
 	hero.play(anim, 0.15)
-	var ref := 1.8 if anim == "caminha" else (RUN if anim == "corrida" else SPRINT)
-	if hero.ap: hero.ap.speed_scale = 1.0 if anim == "idle" else clampf(sp2 / ref, 0.7, 1.3)
+	# Fase 7: o ritmo da passada vem do deslocamento do corpo (P3DRig.step), com o pé preso ao chão
+	if hero.ap: hero.ap.speed_scale = 1.0
 
 func _try_pick() -> void:
 	if _pick_cool > 0.0 or _restart_t >= 0.0 or ball.scored or ball.out_kind != "": return

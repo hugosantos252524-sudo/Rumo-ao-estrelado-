@@ -73,11 +73,14 @@ func _stage_part() -> void:
 		max_jump = maxf(max_jump, jump)
 		# deslizamento: o pé mais baixo (apoio) não deve correr pelo chão enquanto o corpo anda
 		if st.loops == 0 and st.t > LoadingStage3D.T_WALK + 0.3 and st.t < LoadingStage3D.T_KICK - 0.15:
-			var fl: Vector3 = (st.hero.j.shin_l as Node3D).global_transform * Vector3(0, -0.38, -0.05)
-			var fr: Vector3 = (st.hero.j.shin_r as Node3D).global_transform * Vector3(0, -0.38, -0.05)
+			# Fase 7: ponto de apoio = meio da sola; só conta com o pé no chão (na fase de voo da
+			# corrida os dois pés estão no ar e nenhum é "de apoio")
+			var fl: Vector3 = (st.hero.j.shin_l as Node3D).global_transform * P3DRig.SOLE
+			var fr: Vector3 = (st.hero.j.shin_r as Node3D).global_transform * P3DRig.SOLE
 			var low := "l" if fl.y < fr.y else "r"
 			var fp: Vector3 = fl if low == "l" else fr
-			if low == prev_foot:
+			if fp.y > P3DRig.GROUND_Y + 0.008: low = ""    # mesmo critério do gait_test (8 mm)
+			if low != "" and low == prev_foot:
 				slide += Vector2(fp.x - prev_fp.x, fp.z - prev_fp.z).length()
 				moved += jump
 			prev_foot = low
@@ -97,8 +100,8 @@ func _stage_part() -> void:
 	print("LOADING3D palco: %.3f ms por quadro (CPU), corrida %.2f m, contato a %.2f m da bola" % [cpu / 1000.0 / frames, st.dist, hit_dist])
 	check(st.loops == 2 and st.kicks == 2, "dois ciclos completos, dois chutes", "%d ciclos, %d chutes" % [st.loops, st.kicks])
 	print("LOADING3D deslizamento do pé de apoio: %.0f%% do caminho andado (%.2f m em %.2f m)" % [slide / maxf(moved, 0.001) * 100.0, slide, moved])
-	# medida informativa: ainda não é critério de aprovação. As passadas atuais não prendem o pé no chão
-	# (ver VISUAL_UPGRADE_2.md); vira checagem quando a Fase 7 refizer caminha/corrida.
+	# Fase 7 (Visual Upgrade 2.0): virou critério de aprovação (era só medida até a v23.6)
+	check(moved > 0.5 and slide / maxf(moved, 0.001) < 0.2, "Fase 7: pé de apoio desliza menos de 20% do caminho", "%.0f%%" % (slide / maxf(moved, 0.001) * 100.0))
 	check(max_jump < 0.12, "sem salto de posição (nem na volta do ciclo)", "%.3f m" % max_jump)
 	check(off_hero == 0, "jogador sempre inteiro no quadro", "%d quadros fora" % off_hero)
 	check(off_ball == 0, "bola no quadro até o chute", "%d quadros fora" % off_ball)

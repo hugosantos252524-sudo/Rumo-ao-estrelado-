@@ -115,7 +115,16 @@ func _build_parts() -> void:
 	nodes["hand_r"] = hand_r
 	for p in PlayerLook.parts(look, keeper):
 		_part(nodes[p[0]], String(p[1]), p[2], p[3])
+	if bool(kit.get("ref", false)):
+		for p in REF_PARTS: _part(nodes[p[0]], String(p[1]), p[2], p[3])
 	if not look.is_empty(): _build_face()
+
+## Fase 8: árbitro (kit com "ref": true): distintivo no peito, bolso, relógio e apito no cordão.
+const REF_PARTS := [["spine", "badge", Vector3(0.07, 0.06, 0.012), Vector3(-0.1, 0.36, -0.128)],
+	["spine", "shirt2", Vector3(0.08, 0.012, 0.012), Vector3(0.1, 0.32, -0.128)],
+	["spine", "shirt2", Vector3(0.012, 0.16, 0.012), Vector3(-0.03, 0.36, -0.13)],
+	["spine", "eyes", Vector3(0.03, 0.025, 0.03), Vector3(-0.03, 0.27, -0.14)],
+	["fore_l", "eyes", Vector3(0.108, 0.04, 0.108), Vector3(0, -0.2, 0)]]
 
 ## Rosto: placa na frente da cabeça com olhos, sobrancelhas, nariz e boca (mesma imagem do 2D).
 func _build_face() -> void:
@@ -191,6 +200,8 @@ func set_kit(k: Dictionary) -> void:
 		match role:
 			"eyes": c = Color("#1a1012")
 			"shirt2": c = kit.get("shirt2", kit.get("shorts", Color.WHITE))
+			"gloves2": c = kit.get("gloves2", (kit.get("gloves", Color.WHITE) as Color).darkened(0.45))
+			"badge": c = kit.get("badge", Color("#ffd21f"))
 			"sock_band": c = PlayerLook.sock_band_color(kit.get("shirt", Color.WHITE), kit.get("shirt2", kit.get("shorts", Color.WHITE)), kit.get("socks", kit.get("shirt", Color.WHITE)))
 			_: c = lc[role] if (role in LOOK_ROLES and lc.has(role)) else kit.get(role, Color.MAGENTA)
 		for mi in roles[role]:
@@ -210,12 +221,58 @@ func _process(_dt: float) -> void:
 		shadow.scale = Vector3.ONE * (1.0 - lift * 0.35)
 
 ## Avança a animação (o laboratório chama com o tempo já em câmera lenta, se for o caso).
+## Visual Upgrade 2.0, Fase 7: nas passadas (GAIT) o relógio da animação anda pela distância que o
+## corpo percorreu, não pelo tempo: o pé de apoio fica parado no chão em qualquer velocidade
+## (inclusive em câmera lenta). Parado no lugar (vitrine, menu), a passada roda no tempo normal.
 func step(dt: float) -> void:
-	if ap: ap.advance(dt)
+	if not ap: return
+	var gp := global_position if is_inside_tree() else position
+	var adv := dt
+	var g: Dictionary = GAIT.get(ap.current_animation, {})
+	var d := Vector2(gp.x - _gait_last.x, gp.z - _gait_last.z).length() if _gait_have else 0.0
+	if dt > 0.0: _gait_speed = d / dt
+	if not g.is_empty() and _gait_have and dt > 0.0:
+		if d / dt > 0.25:
+			adv = minf(d / float(g.v), dt * 3.0) / maxf(ap.speed_scale, 0.01)
+	_gait_last = gp
+	_gait_have = true
+	ap.advance(adv)
+
+## Fase 7: passadas com o pé preso ao chão. v = velocidade em que a animação foi desenhada (m/s),
+## duty = fração do ciclo com o pé no chão, drop/bob = quadril mais baixo e balanço, lift = altura do pé.
+const GAIT := {
+	"caminha": {"v": 1.5, "duty": 0.56, "drop": 0.085, "bob": 0.012, "lift": 0.09},
+	"corrida": {"v": 5.6, "duty": 0.22, "drop": 0.1, "bob": 0.03, "lift": 0.26},
+	"sprint": {"v": 7.6, "duty": 0.2, "drop": 0.12, "bob": 0.03, "lift": 0.32},
+	"drible": {"v": 4.2, "duty": 0.24, "drop": 0.11, "bob": 0.025, "lift": 0.18},
+}
+## Ponto de apoio da chuteira, no espaço da canela (meio da sola).
+const SOLE := Vector3(0, -0.425, -0.05)
+## Altura da sola em pé, parado (a chuteira afunda 1,5 cm na grama).
+const GROUND_Y := -0.015
+## Animações paradas que ficam com os pés no chão (sem flutuar); "_air" nas poses marca um salto de verdade.
+const GROUNDED := ["idle", "preparo", "comemora", "lamento", "aplaude", "taca", "taca_loop", "pula", "vitoria", "alonga", "pose", "giro", "espera"]
+var _gait_last := Vector3.ZERO
+var _gait_have := false
+## Última velocidade medida do corpo (m/s); a mistura entre passadas usa este valor (abaixo).
+var _gait_speed := 0.0
 
 func play(n: String, blend := 0.12) -> void:
 	if ap and ap.has_animation(n) and (ap.current_animation != n or not ap.is_playing()):
+		# Fase 7: numa passada o tempo da animação anda com o deslocamento (step), então a mistura
+		# é convertida para durar o mesmo tempo real; sem isso, devagar, ela se esticava por segundos
+		# e a passada antiga (fora de ritmo) arrastava o pé.
+		var g: Dictionary = GAIT.get(n, {})
+		if not g.is_empty() and _gait_speed > 0.25:
+			blend *= clampf(_gait_speed / float(g.v) / maxf(ap.speed_scale, 0.01), 0.05, 3.0)
+		# de uma passada para outra (caminha → corrida...), a nova começa na mesma fase do ciclo:
+		# o mesmo pé no chão no mesmo ponto; misturar fases diferentes fazia o pé correr e afundar
+		var u := -1.0
+		if not g.is_empty() and GAIT.has(ap.current_animation) and ap.current_animation_length > 0.0:
+			u = fposmod(ap.current_animation_position / ap.current_animation_length, 1.0)
 		ap.play(n, blend)
+		if u >= 0.0:
+			ap.seek(u * ap.get_animation(n).length, false)
 		if not look.is_empty(): set_expr(String(ANIM_EXPR.get(n, look.get("expr", "confiante"))))
 
 ## v22.9: o rosto do jogador criado acompanha o momento (comemora sorrindo, lamenta triste...).
@@ -395,6 +452,7 @@ static var _libs := {}
 
 static func _chan(p: Dictionary, c: String) -> Vector3:
 	if c == "_p": return Vector3(0.0, float(p.get("_y", 0.0)), float(p.get("_z", 0.0)))
+	if c == "_air": return Vector3(float(p.get("_air", 0.0)), 0.0, 0.0)
 	return p.get(c, Vector3.ZERO)
 
 static func _ease(e: String, u: float) -> float:
@@ -444,7 +502,7 @@ static func _sample(keys: Array, length: float, loop: bool, smooth: bool, c: Str
 	var u3 := u2 * u
 	return p1 * (2.0 * u3 - 3.0 * u2 + 1.0) + m1 * (u3 - 2.0 * u2 + u) + p2 * (-2.0 * u3 + 3.0 * u2) + m2 * (u3 - u2)
 
-func _anim(keys: Array, length: float, loop: bool, mode := "") -> Animation:
+func _anim(keys: Array, length: float, loop: bool, mode := "", name_hint := "") -> Animation:
 	var smooth := (mode == "suave") if mode != "" else loop
 	var a := Animation.new()
 	a.length = length
@@ -454,9 +512,11 @@ func _anim(keys: Array, length: float, loop: bool, mode := "") -> Animation:
 	for k in keys:
 		var kt := float(k[0])
 		if kt <= length + 0.0001 and not tt.has(kt): tt.append(kt)
-	var steps := int(ceil(length * BAKE_FPS))
+	# Fase 7: passadas gravadas a 90 quadros por segundo (o pé de apoio não oscila entre dois quadros)
+	var fps := BAKE_FPS * (3.0 if GAIT.has(name_hint) else 1.0)
+	var steps := int(ceil(length * fps))
 	for s in steps + 1:
-		var st := minf(float(s) / BAKE_FPS, length)
+		var st := minf(float(s) / fps, length)
 		var near := false
 		for kt in tt:
 			if absf(kt - st) < 0.008:
@@ -464,19 +524,107 @@ func _anim(keys: Array, length: float, loop: bool, mode := "") -> Animation:
 				break
 		if not near: tt.append(st)
 	tt.sort()
+	# Fase 7: pernas e altura do quadril recalculadas (passada com pé preso ou pés no chão)
+	var over := {}
+	var g: Dictionary = GAIT.get(name_hint, {})
+	if not g.is_empty(): over = _gait_overrides(keys, length, g, tt)
+	elif name_hint in GROUNDED: over = _ground_overrides(keys, length, loop, smooth, tt)
 	for jn in JOINTS:
 		var tr := a.add_track(Animation.TYPE_ROTATION_3D)
 		a.track_set_path(tr, get_path_to(j[jn]))
 		var lag := float(LAG.get(jn, 0.0))
-		for x in tt: a.rotation_track_insert_key(tr, x, Quaternion.from_euler(_sample(keys, length, loop, smooth, jn, x - lag)))
+		for x in tt:
+			var e: Vector3 = (over[x] as Dictionary).get(jn, _sample(keys, length, loop, smooth, jn, x - lag)) if over.has(x) else _sample(keys, length, loop, smooth, jn, x - lag)
+			a.rotation_track_insert_key(tr, x, Quaternion.from_euler(e))
 	# rotação do quadril ("_hr"): identidade quando ausente; permite deitar o corpo (carrinho, queda) e girar
 	var th := a.add_track(Animation.TYPE_ROTATION_3D)
 	a.track_set_path(th, get_path_to(j.hips))
 	for x in tt: a.rotation_track_insert_key(th, x, Quaternion.from_euler(_sample(keys, length, loop, smooth, "_hr", x)))
 	var tp := a.add_track(Animation.TYPE_POSITION_3D)
 	a.track_set_path(tp, get_path_to(j.hips))
-	for x in tt: a.position_track_insert_key(tp, x, Vector3(0, HIPS_Y, 0) + _sample(keys, length, loop, smooth, "_p", x))
+	for x in tt:
+		var pp: Vector3 = (over[x] as Dictionary).get("_p", _sample(keys, length, loop, smooth, "_p", x)) if over.has(x) else _sample(keys, length, loop, smooth, "_p", x)
+		a.position_track_insert_key(tp, x, Vector3(0, HIPS_Y, 0) + pp)
 	return a
+
+## --- Fase 7: pés no chão ---
+static func _leg_off() -> Dictionary:
+	return PlayerLook.joint_offsets({})
+
+## Sola de cada pé (espaço do jogador) para um quadril e ângulos de perna dados.
+static func sole_pos(off: Dictionary, hp: Vector3, hr: Vector3, side: String, leg: Vector3, shin: Vector3) -> Vector3:
+	var hb := Basis.from_euler(hr)
+	var lj: Vector3 = hp + hb * (off["leg_" + side] as Vector3)
+	var lb := hb * Basis.from_euler(leg)
+	var kn: Vector3 = lj + lb * (off["shin_" + side] as Vector3)
+	return kn + (lb * Basis.from_euler(shin)) * SOLE
+
+## Perna em dois segmentos (coxa e canela+chuteira) que leva a sola até o alvo; devolve [coxa, canela].
+static func leg_ik(off: Dictionary, hp: Vector3, hr: Vector3, side: String, target: Vector3) -> Array:
+	var hb := Basis.from_euler(hr)
+	var lj: Vector3 = hp + hb * (off["leg_" + side] as Vector3)
+	var t := hb.inverse() * (target - lj)
+	var l1 := absf((off["shin_" + side] as Vector3).y)
+	var l2 := Vector2(SOLE.y, SOLE.z).length()
+	var dl := atan2(-SOLE.z, -SOLE.y)
+	var d := clampf(Vector2(t.y, t.z).length(), absf(l1 - l2) + 0.02, (l1 + l2) * 0.999)
+	var th := atan2(-t.z, -t.y)
+	var gk := -acos(clampf((d * d - l1 * l1 - l2 * l2) / (2.0 * l1 * l2), -1.0, 1.0))
+	var a := th - atan2(l2 * sin(gk), l1 + l2 * cos(gk))
+	return [Vector3(a, 0, 0), Vector3(gk - dl, 0, 0)]
+
+## Alvo da sola no ciclo do próprio pé (u = 0: o pé toca o chão lá na frente).
+static func _foot_path(u: float, g: Dictionary, length: float) -> Vector2:
+	var duty := float(g.duty)
+	var r := float(g.v) * duty * length * 0.5
+	if u < duty:
+		return Vector2(lerpf(-r, r, u / duty), GROUND_Y)
+	var s := (u - duty) / (1.0 - duty)
+	# curva de Hermite com o pé ainda indo para trás ao sair do chão e já indo para trás ao pousar
+	# (sem o instante em que o pé "anda junto" com o corpo rente à grama); passa 9% do passo atrás
+	return Vector2(r * (((8.0 * s - 12.0) * s + 2.0) * s + 1.0), GROUND_Y + float(g.lift) * sin(PI * s))
+
+func _gait_overrides(keys: Array, length: float, g: Dictionary, tt: Array) -> Dictionary:
+	var off := _leg_off()
+	var reach := (absf((off.shin_l as Vector3).y) + Vector2(SOLE.y, SOLE.z).length()) * 0.985
+	var duty := float(g.duty)
+	var out := {}
+	for x in tt:
+		var u := fposmod(x / length, 1.0)
+		var feet := {"l": _foot_path(u, g, length), "r": _foot_path(fposmod(u + 0.5, 1.0), g, length)}
+		var y := -float(g.drop) - float(g.bob) * cos(TAU * 2.0 * (u - duty * 0.5))
+		# quadril baixo o bastante para as duas pernas alcançarem o chão
+		for sd in feet:
+			var f: Vector2 = feet[sd]
+			var lj_y := HIPS_Y + (off["leg_" + sd] as Vector3).y
+			var dz2 := f.x * f.x
+			if dz2 < reach * reach: y = minf(y, f.y + sqrt(reach * reach - dz2) - lj_y)
+		var hr := _sample(keys, length, true, true, "_hr", x)
+		var hp := Vector3(0, HIPS_Y + y, 0)
+		var o := {"_p": Vector3(0, y, 0)}
+		for sd in feet:
+			var f: Vector2 = feet[sd]
+			var ik := leg_ik(off, hp, hr, sd, Vector3((off["leg_" + sd] as Vector3).x, f.y, f.x))
+			o["leg_" + sd] = ik[0]
+			o["shin_" + sd] = ik[1]
+		out[x] = o
+	return out
+
+func _ground_overrides(keys: Array, length: float, loop: bool, smooth: bool, tt: Array) -> Dictionary:
+	var off := _leg_off()
+	var out := {}
+	for x in tt:
+		var p := _sample(keys, length, loop, smooth, "_p", x)
+		var hr := _sample(keys, length, loop, smooth, "_hr", x)
+		var hp := Vector3(0, HIPS_Y + p.y, p.z)
+		var lo := INF
+		for sd in ["l", "r"]:
+			var sp := sole_pos(off, hp, hr, sd, _sample(keys, length, loop, smooth, "leg_" + sd, x), _sample(keys, length, loop, smooth, "shin_" + sd, x))
+			lo = minf(lo, sp.y)
+		var air := maxf(0.0, _sample(keys, length, loop, smooth, "_air", x).x)
+		out[x] = {"_p": Vector3(0, p.y + (GROUND_Y - lo) + air, p.z)}
+	return out
+
 
 func _build_anims() -> void:
 	ap = AnimationPlayer.new()
@@ -493,61 +641,64 @@ func _build_anims() -> void:
 	ap.play("espera" if keeper else "idle")
 	ap.advance(0.0)
 
+func _add(lib: AnimationLibrary, n: String, keys: Array, length: float, loop: bool, mode := "") -> void:
+	lib.add_animation(n, _anim(keys, length, loop, mode, n))
+
 func _make_lib() -> AnimationLibrary:
 	var lib := AnimationLibrary.new()
 	var kick := [[0.0, P_RUN_B], [0.14, P_KICK_BACK.merged({"_hr": Vector3(0, -0.2, 0), "_e": "out"})],
 		[KICK_HIT, P_KICK_HIT.merged({"_hr": Vector3(0, 0.1, 0), "_e": "in"})],
 		[0.42, P_KICK_FOLLOW.merged({"_hr": Vector3(0, 0.22, 0), "_e": "out"})], [0.6, P_KICK_LAND], [0.8, P_IDLE]]
 	if keeper:
-		lib.add_animation("espera", _anim([[0.0, G_WAIT], [0.8, G_READY], [1.6, G_WAIT]], 1.6, true))
-		lib.add_animation("preparo", _anim([[0.0, G_READY], [0.16, G_WAIT], [0.32, G_READY]], 0.32, true))
-		lib.add_animation("mergulho_esq", _anim([[0.0, G_READY], [0.22, G_DIVE_L.merged({"_e": "out"})], [0.9, G_DIVE_L]], 0.9, false))
-		lib.add_animation("mergulho_dir", _anim([[0.0, G_READY], [0.22, mirror(G_DIVE_L).merged({"_e": "out"})], [0.9, mirror(G_DIVE_L)]], 0.9, false))
-		lib.add_animation("rasteira_esq", _anim([[0.0, G_READY], [0.2, G_LOW_L.merged({"_e": "out"})], [0.9, G_LOW_L]], 0.9, false))
-		lib.add_animation("rasteira_dir", _anim([[0.0, G_READY], [0.2, mirror(G_LOW_L).merged({"_e": "out"})], [0.9, mirror(G_LOW_L)]], 0.9, false))
-		lib.add_animation("alta", _anim([[0.0, G_READY], [0.22, G_HIGH.merged({"_e": "out"})], [0.9, G_HIGH]], 0.9, false))
-		lib.add_animation("espalmada_esq", _anim([[0.0, G_READY], [0.2, G_PARRY_L.merged({"_e": "snap"})], [0.9, G_PARRY_L]], 0.9, false))
-		lib.add_animation("espalmada_dir", _anim([[0.0, G_READY], [0.2, mirror(G_PARRY_L).merged({"_e": "snap"})], [0.9, mirror(G_PARRY_L)]], 0.9, false))
-		lib.add_animation("bloqueio", _anim([[0.0, G_READY], [0.18, G_BLOCK.merged({"_e": "snap"})], [0.9, G_BLOCK]], 0.9, false))
-		lib.add_animation("comemora", _anim([[0.0, G_READY], [0.3, G_FIST.merged({"_e": "out"})], [0.6, G_READY], [0.9, G_FIST.merged({"_e": "out"})], [1.2, G_READY]], 1.2, true, "ritmo"))
-		lib.add_animation("saida", _anim([[0.0, G_READY], [0.14, P_RUN_A.merged({"_e": "in"})], [0.28, mirror(P_RUN_B).merged({"_e": "lin"})], [0.42, mirror(P_RUN_A).merged({"_e": "lin"})], [0.6, G_SPREAD.merged({"_e": "out"})], [1.0, G_SPREAD]], 1.0, false))
-		lib.add_animation("pes", _anim([[0.0, G_READY], [0.16, G_FEET.merged({"_e": "out"})], [0.9, G_FEET]], 0.9, false))
-		lib.add_animation("lancamento", _anim([[0.0, G_READY], [0.25, G_THROW_BACK.merged({"_e": "out"})], [0.42, G_THROW_REL.merged({"_e": "snap"})], [0.8, G_READY]], 0.8, false))
-		lib.add_animation("tiro", _anim(kick, 0.8, false))
-		lib.add_animation("corrida", _anim([[0.0, P_RUN_A], [0.15, P_RUN_B], [0.3, mirror(P_RUN_A)], [0.45, mirror(P_RUN_B)], [0.6, P_RUN_A]], 0.6, true))
+		_add(lib, "espera", [[0.0, G_WAIT], [0.8, G_READY], [1.6, G_WAIT]], 1.6, true)
+		_add(lib, "preparo", [[0.0, G_READY], [0.16, G_WAIT], [0.32, G_READY]], 0.32, true)
+		_add(lib, "mergulho_esq", [[0.0, G_READY], [0.22, G_DIVE_L.merged({"_e": "out"})], [0.9, G_DIVE_L]], 0.9, false)
+		_add(lib, "mergulho_dir", [[0.0, G_READY], [0.22, mirror(G_DIVE_L).merged({"_e": "out"})], [0.9, mirror(G_DIVE_L)]], 0.9, false)
+		_add(lib, "rasteira_esq", [[0.0, G_READY], [0.2, G_LOW_L.merged({"_e": "out"})], [0.9, G_LOW_L]], 0.9, false)
+		_add(lib, "rasteira_dir", [[0.0, G_READY], [0.2, mirror(G_LOW_L).merged({"_e": "out"})], [0.9, mirror(G_LOW_L)]], 0.9, false)
+		_add(lib, "alta", [[0.0, G_READY], [0.22, G_HIGH.merged({"_e": "out"})], [0.9, G_HIGH]], 0.9, false)
+		_add(lib, "espalmada_esq", [[0.0, G_READY], [0.2, G_PARRY_L.merged({"_e": "snap"})], [0.9, G_PARRY_L]], 0.9, false)
+		_add(lib, "espalmada_dir", [[0.0, G_READY], [0.2, mirror(G_PARRY_L).merged({"_e": "snap"})], [0.9, mirror(G_PARRY_L)]], 0.9, false)
+		_add(lib, "bloqueio", [[0.0, G_READY], [0.18, G_BLOCK.merged({"_e": "snap"})], [0.9, G_BLOCK]], 0.9, false)
+		_add(lib, "comemora", [[0.0, G_READY], [0.3, G_FIST.merged({"_e": "out", "_air": 0.1})], [0.6, G_READY], [0.9, G_FIST.merged({"_e": "out", "_air": 0.1})], [1.2, G_READY]], 1.2, true, "ritmo")
+		_add(lib, "saida", [[0.0, G_READY], [0.14, P_RUN_A.merged({"_e": "in"})], [0.28, mirror(P_RUN_B).merged({"_e": "lin"})], [0.42, mirror(P_RUN_A).merged({"_e": "lin"})], [0.6, G_SPREAD.merged({"_e": "out"})], [1.0, G_SPREAD]], 1.0, false)
+		_add(lib, "pes", [[0.0, G_READY], [0.16, G_FEET.merged({"_e": "out"})], [0.9, G_FEET]], 0.9, false)
+		_add(lib, "lancamento", [[0.0, G_READY], [0.25, G_THROW_BACK.merged({"_e": "out"})], [0.42, G_THROW_REL.merged({"_e": "snap"})], [0.8, G_READY]], 0.8, false)
+		_add(lib, "tiro", kick, 0.8, false)
+		_add(lib, "corrida", [[0.0, P_RUN_A], [0.15, P_RUN_B], [0.3, mirror(P_RUN_A)], [0.45, mirror(P_RUN_B)], [0.6, P_RUN_A]], 0.6, true)
 	else:
-		lib.add_animation("idle", _anim([[0.0, P_IDLE], [0.9, P_IDLE2], [1.8, P_IDLE], [2.7, P_IDLE2.merged({"head": Vector3(-0.02, 0.22, 0)})], [3.6, P_IDLE]], 3.6, true))
-		lib.add_animation("preparo", _anim([[0.0, P_PREP], [0.5, P_PREP2], [1.0, P_PREP]], 1.0, true))
-		lib.add_animation("corrida", _anim([[0.0, P_RUN_A], [0.15, P_RUN_B], [0.3, mirror(P_RUN_A)], [0.45, mirror(P_RUN_B)], [0.6, P_RUN_A]], 0.6, true))
-		lib.add_animation("chute", _anim(kick, 0.8, false))
-		lib.add_animation("comemora", _anim([[0.0, P_IDLE], [0.25, P_CEL_UP.merged({"_e": "out"})], [0.55, P_IDLE.merged({"_e": "in"})], [0.85, P_PLANE_L], [1.35, mirror(P_PLANE_L)],
-			[1.85, P_PLANE_L], [2.2, P_CEL_UP.merged({"_e": "out"})], [2.6, P_IDLE.merged({"_e": "in"})]], 2.6, true, "ritmo"))
-		lib.add_animation("lamento", _anim([[0.0, P_IDLE], [0.4, P_LAMENT], [0.9, P_LAMENT], [1.6, P_LAMENT2]], 1.6, false))
+		_add(lib, "idle", [[0.0, P_IDLE], [0.9, P_IDLE2], [1.8, P_IDLE], [2.7, P_IDLE2.merged({"head": Vector3(-0.02, 0.22, 0)})], [3.6, P_IDLE]], 3.6, true)
+		_add(lib, "preparo", [[0.0, P_PREP], [0.5, P_PREP2], [1.0, P_PREP]], 1.0, true)
+		_add(lib, "corrida", [[0.0, P_RUN_A], [0.15, P_RUN_B], [0.3, mirror(P_RUN_A)], [0.45, mirror(P_RUN_B)], [0.6, P_RUN_A]], 0.6, true)
+		_add(lib, "chute", kick, 0.8, false)
+		_add(lib, "comemora", [[0.0, P_IDLE], [0.25, P_CEL_UP.merged({"_e": "out", "_air": 0.2})], [0.55, P_IDLE.merged({"_e": "in"})], [0.85, P_PLANE_L], [1.35, mirror(P_PLANE_L)],
+			[1.85, P_PLANE_L], [2.2, P_CEL_UP.merged({"_e": "out", "_air": 0.2})], [2.6, P_IDLE.merged({"_e": "in"})]], 2.6, true, "ritmo")
+		_add(lib, "lamento", [[0.0, P_IDLE], [0.4, P_LAMENT], [0.9, P_LAMENT], [1.6, P_LAMENT2]], 1.6, false)
 		# defesa (Fase 04)
-		lib.add_animation("bote", _anim([[0.0, P_PREP], [0.16, D_LUNGE.merged({"_e": "snap"})], [0.5, D_LUNGE], [0.8, P_PREP]], 0.8, false))
-		lib.add_animation("carrinho", _anim([[0.0, P_RUN_B], [0.12, D_FALL_MID.merged({"_e": "in"})], [0.26, D_SLIDE.merged({"_e": "out"})], [0.9, D_SLIDE]], 0.9, false))
-		lib.add_animation("intercepta", _anim([[0.0, P_PREP], [0.18, D_REACH.merged({"_e": "snap"})], [0.55, D_REACH], [0.8, P_PREP]], 0.8, false))
-		lib.add_animation("bloqueio", _anim([[0.0, P_PREP], [0.14, D_BLOCK.merged({"_e": "snap"})], [0.7, D_BLOCK]], 0.7, false))
-		lib.add_animation("ombro", _anim([[0.0, P_PREP], [0.16, D_SHOULDER.merged({"_e": "snap"})], [0.4, D_SHOULDER], [0.7, P_PREP]], 0.7, false))
-		lib.add_animation("queda", _anim([[0.0, D_WOBBLE], [0.18, D_FALL_MID.merged({"_e": "in"})], [0.36, D_DOWN.merged({"_e": "in"})], [1.2, D_DOWN]], 1.2, false))
-		lib.add_animation("levanta", _anim([[0.0, D_DOWN], [0.35, D_KNEEL], [0.7, P_PREP], [0.9, P_IDLE]], 0.9, false))
-		lib.add_animation("caminha", _anim([[0.0, P_WALK_A], [0.28, P_WALK_B], [0.56, mirror(P_WALK_A)], [0.84, mirror(P_WALK_B)], [1.12, P_WALK_A]], 1.12, true))
-		lib.add_animation("aplaude", _anim([[0.0, P_CLAP_O], [0.14, P_CLAP_C], [0.28, P_CLAP_O]], 0.28, true))
-		lib.add_animation("taca", _anim([[0.0, P_IDLE], [0.3, P_CROUCH], [0.6, P_TROPHY.merged({"_e": "out"})], [1.0, P_TROPHY2], [1.4, P_TROPHY], [1.8, P_TROPHY2]], 1.8, false))
-		lib.add_animation("taca_loop", _anim([[0.0, P_TROPHY], [0.4, P_TROPHY2], [0.8, P_TROPHY]], 0.8, true))
-		lib.add_animation("pula", _anim([[0.0, P_CROUCH], [0.2, P_JUMP.merged({"_e": "out"})], [0.42, P_CEL_UP], [0.6, P_CROUCH.merged({"_e": "in"})]], 0.6, true, "ritmo"))
+		_add(lib, "bote", [[0.0, P_PREP], [0.16, D_LUNGE.merged({"_e": "snap"})], [0.5, D_LUNGE], [0.8, P_PREP]], 0.8, false)
+		_add(lib, "carrinho", [[0.0, P_RUN_B], [0.12, D_FALL_MID.merged({"_e": "in"})], [0.26, D_SLIDE.merged({"_e": "out"})], [0.9, D_SLIDE]], 0.9, false)
+		_add(lib, "intercepta", [[0.0, P_PREP], [0.18, D_REACH.merged({"_e": "snap"})], [0.55, D_REACH], [0.8, P_PREP]], 0.8, false)
+		_add(lib, "bloqueio", [[0.0, P_PREP], [0.14, D_BLOCK.merged({"_e": "snap"})], [0.7, D_BLOCK]], 0.7, false)
+		_add(lib, "ombro", [[0.0, P_PREP], [0.16, D_SHOULDER.merged({"_e": "snap"})], [0.4, D_SHOULDER], [0.7, P_PREP]], 0.7, false)
+		_add(lib, "queda", [[0.0, D_WOBBLE], [0.18, D_FALL_MID.merged({"_e": "in"})], [0.36, D_DOWN.merged({"_e": "in"})], [1.2, D_DOWN]], 1.2, false)
+		_add(lib, "levanta", [[0.0, D_DOWN], [0.35, D_KNEEL], [0.7, P_PREP], [0.9, P_IDLE]], 0.9, false)
+		_add(lib, "caminha", [[0.0, P_WALK_A], [0.21, P_WALK_B], [0.42, mirror(P_WALK_A)], [0.63, mirror(P_WALK_B)], [0.84, P_WALK_A]], 0.84, true)
+		_add(lib, "aplaude", [[0.0, P_CLAP_O], [0.14, P_CLAP_C], [0.28, P_CLAP_O]], 0.28, true)
+		_add(lib, "taca", [[0.0, P_IDLE], [0.3, P_CROUCH], [0.6, P_TROPHY.merged({"_e": "out"})], [1.0, P_TROPHY2], [1.4, P_TROPHY], [1.8, P_TROPHY2]], 1.8, false)
+		_add(lib, "taca_loop", [[0.0, P_TROPHY], [0.4, P_TROPHY2], [0.8, P_TROPHY]], 0.8, true)
+		_add(lib, "pula", [[0.0, P_CROUCH], [0.2, P_JUMP.merged({"_e": "out", "_air": 0.3})], [0.42, P_CEL_UP.merged({"_air": 0.22})], [0.6, P_CROUCH.merged({"_e": "in"})]], 0.6, true, "ritmo")
 		# v22.9 (Player Creator 2.0): arrancada, giro, passe, drible, vitória, alongamento e pose
-		lib.add_animation("sprint", _anim([[0.0, P_SPRINT_A], [0.12, P_RUN_B2], [0.24, mirror(P_SPRINT_A)], [0.36, mirror(P_RUN_B2)], [0.48, P_SPRINT_A]], 0.48, true))
-		lib.add_animation("giro", _anim([[0.0, P_IDLE], [0.3, P_TURN.merged({"_hr": Vector3(0, 2.094, 0), "_e": "in"})],
+		_add(lib, "sprint", [[0.0, P_SPRINT_A], [0.12, P_RUN_B2], [0.24, mirror(P_SPRINT_A)], [0.36, mirror(P_RUN_B2)], [0.48, P_SPRINT_A]], 0.48, true)
+		_add(lib, "giro", [[0.0, P_IDLE], [0.3, P_TURN.merged({"_hr": Vector3(0, 2.094, 0), "_e": "in"})],
 			[0.45, mirror(P_TURN).merged({"_hr": Vector3(0, 4.189, 0), "_e": "lin"})], [0.75, P_IDLE.merged({"_hr": Vector3(0, 6.283, 0), "_e": "out"})],
-			[1.2, P_IDLE.merged({"_hr": Vector3(0, 6.283, 0)})]], 1.2, true, "ritmo"))
-		lib.add_animation("passe", _anim([[0.0, P_IDLE], [0.16, P_PASS_BACK.merged({"_hr": Vector3(0, -0.12, 0), "_e": "out"})], [0.3, P_PASS_HIT.merged({"_hr": Vector3(0, 0.08, 0), "_e": "in"})], [0.5, P_PASS_FOLLOW.merged({"_hr": Vector3(0, 0.12, 0), "_e": "out"})], [0.9, P_IDLE]], 0.9, false))
-		lib.add_animation("drible", _anim([[0.0, P_DRIB_A], [0.18, P_DRIB_B], [0.36, mirror(P_DRIB_A)], [0.54, mirror(P_DRIB_B)], [0.72, P_DRIB_A]], 0.72, true))
-		lib.add_animation("vitoria", _anim([[0.0, P_IDLE], [0.2, P_FIST_UP.merged({"_e": "snap"})], [0.45, P_FIST_MID], [0.7, P_FIST_UP.merged({"_e": "snap"})], [0.95, P_FIST_MID], [1.2, P_FIST_UP.merged({"_e": "snap"})]], 1.2, true, "ritmo"))
-		lib.add_animation("alonga", _anim([[0.0, P_IDLE], [0.5, P_STRETCH_UP], [1.2, P_STRETCH_UP], [1.6, P_STRETCH_SIDE], [2.2, P_STRETCH_SIDE],
-			[2.6, mirror(P_STRETCH_SIDE)], [3.2, mirror(P_STRETCH_SIDE)], [3.6, P_STRETCH_QUAD], [4.3, P_STRETCH_QUAD], [4.8, P_IDLE]], 4.8, true, "ritmo"))
-		lib.add_animation("pose", _anim([[0.0, P_POSE], [1.1, P_POSE2], [2.2, P_POSE]], 2.2, true))
-		lib.add_animation("desequilibrio", _anim([[0.0, P_RUN_B], [0.15, D_WOBBLE], [0.35, mirror(D_WOBBLE)], [0.55, D_WOBBLE], [0.85, P_PREP]], 0.85, false))
+			[1.2, P_IDLE.merged({"_hr": Vector3(0, 6.283, 0)})]], 1.2, true, "ritmo")
+		_add(lib, "passe", [[0.0, P_IDLE], [0.16, P_PASS_BACK.merged({"_hr": Vector3(0, -0.12, 0), "_e": "out"})], [0.3, P_PASS_HIT.merged({"_hr": Vector3(0, 0.08, 0), "_e": "in"})], [0.5, P_PASS_FOLLOW.merged({"_hr": Vector3(0, 0.12, 0), "_e": "out"})], [0.9, P_IDLE]], 0.9, false)
+		_add(lib, "drible", [[0.0, P_DRIB_A], [0.18, P_DRIB_B], [0.36, mirror(P_DRIB_A)], [0.54, mirror(P_DRIB_B)], [0.72, P_DRIB_A]], 0.72, true)
+		_add(lib, "vitoria", [[0.0, P_IDLE], [0.2, P_FIST_UP.merged({"_e": "snap"})], [0.45, P_FIST_MID], [0.7, P_FIST_UP.merged({"_e": "snap"})], [0.95, P_FIST_MID], [1.2, P_FIST_UP.merged({"_e": "snap"})]], 1.2, true, "ritmo")
+		_add(lib, "alonga", [[0.0, P_IDLE], [0.5, P_STRETCH_UP], [1.2, P_STRETCH_UP], [1.6, P_STRETCH_SIDE], [2.2, P_STRETCH_SIDE],
+			[2.6, mirror(P_STRETCH_SIDE)], [3.2, mirror(P_STRETCH_SIDE)], [3.6, P_STRETCH_QUAD], [4.3, P_STRETCH_QUAD], [4.8, P_IDLE]], 4.8, true, "ritmo")
+		_add(lib, "pose", [[0.0, P_POSE], [1.1, P_POSE2], [2.2, P_POSE]], 2.2, true)
+		_add(lib, "desequilibrio", [[0.0, P_RUN_B], [0.15, D_WOBBLE], [0.35, mirror(D_WOBBLE)], [0.55, D_WOBBLE], [0.85, P_PREP]], 0.85, false)
 	return lib
 
 ## Momento em que o pé encontra a bola dentro da animação "chute".

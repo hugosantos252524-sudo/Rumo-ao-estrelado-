@@ -1803,6 +1803,19 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 99. Versão 23.7 (Visual Upgrade 2.0, Fases 7 e 8)
+
+- `P3DRig.step(dt)`: nas animações de `GAIT` (caminha, corrida, sprint, drible), avança `distância do corpo / GAIT.v` (no máximo 3·dt, dividido por `speed_scale`); abaixo de 0,25 m/s usa o dt (corre no lugar). `_gait_speed` guarda a última velocidade medida.
+- `P3DRig.play()`: de passada para passada, a nova começa na mesma fração do ciclo (`seek`), e a mistura é convertida pela razão velocidade/`GAIT.v` para durar o mesmo tempo real.
+- Animações das passadas assadas a 90 quadros/s com `_gait_overrides()`: IK de 2 ossos (`leg_ik`), trajeto do pé `_foot_path()` (apoio linear de −r a r; voo em Hermite `r·(8s³ − 12s² + 2s + 1)` com tangentes iguais ao apoio; altura `lift·sin(πs)`) e quadril baixo o bastante para as duas pernas alcançarem o chão.
+- `GROUNDED` (idle, preparo, comemora, lamento, aplaude, taca, taca_loop, pula, vitoria, alonga, pose, giro, espera): `_ground_overrides()` põe a sola mais baixa em `GROUND_Y` (−0,015) e soma `_air` das poses (pulos de verdade).
+- `SOLE` (meio da sola no espaço da canela) e `GROUND_Y` públicos; os testes usam os dois.
+- `LiveField`: a passada não é mais acelerada por conta própria (`speed_scale = 1`). `LoadingStage3D`: passadas recebem o dt real (k só parado no lugar e no chute); misturas 0,18 / 0,12 s.
+- Fase 8: `P3DArt.ball_tex()` 64×32 (12 pentágonos nos vértices do icosaedro, costura cinza); `P3DBall` esfera 16×10; `PlayerLook.parts()` do goleiro com luva 0,155×0,17×0,13, punho `gloves2` e cotoveleira `shirt2`, faixa no peito; `P3DRig.set_kit` papéis `gloves2` (luva escurecida 0,45) e `badge` (#ffd21f); `REF_PARTS` quando `kit.ref` (distintivo, bolso, cordão, apito, relógio); `REF_KIT` com `shirt2`, `badge` e `ref`.
+- Testes novos: `gait_test` (deslizamento < 20% nas passadas, câmera lenta, goleiro, pés no chão nas animações paradas, comemoração, pulos, mistura em tempo real e as checagens da Fase 8). `loading3d_test` vira verificação ("pé de apoio desliza menos de 20%", pé no chão = até 8 mm, o mesmo critério do `gait_test`). `live_field_test` mede andando e em sprint no campo ao vivo.
+- Ferramentas de foto: `gait_shots` (`GAIT_OUT`) e `kit_shots` (`KIT_OUT`).
+- Save: nada muda.
+
 ## 98. Versão 23.6 (Visual Upgrade 2.0, Fase 6: luz)
 
 - `P3DWorld`: novo `fill: DirectionalLight3D` ("Preenchimento"), criado em `_build_env()` logo depois do sol: `shadow_enabled = false`, `light_specular = 0`.

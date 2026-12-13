@@ -238,16 +238,31 @@ static func grass_tex() -> Texture2D:
 static func grass_uv(w: float, h: float) -> Vector3:
 	return Vector3(w / GRASS_TILE_M, h / GRASS_TILE_M, 1)
 
-## Bola: branca com gomos pretos (mapa equiretangular 16x8).
+## Bola (Visual Upgrade 2.0, Fase 8): branca com 12 gomos pretos nos vértices de um icosaedro
+## (o desenho clássico, sem marca) e costura cinza em volta; mapa equiretangular 64x32.
+const BALL_TEX_W := 64
+const BALL_TEX_H := 32
 static func ball_tex() -> Texture2D:
 	if _tex.has("ball"): return _tex.ball
-	var img := Image.create(16, 8, false, Image.FORMAT_RGB8)
-	img.fill(Color("#f4f4f0"))
-	var dots := [Vector2i(1, 1), Vector2i(5, 1), Vector2i(9, 1), Vector2i(13, 1), Vector2i(3, 4), Vector2i(7, 4),
-		Vector2i(11, 4), Vector2i(15, 4), Vector2i(1, 6), Vector2i(5, 6), Vector2i(9, 6), Vector2i(13, 6)]
-	for d in dots:
-		img.set_pixelv(d, Color("#151515"))
-		img.set_pixelv(Vector2i((d.x + 1) % 16, d.y), Color("#151515"))
+	var img := Image.create(BALL_TEX_W, BALL_TEX_H, false, Image.FORMAT_RGB8)
+	var phi := (1.0 + sqrt(5.0)) * 0.5
+	var verts: Array[Vector3] = []
+	for a in [-1.0, 1.0]:
+		for b in [-phi, phi]:
+			verts.append(Vector3(0, a, b).normalized())
+			verts.append(Vector3(a, b, 0).normalized())
+			verts.append(Vector3(b, 0, a).normalized())
+	for y in BALL_TEX_H:
+		var lat := PI * ((y + 0.5) / BALL_TEX_H) - PI * 0.5
+		for x in BALL_TEX_W:
+			var lon := TAU * (x + 0.5) / BALL_TEX_W
+			var d := Vector3(cos(lat) * cos(lon), -sin(lat), cos(lat) * sin(lon))
+			var best := 9.0
+			for v in verts: best = minf(best, d.angle_to(v))
+			var c := Color("#f4f4f0")
+			if best < 0.31: c = Color("#151515")
+			elif best < 0.37: c = Color("#b9bab4")
+			img.set_pixel(x, y, c)
 	_tex.ball = ImageTexture.create_from_image(img)
 	return _tex.ball
 

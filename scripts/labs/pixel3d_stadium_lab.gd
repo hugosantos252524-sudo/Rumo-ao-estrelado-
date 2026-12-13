@@ -14,7 +14,8 @@ const PROFILES := {
 	"ECONOMICO": {"shrink": 4, "shadows": false, "fog": false, "flares": false, "crowd": 380, "outline": false, "particles": 0.4},
 }
 const GOAL_LAB := preload("res://scripts/labs/pixel3d_goal_lab.gd")
-const REF_KIT := {"shirt": Color("#16161a"), "shorts": Color("#16161a"), "socks": Color("#16161a"), "num": Color("#ffd21f"), "number": ""}
+const REF_KIT := {"shirt": Color("#16161a"), "shorts": Color("#16161a"), "socks": Color("#16161a"), "num": Color("#ffd21f"), "number": "",
+	"shirt2": Color("#e8e8e8"), "badge": Color("#ffd21f"), "ref": true}   # Fase 8: gola e cordão brancos, distintivo amarelo
 const AWAY_DEFAULT := {"shirt": Color("#f2f2f2"), "shorts": Color("#1d2a5c"), "socks": Color("#f2f2f2"), "num": Color("#1d2a5c")}
 const PER_TEAM := 5
 const TUNNEL := Vector3(-37.4, 0, 30.0)
