@@ -94,6 +94,13 @@ var trail_count := 0             # pontos do rastro no último quadro (testes)
 var _vig: ColorRect
 var vignette_k := 0.0            # força da borda escura da câmera lenta (testes)
 var _ui_t := 0.0
+## v24.4: aquecimento dos efeitos. No renderizador Compatibilidade (OpenGL ES 3, o do Android) o
+## sombreador só é compilado no primeiro desenho; sem isso, o rastro e a borda escura compilavam
+## no meio do chute e o celular engasgava justo ali. Nos primeiros quadros depois de montar a cena,
+## os dois são desenhados transparentes (não aparecem) e o primeiro chute já sai liso.
+const FX_WARM_FRAMES := 3
+var fx_warm_left := FX_WARM_FRAMES   # quadros de aquecimento que faltam (testes)
+var fx_warmed := false               # os dois efeitos já foram desenhados uma vez (testes)
 var _hint: Label
 var _power_bg: ColorRect
 var _power_fill: ColorRect
@@ -647,7 +654,9 @@ func _kick_seq(id: int) -> void:
 	_show_banner()
 	# v23.9 (Fase 9): no gol, a câmera passa para trás da rede e mostra a rede estufando
 	var net_cut := result == "GOL" and cine and not reduced
-	if not await _wait_sim(0.5 if net_cut else 1.3, id):
+	# v24.4: na partida, lance sem gol segue mais rápido (o gol mantém o tempo de festa)
+	var quick := match_mode and result != "GOL"
+	if not await _wait_sim(0.5 if net_cut else (0.9 if quick else 1.3), id):
 		if id != _seq: return
 		_fast_forward()
 		return
@@ -659,7 +668,7 @@ func _kick_seq(id: int) -> void:
 			return
 	_set_stage("F")
 	_celebrate()
-	if not await _wait_sim(1.6 if (reduced or not cine) else (2.2 if match_mode else 3.0), id):
+	if not await _wait_sim(1.6 if (reduced or not cine) else (1.5 if quick else (2.2 if match_mode else 3.0)), id):
 		if id != _seq: return
 	_end_lance()
 
@@ -784,11 +793,20 @@ func _sim_step(dt: float) -> void:
 				if k2 >= 1.0:
 					_phase = "cel"
 					shooter.play(celebration if celebration != "" else "comemora", 0.15)
+	if match_mode and forced == "IMPEDIMENTO" and _launched and result == "" and _sim_time - _launch_time >= OFFSIDE_CALL_AT:
+		_call_offside()
 	if _launched and not _gk.get("reacted", false) and _sim_time - _launch_time >= _react_delay:
 		_keeper_react()
 	_keeper_step(dt)
 	# v22.3: na partida o goleiro só encosta na bola quando o motor decidiu DEFESA
 	ball.step(dt, _keeper_points() if not _saved and (not match_mode or forced == "DEFESA") else [])
+
+## v24.4: apito e bandeira na hora do chute; o lance já não vale (a bola pode até entrar).
+func _call_offside() -> void:
+	_finish("IMPEDIMENTO", String(FORCED_DETAIL.IMPEDIMENTO))
+	_sfx("whistle", 0.0)
+	_slow_to = 1.0
+	world.set_excite(0.25)
 
 func _launch() -> void:
 	_launched = true
@@ -1057,12 +1075,16 @@ func _update_fx_ui(delta: float) -> void:
 		_hint.modulate.a = 1.0
 	# câmera lenta: a borda da imagem escurece um pouco (some quando a velocidade volta)
 	vignette_k = 0.0 if reduced else clampf((1.0 - time_k) / 0.6, 0.0, 1.0) * 0.5
-	_vig.visible = vignette_k > 0.01
+	var warm := fx_warm_left > 0
+	if warm:
+		fx_warm_left -= 1
+		if fx_warm_left == 0: fx_warmed = true
+	_vig.visible = vignette_k > 0.01 or warm
 	if _vig.visible: (_vig.material as ShaderMaterial).set_shader_parameter("k", vignette_k)
-	_update_trail()
+	_update_trail(warm)
 
 ## Rastro da bola: fita fina e transparente atrás da bola rápida (nada de partícula: uma malha só).
-func _update_trail() -> void:
+func _update_trail(warm := false) -> void:
 	if _trail == null:
 		_trail_im = ImmediateMesh.new()
 		_trail = MeshInstance3D.new()
@@ -1087,8 +1109,18 @@ func _update_trail() -> void:
 	trail_count = _trail_pts.size()
 	_trail_im.clear_surfaces()
 	var n := _trail_pts.size()
-	if n < 3: return
 	var cp := cam.global_position
+	if n < 3:
+		if warm:
+			# aquecimento: um pedacinho transparente na frente da câmera (compila o material)
+			var f := -cam.global_transform.basis.z * 3.0
+			var r := cam.global_transform.basis.x * 0.05
+			_trail_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+			for v in [cp + f - r, cp + f + r, cp + f * 1.1 - r, cp + f * 1.1 + r]:
+				_trail_im.surface_set_color(Color(1.0, 0.98, 0.9, 0.0))
+				_trail_im.surface_add_vertex(v)
+			_trail_im.surface_end()
+		return
 	_trail_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in n:
 		var p := _trail_pts[i]
@@ -1246,14 +1278,15 @@ func _shot_xf(n: String, dt: float) -> Array:
 		"orbit":
 			# gira da lateral para trás do atacante: termina perto da câmera do swipe
 			var ang := 0.25 if reduced else maxf(0.12, 1.05 - _cam_clock * 0.34)
-			var c := (sp + ball_spot) * 0.5 + Vector3(0, 0.75, 0)
-			return [_look(c + Vector3(sin(ang) * 6.6, 0.9, cos(ang) * 6.6), c), 40.0]
+			# centro puxado para o atacante e raio maior: o corpo inteiro cabe no retrato
+			var c := sp.lerp(ball_spot, 0.4) + Vector3(0, 0.75, 0)
+			return [_look(c + Vector3(sin(ang) * 7.6, 1.0, cos(ang) * 7.6), c), 40.0]
 		"swipe":
 			match cam_mode:
 				# câmera por cima do ombro: a bola fica acima dos botões e o gol no terço de cima
 				1: return [_look(Vector3(0.6, 7.5, ball_spot.z + 9.0), Vector3(-0.8, 0.0, 10.0)), 46.0]
 				2: return [_look(ball_spot + Vector3(-0.35, 0.95, 3.6), Vector3(0.0, -0.4, 0.0)), 50.0]
-				_: return [_look(ball_spot + Vector3(-0.5, 2.4, 5.8), Vector3(0.0, -2.2, 0.0)), 50.0]
+				_: return [_look(ball_spot + Vector3(-0.5, 2.9, 7.2), Vector3(0.0, -2.2, 0.0)), 50.0]
 		"chase":
 			var bp := ball.global_position
 			var desired := bp + Vector3(0.9, 1.1, 3.4)
@@ -1279,8 +1312,12 @@ func _shot_xf(n: String, dt: float) -> Array:
 			var a2 := 2.6 + (0.0 if reduced else _cam_clock * 0.25)
 			return [_look(kp2 + Vector3(sin(a2) * 3.2, 1.3, absf(cos(a2)) * 3.2 + 0.6), kp2 + Vector3(0, 0.9, 0)), 42.0]
 		"miss":
+			# atrás e acima do atacante, olhando para o gol: vê-se o chute passando ao lado da trave
 			var bx := clampf(ball.global_position.x, -8.0, 8.0)
-			return [_look(Vector3(bx * 0.4, 4.2, -5.6), Vector3(bx * 0.6, 1.2, 4.0)), 52.0]
+			var gpt := Vector3(bx * 0.5, 0.6, 0.0)
+			var away := Vector3(kick_spot.x - gpt.x, 0.0, kick_spot.z - gpt.z).normalized()
+			var mpos := kick_spot + away * 5.5 + Vector3(0.6, 3.0, 0.0)
+			return [_look(mpos, gpt.lerp(kick_spot, 0.3)), 52.0]
 		"celebrate":
 			var a := 0.9 + (0.0 if reduced else _cam_clock * 0.3)
 			var c2 := sp + Vector3(0, 0.95, 0)
@@ -1425,7 +1462,10 @@ static var alto_cap := false
 static func maxima_profile() -> String:
 	if auto_profile == "ECONOMICO": return "ECONOMICO"
 	return "EQUILIBRADO" if alto_cap else "ALTO"
-const FORCED_DETAIL := {"GOL": "NA REDE", "DEFESA": "O GOLEIRO PEGA", "ERRO": "PARA FORA", "TRAVE": "NA TRAVE", "IMPEDIMENTO": "A BANDEIRA SUBIU"}
+const FORCED_DETAIL := {"GOL": "NA REDE", "DEFESA": "O GOLEIRO PEGA", "ERRO": "PARA FORA", "TRAVE": "NA TRAVE", "IMPEDIMENTO": "A BANDEIRA SUBIU ANTES DO CHUTE"}
+## v24.4: o impedimento é marcado logo que a bola sai do pé (antes a cena esperava a bola sair
+## pela linha de fundo e só então dizia "impedimento", parecendo um chute para fora).
+const OFFSIDE_CALL_AT := 0.12
 const SWIPE_WAIT := 3.5    # segundos esperando o dedo; depois o herói chuta sozinho
 const TOUCH_WAIT := 6.0    # modo simplificado: um pouco mais de tempo para escolher o canto
 var match_mode := false
@@ -1624,6 +1664,9 @@ func forced_shot(outcome: String, aim_at: Variant = null, power := -1.0) -> Dict
 		"TRAVE":
 			t = _post_target(side, rng.randf_range(0.4, 2.0), rng.randf() < 0.3)
 			sp = rng.randf_range(20.0, 26.0)
+		"IMPEDIMENTO":
+			t = Vector3(side * rng.randf_range(0.8, 2.8), rng.randf_range(0.3, 1.6), 0.0)
+			sp = rng.randf_range(18.0, 24.0)
 		_:
 			if rng.randf() < 0.35: t = Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(3.0, 3.6), 0.0)
 			else: t = Vector3(side * rng.randf_range(4.4, 5.6), rng.randf_range(0.3, 1.8), 0.0)
@@ -1646,6 +1689,8 @@ func _forced_from_aim(outcome: String, aim_at: Vector3, power: float) -> Diction
 		"TRAVE":
 			t = _post_target(side, clampf(aim_at.y, 0.4, 2.0), aim_at.y > 2.1)
 			sp = clampf(sp, 19.0, 27.0)
+		"IMPEDIMENTO":
+			t = Vector3(clampf(aim_at.x, -3.0, 3.0), clampf(aim_at.y, 0.25, 2.0), 0.0)
 		_:
 			if aim_at.y > 2.1: t = Vector3(clampf(aim_at.x, -2.6, 2.6), maxf(aim_at.y, 3.0), 0.0)
 			else: t = Vector3(side * maxf(absf(aim_at.x) + 1.4, 4.4), clampf(aim_at.y, 0.3, 1.8), 0.0)

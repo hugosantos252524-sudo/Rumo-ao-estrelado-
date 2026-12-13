@@ -1803,6 +1803,17 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 106. Versão 24.4 (chutes, impedimento, câmeras e ritmo do lance 3D)
+
+- `MatchEngine.choose()` (ramo do chute que não vira gol): com intenção vinda do gesto, o sorteio de defesa é multiplicado por `SAVE_ROLL_ON_TARGET` (0,55, gesto no alvo) ou `SAVE_ROLL_OFF_TARGET` (1,3, gesto torto). O impedimento no chute usa `OFFSIDE_SHOT_K` (0,6). A probabilidade de gol e o número de sorteios não mudam (as sementes antigas dão o mesmo placar quando o lance vira gol).
+- Medição (160 partidas por caso, Atacante, gesto bom): antes 17% gol, 28% defesa, 35% fora, 7% trave, 12% impedimento; depois 17% gol, 55% defesa, 19% fora, 3% trave, 7% impedimento.
+- `pixel3d_goal_lab.gd`: impedimento forçado mira no gol e é marcado 0,12 s depois do chute (`_call_offside`), com apito e o texto "A BANDEIRA SUBIU ANTES DO CHUTE". A animação continua sem decidir nada: o resultado vem do MatchEngine.
+- Câmeras: `orbit` com raio 7,6 e centro puxado para o atacante; `swipe` (modo 0) mais afastada; `miss` atrás do ponto do chute, olhando para o gol.
+- Ritmo: na partida, lance sem gol espera 0,9 s (antes 1,3 s) e 1,5 s no quadro final (antes 2,2 s).
+- Aquecimento dos efeitos (`FX_WARM_FRAMES` = 3): vinheta e rastro são desenhados transparentes antes do chute para compilar os shaders (renderizador de compatibilidade compila no primeiro desenho).
+- Testes: `shot_logic_test` novo (6 verificações); `goal_cine_test` ganhou o cenário de impedimento e a verificação do aquecimento.
+- Save: nada muda.
+
 ## 105. Versão 24.3 (Central Oficial mais rápida)
 
 - `Studio.items()` (`scripts/core/studio.gd`): ordena por data e desempata pela posição em `news.json` (a mais nova vem antes). `sort_custom` não é estável, e notícias do mesmo dia podiam sair fora de ordem.

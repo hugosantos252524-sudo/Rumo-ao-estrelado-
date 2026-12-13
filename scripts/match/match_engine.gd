@@ -469,9 +469,16 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 				why = "Finalização afiada." if av >= 75 else ("Boa decisão de chute." if av >= 60 else "Sorte e posicionamento.")
 			else:
 				fx = "chute"
-				saved = KeeperSys.is_save(gk, R()) if not gk.is_empty() else R() < 0.6
+				# v24.4: o gesto do jogador diz para onde a bola foi. Mirou DENTRO do gol e não marcou:
+				# o mais provável é o goleiro pegar (chute no gol), não a bola sair. Mirou fora: erra mais.
+				# A chance de gol não muda; só muda o jeito do erro (mesmo número de sorteios).
+				var sroll := R()
+				if use_intent and not play_intent and not def_intent:
+					sroll *= SAVE_ROLL_ON_TARGET if float(intent.get("precision", 0.0)) > 0.0 else SAVE_ROLL_OFF_TARGET
+				saved = KeeperSys.is_save(gk, sroll) if not gk.is_empty() else sroll < 0.6
 				if fk_risk != "": saved = fk_risk == "defesa"       # v20.6: o minigame diz como a bola se perdeu
-				var offside := not is_pen and sp_kind == "" and R() < _offside_ch()
+				# v24.4: impedimento no chute ficou mais raro (antes 1 em cada 8 chutes de atacante)
+				var offside := not is_pen and sp_kind == "" and R() < _offside_ch() * OFFSIDE_SHOT_K
 				if offside:
 					saved = false
 					st.off += 1
@@ -675,6 +682,11 @@ func _hits_post(p: float, idx: int) -> bool:
 	return posmod(hash([minute, sc[0], sc[1], i, idx, int(round(p * 1000.0)), int(st.g), int(st.off)]), 100) < POST_PCT
 
 ## v20.5: chance de a jogada de ataque morrer em impedimento (quem vive na última linha cai mais).
+## v24.4: ajustes do chute que não vira gol (só o tipo do erro; a chance de gol é a mesma).
+const SAVE_ROLL_ON_TARGET := 0.55    # mirou no gol: o sorteio da defesa fica ~1,8x mais fácil de cair em DEFESA
+const SAVE_ROLL_OFF_TARGET := 1.3    # mirou fora do gol: mais bola para fora
+const OFFSIDE_SHOT_K := 0.6
+
 func _offside_ch() -> float:
 	return float({"Atacante": 0.18, "Meia": 0.08, "Volante": 0.03, "Zagueiro": 0.02}.get(String(s.pos), 0.06))
 

@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_244",
+   "version": "24.4",
+   "type": "update",
+   "title": "Atualização 24.4: chutes e impedimento",
+   "date": "2026-12-13",
+   "featured": true,
+   "body": "O lance 3D ficou mais justo e mais bonito.\n\n• Chute bem feito vai no gol: quando não entra, o goleiro defende, em vez de a bola sair.\n• Impedimento agora é marcado na hora do chute, com bandeira e apito.\n• Câmeras novas: o seu jogador aparece inteiro, e no chute para fora você vê a bola passando do lado do gol.\n• A partida volta mais rápido depois de um lance sem gol.\n\nAs suas carreiras continuam exatamente como estavam."
+  },
+  {
    "id": "update_243",
    "version": "24.3",
    "type": "update",
    "title": "Atualização 24.3: Central mais rápida",
    "date": "2026-12-13",
-   "featured": true,
    "body": "A Central Oficial ficou mais leve.\n\n• As novidades aparecem na hora, mesmo com muitas atualizações acumuladas.\n• Notícias do mesmo dia agora ficam sempre na ordem certa, com a mais nova em cima.\n\nAs suas carreiras continuam exatamente como estavam."
   },
   {

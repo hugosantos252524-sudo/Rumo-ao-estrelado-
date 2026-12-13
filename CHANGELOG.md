@@ -2,6 +2,16 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 24.4 (13/12/2026): chutes e impedimento que fazem sentido no lance 3D
+
+- Chutes no lance 3D: um gesto bem feito (deslize na direção do gol) agora quase sempre leva a bola no alvo. Quando não vira gol, o mais comum passa a ser a defesa do goleiro, e não a bola para fora. Antes, mesmo com o gesto certo, cerca de 4 em cada 10 chutes iam para fora; agora são cerca de 2 em 10. Gesto torto continua errando mais. A chance de gol não mudou.
+- Impedimento: a bandeira passa a subir na hora do chute, com apito, e a tela mostra "A BANDEIRA SUBIU ANTES DO CHUTE". Antes a bola podia ir para fora e só depois aparecer "impedido", o que não fazia sentido. Impedimento nos chutes também ficou cerca de 40% mais raro.
+- Câmeras do lance: na preparação e na hora de deslizar o dedo, o atacante aparece inteiro (antes ficava cortado na borda). No chute para fora, a câmera fica atrás do atacante e mostra a bola passando ao lado do gol (antes mostrava só grama).
+- Ritmo: depois de um lance sem gol (defesa, fora, trave, impedimento), a partida volta cerca de 1 segundo mais rápido. O gol mantém o tempo da comemoração.
+- Primeiro chute mais suave: os efeitos de imagem do chute são preparados antes da bola sair, para evitar uma travadinha no primeiro chute.
+- Testes novos: lógica dos chutes (6 verificações em 960 partidas simuladas) e impedimento no lance 3D.
+- Nada muda no save. Carreiras e regras da carreira não mudam.
+
 ## 24.3 (13/12/2026): Central Oficial mais rápida
 
 - A Central Oficial (novidades da HUGO GAME STUDIO) abre em cerca de metade do tempo: as primeiras notícias aparecem na hora e o resto entra em seguida, sem travar a tela. Antes a lista inteira (mais de 80 notícias) era montada de uma vez, e a tela ficava um pouco mais lenta a cada atualização.

@@ -70,6 +70,7 @@ func _ready() -> void:
 	_check(vig_bad == 0, "a borda escura acompanha a câmera lenta (some na velocidade normal)", "max %.2f, fora de hora %d" % [vig_max, vig_bad])
 	_check(not lab._vig.visible and lab.vignette_k == 0.0, "sem borda escura depois do lance")
 	_check(hint_min < 0.9, "o aviso do swipe pulsa de leve", "%.2f" % hint_min)
+	_check(warm_at_kick == 1 and lab.fx_warm_left == 0, "rastro e borda escura aquecidos antes do chute (sem engasgo no 1º chute no Android)", str(warm_at_kick))
 	# 2) defesa: sem faixa e sem câmera atrás da rede
 	await _play({"outcome": "DEFESA", "scorer": "Teste", "minute": "40", "score_fn": score, "cine": true})
 	await _to_stage("FIM", 16.0)
@@ -100,6 +101,20 @@ func _ready() -> void:
 	await _to_stage("FIM", 14.0)
 	_check(lab.result == "GOL" and trail_max == 0, "perfil econômico: sem rastro", str(trail_max))
 	lab.set_profile("EQUILIBRADO")
+	# 7) v24.4: impedimento é marcado na saída do chute, não depois da bola sair pela linha de fundo
+	await _play({"outcome": "IMPEDIMENTO", "cine": true})
+	var tt := 0.0
+	while lab.result == "" and tt < 8.0:
+		await get_tree().process_frame
+		tt += get_process_delta_time()
+	var since: float = lab._sim_time - lab._launch_time
+	var bz: float = lab.ball.position.z
+	_check(lab.result == "IMPEDIMENTO", "impedimento termina como impedimento", lab.result)
+	_check(lab._launched and since < 0.5 and bz > 1.0, "o apito vem logo depois do chute, com a bola ainda longe do gol", "%.2fs, bola a %.1f m" % [since, bz])
+	_check(absf(float(lab.shot.target.x)) <= 3.2, "no impedimento a bola vai para onde o jogador mirou (não para fora de propósito)", "%.2f" % float(lab.shot.target.x))
+	_check(lab.result_detail == "A BANDEIRA SUBIU ANTES DO CHUTE", "o letreiro explica o impedimento", lab.result_detail)
+	await _to_stage("FIM", 10.0)
+	_check(lab.result == "IMPEDIMENTO" and not lab._strip.visible, "impedimento nunca vira gol na cena", lab.result)
 	var src := FileAccess.get_file_as_string("res://scripts/labs/pixel3d_goal_lab.gd")
 	_check(not ("sc[0] +=" in src) and not ("sc[1] +=" in src), "a cena do gol não altera o placar")
 	print("CÂMERA E FAIXA DO GOL: %d verificações, %d falha(s) em %.1fs" % [ok + fail, fail, (Time.get_ticks_msec() - t0) / 1000.0])
@@ -131,8 +146,11 @@ func _to_stage(st: String, limit: float) -> void:
 		t += get_process_delta_time()
 
 var _trail_shot := false
+var warm_at_kick := -1   # v24.4: 1 = rastro e borda já aquecidos quando a bola saiu do pé
+
 
 func _sample() -> void:
+	if warm_at_kick < 0 and lab._launched: warm_at_kick = 1 if lab.fx_warmed else 0
 	trail_max = maxi(trail_max, lab.trail_count)
 	if not _trail_shot and lab.trail_count >= 8 and OS.get_environment("CINE_OUT") != "":
 		_trail_shot = true
