@@ -2,6 +2,13 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 23.4 (13/12/2026): Visual Upgrade 2.0, Fase 4 (gramado e linhas)
+
+- Linhas do campo não se quebram mais de longe. Antes, a linha da grande área e a de fundo viravam um tracejado quando ficavam mais finas que um pixel. Agora cada linha tem pelo menos cerca de 1,5 px na tela; de perto continua com a largura real (12 cm).
+- Gramado com ladrilho de 44 m (antes repetia a cada 11 m), ruído mais baixo para as faixas de corte aparecerem e manchas suaves que quebram a repetição. O bloco de pixel continua do mesmo tamanho (estilo mantido).
+- Vale para todas as cenas 3D com campo: carregamento, menu, lance da partida, estádio e campo ao vivo.
+- Na primeira abertura depois da atualização, o shader novo das linhas é compilado uma vez (cerca de 1 s a mais só nessa vez).
+
 ## 23.3 (13/12/2026): Visual Upgrade 2.0, Fase 3 (uniformes)
 
 - Acabamento do uniforme em todos os jogadores 3D (você, companheiros, adversários e goleiros):

@@ -159,6 +159,30 @@ func _stage_part() -> void:
 	var sock_c: Color = st.hero.kit.get("socks", Color.BLACK)
 	check(band.size() == 2 and Vector3(band_c.r - sock_c.r, band_c.g - sock_c.g, band_c.b - sock_c.b).length() > 0.3,
 		"Fase 3: faixa da meia aparece mesmo quando a meia é da segunda cor", "faixa %s meia %s" % [band_c.to_html(false), sock_c.to_html(false)])
+	# Visual Upgrade 2.0, Fase 4: gramado maior com variação e linhas que não se quebram de longe.
+	var gt := P3DArt.grass_tex()
+	var gm := (st.world.get_node("Gramado") as MeshInstance3D).material_override as StandardMaterial3D
+	check(gt.get_width() == 128 and is_equal_approx(gm.uv1_scale.x, 80.0 / P3DArt.GRASS_TILE_M),
+		"Fase 4: ladrilho do gramado de 44 m (sem repetição a cada 11 m)", "%d px, escala %.2f" % [gt.get_width(), gm.uv1_scale.x])
+	var gi := gt.get_image()
+	var lum := func(y0: int) -> float:
+		var t := 0.0
+		for y in range(y0, y0 + 16):
+			for x in 128: t += gi.get_pixel(x, y).g
+		return t / (16.0 * 128.0)
+	var stripe := absf(lum.call(0) - lum.call(16))
+	check(stripe > 0.025, "Fase 4: faixas de corte visíveis (diferença média entre faixas)", "%.3f" % stripe)
+	var seam := 0.0
+	for y in 128: seam = maxf(seam, absf(gi.get_pixel(0, y).g - gi.get_pixel(127, y).g))
+	check(seam < 0.09, "Fase 4: ladrilho emenda sem costura", "%.3f" % seam)
+	var ln := st.world.get_node("Linhas") as MeshInstance3D
+	var lm := ln.material_override as ShaderMaterial
+	var uvs: PackedVector2Array = (ln.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var uv_ok := uvs.size() > 100
+	for u in uvs:
+		if absf(u.length() - 0.06) > 0.002 and absf(u.length() - 0.16) > 0.002: uv_ok = false
+	check(lm != null and float(lm.get_shader_parameter("min_half_px")) > 0.5 and uv_ok,
+		"Fase 4: linhas com largura mínima na tela (não viram tracejado de longe)", "%d vértices" % uvs.size())
 	var nl: Label3D = st.hero.number_lbl
 	check(nl.outline_size > 0 and nl.outline_modulate != nl.modulate, "Fase 3: número da camisa com contorno legível", "contorno %d" % nl.outline_size)
 	st.set_low(true)

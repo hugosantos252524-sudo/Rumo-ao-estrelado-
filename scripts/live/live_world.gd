@@ -32,7 +32,7 @@ func _build_pitch() -> void:
 	pm.size = Vector2(96, 133)
 	g.mesh = pm
 	g.position = Vector3(0, 0, LEN * 0.5)
-	g.material_override = P3DArt.tex_mat("grass_live", P3DArt.grass_tex(), Vector3(96.0 / 11.0, 133.0 / 11.0, 1))
+	g.material_override = P3DArt.tex_mat("grass_live", P3DArt.grass_tex(), P3DArt.grass_uv(96.0, 133.0))
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(g)
 	var st := SurfaceTool.new()
@@ -48,7 +48,7 @@ func _build_pitch() -> void:
 	var lines := MeshInstance3D.new()
 	lines.name = "Linhas"
 	lines.mesh = st.commit()
-	lines.material_override = P3DArt.vcol_mat(true)
+	lines.material_override = P3DArt.line_mat()
 	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lines)
 

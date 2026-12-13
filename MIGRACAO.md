@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 96. Versão 23.4 (Visual Upgrade 2.0, Fase 4: gramado e linhas)
+
+- `P3DArt.grass_tex()`: 128x128 px = `GRASS_TILE_M` (44 m); o pixel continua com 0,34 m. Faixas de 16 px (5,5 m), ruído por pixel ±0,02 (era ±0,035), manchas de uma grade periódica 4x4 interpolada (sem costura). `P3DArt.grass_uv(w, h)` dá a escala de UV; `P3DWorld` e `LiveWorld` usam.
+- `P3DArt.ground_line()` grava no UV de cada vértice o deslocamento lateral (x, z). `P3DArt.line_mat()` (ShaderMaterial, sem luz, cor por vértice) mede no vertex shader quantos pixels meia largura ocupa e alarga a linha até `min_half_px` (0,75 px; no máximo 6x). As linhas de `P3DWorld` e `LiveWorld` usam esse material no lugar de `vcol_mat(true)`.
+- Custo: textura de 49 KB, geração em ~9 ms; o vertex shader das linhas é trivial. Primeira compilação do shader ~1 s (depois fica no cache). Medido nos testes: estádio grande com chuva 43,3 quadros/s e entrada 47,4 (na 23.3: 42,0 a 45,5 e 43,8).
+- Testes: `loading3d_test` +4 checagens da Fase 4 (50 no total).
+- Save: nada muda.
+
 ## 95. Versão 23.3 (Visual Upgrade 2.0, Fase 3: uniformes)
 
 - `PlayerLook._kit_trim()` (em `parts()`, para todo jogador): gola (`spine`, `shirt2`) quando o estilo não tem gola própria; punho (`arm_*`, `shirt2`) fora do goleiro e dos estilos com punho próprio (`classico`, `personalizado`, `moderno` ou manga longa); faixa da meia (`shin_*`).

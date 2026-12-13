@@ -84,7 +84,7 @@ func _build_pitch() -> void:
 	pm.size = Vector2(80, 72)
 	g.mesh = pm
 	g.position = Vector3(0, 0, 26)
-	g.material_override = P3DArt.tex_mat("grass", P3DArt.grass_tex(), Vector3(80.0 / 11.0, 72.0 / 11.0, 1))
+	g.material_override = P3DArt.tex_mat("grass", P3DArt.grass_tex(), P3DArt.grass_uv(80.0, 72.0))
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(g)
 	# linhas: uma malha só
@@ -109,7 +109,7 @@ func _build_pitch() -> void:
 	var lines := MeshInstance3D.new()
 	lines.name = "Linhas"
 	lines.mesh = st.commit()
-	lines.material_override = P3DArt.vcol_mat(true)
+	lines.material_override = P3DArt.line_mat()
 	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lines)
 
@@ -755,11 +755,11 @@ func _apply_sky() -> void:
 	# gramado molhado: mais escuro e frio
 	if _grass:
 		if w == "chuva":
-			var gm := (P3DArt.tex_mat("grass", P3DArt.grass_tex(), Vector3(80.0 / 11.0, 72.0 / 11.0, 1)) as StandardMaterial3D).duplicate() as StandardMaterial3D
+			var gm := (P3DArt.tex_mat("grass", P3DArt.grass_tex(), P3DArt.grass_uv(80.0, 72.0)) as StandardMaterial3D).duplicate() as StandardMaterial3D
 			gm.albedo_color = Color(0.78, 0.84, 0.9)
 			_grass.material_override = gm
 		else:
-			_grass.material_override = P3DArt.tex_mat("grass", P3DArt.grass_tex(), Vector3(80.0 / 11.0, 72.0 / 11.0, 1))
+			_grass.material_override = P3DArt.tex_mat("grass", P3DArt.grass_tex(), P3DArt.grass_uv(80.0, 72.0))
 	_set_rain(w == "chuva")
 
 func _set_rain(on: bool) -> void:

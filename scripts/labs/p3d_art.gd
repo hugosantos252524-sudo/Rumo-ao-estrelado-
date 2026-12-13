@@ -195,23 +195,48 @@ static func set_outline(on: bool) -> void:
 
 ## --- texturas (todas minúsculas, nearest) ---
 
-## Gramado: ruído em blocos e faixas de corte (32 px = uma faixa clara + uma escura).
+## Gramado (Visual Upgrade 2.0, Fase 4): ladrilho de 128 px = GRASS_TILE_M metros (o pixel
+## continua com 0,34 m, o mesmo bloco de antes). Oito faixas de corte de 5,5 m (clara/escura),
+## ruído por pixel mais baixo para as faixas aparecerem e manchas suaves de 11 m que quebram a
+## repetição. As manchas usam uma grade periódica, então o ladrilho emenda sem costura.
+const GRASS_TILE_M := 44.0
+
 static func grass_tex() -> Texture2D:
 	if _tex.has("grass"): return _tex.grass
-	var img := Image.create(32, 32, false, Image.FORMAT_RGB8)
+	const N := 128
+	var img := Image.create(N, N, false, Image.FORMAT_RGB8)
 	var r := RandomNumberGenerator.new()
 	r.seed = 4471
 	var a := Color("#2f7d32")
-	var b := Color("#276b2b")
-	for y in 32:
-		for x in 32:
-			var base := a if y < 16 else b
-			var n := r.randf_range(-0.035, 0.035)
-			if r.randf() < 0.06: n += 0.05
+	var b := Color("#286d2c")
+	# manchas: grade 4x4 de valores aleatórios, interpolada (suave) e periódica
+	const G := 4
+	var grid: Array = []
+	for i in G * G: grid.append(r.randf_range(-1.0, 1.0))
+	for y in N:
+		for x in N:
+			var gx := float(x) / N * G
+			var gy := float(y) / N * G
+			var x0 := int(gx) % G
+			var y0 := int(gy) % G
+			var fx := smoothstep(0.0, 1.0, gx - floorf(gx))
+			var fy := smoothstep(0.0, 1.0, gy - floorf(gy))
+			var v00: float = grid[y0 * G + x0]
+			var v10: float = grid[y0 * G + (x0 + 1) % G]
+			var v01: float = grid[((y0 + 1) % G) * G + x0]
+			var v11: float = grid[((y0 + 1) % G) * G + (x0 + 1) % G]
+			var patch := lerpf(lerpf(v00, v10, fx), lerpf(v01, v11, fx), fy) * 0.028
+			var base := a if (y / 16) % 2 == 0 else b
+			var n := r.randf_range(-0.02, 0.02) + patch
+			if r.randf() < 0.035: n += 0.035
 			img.set_pixel(x, y, Color(base.r + n * 0.6, base.g + n, base.b + n * 0.5))
 	img.generate_mipmaps()
 	_tex.grass = ImageTexture.create_from_image(img)
 	return _tex.grass
+
+## Escala de UV do gramado para um plano de w x h metros.
+static func grass_uv(w: float, h: float) -> Vector3:
+	return Vector3(w / GRASS_TILE_M, h / GRASS_TILE_M, 1)
 
 ## Bola: branca com gomos pretos (mapa equiretangular 16x8).
 static func ball_tex() -> Texture2D:
@@ -268,16 +293,57 @@ static func box(st: SurfaceTool, xf: Transform3D, size: Vector3, col: Color) -> 
 	quad(st, p[0], p[3], p[7], p[4], side, -bs.x)      # -x
 
 ## Faixa no chão (linhas do campo), de p0 a p1, com largura w.
+## Fase 4: cada vértice guarda no UV o seu deslocamento lateral (x, z) a partir do eixo da
+## linha. O material das linhas (line_mat) usa isso para nunca deixar a linha mais fina que
+## ~1,5 px na tela: de perto ela tem a largura real; de longe não se quebra em tracejado.
 static func ground_line(st: SurfaceTool, p0: Vector3, p1: Vector3, w: float, col: Color, y := 0.015) -> void:
 	var dir := (p1 - p0)
 	dir.y = 0.0
 	if dir.length() < 0.001: return
 	var side := Vector3(-dir.z, 0, dir.x).normalized() * (w * 0.5)
-	var a := Vector3(p0.x, y, p0.z) - side
-	var b := Vector3(p0.x, y, p0.z) + side
-	var c := Vector3(p1.x, y, p1.z) + side
-	var d := Vector3(p1.x, y, p1.z) - side
-	quad(st, a, b, c, d, col)
+	var c0 := Vector3(p0.x, y, p0.z)
+	var c1 := Vector3(p1.x, y, p1.z)
+	var vs := [[c0, -1.0], [c0, 1.0], [c1, 1.0], [c0, -1.0], [c1, 1.0], [c1, -1.0]]
+	for v in vs:
+		var off: Vector3 = side * float(v[1])
+		st.set_color(col)
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(off.x, off.z))
+		st.add_vertex((v[0] as Vector3) + off)
+
+const LINE_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform float min_half_px = 0.75;
+uniform float max_grow = 6.0;
+void vertex() {
+	vec3 off = vec3(UV.x, 0.0, UV.y);
+	vec3 c = VERTEX - off;
+	vec4 pc = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(c, 1.0));
+	vec4 pe = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(c + off, 1.0));
+	float k = 1.0;
+	if (pc.w > 0.01 && pe.w > 0.01) {
+		vec2 d = (pe.xy / pe.w - pc.xy / pc.w) * 0.5 * VIEWPORT_SIZE;
+		k = clamp(min_half_px / max(length(d), 0.0001), 1.0, max_grow);
+	}
+	VERTEX = c + off * k;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+}
+"""
+
+## Material das linhas do campo (sem luz, cor por vértice, largura mínima na tela).
+static func line_mat() -> ShaderMaterial:
+	if _mats.has("lines"): return _mats["lines"]
+	var sh := Shader.new()
+	sh.code = LINE_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("min_half_px", 0.75)
+	m.set_shader_parameter("max_grow", 6.0)
+	_mats["lines"] = m
+	return m
 
 static func ground_arc(st: SurfaceTool, center: Vector3, radius: float, a0: float, a1: float, w: float, col: Color, segs := 16) -> void:
 	for i in segs:
