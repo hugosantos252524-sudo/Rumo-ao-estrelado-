@@ -888,6 +888,7 @@ func _nav_dir(from: String, to: String) -> float:
 ## Tocar outra aba abre uma pausa: continuar jogando ou simular o resto da partida.
 func live_match_lock(name: String) -> bool:
 	if GameManager.match_session == null or current_name != "match" or name == "match": return false
+	if current and bool(current.get("_lance_open")): return true   # v25.0: lance em andamento: nada de sair
 	if not modal_open:
 		modal("Partida em andamento", "O jogo ainda não acabou. Termine a partida ou simule o resto para sair.", [
 			{"t": "CONTINUAR A PARTIDA"},

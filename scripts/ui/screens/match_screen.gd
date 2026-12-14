@@ -657,6 +657,7 @@ func _focus_ui(on: bool) -> void:
 ## do placar ou pelo VOLTAR do Android. Sair = simular o resto (a partida nunca fica pela metade).
 func pause_menu() -> void:
 	if GameManager.match_session == null or main == null or main.modal_open: return
+	if _lance_open: return   # v25.0: no meio do seu lance não há pausa (o lance termina primeiro)
 	_set_paused(true)
 	var spd := _spd()
 	var sname := "NORMAL" if spd < 1.3 else ("RÁPIDA" if spd < 2.0 else "TURBO")
@@ -1048,7 +1049,8 @@ func _goal_names(g: int, it: Dictionary) -> Array:
 		names.append(Lineups.short(p))
 	if g == 0:
 		var txt := String(it.get("t", ""))
-		if " marca" in txt: who = txt.get_slice("!", 1).strip_edges().get_slice(" marca", 0)
+		if String(it.get("who", "")) != "": who = String(it.who)   # v25.0: o motor diz quem marcou
+		elif " marca" in txt: who = txt.get_slice("!", 1).strip_edges().get_slice(" marca", 0)
 	elif not names.is_empty():
 		who = String(names[hsh % names.size()])
 	names.erase(who)
@@ -1374,7 +1376,16 @@ func _score_now() -> Array:
 	var us: String = S().club if ms.comp != "selecao" else "Seleção"
 	return [us, int(ms.sc[0]), int(ms.sc[1]), String(ms.opp)] if ms.home else [String(ms.opp), int(ms.sc[1]), int(ms.sc[0]), us]
 
+## v25.0: enquanto um lance seu está sendo resolvido (cena 3D, falta, resultado), a partida fica
+## congelada: sem pausa com "simular o resto", sem relógio andando e sem outro lance em paralelo.
+var _lance_open := false
 func _choose(i: int) -> void:
+	if _lance_open: return     # toque duplo / chamada repetida: o lance já está em andamento
+	_lance_open = true
+	await _choose_inner(i)
+	_lance_open = false
+
+func _choose_inner(i: int) -> void:
 	var s := S()
 	var kind: String = "hold"
 	var is_sp_opt := false
@@ -1656,6 +1667,9 @@ func _focus_actions() -> void:
 ## Pausa (saída pela navegação): simula o resto e mostra o fim de jogo.
 func sim_rest_and_finish() -> void:
 	if GameManager.match_session == null: return
+	if _lance_open:   # v25.0: nunca simula por cima de um lance aberto (o placar mudaria duas vezes)
+		if main: main.toast("Termine o lance primeiro.", "info")
+		return
 	GameManager.match_session.simulate_rest()
 	_simulated = true
 	_finish()

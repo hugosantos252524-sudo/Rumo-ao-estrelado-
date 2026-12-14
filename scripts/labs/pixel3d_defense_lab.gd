@@ -592,12 +592,13 @@ func _play_def(id: int) -> void:
 				var gp := await _shot_at_goal(id)
 				if id != _seq: return
 				var an := _keeper_anim(keeper_act, gp.x)
-				keeper.play(an, 0.05)
 				events.append("goleiro:" + keeper_act)
 				var hand := Vector3(clampf(gp.x, keeper.position.x - 2.2, keeper.position.x + 2.2), gp.y, keeper.position.z - 0.2)
+				var gk_to := keeper.position
 				if keeper_act in ["mergulho", "rasteira", "espalmada"]:
-					_tw_move(keeper, Vector3(keeper.position.x + clampf(gp.x - keeper.position.x, -1.6, 1.6), 0, keeper.position.z), 0.3)
-				await _ball_travel(hand, 0.32, false, id)
+					gk_to = Vector3(keeper.position.x + clampf(gp.x - keeper.position.x, -1.6, 1.6), 0, keeper.position.z)
+				# v25.0: a bola sai primeiro; o goleiro reage depois (nada de defesa antes do chute)
+				await _shot_with_keeper(hand, 0.42, an, gk_to, id)
 				AudioManager.sfx("impact")
 				if keeper_act == "espalmada":
 					await _ball_travel(Vector3(signf(gp.x + 0.01) * 5.5, P3DBall.R, -1.5), 0.45, true, id)
@@ -621,11 +622,9 @@ func _play_def(id: int) -> void:
 			await _beaten(id)
 			var gp2 := await _shot_at_goal(id)
 			if id != _seq: return
-			# o goleiro voa, mas a bola entra (o motor já decidiu)
-			keeper.play(_keeper_anim(keeper_act, -gp2.x), 0.05)
+			# o goleiro voa depois do chute, mas a bola entra (o motor já decidiu)
 			events.append("goleiro:" + keeper_act)
-			_tw_move(keeper, Vector3(keeper.position.x - signf(gp2.x + 0.01) * 0.8, 0, keeper.position.z), 0.3)
-			await _ball_travel(gp2, 0.36, false, id)
+			await _shot_with_keeper(gp2, 0.4, _keeper_anim(keeper_act, -gp2.x), Vector3(keeper.position.x - signf(gp2.x + 0.01) * 0.8, 0, keeper.position.z), id)
 			world.net_hit(gp2, 1.0 * fx_k)
 			AudioManager.sfx("net")
 

@@ -1803,6 +1803,16 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 112. Versão 25.0 (consistência da partida)
+
+- `pixel3d_play_lab.gd`: `_shot_with_keeper(to, dur, anim, gk_to, id)` lança a bola primeiro (tween sem await) e só depois de `GK_REACT` (0,15 s; no máximo 45% do voo) toca a animação do goleiro e o desloca durante o resto do voo. `gk_reacts` guarda o atraso medido (ms) para os testes. Usado nos chutes de ASSISTENCIA e GOL da construção e no GOLEIRO e GOL_SOFRIDO da defesa (`pixel3d_defense_lab.gd`). O voo da bola na defesa passou de 0,32 s para 0,42 s.
+- `match_engine.gd`: IDs únicos (`next_id`, `_new_id()`) em todos os acontecimentos, inclusive prorrogação, rebote e jogada que vira chance. `resolved` + checagem em `choose()` = idempotência (o mesmo ID devolve `{}`). `r.id` no resultado.
+- `_space_goals()`: desloca, sem sorteio, os gols simulados para o minuto livre mais próximo (`GOAL_GAP` 6 min entre gols; 2 min longe de um lance do jogador). `_goal_story()` narra a jogada antes (item com `build`) e o gol (item com `who`), com `nrng` próprio (frases não mexem nos sorteios do jogo).
+- `event_info()`: estado estruturado do lance pendente (id, tipo, minuto, jogador, equipe, posse, interações, jogável, estado).
+- `match_screen.gd`: `_choose()` virou um invólucro com `_lance_open` (sem reentrada); `pause_menu()` e `sim_rest_and_finish()` não agem com lance aberto; `_goal_names` usa `who` do motor. `main.gd` (`live_match_lock`): com lance aberto, as abas não abrem o aviso de sair.
+- `test_runner`: bloco "Consistência da partida (v25.0)" com 5 verificações e 1 verificação nova do tempo de reação do goleiro.
+- Save: nada muda (SAVE_VERSION igual).
+
 ## 111. Versão 24.9 (Campo ao Vivo: marcador)
 
 - `live_field.gd`: `marker` (P3DRig) com `set_marker(on)`, `_marker(dt)` e `tackle_try(force)`. Velocidade `MARK_SPEED` 5,6 m/s; bote a `TACKLE_R` 1,05 m, intervalo `TACKLE_COOL` 1,3 s; chance de 72% (devagar), 42% (correndo) ou 22% (disparo). Sorteio próprio (`_mrng`), sem tocar no da carreira. Eventos `tackle`, `beaten`, `clear`; contadores `goals`, `lost`, `beaten`.

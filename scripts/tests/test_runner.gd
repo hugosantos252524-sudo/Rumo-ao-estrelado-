@@ -209,6 +209,76 @@ func _life_tests() -> void:
 	GameManager.s = keep
 	await get_tree().process_frame
 
+## v25.0: regras de consistência da partida: gols simulados espaçados e com jogada narrada antes,
+## IDs únicos nos acontecimentos, lance resolvido uma vez só e estado estruturado do lance.
+func _match_rules_tests() -> void:
+	var keep: Dictionary = GameManager.s
+	SaveManager.delete_slot(1)
+	GameManager.new_career({"hero": "M02", "slot": 1, "seed": 77})
+	var s: Dictionary = GameManager.s
+	var gap_ok := true
+	var build_ok := true
+	var ids_ok := true
+	var once_ok := true
+	var info_ok := true
+	var goals := 0
+	var gap_txt := ""
+	for j in 40:
+		var sj := s.duplicate(true)
+		sj.day = 3 + j * 7
+		var m := MatchEngine.new(sj, {"t": "PARTIDA", "comp": "liga", "round": 1 + j % 9})
+		var seen := {}
+		for e in m.ev:
+			if seen.has(int(e.get("id", 0))) or int(e.get("id", 0)) <= 0: ids_ok = false
+			seen[int(e.get("id", 0))] = true
+		var gm: Array = []
+		for e in m.ev:
+			if e.has("goal") and int(e.m) <= 90: gm.append(int(e.m))
+		gm.sort()
+		for k in range(1, gm.size()):
+			if int(gm[k]) - int(gm[k - 1]) < MatchEngine.GOAL_GAP:
+				gap_ok = false
+				gap_txt = str(gm)
+		var guard := 0
+		while guard < 40:
+			guard += 1
+			var r := m.advance()
+			if r.kind == "end": break
+			if r.kind == "halftime":
+				m.halftime(1)
+				continue
+			var inf := m.event_info()
+			if inf.is_empty() or int(inf.id) <= 0 or String(inf.state) != "pendente" or not inf.has("playable"): info_ok = false
+			if m.choose(0).is_empty(): once_ok = false
+		# narração: cada gol simulado vem logo depois da linha da jogada que o construiu
+		for k in m.narr.size():
+			var it: Dictionary = m.narr[k]
+			if it.has("goal"):
+				goals += 1
+				if k == 0 or not (m.narr[k - 1] as Dictionary).has("build") or int(m.narr[k - 1].build) != int(it.goal): build_ok = false
+	ok(gap_ok, "gols simulados nunca ficam colados (mínimo %d minutos entre eles)" % MatchEngine.GOAL_GAP, gap_txt)
+	ok(build_ok and goals > 10, "todo gol simulado (nosso ou deles) tem a jogada narrada antes", "%d gols" % goals)
+	ok(ids_ok, "cada acontecimento da partida tem um ID único")
+	ok(once_ok and info_ok, "lance pendente tem estado estruturado (ID, tipo, jogável) e resolve uma vez")
+	# idempotência: o mesmo lance não é resolvido duas vezes (a cena 3D e um toque repetido não somam)
+	var m2 := MatchEngine.new(s.duplicate(true), {"t": "PARTIDA", "comp": "liga", "round": 2})
+	var r2 := m2.advance()
+	while r2.kind == "halftime":
+		m2.halftime(1)
+		r2 = m2.advance()
+	if r2.kind == "decision":
+		var cur_copy: Dictionary = m2.cur.duplicate(true)
+		var sc0: Array = m2.sc.duplicate()
+		var g0 := int(m2.st.g)
+		var a := m2.choose(0)
+		m2.cur = cur_copy   # simula uma segunda resolução do mesmo lance (mesmo ID)
+		var b := m2.choose(0)
+		ok(not a.is_empty() and b.is_empty() and int(m2.st.g) - g0 <= 1 and int(m2.sc[0]) - int(sc0[0]) <= 1, "o mesmo lance (mesmo ID) não é resolvido nem pontuado duas vezes")
+	else:
+		ok(false, "partida de teste sem lance para conferir a idempotência")
+	SaveManager.delete_slot(1)
+	GameManager.s = keep
+
 func _gameplay_tests() -> void:
 	var keep: Dictionary = GameManager.s
 	SaveManager.delete_slot(1)
@@ -2492,6 +2562,9 @@ func _ready() -> void:
 
 	_p("== Jogabilidade da partida (v16)")
 	_gameplay_tests()
+
+	_p("== Consistência da partida (v25.0)")
+	_match_rules_tests()
 
 	_p("== Treino interativo (v16.3)")
 	await _drill_tests(main)
@@ -5240,6 +5313,9 @@ func _v226_tests(main: Node) -> void:
 	ok(String(job.r.get("result", "")) == "GOLEIRO" and calls[0] == 1 and String((job.intent as Dictionary).get("mode", "")) == "toque"
 		and lab != null and "goleiro:mergulho" in lab.events and "reposicao:mao" in lab.events,
 		"botão DESARME: o atacante passa, o goleiro defende (mergulho) e repõe com as mãos, como o motor decidiu")
+	# v25.0: o goleiro só reage depois que a bola sai do pé (nunca defende antes do chute)
+	ok(lab != null and (lab.gk_reacts as Array).size() > 0 and int(lab.gk_reacts[-1]) >= 90,
+		"goleiro reage só depois do chute (tempo de reação)", str(lab.gk_reacts if lab else []))
 	ok(Defense3D.built <= built0 + 1, "a cena de defesa é montada uma vez e reaproveitada", "%d montagens" % (Defense3D.built - built0))
 	# sem ação: o herói defende sozinho (intenção neutra)
 	calls[0] = 0

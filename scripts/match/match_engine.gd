@@ -55,6 +55,23 @@ const FOL_COST := {"shot": 3.0, "dribble": 7.0, "pass": 2.0, "def": 6.0, "hold":
 const SPECIALS := {"Finalizador": ["Finalização de craque", "shot", "fin", 0.5], "Driblador": ["Elástico e arrancada", "dribble", "dri", 0.6],
 	"Armador": ["Passe de trivela no espaço", "pass", "vis", 0.72], "Velocista": ["Arrancada fulminante", "dribble", "vel", 0.6],
 	"Defensor": ["Desarme cirúrgico", "def", "mar", 0.78], "Físico": ["Ganhar no corpo e finalizar", "shot", "for", 0.48]}
+## v25.0: cada acontecimento tem um ID único (idempotência: o mesmo lance nunca é resolvido duas vezes)
+## e os gols, dos dois lados, chegam com a jogada narrada antes (nada de gol "do nada").
+var next_id := 1
+var resolved: Dictionary = {}    # id do lance -> true depois de choose()
+var nrng := RandomNumberGenerator.new()   # só para escolher frases (não mexe nos sorteios do jogo)
+const GOAL_GAP := 6              # minutos mínimos entre dois gols simulados
+const BUILD_US := ["{t} troca passes com paciência e encontra espaço pelo meio.", "{t} acelera pela direita e chega à linha de fundo.",
+	"Roubada de bola no meio-campo! {t} sai rápido no contra-ataque.", "{t} pressiona a saída de bola e recupera a posse no ataque.",
+	"Escanteio para {t}. A bola é levantada na área...", "{t} tabela na entrada da área e ganha da marcação."]
+const BUILD_OPP := ["{o} troca passes e começa a construir a jogada pelo meio.", "O {o} aproveita a bola perdida e sai em velocidade.",
+	"Cruzamento do {o} pela esquerda; a zaga não afasta direito.", "O {o} pressiona e rouba a bola na intermediária.",
+	"Escanteio para o {o}. A bola viaja até a segunda trave...", "O meia do {o} encontra espaço e prepara o passe em profundidade."]
+const GOAL_US := ["GOL do {t}! {w} completa a jogada e marca. Placar {a} x {b}", "GOL do {t}! {w} aparece livre e não perdoa. Placar {a} x {b}",
+	"GOL do {t}! {w} finaliza de primeira, sem chance para o goleiro. Placar {a} x {b}"]
+const GOAL_OPP := ["Gol do {o}. O atacante finaliza no canto e o goleiro não alcança. Placar {a} x {b}",
+	"Gol do {o}. A bola sobra na área e o centroavante empurra para a rede. Placar {a} x {b}",
+	"Gol do {o}. Cabeçada firme depois do cruzamento. Placar {a} x {b}"]
 var highlights: Array = []   # [{m, kind, ok, scored, conceded, t}] para o replay   # ataque | plano | marcacao (combinado com o técnico antes do jogo)
 
 func _init(state: Dictionary, entry: Dictionary) -> void:
@@ -99,6 +116,7 @@ func _init(state: Dictionary, entry: Dictionary) -> void:
 		"Volante": ["def", "pass", "def", "dribble"], "Zagueiro": ["def", "def", "pass", "pass"]}.get(String(s.pos), ["pass", "dribble", "shot", "def"])
 	weak = String(wk[rng.randi() % wk.size()])
 	gk = KeeperSys.of(opp, O)
+	nrng.seed = rng.seed ^ 0x2500
 	_build()
 
 func R() -> float: return rng.randf()
@@ -205,7 +223,62 @@ func _build() -> void:
 			ev = ev.filter(func(e): return not (e.has("dec") and int(e.m) >= 70))
 			ev.append({"m": 70, "t": "Cansado, você é substituído e assiste ao fim do jogo do banco."})
 	ev.append({"m": 90, "mt": "90", "fx": "acrescimos", "t": "O quarto árbitro levanta a placa: mais %d minutos de acréscimo." % add2})
+	_space_goals()
 	ev.sort_custom(func(a, b): return int(a.m) < int(b.m))
+	for e in ev:
+		e.id = next_id
+		next_id += 1
+
+## v25.0: gols simulados nunca ficam colados (mínimo GOAL_GAP minutos entre eles) nem caem em cima
+## de um lance seu. Determinístico (não usa o sorteio): só desloca o minuto para o espaço livre mais perto.
+func _space_goals() -> void:
+	var dec_m: Array = []
+	for e in ev:
+		if e.has("dec") and not e.get("last", false): dec_m.append(int(e.m))
+	var goals: Array = ev.filter(func(e): return e.has("goal"))
+	goals.sort_custom(func(a, b): return int(a.m) < int(b.m))
+	var placed: Array = []
+	for g in goals:
+		var want := int(g.m)
+		var best := -1
+		for d in 84:
+			for m in [want + d, want - d]:
+				if best < 0 and m >= 3 and m <= 88 and m != 45 and _free_minute(m, placed, dec_m): best = m
+			if best >= 0: break
+		if best >= 0: g.m = best
+		placed.append(int(g.m))
+
+func _new_id() -> int:
+	next_id += 1
+	return next_id - 1
+
+func _free_minute(m: int, placed: Array, dec_m: Array) -> bool:
+	for x in placed:
+		if absi(m - int(x)) < GOAL_GAP: return false
+	for x in dec_m:
+		if absi(m - int(x)) < 2: return false
+	return true
+
+## v25.0: a jogada antes do gol (quem construiu, por onde) e o próprio gol, com nomes do jogo.
+func _goal_story(g: int, who: String) -> Array:
+	var t := _us()
+	var pre: String = String((BUILD_US if g == 0 else BUILD_OPP)[nrng.randi() % 6]).format({"t": t, "o": opp})
+	var gl: String = String((GOAL_US if g == 0 else GOAL_OPP)[nrng.randi() % 3]).format({"t": t, "o": opp, "w": who, "a": sc[0], "b": sc[1]})
+	return [pre, gl]
+
+## v25.0: estado estruturado do lance pendente (o que a narração e a cena 3D precisam saber).
+## playable = existe uma ação real do atleta da carreira; o 3D só abre com playable = true.
+func event_info() -> Dictionary:
+	if cur.is_empty() or not cur.has("dec"): return {}
+	var kinds: Array = []
+	for o in (cur.dec[1] as Array):
+		var k: String = "pen" if (o.size() > 4 and String(o[4]) == "pen") else String(o[1])
+		if not (k in kinds): kinds.append(k)
+	var att := kinds.any(func(k): return k in ["shot", "pass", "dribble", "pen"])
+	return {"id": int(cur.get("id", 0)), "type": String(cur.get("sp", "")) if String(cur.get("sp", "")) != "" else ("penalti" if "pen" in kinds else ("defesa" if "def" in kinds and not att else "ataque")),
+		"minute": minute, "minute_txt": minute_txt, "player": String(s.get("nick", s.get("n", ""))), "career_id": String(s.get("n", "")),
+		"team": _us(), "possession": "nossa" if att else "deles", "interactions": kinds,
+		"playable": kinds.any(func(k): return k in ["shot", "pass", "dribble", "pen", "def"]), "state": "resolvido" if resolved.has(int(cur.get("id", 0))) else "pendente"}
 
 ## Guarda os lances usados (por posição) para não repetirem nas próximas partidas.
 func _remember(used: Array, pool_size: int) -> void:
@@ -261,7 +334,9 @@ func _advance() -> Dictionary:
 			var who := LeagueSys.teammate(s) if g == 0 else ""
 			highlights.append({"m": minute, "kind": "shot" if rng.randf() < 0.6 else "pass", "ok": g == 0, "scored": g == 0, "conceded": g == 1,
 				"t": ("GOL do %s — %s" % [_us(), who]) if g == 0 else ("Gol do %s" % opp)})
-			_say({"m": minute, "mt": minute_txt, "t": ("GOL do %s! %s marca. Placar %d x %d" % [_us(), who, sc[0], sc[1]]) if g == 0 else ("Gol do %s. Placar %d x %d" % [opp, sc[0], sc[1]]), "goal": g, "fx": "gol" if g == 0 else ""})
+			var story := _goal_story(g, who)
+			_say({"m": maxi(1, minute - 1), "mt": str(maxi(1, minute - 1)) if minute_txt == str(minute) else minute_txt, "t": story[0], "fx": "", "build": g, "id": int(e.get("id", 0))})
+			_say({"m": minute, "mt": minute_txt, "t": story[1], "goal": g, "who": who, "fx": "gol" if g == 0 else "", "id": int(e.get("id", 0))})
 		elif e.get("opp_red", false):
 			opp_red = true
 			O = maxf(40.0, O - 5.0)
@@ -327,6 +402,9 @@ func _start_extra_time() -> bool:
 		ev.append({"m": rng.randi_range(98, 117), "dec": PlayerLogic.pick(pool), "et": true})
 	var tail := ev.slice(base)
 	tail.sort_custom(func(a, b): return int(a.m) < int(b.m))
+	for e in tail:
+		e.id = next_id
+		next_id += 1
 	ev = ev.slice(0, base) + tail
 	fol = maxf(10.0, fol - 8.0)   # mais 30 minutos nas pernas
 	return true
@@ -418,6 +496,9 @@ func _skb(k: String) -> float:
 ## (P3DMatchBridge.intent_mod); quem decide continua sendo este motor. Vazio = lance igual ao de antes.
 func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionary:
 	if cur.is_empty() or not cur.has("dec"): return {}
+	var eid := int(cur.get("id", 0))
+	if eid > 0 and resolved.has(eid): return {}   # v25.0: o mesmo lance nunca é resolvido duas vezes
+	if eid > 0: resolved[eid] = true
 	pending = {}
 	var off0 := int(st.off)
 	var sp_opt := special_opt()
@@ -640,7 +721,8 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 	if fx in ["gol", "assist"] or (ok and o[1] in ["shot", "dribble"]) or "adversário marca" in t:
 		highlights.append({"m": minute, "kind": "pen" if is_pen else String(o[1]), "ok": ok, "scored": fx in ["gol", "assist"], "conceded": "adversário marca" in t,
 			"t": ("GOL de %s!" % s.nick) if fx == "gol" else (("Assistência de %s" % s.nick) if fx == "assist" else ("%s: %s" % [o[0], t.get_slice("!", 0).get_slice(".", 0)]))})
-	narr.append({"m": minute, "mt": minute_txt, "t": "%s → %s: %s (%s)" % [cur.dec[0], o[0], t, why], "fx": fx, "player": true})
+	narr.append({"m": minute, "mt": minute_txt, "t": "%s → %s: %s (%s)" % [cur.dec[0], o[0], t, why], "fx": fx, "player": true, "id": eid})
+	r.id = eid
 	cur = {}
 	return r
 
@@ -709,7 +791,7 @@ func _play_info(kind: String, ok: bool, fx: String, idx: int, p: float, type: St
 		if not pool.is_empty():
 			chain = true
 			chain_used += 1
-			ev.insert(i, {"m": minute, "dec": pool[posmod(h, pool.size())], "chain": true})
+			ev.insert(i, {"id": _new_id(), "m": minute, "dec": pool[posmod(h, pool.size())], "chain": true})
 	return {"kind": kind, "type": type, "dispute": dispute, "chain": chain, "mate": _mate_of(h, fx)}
 
 ## v22.6 (Fase 04): o que aconteceu no lance defensivo (para a cena 3D e a narração).
@@ -735,7 +817,7 @@ func _def_info(ok: bool, fx: String, idx: int, p: float, type: String, conceded:
 		if not pool.is_empty():
 			chain = true
 			chain_used += 1
-			ev.insert(i, {"m": minute, "dec": pool[posmod(h, pool.size())], "chain": true})
+			ev.insert(i, {"id": _new_id(), "m": minute, "dec": pool[posmod(h, pool.size())], "chain": true})
 	return {"kind": "def", "type": type, "outcome": outcome, "keeper": keeper, "dist": dist, "chain": chain, "in3d": in3d}
 
 ## Companheiro da jogada: um do elenco escolhido pelo resumo do lance (sem sortear).
@@ -754,7 +836,7 @@ func _try_rebound() -> bool:
 	var pool: Array = (Data.match_events.get("special", {}) as Dictionary).get("rebound", [])
 	if pool.is_empty() or R() >= KeeperSys.rebound_chance(gk): return false
 	rebound_used = true
-	ev.insert(i, {"m": minute, "dec": PlayerLogic.pick(pool), "rebound": true})
+	ev.insert(i, {"id": _new_id(), "m": minute, "dec": PlayerLogic.pick(pool), "rebound": true})
 	return true
 
 ## Intervalo: escolha de postura para o 2º tempo.

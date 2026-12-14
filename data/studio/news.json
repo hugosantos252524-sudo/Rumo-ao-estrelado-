@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_250",
+   "version": "25.0",
+   "type": "update",
+   "title": "Atualização 25.0: partida mais justa",
+   "date": "2026-12-14",
+   "featured": true,
+   "body": "Partidas mais justas!\n\n• O goleiro só reage depois do chute: nada de defesa antes da bola sair do pé.\n• Os gols da simulação não saem mais colados, e cada um vem com a jogada narrada antes.\n• Enquanto você joga um lance, a partida espera: o placar não muda por fora e nada é contado duas vezes.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_249",
    "version": "24.9",
    "type": "update",
    "title": "Atualização 24.9: marcador no treino",
    "date": "2026-12-13",
-   "featured": true,
    "body": "O treino ficou de verdade!\n\n• No Campo ao Vivo agora tem um marcador que tenta tirar a bola de você.\n• Devagar, ele desarma fácil; em disparo, você passa por ele.\n• Placar do treino: gols, chutes, defesas do goleiro e bolas perdidas.\n\nEncontre em Treino > Campo ao Vivo. As suas carreiras continuam como estavam."
   },
   {

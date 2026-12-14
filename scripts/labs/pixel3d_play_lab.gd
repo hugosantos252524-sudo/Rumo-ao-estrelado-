@@ -744,6 +744,21 @@ func _ball_travel(to: Vector3, dur: float, lofted: bool, id: int) -> void:
 	if id != _seq: return
 	AudioManager.sfx("kick")
 
+## v25.0: o goleiro só reage depois que a bola sai do pé (tempo de reação humano). Antes do chute
+## ele pode se posicionar, mas nunca mergulha numa bola que ainda não foi chutada, nem se teleporta.
+const GK_REACT := 0.15
+var gk_reacts: Array = []   # ms entre a bola sair do pé e o goleiro reagir (conferido nos testes)
+func _shot_with_keeper(to: Vector3, dur: float, anim: String, gk_to: Vector3, id: int) -> void:
+	var t_kick := Time.get_ticks_msec()
+	_ball_travel(to, dur, false, id)   # sem await: a bola já está no ar enquanto o goleiro lê a trajetória
+	var react := minf(GK_REACT, dur * 0.45)
+	await _wait(react, id)
+	if id != _seq: return
+	gk_reacts.append(Time.get_ticks_msec() - t_kick)
+	keeper.play(anim, 0.05)
+	if gk_to.distance_to(keeper.position) > 0.01: _tw_move(keeper, gk_to, maxf(dur - react, 0.08))
+	await _wait(dur - react + 0.02, id)
+
 func _kick_anim(r: P3DRig, at: Vector3, id: int) -> void:
 	_face(r, at)
 	r.play("chute", 0.05)
@@ -799,8 +814,7 @@ func _play_pass(id: int) -> void:
 			# o companheiro finaliza e marca (o motor já decidiu: assistência sua)
 			var goal_pt := Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(0.3, 1.6), -0.3)
 			await _kick_anim(mate, Vector3(0, 0, 0), id)
-			keeper.play("mergulho_esq" if goal_pt.x > 0.0 else "mergulho_dir", 0.05)
-			await _ball_travel(goal_pt, 0.55, false, id)
+			await _shot_with_keeper(goal_pt, 0.55, "mergulho_esq" if goal_pt.x > 0.0 else "mergulho_dir", keeper.position, id)
 			world.net_hit(goal_pt, 1.0 * fx_k)
 			AudioManager.sfx("net")
 			world.set_excite(1.0)
@@ -896,8 +910,7 @@ func _play_dribble(id: int) -> void:
 		hero.play("corrida")
 		await _wait(0.6, id)
 		await _kick_anim(hero, Vector3(0, 0, 0), id)
-		keeper.play("mergulho_esq" if goal_pt.x > 0.0 else "mergulho_dir", 0.05)
-		await _ball_travel(goal_pt, 0.5, false, id)
+		await _shot_with_keeper(goal_pt, 0.5, "mergulho_esq" if goal_pt.x > 0.0 else "mergulho_dir", keeper.position, id)
 		world.net_hit(goal_pt, 1.0 * fx_k)
 		AudioManager.sfx("net")
 		world.set_excite(1.0)

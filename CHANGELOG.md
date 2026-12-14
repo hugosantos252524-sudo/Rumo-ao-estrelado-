@@ -2,6 +2,15 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 25.0 (14/12/2026): partida mais justa (goleiro, gols do adversário e lances 3D)
+
+- Goleiro: nas cenas 3D de defesa e de jogada, ele só reage depois que a bola sai do pé (tempo de reação de cerca de 0,15 s). Antes do chute ele pode se posicionar, mas não mergulha mais numa bola que ainda não foi chutada, nem "teleporta" até ela.
+- Gols do adversário (e do seu time) na simulação: nunca saem colados. Há no mínimo 6 minutos entre dois gols, e nenhum cai em cima de um lance seu.
+- Todo gol simulado agora vem com a jogada narrada antes (troca de passes, contra-ataque, cruzamento, escanteio...) e com um texto próprio para o gol. Nada de gol "do nada".
+- Durante o seu lance (cena 3D, falta, resultado), a partida fica congelada: sem pausa com "simular o resto", sem sair pela barra de abas e sem outro lance em paralelo. O placar só muda uma vez.
+- Cada acontecimento da partida tem um número único. O mesmo lance nunca é resolvido nem pontuado duas vezes, nem com toque duplo.
+- Nada muda no save. As suas carreiras continuam como estavam.
+
 ## 24.9 (13/12/2026): marcador no Campo ao Vivo
 
 - Campo ao Vivo (Treino): agora tem um marcador. Ele fecha pelo lado do gol e dá o bote quando chega perto de quem está com a bola. Parado ou devagar, é fácil perder a bola ("DESARME!"); em disparo, ele quase não acerta ("PASSOU DO MARCADOR!"). Bola solta perto dele, ele afasta para longe do gol ("AFASTOU!").
