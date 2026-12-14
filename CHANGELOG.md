@@ -2,6 +2,14 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 25.3 (14/12/2026): narração com nomes e APK mais leve
+
+- A narração das chances agora cita os jogadores: em vez de "o atacante adversário", "o goleiro do seu time" ou "o companheiro", aparece o nome de quem está em campo (do seu elenco e do elenco do adversário).
+- O gol do adversário tem autor na narração e na tarja da tela, e os dois sempre mostram o mesmo jogador.
+- Na Seleção, os textos do seu lado continuam sem nomes (o elenco do clube não joga lá).
+- APK mais leve: as capturas de desenvolvimento não entram mais no aplicativo (cerca de 13 MB a menos).
+- Nada muda no save. As suas carreiras continuam como estavam.
+
 ## 25.2 (14/12/2026): estatísticas ao vivo na narração
 
 - A central da narração ganhou um painel de estatísticas: finalizações dos dois times e o seu jogo (gols, assistências, passes-chave e desarmes), atualizado a cada lance.

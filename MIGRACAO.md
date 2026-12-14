@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 115. Versão 25.3 (nomes na narração)
+
+- `match_engine.gd`: `_named(t, side)` troca termos genéricos das chances (`NAME_US`, `NAME_OPP`) por nomes do elenco certo (`_pick_name(role)`, papéis em `ROLE_POS`). Seu elenco: `s.squad` (não na Seleção). Adversário: só o elenco já guardado em `s.opp_sq[opp]` (`_opp_xi()`): nada é criado no save. Só usa `nrng`. Gol do adversário: `GOAL_OPP_N` com `{w}` quando há autor; `who` do item da narração.
+- `match_screen.gd` (`_goal_names`): no gol do adversário, a tarja usa o `who` da narração.
+- `export_presets.cfg`: `build/*` no `exclude_filter` (capturas de desenvolvimento saíam dentro do APK). Assinatura e versão não mudam.
+- `narrated_match_test`: 3 verificações novas (nomes na narração, sorteio intacto, sem elenco guardado o texto antigo e nada no save).
+- Save: nada muda (SAVE_VERSION igual).
+
 ## 114. Versão 25.2 (estatísticas ao vivo)
 
 - `match_screen.gd`: `live_stats(narr)` (estática) conta finalizações, gols e cartões de cada lado a partir dos itens da narração (`goal`, `chance`, itens do jogador por `kind`/`fx`, "adversário marca", expulsão do adversário). `stats_text()` junta isso com `ms.st` (G, A, passes-chave, desarmes). Nó `PainelEstatisticas` na central da narração, atualizado em `_add_line()`; `EstatisticasIntervalo` no painel do intervalo.

@@ -69,6 +69,10 @@ const BUILD_OPP := ["{o} troca passes e começa a construir a jogada pelo meio."
 	"Escanteio para o {o}. A bola viaja até a segunda trave...", "O meia do {o} encontra espaço e prepara o passe em profundidade."]
 const GOAL_US := ["GOL do {t}! {w} completa a jogada e marca. Placar {a} x {b}", "GOL do {t}! {w} aparece livre e não perdoa. Placar {a} x {b}",
 	"GOL do {t}! {w} finaliza de primeira, sem chance para o goleiro. Placar {a} x {b}"]
+## v25.3: com o elenco do adversário conhecido, o gol dele tem autor.
+const GOAL_OPP_N := ["Gol do {o}. {w} finaliza no canto e o goleiro não alcança. Placar {a} x {b}",
+	"Gol do {o}. A bola sobra na área e {w} empurra para a rede. Placar {a} x {b}",
+	"Gol do {o}. {w} sobe livre e cabeceia firme depois do cruzamento. Placar {a} x {b}"]
 const GOAL_OPP := ["Gol do {o}. O atacante finaliza no canto e o goleiro não alcança. Placar {a} x {b}",
 	"Gol do {o}. A bola sobra na área e o centroavante empurra para a rede. Placar {a} x {b}",
 	"Gol do {o}. Cabeçada firme depois do cruzamento. Placar {a} x {b}"]
@@ -263,8 +267,41 @@ func _free_minute(m: int, placed: Array, dec_m: Array) -> bool:
 func _goal_story(g: int, who: String) -> Array:
 	var t := _us()
 	var pre: String = String((BUILD_US if g == 0 else BUILD_OPP)[nrng.randi() % 6]).format({"t": t, "o": opp})
-	var gl: String = String((GOAL_US if g == 0 else GOAL_OPP)[nrng.randi() % 3]).format({"t": t, "o": opp, "w": who, "a": sc[0], "b": sc[1]})
+	var gset: Array = GOAL_US if g == 0 else (GOAL_OPP_N if who != "" else GOAL_OPP)
+	var gl: String = String(gset[nrng.randi() % 3]).format({"t": t, "o": opp, "w": who, "a": sc[0], "b": sc[1]})
 	return [pre, gl]
+
+## v25.3: nomes de verdade na narração. Os textos das chances falam em "o companheiro", "o goleiro
+## adversário", "o atacante deles"...; aqui cada um vira um jogador do elenco certo. Só lê o elenco
+## (o do adversário só se já estiver guardado: não cria nada no save) e só usa nrng.
+const NAME_US := [["Cabeçada perigosa do zagueiro", "Cabeçada perigosa de {zag}"], ["A cabeçada do zagueiro do seu time", "A cabeçada de {zag}"],
+	["O chute do companheiro", "O chute de {ata}"], ["O ponta tenta", "{pon} tenta"], ["o atacante do seu time", "{ata}"],
+	["O goleiro adversário", "O goleiro {ogk}"], ["O goleiro rival", "O goleiro {ogk}"]]
+const NAME_OPP := [["O atacante adversário", "{oata}"], ["O atacante deles", "{oata}"], ["O ponta adversário", "{opon}"],
+	["o goleiro do seu time", "o goleiro {gk}"], ["O goleiro do seu time", "O goleiro {gk}"], ["O zagueiro do seu time", "{zag}"]]
+const ROLE_POS := {"zag": ["Zagueiro"], "ata": ["Atacante", "Ponta", "Meia"], "pon": ["Ponta", "Atacante"], "gk": ["Goleiro"],
+	"ogk": ["Goleiro"], "oata": ["Atacante", "Ponta"], "opon": ["Ponta", "Atacante", "Meia"]}
+
+func _opp_xi() -> Array:
+	var c = s.get("opp_sq", {})
+	if c is Dictionary and c.get(opp) is Dictionary: return (c[opp].get("xi", []) as Array)
+	return []
+
+func _pick_name(role: String) -> String:
+	var pool: Array = _opp_xi() if role.begins_with("o") else ([] if comp == "selecao" else (s.get("squad", []) as Array))
+	for pos in ROLE_POS.get(role, []):
+		var c := pool.filter(func(p): return p is Dictionary and String(p.get("pos", "")) == pos and not p.get("hero", false) and String(p.get("n", "")) != "")
+		if not c.is_empty(): return String(c[nrng.randi() % c.size()].n)
+	return ""
+
+func _named(t: String, side: int) -> String:
+	for pair in (NAME_US if side == 0 else NAME_OPP):
+		if not (String(pair[0]) in t): continue
+		var tpl := String(pair[1])
+		var role := tpl.get_slice("{", 1).get_slice("}", 0)
+		var nm := _pick_name(role)
+		if nm != "": t = t.replace(String(pair[0]), tpl.replace("{" + role + "}", nm))
+	return t
 
 ## v25.0: estado estruturado do lance pendente (o que a narração e a cena 3D precisam saber).
 ## playable = existe uma ação real do atleta da carreira; o 3D só abre com playable = true.
@@ -331,7 +368,7 @@ func _advance() -> Dictionary:
 				_say({"m": minute, "mt": minute_txt, "t": "Gol do %s anulado! A bandeira estava levantada: impedimento." % (_us() if g == 0 else opp), "fx": "apito"})
 				continue
 			sc[g] += 1
-			var who := LeagueSys.teammate(s) if g == 0 else ""
+			var who := LeagueSys.teammate(s) if g == 0 else _pick_name("oata")   # v25.3: autor do gol deles, se o elenco é conhecido
 			highlights.append({"m": minute, "kind": "shot" if rng.randf() < 0.6 else "pass", "ok": g == 0, "scored": g == 0, "conceded": g == 1,
 				"t": ("GOL do %s — %s" % [_us(), who]) if g == 0 else ("Gol do %s" % opp)})
 			var story := _goal_story(g, who)
@@ -350,6 +387,7 @@ func _advance() -> Dictionary:
 			var it := {"m": minute, "mt": minute_txt, "t": e.t, "fx": e.get("fx", "")}
 			if e.has("chance"):
 				it.chance = int(e.chance)
+				it.t = _named(String(it.t), int(e.chance))
 				it.fx = "chute" if int(e.chance) == 0 else "defesa"
 			elif "falta" in String(e.t): it.fx = "falta"
 			_say(it)

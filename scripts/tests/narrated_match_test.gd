@@ -150,6 +150,19 @@ func _ready() -> void:
 	var live := MS.live_stats(ms.narr)
 	_check(sl != null and String(sl.text).begins_with("FINALIZAÇÕES %d x %d" % [int(live.sh[0]), int(live.sh[1])]) and String(sl.text) == String(msc.stats_text()), "painel de estatísticas na central da narração", String(sl.text) if sl else "-")
 	_check(int(live.gl[0]) == int(ms.sc[0]) and int(live.gl[1]) == int(ms.sc[1]), "os gols narrados batem com o placar", "%s x %s" % [str(live.gl), str(ms.sc)])
+	# v25.3: nomes de verdade na narração (sem mexer nos sorteios do jogo)
+	var rs0 := ms.rng.state
+	var t_opp := String(ms._named("Susto! O atacante adversário chuta e o goleiro do seu time espalma.", 1))
+	var t_us := String(ms._named("O goleiro adversário faz um milagre e salva o gol certo.", 0))
+	var oxi: Array = ms._opp_xi()
+	var named_opp := false
+	for p in oxi: if String(p.n) in t_opp or String(p.n) in t_us: named_opp = true
+	_check(oxi.size() == 11 and named_opp and not "adversário" in t_opp and not "do seu time" in t_opp, "a narração dá nome aos jogadores", t_opp + " | " + t_us)
+	_check(ms.rng.state == rs0, "dar nomes não mexe no sorteio da partida")
+	var keep_sq = GameManager.s.get("opp_sq")
+	GameManager.s.erase("opp_sq")
+	_check(String(ms._named("O atacante deles cabeceia sozinho, mas para fora.", 1)) == "O atacante deles cabeceia sozinho, mas para fora." and not GameManager.s.has("opp_sq"), "sem elenco guardado do adversário: texto de antes e nada criado no save")
+	if keep_sq != null: GameManager.s.opp_sq = keep_sq
 	ms.simulate_rest()
 	msc._finish()
 	await get_tree().create_timer(0.5).timeout

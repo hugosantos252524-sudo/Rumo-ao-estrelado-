@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_253",
+   "version": "25.3",
+   "type": "update",
+   "title": "Atualização 25.3: narração com nomes",
+   "date": "2026-12-14",
+   "featured": true,
+   "body": "A narração ficou pessoal!\n\n• As chances citam os jogadores pelo nome, do seu time e do adversário.\n• O gol do adversário tem autor.\n• Aplicativo mais leve: cerca de 13 MB a menos.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_252",
    "version": "25.2",
    "type": "update",
    "title": "Atualização 25.2: estatísticas ao vivo",
    "date": "2026-12-14",
-   "featured": true,
    "body": "Estatísticas ao vivo!\n\n• A central da narração mostra as finalizações dos dois times.\n• Acompanhe o seu jogo: gols, assistências, passes-chave e desarmes.\n• No intervalo, o resumo do 1º tempo.\n\nAs suas carreiras continuam como estavam."
   },
   {

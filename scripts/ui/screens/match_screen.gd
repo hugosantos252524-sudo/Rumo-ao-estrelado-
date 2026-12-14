@@ -1346,9 +1346,13 @@ func _goal_names(g: int, it: Dictionary) -> Array:
 		var txt := String(it.get("t", ""))
 		if String(it.get("who", "")) != "": who = String(it.who)   # v25.0: o motor diz quem marcou
 		elif " marca" in txt: who = txt.get_slice("!", 1).strip_edges().get_slice(" marca", 0)
+	elif String(it.get("who", "")) != "":
+		who = String(it.who)   # v25.3: o mesmo autor que a narração citou
 	elif not names.is_empty():
 		who = String(names[hsh % names.size()])
 	names.erase(who)
+	for nm in names.duplicate():   # a narração usa o nome completo; a lista, o curto
+		if who != "" and who.begins_with(String(nm).get_slice(" ", 0)) and String(nm).get_slice(" ", 0) != "": names.erase(nm)
 	if not names.is_empty() and (hsh / 7) % 4 != 0:   # um em cada quatro gols sai sem passe (jogada individual)
 		ast = String(names[(hsh / 3) % names.size()])
 	if ast == "" and kind == "cabeceio" and not names.is_empty(): ast = String(names[0])   # cabeceio sempre tem cruzamento
