@@ -721,7 +721,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 	if fx in ["gol", "assist"] or (ok and o[1] in ["shot", "dribble"]) or "adversário marca" in t:
 		highlights.append({"m": minute, "kind": "pen" if is_pen else String(o[1]), "ok": ok, "scored": fx in ["gol", "assist"], "conceded": "adversário marca" in t,
 			"t": ("GOL de %s!" % s.nick) if fx == "gol" else (("Assistência de %s" % s.nick) if fx == "assist" else ("%s: %s" % [o[0], t.get_slice("!", 0).get_slice(".", 0)]))})
-	narr.append({"m": minute, "mt": minute_txt, "t": "%s → %s: %s (%s)" % [cur.dec[0], o[0], t, why], "fx": fx, "player": true, "id": eid})
+	narr.append({"m": minute, "mt": minute_txt, "t": "%s → %s: %s (%s)" % [cur.dec[0], o[0], t, why], "fx": fx, "player": true, "id": eid, "kind": "pen" if is_pen else String(o[1])})
 	r.id = eid
 	cur = {}
 	return r

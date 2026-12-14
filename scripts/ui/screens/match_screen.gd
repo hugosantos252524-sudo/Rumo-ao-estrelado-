@@ -253,6 +253,18 @@ func _pre_kickoff() -> void:
 		flow.end("PLAYER_ENTRANCE")
 		flow.end("TEAM_ALIGNMENT")
 		if not is_inside_tree(): return
+	elif not legacy_pitch() and not Motion.reduced() and not turbo and flow.begin("TEAM_ALIGNMENT"):
+		# v25.1: sem minicampo, o alinhamento é um momento curto antes do apito (a cena 3D da
+		# entrada termina de sair enquanto isso). Toque na narração pula.
+		var us_n: String = String(s.club) if ms.comp != "selecao" else "Seleção"
+		FX.banner(self, "OS TIMES SE ALINHAM", UI.GOLD, "%s x %s" % [us_n, String(ms.opp)], 0.8)
+		_skip_live = false
+		var t_al := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t_al < 900 and not _skip_live:
+			await get_tree().process_frame
+			if not is_inside_tree(): return
+		_skip_live = false
+		flow.end("TEAM_ALIGNMENT")
 	flow.mark("KICKOFF")
 
 var _lineup_data: Dictionary = {}
@@ -331,16 +343,19 @@ func _pre(s: Dictionary, e: Dictionary) -> void:
 		if RivalSys.is_rival_team(s, opp):
 			v.add_child(UI.badge("CLÁSSICO PESSOAL: %s joga lá" % s.rv.n, UI.GOLD))
 		if today_match and GameManager.can_play():
-			v.add_child(UI.label("ESCALAÇÃO · 4-3-3", UI.FS - 4, UI.GOLD, true))
-			var lp := PitchView.new()
-			lp.number = int(s.num)
-			lp.custom_minimum_size.y = 420
-			lp.clip_contents = true   # v19.7: placas e torcida não passam da borda do cartão
-			v.add_child(lp)
-			var my_team: String = s.club if me.get("comp", "") != "selecao" else "Seleção"
-			UI.when_ready(lp, func():
-				lp.set_colors(Data.team_colors(my_team), Data.team_colors(opp))
-				lp.lineup(s.get("squad", []), String(s.nick), String(s.pos)))
+			if legacy_pitch():
+				v.add_child(UI.label("ESCALAÇÃO · 4-3-3", UI.FS - 4, UI.GOLD, true))
+				var lp := PitchView.new()
+				lp.number = int(s.num)
+				lp.custom_minimum_size.y = 420
+				lp.clip_contents = true   # v19.7: placas e torcida não passam da borda do cartão
+				v.add_child(lp)
+				var my_team: String = s.club if me.get("comp", "") != "selecao" else "Seleção"
+				UI.when_ready(lp, func():
+					lp.set_colors(Data.team_colors(my_team), Data.team_colors(opp))
+					lp.lineup(s.get("squad", []), String(s.nick), String(s.pos)))
+			else:
+				v.add_child(_lineup_list(_lineups(s, me, opp, home).mine.lineup))
 			if float(s.coach) < 35:
 				v.add_child(UI.badge("VOCÊ COMEÇA NO BANCO (técnico %d)" % int(s.coach), UI.GOLD))
 			if not opp.begins_with("A definir"):
@@ -388,6 +403,64 @@ func _pre(s: Dictionary, e: Dictionary) -> void:
 		var lm: Dictionary = s.last_match
 		var lv := UI.section(box, "ÚLTIMO JOGO")
 		lv.add_child(UI.label("%s %d x %d %s · nota %.1f" % [s.club, lm.sc[0], lm.sc[1], lm.opp, lm.r], UI.FS - 2))
+
+## v25.1: escalação em lista (titulares por setor, número, posição e força; reservas embaixo).
+const POS_SHORT := {"Goleiro": "GOL", "Zagueiro": "ZAG", "Lateral": "LAT", "Volante": "VOL", "Meia": "MEI", "Ponta": "PON", "Atacante": "ATA"}
+func _lineup_list(lu: Dictionary) -> Control:
+	var v := UI.vbox(4)
+	v.name = "EscalacaoLista"
+	v.add_child(UI.label("ESCALAÇÃO · %s" % String(lu.get("f", "4-3-3")), UI.FS - 4, UI.GOLD, true))
+	v.add_child(UI.small("TITULARES"))
+	for p in (lu.get("xi", []) as Array):
+		v.add_child(_lineup_row(p))
+	var bench: Array = lu.get("bench", [])
+	if not bench.is_empty():
+		v.add_child(UI.small("RESERVAS"))
+		var names: Array = []
+		for p in bench:
+			names.append("%d %s (%s)" % [int(p.get("num", 0)), String(p.get("n", "")).get_slice(" ", 0), String(POS_SHORT.get(String(p.get("pos", "")), String(p.get("pos", "")).left(3).to_upper()))])
+		v.add_child(UI.label(" · ".join(names), UI.FS - 6, UI.MUTED, true))
+	return v
+
+func _lineup_row(p: Dictionary) -> Control:
+	var hero := bool(p.get("hero", false))
+	var row := PanelContainer.new()
+	row.add_theme_stylebox_override("panel", UI.sb(Color("#2a2210") if hero else Color(1, 1, 1, 0.04), UI.GOLD if hero else Color.TRANSPARENT, 2 if hero else 0, 8, 4))
+	var h := UI.hbox(10)
+	var pos := String(p.get("slot_pos", p.get("pos", "")))
+	var pl := UI.label(String(POS_SHORT.get(pos, pos.left(3).to_upper())), 15, UI.GOLD if hero else UI.MUTED, true)
+	pl.custom_minimum_size.x = 52
+	pl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	pl.size_flags_horizontal = Control.SIZE_FILL
+	h.add_child(pl)
+	var nl := UI.label(str(int(p.get("num", 0))), 18, UI.WHITE, true, HORIZONTAL_ALIGNMENT_RIGHT)
+	nl.custom_minimum_size.x = 40
+	nl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nl.size_flags_horizontal = Control.SIZE_FILL
+	h.add_child(nl)
+	var nm := String(p.get("n", "")) + ("  (C)" if p.get("cap", false) else "")
+	var name_l := UI.label(nm, UI.FS - 4, UI.GOLD if hero else UI.WHITE, hero)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	h.add_child(name_l)
+	if hero:   # selo fora do nome: nunca é cortado pelas reticências
+		var you := UI.label("VOCÊ", 13, Color("#1a1204"), true, HORIZONTAL_ALIGNMENT_CENTER)
+		you.name = "SeloVoce"
+		you.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var yp := PanelContainer.new()
+		yp.add_theme_stylebox_override("panel", UI.sb(UI.GOLD, Color.TRANSPARENT, 0, 6, 3))
+		yp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		yp.add_child(you)
+		h.add_child(yp)
+	var ol := UI.label(str(int(p.get("ovr", 0))), 16, UI.GREEN if int(p.get("ovr", 0)) >= 70 else UI.WHITE, true, HORIZONTAL_ALIGNMENT_RIGHT)
+	ol.custom_minimum_size.x = 40
+	ol.size_flags_horizontal = Control.SIZE_FILL
+	ol.autowrap_mode = TextServer.AUTOWRAP_OFF
+	h.add_child(ol)
+	row.add_child(h)
+	return row
 
 func _opp_name(s: Dictionary, me: Dictionary) -> String:
 	match me.get("comp", "liga"):
@@ -475,6 +548,7 @@ func _board_classic(s: Dictionary) -> void:
 	min_lbl = UI.disp(MatchEngine.mlabel({"m": ms.minute, "mt": ms.minute_txt}) + "'", 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	pill.add_child(min_lbl)
 	mid.add_child(pill)
+	mid.add_child(_make_state_lbl())
 	sh.add_child(mid)
 	sh.add_child(_side(ms.opp, Assets.crest(ms.opp)))
 	sv.add_child(sh)
@@ -551,6 +625,7 @@ func _board_hub2(s: Dictionary) -> void:
 	min_lbl = UI.disp(MatchEngine.mlabel({"m": ms.minute, "mt": ms.minute_txt}) + "'", 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	pill.add_child(min_lbl)
 	mid.add_child(pill)
+	mid.add_child(_make_state_lbl())
 	sh.add_child(mid)
 	sh.add_child(_short_side(ms.opp, false))
 	sv.add_child(sh)
@@ -649,7 +724,7 @@ func _update_hero_card() -> void:
 ## Estado C (lance decisivo): no HUB 2.0 a narração e a barra de pressão recolhem enquanto você decide.
 func _focus_ui(on: bool) -> void:
 	if not ImmersiveMode.enabled(): return
-	for n in [_feed_card, _mom_bar]:
+	for n in ([_feed_card, _mom_bar] if legacy_pitch() else [_mom_bar]):
 		if n and is_instance_valid(n): n.visible = not on
 	if not on: _update_hero_card()
 
@@ -690,6 +765,7 @@ func _reopen_pause() -> void:
 
 func _set_paused(on: bool) -> void:
 	paused = on
+	_refresh_state()
 	if _clock_tw and _clock_tw.is_valid():
 		if on: _clock_tw.pause()
 		else: _clock_tw.play()
@@ -712,6 +788,18 @@ func _live() -> void:
 	# v22.5: HUB 2.0: placar de transmissão compacto (a partida ocupa a tela); CLÁSSICA: o de antes
 	if ImmersiveMode.enabled(): _board_hub2(s)
 	else: _board_classic(s)
+	if not legacy_pitch():
+		_narration_card(s)
+	else:
+		_legacy_pitch_card(s)
+	action_box = UI.vbox(10)
+	box.add_child(action_box)
+	if not ms.line.is_connected(_on_line):
+		ms.line.connect(_on_line)
+	_live_kick()
+
+## v25.1: o minicampo 2D antigo (só com a chave de reversão "match_pitch2d").
+func _legacy_pitch_card(s: Dictionary) -> void:
 	var pc := UI.card(Color("#2f7a45"), Color("#0e1a12"))
 	var pwrap := Control.new()
 	pwrap.custom_minimum_size = Vector2(0, _pitch_h())
@@ -750,10 +838,88 @@ func _live() -> void:
 	box.add_child(fc)
 	for it in ms.narr.slice(-6):
 		_add_line(it, false)
-	action_box = UI.vbox(10)
-	box.add_child(action_box)
-	if not ms.line.is_connected(_on_line):
-		ms.line.connect(_on_line)
+
+## v25.1: CENTRAL DA NARRAÇÃO. A partida é contada em cartões cronológicos (minuto, time, tipo
+## do acontecimento e texto); os lances do seu atleta abrem a cena 3D. Sem minicampo 2D.
+func _narration_card(s: Dictionary) -> void:
+	var nc := UI.card(Color("#33405e"), Color("#0b0f18"))
+	nc.name = "CentralNarracao"
+	var nv := UI.vbox(8)
+	var hdr := UI.hbox(10)
+	var lb := _live_badge()
+	lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hdr.add_child(lb)
+	var tl := UI.disp("CENTRAL DA NARRAÇÃO", 24, UI.WHITE)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tl.clip_text = true
+	hdr.add_child(tl)
+	nv.add_child(hdr)
+	_stats_lbl = UI.label("", 15, Color(1, 1, 1, 0.82), true)
+	_stats_lbl.name = "PainelEstatisticas"
+	_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nv.add_child(_stats_lbl)
+	_refresh_stats()
+	if ImmersiveMode.enabled():
+		var hw := Control.new()
+		hw.custom_minimum_size = Vector2(0, 78)
+		hw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hw.add_child(_hero_card(s))
+		nv.add_child(hw)
+	_feed_card = nc
+	feed = UI.vbox(6)
+	feed.name = "Narracao"
+	nv.add_child(feed)
+	_live_hint = UI.label("toque na narração para adiantar", 15, Color(1, 1, 1, 0.7), true, HORIZONTAL_ALIGNMENT_RIGHT)
+	_live_hint.modulate.a = 0.0
+	_live_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nv.add_child(_live_hint)
+	nc.add_child(nv)
+	nc.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+			if ev.pressed: nc.set_meta("down", ev.position)
+			elif ev.position.distance_to(nc.get_meta("down", Vector2(-999, -999))) < 20: _skip_live = true)
+	box.add_child(nc)
+	for it in ms.narr.slice(-FEED_MAX):
+		_add_line(it, false)
+
+## v25.2: estatísticas ao vivo tiradas só da narração (não mexem no motor nem no save).
+## Finalizações: gols e chances narrados de cada lado + os seus chutes (e pênaltis).
+static func live_stats(narr: Array) -> Dictionary:
+	var sh := [0, 0]
+	var gl := [0, 0]
+	var cards := [0, 0]
+	for it in narr:
+		if it.has("goal"):
+			sh[int(it.goal)] += 1
+			gl[int(it.goal)] += 1
+		elif it.has("chance"):
+			sh[int(it.chance)] += 1
+		elif it.get("player", false):
+			var pfx := String(it.get("fx", ""))
+			if String(it.get("kind", "")) in ["shot", "pen"] or pfx == "assist": sh[0] += 1   # assistência: o companheiro finaliza
+			if pfx == "gol" or pfx == "assist": gl[0] += 1
+			if "adversário marca" in String(it.get("t", "")):   # erro seu vira gol do adversário
+				sh[1] += 1
+				gl[1] += 1
+			if String(it.get("fx", "")) == "amarelo": cards[0] += 1
+		elif it.get("opp_red", false) or String(it.get("fx", "")) == "vermelho":
+			cards[1] += 1
+	return {"sh": sh, "gl": gl, "cards": cards}
+
+var _stats_lbl: Label
+func stats_text() -> String:
+	if ms == null: return ""
+	var ls := live_stats(ms.narr)
+	var st: Dictionary = ms.st
+	return "FINALIZAÇÕES %d x %d   ·   SEU JOGO: %d G · %d A · %d PASSES-CHAVE · %d DESARMES" % [int(ls.sh[0]), int(ls.sh[1]), int(st.get("g", 0)), int(st.get("a", 0)), int(st.get("kp", 0)), int(st.get("tk", 0))]
+
+func _refresh_stats() -> void:
+	if _stats_lbl and is_instance_valid(_stats_lbl): _stats_lbl.text = stats_text()
+
+## Partida montada: abertura (primeira vez), lance pendente (tela remontada) ou próximo passo.
+func _live_kick() -> void:
 	if not running:
 		if ms.i == 0 and not _intro_done:
 			running = true
@@ -819,8 +985,29 @@ func _mlab(m: int) -> String:
 func _ilab(it: Dictionary) -> String:
 	return String(it.mt) if it.has("mt") else _mlab(int(it.get("m", _shown_min)))
 
+## v25.1: estado da partida no placar: AO VIVO · 1º/2º TEMPO, PRORROGAÇÃO, INTERVALO, PAUSADA, ENCERRADA.
+var _state_lbl: Label
+var _state_force := ""
+func _make_state_lbl() -> Label:
+	_state_lbl = UI.label("", 15, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_state_lbl.name = "EstadoPartida"
+	_state_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_refresh_state()
+	return _state_lbl
+
+func state_text() -> String:
+	if ms == null or ms.finished or _state_force == "ENCERRADA": return "ENCERRADA"
+	if paused: return "PAUSADA"
+	if _state_force != "": return _state_force
+	if _et_on or ms.et: return "AO VIVO · PRORROGAÇÃO"
+	return "AO VIVO · " + ("2º TEMPO" if ms.ht_done or _shown_min > 45 else "1º TEMPO")
+
+func _refresh_state() -> void:
+	if _state_lbl and is_instance_valid(_state_lbl): _state_lbl.text = state_text()
+
 func _set_min(m: int) -> void:
 	_shown_min = m
+	_refresh_state()
 	if min_lbl and is_instance_valid(min_lbl): min_lbl.text = _mlab(m) + "'"
 	if time_bar and is_instance_valid(time_bar): time_bar.value = float(m)
 
@@ -828,6 +1015,9 @@ func _set_min(m: int) -> void:
 ## roda no minicampo. Toque no campo para pular.
 func _live_play(to_m: int, kind: String = "") -> void:
 	var delta := to_m - _shown_min
+	if not legacy_pitch() and delta > 0:
+		await _narrated_play(to_m, delta, kind)
+		return
 	if delta <= 0 or not is_instance_valid(pitch) or not pitch.live:
 		_tick_to(to_m, 0.2)
 		return
@@ -867,6 +1057,36 @@ func _live_play(to_m: int, kind: String = "") -> void:
 	_set_min(to_m)
 	if _live_hint and is_instance_valid(_live_hint):
 		_live_hint.create_tween().tween_property(_live_hint, "modulate:a", 0.0, 0.2)
+
+## v25.1: jogo corrido narrado: o relógio corre até o próximo acontecimento (toque na narração
+## adianta). Se o próximo lance é seu, a narração destaca: chegou a sua vez de entrar no lance.
+func _narrated_play(to_m: int, delta: int, kind: String) -> void:
+	if kind != "": _bench_check(to_m, true)
+	_skip_live = false
+	var dur := clampf(delta * 0.07, 0.45, 2.0) / _spd()
+	if _live_hint and is_instance_valid(_live_hint):
+		_live_hint.create_tween().tween_property(_live_hint, "modulate:a", 1.0, 0.25)
+	_tick_to(to_m, dur)
+	var t0 := Time.get_ticks_msec()
+	while (Time.get_ticks_msec() - t0) / 1000.0 < dur and not _skip_live:
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+		if paused:
+			var tp := Time.get_ticks_msec()
+			await _while_paused()
+			if not is_inside_tree(): return
+			t0 += Time.get_ticks_msec() - tp
+		_mom = lerpf(_mom, _mom_base, 0.01)
+		_refresh_pressure()
+	if _clock_tw and _clock_tw.is_valid(): _clock_tw.kill()
+	_set_min(to_m)
+	if _live_hint and is_instance_valid(_live_hint):
+		_live_hint.create_tween().tween_property(_live_hint, "modulate:a", 0.0, 0.2)
+	if kind != "" and not _skip_live:
+		# a bola chega ao seu atleta: destaque antes de o lance abrir
+		AudioManager.sfx("click")
+		FX.banner(self, "SUA VEZ!", UI.GOLD if kind != "def" else UI.RED, "%s entra no lance" % String(S().get("nick", "Você")), 0.7)
+		await get_tree().create_timer(0.6 / _spd()).timeout
 
 func _scroll_to_pitch() -> void:
 	if is_instance_valid(scroll) and is_instance_valid(pitch):
@@ -956,16 +1176,22 @@ func _on_line(item: Dictionary) -> void:
 
 func _add_line(it: Dictionary, animate: bool = true) -> void:
 	if feed == null or not is_instance_valid(feed): return
+	_refresh_stats()
 	var col := UI.WHITE
 	if it.get("goal", -1) == 0: col = UI.GREEN
 	elif it.get("goal", -1) == 1: col = UI.RED
-	var h := UI.hbox(10)
 	var fx: String = it.get("fx", "")
-	if fx != "" and ResourceLoader.exists("res://assets/fx/%s.webp" % fx):
-		h.add_child(UI.tex(Assets.fx(fx), Vector2(48, 48)))
-	h.add_child(UI.label("%s'  %s" % [_ilab(it), it.t], UI.FS - 3, col, it.has("goal")))
+	var h: Control
+	if legacy_pitch():
+		var hb := UI.hbox(10)
+		if fx != "" and ResourceLoader.exists("res://assets/fx/%s.webp" % fx):
+			hb.add_child(UI.tex(Assets.fx(fx), Vector2(48, 48)))
+		hb.add_child(UI.label("%s'  %s" % [_ilab(it), it.t], UI.FS - 3, col, it.has("goal")))
+		h = hb
+	else:
+		h = _line_card(it)
 	feed.add_child(h)
-	while feed.get_child_count() > 3:
+	while feed.get_child_count() > (3 if legacy_pitch() else FEED_MAX):
 		var c := feed.get_child(0)
 		feed.remove_child(c)
 		c.queue_free()
@@ -1026,6 +1252,75 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 		FX.flash(self, UI.RED, 0.28)
 		FX.shake(score_lbl.get_parent().get_parent(), 10)
 		_lt("GOL · %s'" % _ilab(it), String(ms.opp) + ((" · " + String(gn[1])) if String(gn[1]) != "" else ""), UI.RED, Assets.crest(ms.opp), 1.5)
+
+## v25.1: tipo, time e cor de um acontecimento narrado. side: 0 = seu time, 1 = adversário, -1 = neutro.
+func line_kind(it: Dictionary) -> Dictionary:
+	var fx := String(it.get("fx", ""))
+	var us: String = String(S().club) if ms == null or ms.comp != "selecao" else "Seleção"
+	var opp := String(ms.opp) if ms else ""
+	if it.has("goal"):
+		var g := int(it.goal)
+		return {"tag": "GOL", "side": g, "team": us if g == 0 else opp}
+	if it.has("build"):
+		var b := int(it.build)
+		return {"tag": "JOGADA", "side": b, "team": us if b == 0 else opp}
+	if it.has("chance"):
+		var c := int(it.chance)
+		return {"tag": "CHANCE", "side": c, "team": us if c == 0 else opp}
+	if it.get("player", false) or String(it.get("t", "")).contains(" → "):
+		return {"tag": "SEU LANCE", "side": 0, "team": String(S().get("nick", ""))}
+	if it.get("opp_red", false) or fx == "vermelho": return {"tag": "CARTÃO", "side": 1, "team": opp}
+	if fx == "amarelo": return {"tag": "CARTÃO", "side": 0, "team": us}
+	if fx == "apito" or fx == "acrescimos" or fx == "prorrogacao": return {"tag": "ARBITRAGEM", "side": -1, "team": ""}
+	if "substitu" in String(it.get("t", "")): return {"tag": "SUBSTITUIÇÃO", "side": 0, "team": us}
+	return {"tag": "NARRAÇÃO", "side": -1, "team": ""}
+
+## v25.1: cartão de um acontecimento: faixa na cor do time, minuto, tipo e o texto da narração.
+func _line_card(it: Dictionary) -> Control:
+	var k := line_kind(it)
+	var side := int(k.side)
+	var cols_us: Array = Data.team_colors(String(S().club) if ms == null or ms.comp != "selecao" else "Seleção")
+	var bar := UI.GOLD if String(k.tag) == "SEU LANCE" else (Color(cols_us[0]) if side == 0 else (UI.RED if side == 1 else Color("#5b6680")))
+	if side == 0 and String(k.tag) != "SEU LANCE" and Color(cols_us[0]).get_luminance() < 0.12: bar = UI.GREEN   # camisa escura: faixa verde
+	var goal := String(k.tag) == "GOL"
+	var p := PanelContainer.new()
+	p.name = "Lance"
+	p.set_meta("tag", String(k.tag))
+	p.set_meta("side", side)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := Color("#1d2a1f") if goal and side == 0 else (Color("#2a1418") if goal else Color(0.07, 0.08, 0.12, 0.9))
+	p.add_theme_stylebox_override("panel", UI.sb(bg, Color(bar, 0.55 if goal else 0.0), 2 if goal else 0, 10, 6))
+	var h := UI.hbox(10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var strip := ColorRect.new()
+	strip.color = bar
+	strip.custom_minimum_size = Vector2(6, 0)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(strip)
+	var ml := UI.disp(_ilab(it) + "'", 26, UI.WHITE if not goal else bar.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER)
+	ml.custom_minimum_size.x = 74
+	ml.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ml.autowrap_mode = TextServer.AUTOWRAP_OFF
+	h.add_child(ml)
+	var v := UI.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tag := String(k.tag) + ((" · " + String(k.team).to_upper()) if String(k.team) != "" else "")
+	var tl := UI.label(tag, 14, bar.lightened(0.25), true)
+	tl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tl.clip_text = true
+	tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(tl)
+	var txt := String(it.get("t", ""))
+	v.add_child(UI.label(txt, UI.FS - 4, UI.WHITE if not goal else Color.WHITE, goal))
+	h.add_child(v)
+	var fx := String(it.get("fx", ""))
+	if fx != "" and ResourceLoader.exists("res://assets/fx/%s.webp" % fx):
+		var ic := UI.tex(Assets.fx(fx), Vector2(44, 44))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(ic)
+	p.add_child(h)
+	return p
 
 ## v21.7: tipo de chute, autor e passe do gol narrado, só para o desenho. Escolhidos por um número
 ## tirado do minuto e do texto do lance (não usa o sorteio do motor, então nenhum resultado muda).
@@ -1307,7 +1602,7 @@ func _opt_card(o: Dictionary, cb: Callable, col: Color) -> Button:
 func _decision(r: Dictionary) -> void:
 	if not is_instance_valid(action_box): return
 	var s := S()
-	var c := UI.section(action_box, "%s' · %s%s" % [_ilab(r), SP_TITLE.get(String(r.get("sp", "")), "SUA DECISÃO"), " · ÚLTIMO LANCE!" if r.get("last", false) else ""], UI.GOLD)
+	var c := UI.section(action_box, "%s' · %s%s" % [_ilab(r), SP_TITLE.get(String(r.get("sp", "")), "SUA DECISÃO" if legacy_pitch() else "SUA VEZ NO LANCE"), " · ÚLTIMO LANCE!" if r.get("last", false) else ""], UI.GOLD)
 	FX.pop_in(c.get_parent(), 0.0, 0.9)
 	if pitch and r.opts.size() > 0: pitch.setup(r.opts[0].kind)
 	var spk := String(r.get("sp", ""))
@@ -1379,6 +1674,14 @@ func _score_now() -> Array:
 ## v25.0: enquanto um lance seu está sendo resolvido (cena 3D, falta, resultado), a partida fica
 ## congelada: sem pausa com "simular o resto", sem relógio andando e sem outro lance em paralelo.
 var _lance_open := false
+
+## v25.1: a partida é narrada (central de narração + lances 3D). O minicampo 2D só volta com a
+## chave de reversão "match_pitch2d" das configurações (sem botão: é a volta segura, se precisar).
+static func legacy_pitch() -> bool:
+	return bool(SaveManager.settings.get("match_pitch2d", false))
+
+const FEED_MAX := 7
+
 func _choose(i: int) -> void:
 	if _lance_open: return     # toque duplo / chamada repetida: o lance já está em andamento
 	_lance_open = true
@@ -1503,11 +1806,11 @@ func _choose_inner(i: int) -> void:
 	if res.ok and int(res.get("rhythm", 0)) >= 3:
 		FX.float_text(self, "EM CHAMAS!", Vector2(size.x / 2, size.y * 0.5), UI.GOLD, 40)
 	UI.clear(action_box)
-	# o lance acontece no minicampo antes do resultado
-	if pitch and is_instance_valid(pitch):
+	# o lance aparece (cena 3D ou, só na reversão, minicampo) antes do resultado
+	if true:
 		var waiting := UI.label("%s..." % res.choice, UI.FS, UI.GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
 		action_box.add_child(waiting)
-		if is_instance_valid(scroll):
+		if is_instance_valid(scroll) and is_instance_valid(pitch):
 			var pt := int(pitch.get_parent().position.y - 10)
 			create_tween().tween_property(scroll, "scroll_vertical", maxi(0, pt), 0.25).set_trans(Tween.TRANS_CUBIC)
 		var sc_for: bool = res.fx == "gol" or res.fx == "assist"
@@ -1523,13 +1826,13 @@ func _choose_inner(i: int) -> void:
 				flow.end("GOAL_CELEBRATION")
 		elif not fk_game:   # a falta já foi mostrada no minigame
 			if o3d != "":
-				pitch.play(kind, res.ok, sc_for, sc_ag)   # o minicampo segue por baixo e volta ao jogo corrido depois
+				if is_instance_valid(pitch): pitch.play(kind, res.ok, sc_for, sc_ag)   # (reversão) o minicampo segue por baixo
 				if sc_for:
 					if is_instance_valid(crowd): crowd.cheer()
 					flow.begin("GOAL_CELEBRATION")
 				await Lance3D.play(main.overlay, _lance3d_opts(kind, o3d, res))
 				if sc_for: flow.end("GOAL_CELEBRATION")
-			else:
+			elif is_instance_valid(pitch):
 				await pitch.play(kind, res.ok, sc_for, sc_ag)
 			if not is_inside_tree(): return
 		# seu gol ou assistência: cena do gol (cinemática) e replay em câmera lenta
@@ -1683,6 +1986,8 @@ func _halftime(r: Dictionary) -> void:
 	# animações reduzidas). A escolha do intervalo continua igual logo depois.
 	var msh: MatchEngine = GameManager.match_session
 	flow.mark("HALF_TIME")
+	_state_force = "INTERVALO"
+	_refresh_state()
 	if msh != null and not _ht_scene_done:
 		_ht_scene_done = true
 		flow.begin("HALF_TIME")
@@ -1695,11 +2000,16 @@ func _halftime(r: Dictionary) -> void:
 	h.add_child(UI.portrait(Assets.npc("coach", "determinado"), 96, UI.BLUE))
 	h.add_child(UI.label(r.t, UI.FS - 1))
 	c.add_child(h)
+	var hts := UI.label("1º TEMPO · " + stats_text(), 15, Color(1, 1, 1, 0.8), true)
+	hts.name = "EstatisticasIntervalo"
+	c.add_child(hts)
 	for i in r.opts.size():
 		var n: int = i
 		c.add_child(UI.option(r.opts[i][0], "", func():
 			var t := ms.halftime(n)
 			flow.mark("SECOND_HALF")
+			_state_force = ""
+			_refresh_state()
 			_add_line({"m": 46, "t": t})
 			if is_instance_valid(pitch) and pitch.live:
 				pitch.kickoff(1)
@@ -1717,6 +2027,8 @@ func _finish() -> void:
 		if lt.has_meta("lower_third"): lt.queue_free()   # fim de jogo: tarjas de lance saem de cena
 	FX.faixa(main.overlay, "fim", main.size.y * 0.16, 1.0)
 	flow.mark("FULL_TIME")
+	_state_force = "ENCERRADA"
+	_refresh_state()
 	var narr: Array = []
 	for it in GameManager.match_session.narr:
 		narr.append("%s' %s" % [MatchEngine.mlabel(it), it.t])

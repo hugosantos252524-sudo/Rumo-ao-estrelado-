@@ -1803,6 +1803,26 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 114. Versão 25.2 (estatísticas ao vivo)
+
+- `match_screen.gd`: `live_stats(narr)` (estática) conta finalizações, gols e cartões de cada lado a partir dos itens da narração (`goal`, `chance`, itens do jogador por `kind`/`fx`, "adversário marca", expulsão do adversário). `stats_text()` junta isso com `ms.st` (G, A, passes-chave, desarmes). Nó `PainelEstatisticas` na central da narração, atualizado em `_add_line()`; `EstatisticasIntervalo` no painel do intervalo.
+- `match_engine.gd`: o item da narração do lance do jogador guarda `kind` (shot, pass, dribble, def, hold, pen). A sessão da partida não é gravada no save.
+- `narrated_match_test`: 3 verificações novas (contagem com narração montada, painel na tela, gols narrados = placar).
+- `_pre_kickoff()`: sem minicampo, etapa `TEAM_ALIGNMENT` com o aviso "OS TIMES SE ALINHAM" (0,9 s, pula com toque; não no Turbo nem com animações reduzidas). Antes o apito vinha colado na entrada 3D (o `p3d_stadium_shots` acusou a etapa faltando e a cena ainda saindo).
+- Save: nada muda (SAVE_VERSION igual).
+
+## 113. Versão 25.1 (partida narrada)
+
+- `match_screen.gd`: `legacy_pitch()` (estática) lê `SaveManager.settings.match_pitch2d` (padrão `false`, sem botão: chave de reversão). Com ela desligada, `_live()` monta `_narration_card()` (nó `CentralNarracao`, feed `Narracao` com até `FEED_MAX` = 7 cartões `_line_card()`) no lugar de `_legacy_pitch_card()` (o minicampo de antes, intacto). `_live_kick()` concentra o início/retomada da partida.
+- `line_kind(it)`: tipo, lado e time de cada item da narração (GOL, JOGADA, CHANCE, SEU LANCE, CARTÃO, ARBITRAGEM, SUBSTITUIÇÃO, NARRAÇÃO); o cartão guarda `tag` e `side` como meta.
+- `_live_play()` sem minicampo chama `_narrated_play()`: o relógio corre até o próximo acontecimento (pula com toque, respeita a pausa) e, no lance do jogador, mostra o aviso "SUA VEZ!".
+- Estado no placar: `_make_state_lbl()` (nó `EstadoPartida`), `state_text()`, `_refresh_state()` em `_set_min()` e `_set_paused()`; INTERVALO e ENCERRADA forçados no intervalo e no fim.
+- Pré-jogo: `_lineup_list()` (nó `EscalacaoLista`) com os dados de `Lineups.mine()` no lugar do `PitchView` de escalação.
+- `_choose_inner()`: o resultado do lance não depende mais do minicampo (todas as chamadas a `pitch` protegidas por `is_instance_valid`).
+- Testes: `narrated_match_test` (novo, carreira de teste no slot 3, save restaurado). O bloco da partida no `test_runner` roda com a chave de reversão ligada (valida o minicampo antigo). Em `hub2_shots`, as verificações "campo ampliado" e "narração recolhe no lance" valem só na reversão; na partida narrada verificam a central na tela e a barra de pressão recolhida.
+- `PitchView` continua no projeto (treino, replay, pênaltis, falta, escalação animada e laboratório usam).
+- Save: nada muda (SAVE_VERSION igual; `match_pitch2d` é configuração, não save de carreira, e não é gravada por padrão).
+
 ## 112. Versão 25.0 (consistência da partida)
 
 - `pixel3d_play_lab.gd`: `_shot_with_keeper(to, dur, anim, gk_to, id)` lança a bola primeiro (tween sem await) e só depois de `GK_REACT` (0,15 s; no máximo 45% do voo) toca a animação do goleiro e o desloca durante o resto do voo. `gk_reacts` guarda o atraso medido (ms) para os testes. Usado nos chutes de ASSISTENCIA e GOL da construção e no GOLEIRO e GOL_SOFRIDO da defesa (`pixel3d_defense_lab.gd`). O voo da bola na defesa passou de 0,32 s para 0,42 s.

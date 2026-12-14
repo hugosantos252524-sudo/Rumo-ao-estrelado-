@@ -149,8 +149,13 @@ func _ready() -> void:
 		if main.modal_open: main.close_modal()
 	await _wait(1.5)
 	_check(not main.top.visible and not main.nav.get_parent().visible and main.imm.profile == "partida", "ao vivo: sem cabeçalho do perfil e sem navegação (perfil partida)", main.imm.profile)
-	var pitch: Control = main.current.pitch
-	_check(is_instance_valid(pitch) and pitch.get_parent().custom_minimum_size.y >= 420, "campo ampliado (antes 330 px)", str(pitch.get_parent().custom_minimum_size.y) if is_instance_valid(pitch) else "-")
+	# v25.1: sem minicampo 2D a partida é a central da narração; o campo ampliado só vale na reversão
+	if main.current.legacy_pitch():
+		var pitch: Control = main.current.pitch
+		_check(is_instance_valid(pitch) and pitch.get_parent().custom_minimum_size.y >= 420, "campo ampliado (antes 330 px)", str(pitch.get_parent().custom_minimum_size.y) if is_instance_valid(pitch) else "-")
+	else:
+		var cn: Node = main.current.find_child("CentralNarracao", true, false)
+		_check(cn != null and (cn as Control).is_visible_in_tree() and main.current.pitch == null, "partida narrada: central da narração na tela e sem minicampo 2D")
 	_check(main.current.find_child("BtnPausa", true, false) != null and main.current.find_child("CartaoJogador", true, false) != null, "placar compacto com pausa e cartão do jogador no campo")
 	_check(main.current.score_lbl.get_global_rect().size.y < 120, "placar compacto")
 	await _shot("12_partida_ao_vivo")
@@ -158,7 +163,10 @@ func _ready() -> void:
 	_check(sr.position.y >= 0.0 and sr.end.y <= get_viewport().get_visible_rect().size.y, "jogo corrido: o placar continua na tela", str(sr.position.y))
 	await _wait_decision(40.0)
 	if main.modal_open: main.close_modal()
-	_check(not main.current._feed_card.visible, "lance decisivo: narração e pressão recolhem (interface reduzida)")
+	if main.current.legacy_pitch():
+		_check(not main.current._feed_card.visible, "lance decisivo: narração e pressão recolhem (interface reduzida)")
+	else:
+		_check(main.current._feed_card.visible and not main.current._mom_bar.visible, "lance decisivo: a narração fica e a barra de pressão recolhe")
 	await _scroll_to(main.current, 0)
 	await _shot("13_lance_decisivo")
 	# pausa pelo botão II

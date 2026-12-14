@@ -2,6 +2,26 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 25.2 (14/12/2026): estatísticas ao vivo na narração
+
+- A central da narração ganhou um painel de estatísticas: finalizações dos dois times e o seu jogo (gols, assistências, passes-chave e desarmes), atualizado a cada lance.
+- No intervalo, o painel mostra como foi o 1º tempo.
+- Os números saem só do que foi narrado (gols, chances, os seus chutes e pênaltis, assistências), então sempre batem com o placar.
+- Antes do apito, um momento curto "OS TIMES SE ALINHAM" (a partida narrada pulava o alinhamento depois da entrada em campo 3D).
+- Esta versão traz junto a partida narrada da 25.1 (que não saiu em APK separado).
+- Nada muda no save. As suas carreiras continuam como estavam.
+
+## 25.1 (14/12/2026): partida narrada (sem o minicampo 2D)
+
+- A partida agora é contada pela CENTRAL DA NARRAÇÃO: cada acontecimento vira um cartão com o minuto, o tipo (GOL, JOGADA, CHANCE, SEU LANCE, CARTÃO, ARBITRAGEM, SUBSTITUIÇÃO), o time e o texto do narrador. Os mais recentes ficam na tela (até 7).
+- O minicampo 2D saiu da partida. Os lances do seu atleta continuam abrindo as cenas 3D (finalização, jogada, defesa, falta).
+- Quando a bola chega ao seu atleta, a narração avisa "SUA VEZ!" antes de o lance abrir.
+- O placar mostra o estado da partida: AO VIVO · 1º TEMPO, 2º TEMPO, PRORROGAÇÃO, INTERVALO, PAUSADA ou ENCERRADA.
+- Pré-jogo: a escalação aparece em lista (posição, número, nome e força dos 11 titulares, e os reservas embaixo), com o seu atleta destacado.
+- Toque na narração para adiantar até o próximo acontecimento.
+- O minicampo 2D continua no jogo (treinos e cenas que o usam) e pode voltar na partida por uma chave interna de segurança. Nada foi apagado.
+- Nada muda no save. As suas carreiras continuam como estavam.
+
 ## 25.0 (14/12/2026): partida mais justa (goleiro, gols do adversário e lances 3D)
 
 - Goleiro: nas cenas 3D de defesa e de jogada, ele só reage depois que a bola sai do pé (tempo de reação de cerca de 0,15 s). Antes do chute ele pode se posicionar, mas não mergulha mais numa bola que ainda não foi chutada, nem "teleporta" até ela.

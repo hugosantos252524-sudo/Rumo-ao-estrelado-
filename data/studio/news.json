@@ -1,12 +1,28 @@
 {
  "news": [
   {
+   "id": "update_252",
+   "version": "25.2",
+   "type": "update",
+   "title": "Atualização 25.2: estatísticas ao vivo",
+   "date": "2026-12-14",
+   "featured": true,
+   "body": "Estatísticas ao vivo!\n\n• A central da narração mostra as finalizações dos dois times.\n• Acompanhe o seu jogo: gols, assistências, passes-chave e desarmes.\n• No intervalo, o resumo do 1º tempo.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
+   "id": "update_251",
+   "version": "25.1",
+   "type": "update",
+   "title": "Atualização 25.1: partida narrada",
+   "date": "2026-12-14",
+   "body": "A partida agora é narrada!\n\n• Central da narração: cada lance vira um cartão com minuto, tipo e time.\n• O minicampo 2D saiu da partida. Os seus lances continuam em 3D, com o aviso \"SUA VEZ!\".\n• O placar mostra se é 1º tempo, 2º tempo, intervalo, pausa ou fim de jogo.\n• Escalação em lista no pré-jogo, com você em destaque.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_250",
    "version": "25.0",
    "type": "update",
    "title": "Atualização 25.0: partida mais justa",
    "date": "2026-12-14",
-   "featured": true,
    "body": "Partidas mais justas!\n\n• O goleiro só reage depois do chute: nada de defesa antes da bola sair do pé.\n• Os gols da simulação não saem mais colados, e cada um vem com a jogada narrada antes.\n• Enquanto você joga um lance, a partida espera: o placar não muda por fora e nada é contado duas vezes.\n\nAs suas carreiras continuam como estavam."
   },
   {
