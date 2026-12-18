@@ -523,7 +523,9 @@ func restart() -> void:
 	_touching = false
 	_pts = PackedVector2Array()
 	_gk = {"phase": "wait"}
-	ball.place(ball_spot)
+	_cross_t = 0.0
+	_head_started = false
+	ball.place(cross_from if header else ball_spot)
 	shooter.position = run_start
 	shooter.rotation = Vector3.ZERO
 	shooter.look_at(Vector3(ball_spot.x, 0, ball_spot.z - 6.0), Vector3.UP)
@@ -630,12 +632,15 @@ func _kick_seq(id: int) -> void:
 	_power_bg.visible = false
 	_reticle.visible = false
 	_preview.visible = false
-	_phase = "runup"
+	_phase = "cross" if header else "runup"
 	_run_t = 0.0
+	_cross_t = 0.0
+	_head_started = false
 	_run_from = shooter.position
 	shooter.play("corrida", 0.1)
 	shooter.look_at(kick_spot + (kick_spot - _run_from), Vector3.UP)
 	_aim_flat = Vector3(float(shot.target.x) * 0.5 + ball_spot.x * 0.5, 0, -2.0)
+	if header: _sfx("kick", -5.0, 1.15)   # o cruzamento sai da ponta
 	# até sair um resultado (ou o tempo do lance acabar)
 	var t0 := Time.get_ticks_msec()
 	while result == "":
@@ -763,6 +768,13 @@ func _sim_step(dt: float) -> void:
 	shooter.step(dt)
 	keeper.step(dt)
 	match _phase:
+		"cross":
+			_cross_step(dt)
+		"head_after":
+			_kick_t += dt
+			if _kick_t > 0.75:
+				_phase = "after"
+				shooter.play("idle", 0.2)
 		"runup":
 			_run_t += dt
 			var k := clampf(_run_t / RUN_TIME, 0.0, 1.0)
@@ -799,7 +811,29 @@ func _sim_step(dt: float) -> void:
 		_keeper_react()
 	_keeper_step(dt)
 	# v22.3: na partida o goleiro só encosta na bola quando o motor decidiu DEFESA
-	ball.step(dt, _keeper_points() if not _saved and (not match_mode or forced == "DEFESA") else [])
+	if _phase != "cross":
+		ball.step(dt, _keeper_points() if not _saved and (not match_mode or forced == "DEFESA") else [])
+
+## v25.4: o cruzamento voa da ponta até a cabeça do herói, que corre e salta no tempo certo;
+## a cabeçada sai da altura em que a testa encontrou a bola (a física do chute segue igual daí em diante).
+func _cross_step(dt: float) -> void:
+	_cross_t += dt
+	var run_end := CROSS_TIME - P3DRig.HEAD_HIT
+	var kr := clampf(_cross_t / maxf(run_end, 0.05), 0.0, 1.0)
+	shooter.position = _run_from.lerp(kick_spot, kr)
+	if kr >= 1.0 and not _head_started:
+		_head_started = true
+		shooter.look_at(_aim_flat, Vector3.UP)
+		shooter.play("cabeceio", 0.05)
+	var k := clampf(_cross_t / CROSS_TIME, 0.0, 1.0)
+	var hit := kick_spot + Vector3(0.0, 2.0, -0.1)
+	ball.place(cross_from.lerp(hit, k) + Vector3(0.0, CROSS_APEX * 4.0 * k * (1.0 - k), 0.0))
+	if k >= 1.0:
+		head_hit = shooter.head_point()
+		ball.place(head_hit)
+		_phase = "head_after"
+		_kick_t = 0.0
+		_launch()
 
 ## v24.4: apito e bandeira na hora do chute; o lance já não vale (a bola pode até entrar).
 func _call_offside() -> void:
@@ -811,15 +845,18 @@ func _call_offside() -> void:
 func _launch() -> void:
 	_launched = true
 	_launch_time = _sim_time
-	var v := P3DShot.launch(ball.position, shot.target, float(shot.speed), float(shot.curve))
-	ball.kick(v, float(shot.curve))
+	# v25.4: cabeçada sai mais lenta que um chute e sem efeito
+	var spd := clampf(float(shot.speed) * 0.72, 13.0, 21.0) if header else float(shot.speed)
+	var crv := 0.0 if header else float(shot.curve)
+	var v := P3DShot.launch(ball.position, shot.target, spd, crv)
+	ball.kick(v, crv)
 	_react_delay = 0.17 + rng.randf_range(0.0, 0.06)
 	if forced == "GOL": _react_delay = 0.28 + rng.randf_range(0.0, 0.08)
 	elif forced == "DEFESA": _react_delay = 0.1
 	var pw := float(shot.power)
 	_sfx("kick", 2.0, 0.9 + pw * 0.25)
 	_sfx("whoosh", -6.0, 0.8 + pw * 0.4)
-	_burst("dust", ball.position, 1.0)
+	if not header: _burst("dust", ball.position, 1.0)
 	_kick_shake(0.08 + pw * 0.12)
 	_chase_pos = cam.global_position
 	_cam("chase", 0.35)
@@ -1282,6 +1319,8 @@ func _shot_xf(n: String, dt: float) -> Array:
 			var c := sp.lerp(ball_spot, 0.45) + Vector3(0, 0.75, 0)
 			return [_look(c + Vector3(sin(ang) * 8.0, 1.05, cos(ang) * 8.0), c), 44.0]
 		"swipe":
+			# v25.4: no cabeceio a câmera recua e sobe: o herói (que vai correr para a bola) e o gol no quadro
+			if header: return [_look(ball_spot + Vector3(-0.4, 3.6, 10.2), Vector3(0.0, -0.9, 0.0)), 50.0]
 			match cam_mode:
 				# câmera por cima do ombro: a bola fica acima dos botões e o gol no terço de cima
 				1: return [_look(Vector3(0.6, 7.5, ball_spot.z + 9.0), Vector3(-0.8, 0.0, 10.0)), 46.0]
@@ -1483,6 +1522,15 @@ var types: Array = []
 var cine := true
 var fx_k := 1.0
 var _skip_all := false
+## v25.4: cabeceio em 3D. O companheiro cruza da ponta, o herói corre, salta e cabeceia na hora em que
+## a bola chega. O gesto escolhe o canto; o MatchEngine continua decidindo se foi gol (igual ao chute).
+var header := false
+var cross_from := Vector3.ZERO
+var head_hit := Vector3.ZERO       # onde a testa encontrou a bola no último cabeceio (testes)
+var _cross_t := 0.0
+var _head_started := false
+const CROSS_TIME := 0.95
+const CROSS_APEX := 3.4
 var _panel: PanelContainer
 var _caption: Label
 var _scoreboard: Control
@@ -1507,6 +1555,7 @@ func play_match(opts: Dictionary) -> void:
 	ctrl = String(opts.get("ctrl", "deslizar"))
 	types = (opts.get("types", []) as Array).duplicate()
 	shot_type = String(opts.get("type", types[0] if not types.is_empty() else "colocado"))
+	header = shot_type == "cabeceio" and String(opts.get("kind", "shot")) != "pen"
 	cine = bool(opts.get("cine", true))
 	fx_k = clampf(float(opts.get("fx", 1.0)), 0.0, 1.0)
 	scorer = String(opts.get("scorer", ""))
@@ -1548,6 +1597,14 @@ func _apply_atmos(opts: Dictionary) -> void:
 	if _caption: _caption.offset_top = 62 if txt != "" else 34
 
 func _place_for(kind: String) -> void:
+	if header:
+		# a cabeçada sai da área (entre a marca do pênalti e a pequena área); o cruzamento vem de uma ponta
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		ball_spot = Vector3(rng.randf_range(-2.2, 2.2), P3DBall.R, rng.randf_range(6.8, 9.6))
+		kick_spot = Vector3(ball_spot.x, 0.0, ball_spot.z + 0.12)
+		run_start = kick_spot + Vector3(-side * 0.8, 0.0, 2.3)
+		cross_from = Vector3(side * 17.0, P3DBall.R, rng.randf_range(3.5, 8.5))
+		return
 	if kind == "pen":
 		ball_spot = Vector3(0.0, P3DBall.R, 11.0)
 	else:
@@ -1737,8 +1794,10 @@ func _match_fast() -> void:
 	_reticle.visible = false
 	_preview.visible = false
 	_set_stage("D")
-	_phase = "runup"
+	_phase = "cross" if header else "runup"
 	_run_t = 0.0
+	_cross_t = 0.0
+	_head_started = false
 	_run_from = shooter.position
 	_aim_flat = Vector3(float(shot.target.x) * 0.5 + ball_spot.x * 0.5, 0, -2.0)
 	_fast_forward()
@@ -1771,7 +1830,10 @@ func _run_match(id: int) -> void:
 	_show_controls(true)
 	_hint.anchor_top = 0.14 if _type_row == null or not _type_row.visible else 0.2
 	_hint.anchor_bottom = _hint.anchor_top
-	_hint.text = "TOQUE NO CANTO PARA CHUTAR" if (ctrl == "toque" and resolver.is_valid()) else "DESLIZE O DEDO PARA CHUTAR"
+	if header:
+		_hint.text = "TOQUE NO CANTO PARA CABECEAR" if (ctrl == "toque" and resolver.is_valid()) else "DESLIZE PARA ONDE VAI CABECEAR"
+	else:
+		_hint.text = "TOQUE NO CANTO PARA CHUTAR" if (ctrl == "toque" and resolver.is_valid()) else "DESLIZE O DEDO PARA CHUTAR"
 	_hint.visible = true
 	var t0 := Time.get_ticks_msec()
 	var wait := TOUCH_WAIT if ctrl == "toque" else SWIPE_WAIT

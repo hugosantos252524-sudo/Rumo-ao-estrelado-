@@ -2,6 +2,15 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 25.4 (14/12/2026): cabeceio em 3D
+
+- Cabeceio agora é jogado em 3D: o companheiro cruza da ponta, o seu jogador corre, salta e cabeceia na hora em que a bola chega. Você desliza o dedo (ou toca no canto) para escolher onde a cabeçada vai.
+- No escanteio, atacar a bola na área também vira a cabeçada em 3D.
+- Animação nova de cabeceio: salto de verdade, braços abertos e a cabeça batendo na bola.
+- Quem decide se foi gol continua sendo o motor da partida; a cena só mostra o resultado. O gesto escolhe o canto.
+- Com a chave de reversão do minicampo antigo, o cabeceio fica como antes.
+- Nada muda no save. As suas carreiras continuam como estavam.
+
 ## 25.3 (14/12/2026): narração com nomes e APK mais leve
 
 - A narração das chances agora cita os jogadores: em vez de "o atacante adversário", "o goleiro do seu time" ou "o companheiro", aparece o nome de quem está em campo (do seu elenco e do elenco do adversário).

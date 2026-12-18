@@ -4550,7 +4550,15 @@ func _v223_tests(main: Node) -> void:
 	ok(bool(ci.ok) and String(ci.base) == "rasteiro" and (ci.types as Array).has("rasteiro"), "chance de chute detectada: vira finalização 3D", str(ci))
 	ok(not bool(B.can_interact(m0, 1).ok), "passe não vira finalização 3D")
 	m0.cur = {"m": 30, "dec": ["Cruzamento.", [["Cabecear no canto", "shot", "for", 0.2]]]}
-	ok(not bool(B.can_interact(m0, 0).ok), "cabeceio fica no minicampo")
+	# v25.4: o cabeceio ganhou cena 3D própria (cruzamento, salto e cabeçada); o comportamento antigo
+	# (cabeceio fora do 3D) continua valendo na chave de reversão do minicampo 2D
+	var ch := B.can_interact(m0, 0)
+	ok(bool(ch.ok) and String(ch.base) == "cabeceio" and ch.types == ["cabeceio"], "v25.4: cabeceio vira cabeçada 3D", str(ch))
+	SaveManager.settings.match_pitch2d = true
+	ok(not bool(B.can_interact(m0, 0).ok), "cabeceio fica no minicampo (na reversão do minicampo 2D)")
+	SaveManager.settings.erase("match_pitch2d")
+	m0.cur = {"m": 30, "sp": "escanteio", "dec": ["Escanteio.", [["Atacar a segunda trave", "shot", "fin", 0.2], ["Ficar na entrada da área para a sobra", "pass", "vis", 0.55]]]}
+	ok(String(B.can_interact(m0, 0).base) == "cabeceio" and bool(B.can_interact(m0, 0).ok) and not bool(B.can_interact(m0, 1).ok), "v25.4: no escanteio, atacar a bola vira cabeçada 3D; ficar para a sobra não")
 	m0.cur = {"m": 30, "sp": "falta", "dec": dec}
 	ok(not bool(B.can_interact(m0, 0).ok), "falta segue no minigame próprio")
 	m0.cur = {"m": 30, "dec": dec}

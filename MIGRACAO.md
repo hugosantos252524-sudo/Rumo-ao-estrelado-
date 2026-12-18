@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 116. Versão 25.4 (cabeceio em 3D)
+
+- `pixel3d_match_bridge.gd` (`can_interact`): cabeceio e a finalização do escanteio deixam de ser recusados; no escanteio, opções de chute viram `cabeceio`. Na reversão (`match_pitch2d`) o cabeceio continua fora do 3D.
+- `pixel3d_goal_lab.gd`: modo `header` (tipo `cabeceio`). `_place_for` põe a cabeçada dentro da área e o cruzamento numa ponta (`cross_from`); fase nova `cross` (`_cross_step`): a bola voa em curva até a cabeça em `CROSS_TIME`, o herói corre e começa o salto `HEAD_HIT` segundos antes; a cabeçada sai de `shooter.head_point()` com velocidade menor e sem efeito. Resultado continua imposto pelo MatchEngine (`_resolve` uma vez).
+- `p3d_rig.gd`: animação `cabeceio` (poses `P_HEAD_UP`, `P_HEAD_HIT`, com `_air`, em `GROUNDED`), `HEAD_HIT` e `head_point()`.
+- Testes: `header3d_test` novo; `test_runner` troca a verificação "cabeceio fica no minicampo" pela regra nova (cabeçada 3D), mantendo a antiga na chave de reversão, e cobre o escanteio.
+- Save: nada muda (SAVE_VERSION igual).
+
 ## 115. Versão 25.3 (nomes na narração)
 
 - `match_engine.gd`: `_named(t, side)` troca termos genéricos das chances (`NAME_US`, `NAME_OPP`) por nomes do elenco certo (`_pick_name(role)`, papéis em `ROLE_POS`). Seu elenco: `s.squad` (não na Seleção). Adversário: só o elenco já guardado em `s.opp_sq[opp]` (`_opp_xi()`): nada é criado no save. Só usa `nrng`. Gol do adversário: `GOAL_OPP_N` com `{w}` quando há autor; `who` do item da narração.

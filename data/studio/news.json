@@ -1,12 +1,20 @@
 {
  "news": [
   {
+   "id": "update_254",
+   "version": "25.4",
+   "type": "update",
+   "title": "Atualização 25.4: cabeceio em 3D",
+   "date": "2026-12-14",
+   "featured": true,
+   "body": "Agora você cabeceia em 3D!\n\n• O companheiro cruza, você corre, salta e escolhe o canto com o dedo.\n• No escanteio, atacar a bola na área vira cabeçada em 3D.\n• Animação nova de cabeceio.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_253",
    "version": "25.3",
    "type": "update",
    "title": "Atualização 25.3: narração com nomes",
    "date": "2026-12-14",
-   "featured": true,
    "body": "A narração ficou pessoal!\n\n• As chances citam os jogadores pelo nome, do seu time e do adversário.\n• O gol do adversário tem autor.\n• Aplicativo mais leve: cerca de 13 MB a menos.\n\nAs suas carreiras continuam como estavam."
   },
   {

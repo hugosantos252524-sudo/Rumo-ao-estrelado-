@@ -83,12 +83,12 @@ static func can_interact(ms: MatchEngine, idx: int) -> Dictionary:
 	if sp == "falta":
 		out.reason = "falta tem minigame próprio"
 		return out
-	if sp == "escanteio":
-		out.reason = "cabeçada de escanteio fica no minicampo"
-		return out
 	out.base = type_of(String(o[0]), is_pen)
-	if out.base == "cabeceio":
-		out.reason = "cabeceio fica no minicampo"
+	# v25.4: cabeceio (e a cabeçada do escanteio) agora tem cena 3D própria: cruzamento, salto e cabeçada.
+	# Na chave de reversão do minicampo 2D (match_pitch2d) fica como antes.
+	if sp == "escanteio" and not is_pen: out.base = "cabeceio" if out.base in ["cabeceio", "colocado", "forte"] else out.base
+	if (sp == "escanteio" or out.base == "cabeceio") and bool(SaveManager.settings.get("match_pitch2d", false)):
+		out.reason = "cabeceio fica no minicampo (reversão)"
 		return out
 	if not Lance3D.enabled():
 		out.reason = "lances 3D desligados"

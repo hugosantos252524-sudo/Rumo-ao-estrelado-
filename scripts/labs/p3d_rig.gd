@@ -252,7 +252,7 @@ const SOLE := Vector3(0, -0.425, -0.05)
 const GROUND_Y := -0.015
 ## Animações paradas que ficam com os pés no chão (sem flutuar); "_air" nas poses marca um salto de verdade.
 const GROUNDED := ["idle", "preparo", "comemora", "lamento", "aplaude", "taca", "taca_loop", "pula", "vitoria", "alonga", "pose", "giro", "espera",
-	"cruza_bracos", "aponta", "aviao", "silencio", "danca"]
+	"cruza_bracos", "aponta", "aviao", "silencio", "danca", "cabeceio"]
 ## Fase 9: comemorações de gol disponíveis (a cena do gol escolhe uma pelo tipo de gol).
 const CELEBRATIONS := ["comemora", "joelhos", "cruza_bracos", "aponta", "vitoria", "pula", "aviao", "silencio", "danca"]
 
@@ -291,7 +291,13 @@ func play(n: String, blend := 0.12) -> void:
 const ANIM_EXPR := {"comemora": "comemorando", "pula": "comemorando", "taca": "comemorando", "taca_loop": "comemorando",
 	"vitoria": "comemorando", "joelhos": "comemorando", "aviao": "comemorando", "silencio": "confiante", "danca": "sorrindo", "aponta": "comemorando", "cruza_bracos": "confiante", "aplaude": "sorrindo", "lamento": "triste", "chute": "determinado", "sprint": "determinado",
 	"drible": "determinado", "passe": "determinado", "bote": "determinado", "carrinho": "determinado", "queda": "bravo",
-	"preparo": "determinado", "alonga": "serio", "pose": "confiante"}
+	"preparo": "determinado", "cabeceio": "determinado", "alonga": "serio", "pose": "confiante"}
+
+## v25.4: ponto da testa no mundo (onde a bola encontra a cabeça no cabeceio).
+func head_point() -> Vector3:
+	var h: Node3D = j.get("head")
+	if h == null: return global_position + Vector3(0, 1.75, 0)
+	return h.global_position + h.global_transform.basis.y * 0.14 - global_transform.basis.z * 0.08
 
 func current() -> String:
 	return ap.current_animation if ap else ""
@@ -410,6 +416,13 @@ const P_CROUCH := {"leg_l": Vector3(0.7, 0, 0), "shin_l": Vector3(-1.2, 0, 0), "
 	"spine": Vector3(-0.3, 0, 0), "arm_l": Vector3(0.3, 0, -0.5), "arm_r": Vector3(0.3, 0, 0.5), "_y": -0.28}
 const P_JUMP := {"leg_l": Vector3(0.25, 0, 0), "shin_l": Vector3(-0.5, 0, 0), "leg_r": Vector3(0.1, 0, 0), "shin_r": Vector3(-0.6, 0, 0),
 	"arm_l": Vector3(0, 0, -2.7), "arm_r": Vector3(0, 0, 2.7), "head": Vector3(-0.25, 0, 0), "_y": 0.42}
+## v25.4: cabeceio de verdade (salto com os braços abertos, o corpo arma para trás e a cabeça bate na bola)
+const P_HEAD_UP := {"leg_l": Vector3(0.55, 0, 0), "shin_l": Vector3(-1.05, 0, 0), "leg_r": Vector3(0.15, 0, 0), "shin_r": Vector3(-0.7, 0, 0),
+	"arm_l": Vector3(0.2, 0, -1.25), "arm_r": Vector3(0.2, 0, 1.25), "fore_l": Vector3(0.3, 0, 0), "fore_r": Vector3(0.3, 0, 0),
+	"spine": Vector3(0.22, 0, 0), "head": Vector3(-0.4, 0, 0)}
+const P_HEAD_HIT := {"leg_l": Vector3(0.35, 0, 0), "shin_l": Vector3(-0.8, 0, 0), "leg_r": Vector3(-0.1, 0, 0), "shin_r": Vector3(-0.5, 0, 0),
+	"arm_l": Vector3(0.5, 0, -1.0), "arm_r": Vector3(0.5, 0, 1.0), "fore_l": Vector3(0.6, 0, 0), "fore_r": Vector3(0.6, 0, 0),
+	"spine": Vector3(-0.42, 0, 0), "head": Vector3(0.42, 0, 0)}
 
 ## v22.9: poses das animações novas do jogador criado (mesmo esqueleto de todas as outras)
 const P_SPRINT_A := {"_hr": Vector3(0, -0.13, 0), "spine": Vector3(-0.42, 0.24, 0), "head": Vector3(0.3, -0.11, 0), "leg_l": Vector3(1.15, 0, 0), "shin_l": Vector3(-0.6, 0, 0),
@@ -725,6 +738,8 @@ func _make_lib() -> AnimationLibrary:
 		_add(lib, "taca", [[0.0, P_IDLE], [0.3, P_CROUCH], [0.6, P_TROPHY.merged({"_e": "out"})], [1.0, P_TROPHY2], [1.4, P_TROPHY], [1.8, P_TROPHY2]], 1.8, false)
 		_add(lib, "taca_loop", [[0.0, P_TROPHY], [0.4, P_TROPHY2], [0.8, P_TROPHY]], 0.8, true)
 		_add(lib, "pula", [[0.0, P_CROUCH], [0.2, P_JUMP.merged({"_e": "out", "_air": 0.3})], [0.42, P_CEL_UP.merged({"_air": 0.22})], [0.6, P_CROUCH.merged({"_e": "in"})]], 0.6, true, "ritmo")
+		_add(lib, "cabeceio", [[0.0, P_CROUCH], [0.16, P_HEAD_UP.merged({"_e": "out", "_air": 0.4})], [HEAD_HIT, P_HEAD_HIT.merged({"_e": "snap", "_air": 0.48})],
+			[0.56, P_HEAD_HIT.merged({"_air": 0.2})], [0.78, P_CROUCH.merged({"_e": "in"})], [0.95, P_IDLE]], 0.95, false)
 		# v22.9 (Player Creator 2.0): arrancada, giro, passe, drible, vitória, alongamento e pose
 		_add(lib, "sprint", [[0.0, P_SPRINT_A], [0.12, P_RUN_B2], [0.24, mirror(P_SPRINT_A)], [0.36, mirror(P_RUN_B2)], [0.48, P_SPRINT_A]], 0.48, true)
 		_add(lib, "giro", [[0.0, P_IDLE], [0.3, P_TURN.merged({"_hr": Vector3(0, 2.094, 0), "_e": "in"})],
@@ -748,3 +763,5 @@ func _make_lib() -> AnimationLibrary:
 
 ## Momento em que o pé encontra a bola dentro da animação "chute".
 const KICK_HIT := 0.27
+## v25.4: momento em que a testa encontra a bola dentro da animação "cabeceio" (no alto do salto).
+const HEAD_HIT := 0.32
