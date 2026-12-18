@@ -3,3 +3,14 @@
 QUARENTENA_ASSETS/*
 !QUARENTENA_ASSETS/README.md
 !QUARENTENA_ASSETS/.gdignore
+
+# === Claude Code Game Studios (arquivos locais, nunca vão para o GitHub) ===
+.claude/settings.local.json
+CLAUDE.local.md
+project.local.yaml
+production/session-logs/
+production/session-state/
+.scratch/
+.claude/agent-memory/
+.claude/worktrees/
+docs/consistency-failures.md
