@@ -2,6 +2,13 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 25.5 (19/12/2026): polimento
+
+- Disputa de pênaltis: o cobrador não cobre mais a legenda ("Empate! Vai para os pênaltis...").
+- Treino de reflexo: o aviso ERROU / BOA! / PERFEITO! sobe a partir do campo e não cobre mais "Repetição 1 de 3".
+- Novo teste de coerência: em 60 partidas simuladas, os melhores momentos e a narração nunca mostram mais gols que o placar (181 verificações). Também roda no GitHub.
+- Nada muda nos saves (SAVE_VERSION igual).
+
 ## 25.4 (14/12/2026): cabeceio em 3D
 
 - Cabeceio agora é jogado em 3D: o companheiro cruza da ponta, o seu jogador corre, salta e cabeceia na hora em que a bola chega. Você desliza o dedo (ou toca no canto) para escolher onde a cabeçada vai.

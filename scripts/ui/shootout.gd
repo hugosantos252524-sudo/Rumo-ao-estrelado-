@@ -569,7 +569,15 @@ static func run(main: Node, s: Dictionary, opp: String, team_s: float, opp_s: fl
 	var kc: Array = Data.team_colors(club)
 	view.kit = kc[0]
 	v.add_child(view)
+	# v25.5: o cobrador começa abaixo da borda do campo (pés em 1,1 x a altura): reserva esse espaço
+	# para o corpo dele não cobrir a legenda da disputa.
+	var feet_gap := Control.new()
+	feet_gap.name = "EspacoCobrador"
+	feet_gap.custom_minimum_size.y = Shootout.H * 0.1 + 6.0
+	feet_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(feet_gap)
 	var info := UI.label("", UI.FS - 2, UI.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER)
+	info.name = "LegendaPenaltis"
 	info.custom_minimum_size.y = 64
 	v.add_child(info)
 	var choice := UI.hbox(10)

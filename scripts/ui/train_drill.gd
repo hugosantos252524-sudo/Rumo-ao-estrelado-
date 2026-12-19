@@ -402,7 +402,7 @@ static func run(main: Node, k: String, ints: int) -> int:
 		(dl[i] as Label).add_theme_color_override("font_color", fb[1])
 		FX.punch(dl[i], 1.5)
 		var at: Vector2 = game.get_global_transform() * (game.size / 2.0) - main.overlay.get_global_transform().origin
-		FX.float_text(main.overlay, String(fb[0]), at - Vector2(70, 40), fb[1], 40)
+		FX.float_text(main.overlay, String(fb[0]), at + Vector2(0, 30), fb[1], 40)   # v25.5: sobe do centro do campo sem cobrir "Repetição"
 		if hit > 0:
 			score += 1
 			AudioManager.sfx("level" if hit == 2 else "click")

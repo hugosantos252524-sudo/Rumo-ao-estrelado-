@@ -1,6 +1,15 @@
 {
  "news": [
   {
+   "id": "update_255",
+   "version": "25.5",
+   "type": "update",
+   "title": "Atualização 25.5: acabamento",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "Pequenos acertos de tela:\n\n• Na disputa de pênaltis, o cobrador não cobre mais a legenda.\n• No treino de reflexo, o aviso de acerto ou erro não cobre mais o contador de repetições.\n• Mais um teste automático confere que os melhores momentos sempre batem com o placar.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_254",
    "version": "25.4",
    "type": "update",

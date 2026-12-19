@@ -45,6 +45,9 @@ jobs:
       - name: test_runner (verificações de regras, saves e sistemas)
         run: timeout 900 godot --headless --path . scenes/tests/test_runner.tscn 2>&1 | tee test_runner.log; test ${PIPESTATUS[0]} -eq 0
 
+      - name: Coerência placar x melhores momentos (v25.5)
+        run: timeout 900 godot --headless --path . scenes/tests/match_consistency_test.tscn 2>&1 | tee match_consistency.log; test ${PIPESTATUS[0]} -eq 0
+
       - name: Auditoria de navegação
         run: timeout 900 godot --headless --path . scenes/tests/nav_audit.tscn 2>&1 | tee nav_audit.log; test ${PIPESTATUS[0]} -eq 0
 

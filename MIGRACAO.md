@@ -1803,6 +1803,14 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Save: nada muda.
 - `DayPanel._act` guarda `main` antes da cena: se a tela foi trocada durante a cena, o resultado aparece sem o retorno de atualização (achado pelo robô). `last_invite` é limpo depois de virar momento.
 
+## 117. Versão 25.5 (polimento)
+
+- `scripts/ui/shootout.gd`: espaço `EspacoCobrador` (0,1 x a altura do campo + 6 px) entre o campo e a legenda; o cobrador começa com os pés em 1,1 x a altura e cobria o texto.
+- `scripts/ui/train_drill.gd`: o aviso do resultado nasce 30 px abaixo do centro do campo (antes 40 px acima e 70 px à esquerda) e não cobre mais "Repetição N de 3".
+- Novo `scenes/tests/match_consistency_test.tscn`: 60 partidas simuladas no slot 3 (restaurado no fim); confere melhores momentos e narração contra o placar. 181 OK. Adicionado ao workflow do GitHub.
+- Investigado: numa captura antiga, os melhores momentos mostravam um gol num 0 x 0. Não reproduzido (motor e tela coerentes nas duas verificações); o teste novo fica de guarda.
+- Sem mudança de save.
+
 ## 116. Versão 25.4 (cabeceio em 3D)
 
 - `pixel3d_match_bridge.gd` (`can_interact`): cabeceio e a finalização do escanteio deixam de ser recusados; no escanteio, opções de chute viram `cabeceio`. Na reversão (`match_pitch2d`) o cabeceio continua fora do 3D.
