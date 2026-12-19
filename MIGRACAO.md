@@ -2417,3 +2417,45 @@ Três agentes rodaram em paralelo, só lendo o código: game-designer, technical
 - Evidência: `production/qa/evidence/v26.1_evolucao.png`.
 - Revisão (skill `code-review`, medium): 2 achados importantes, os dois corrigidos (captura poluída; apito dobrado na derrota).
 - Save: nada muda.
+
+## 124. Versão 26.2 (ciclo da carreira: designer de jogo, UX e QA; lance 3D: artista técnico)
+
+Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado foi conferido no código antes de entrar.
+
+- `scripts/transfer/transfers.gd`
+  - `propose`: contraproposta `mini(mx, (sal + mini(ask, mx)) / 2)`. Antes `(sal + ask) / 2` passava do teto com qualquer pedido acima de 1,3×, e o clube ia direto ao máximo.
+  - `rebase_offers(s, d_end)`: na virada, as propostas da temporada que acabou (e as da diretoria, geradas por `BoardSys.evaluate` com o dia ainda no fim) passam a contar o prazo na temporada nova.
+  - `expire`: só fica a proposta da temporada atual dentro do prazo. A cláusula `seas != s.seas` mantinha propostas para sempre.
+- `scripts/career/season.gd`
+  - `end_season` guarda `d_end` antes de `setup()` e chama `rebase_offers`.
+  - `next_contract_years(cy) = maxi(0, cy - 1)`.
+- `scripts/training/training.gd`
+  - `tactical("bola_parada")`: `tb` 0,05 e −5 de energia, sem técnico. O texto não promete mais "chances em bola parada", que nada lia.
+  - `recover("fisio")` com lesão: `fx = {"money": -300}`.
+- `scripts/player/player_logic.gd` `spend_point`: ponto no atributo do desafio em andamento soma 1 em `cc.b`.
+- `scripts/career/life.gd` folga "amigos" (€ 120) e "conhecer" (€ 60): bloqueiam sem saldo e põem `money` no `fx`.
+- Interface:
+  - `scripts/ui/main.gd` `result()`: aceita `r.sfx` (troca o som) e `r.pop` (texto que sobe, com `Motion.ring` sem movimento reduzido).
+  - `scripts/ui/day_panel.gd` `mark_train_result(r)`: com ganho, "level" e "+1 FIN"; sem ganho, "page".
+  - `CoachChallenge.accept_msg(s)` e avisos ao aceitar e recusar em `training_screen.gd` e `missions_screen.gd`. As duas telas também avisam que pontos de nível não contam.
+  - `club_screen.gd` e `more_screens.gd` mostram "Contrato vencido: renove" com `cy` 0.
+- Testes:
+  - `scripts/tests/career_loop_test.gd` + `scenes/tests/career_loop_test.tscn`: 15 verificações, usando o slot 3 guardado e restaurado. Antes das correções: 5 OK, 10 falhas. Depois: 15/0.
+  - `test_runner.gd`: confere o "+1 FIN" na tela. O teste esvazia `GameManager.s` durante a chamada, porque sem carreira o resultado não procura o rosto do herói.
+- Lance 3D (`scripts/labs/pixel3d_play_lab.gd`):
+  - `roll_ball(d)`: gira `ball.mesh` em torno de `UP × direção`, no ângulo `|d| / R`. É chamado em `_ball_travel` e em `ball_into_net`.
+  - `ball_into_net(goal_pt, id)`: depois de `net_hit`, a bola vai até `(x·0,9; R; −NET_DEPTH_BOTTOM + 0,3)` em 0,35 s, caindo em `u²`, e quica 0,15 em 0,24 s. Respeita `_seq` (lance trocado) e `_k` (PULAR).
+  - `keeper_set()`: toca "preparo" antes de `_kick_anim` no GOL e na ASSISTENCIA. A reação ao chute continua presa a `GK_REACT`.
+  - `shake` e `bump(a)`: `_cam_step` soma um deslocamento aleatório × `shake` depois do `look_at`, e o tremor decai com `exp(-dt·9)`. Valores: chute 0,06, trombada 0,18, gol 0,3. Não treme com `reduced` nem com `fx_k` 0. `play_match` zera o tremor, porque a cena é reaproveitada e, escondida, para de processar.
+  - Partículas de poeira e câmera lenta no gol ficaram de fora (custo de draw call no Android).
+  - `scripts/tests/play3d_feel_test.gd` + `.tscn`: 9 verificações, com gol de drible respondido por um resolvedor de teste. No laboratório antigo: 4 falhas.
+- Revisão de código: 3 achados importantes, os 3 corrigidos:
+  - `CoachChallenge.accept` refaz `c.b` com o valor de hoje;
+  - o slot 3 é guardado em arquivo (`user://career_loop_slot3*.keep`);
+  - `play_match` zera o `shake`.
+- Ficou para depois:
+  - o resumo da semana disputando atenção com a virada do dia;
+  - o que fazer quando o contrato vence (decisão de design);
+  - suspensão que só conta sem lesão;
+  - poeira no chute, câmera lenta no gol e quique no passe alto (3D).
+- Save: formato igual, sem mudar o SAVE_VERSION. Propostas antigas presas em saves velhos somem na próxima expiração diária.

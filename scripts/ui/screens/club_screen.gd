@@ -12,7 +12,7 @@ func build() -> void:
 	iv.add_child(UI.small("%s · %s" % [t.get("cidade", "Europa"), t.get("estadio", "Estádio")]))
 	iv.add_child(UI.label("%dº lugar · %s" % [LeagueSys.position(s), Data.stage(s.stage).n], UI.FS - 2, UI.GOLD, true))
 	if s.stage == "pro":
-		iv.add_child(UI.small("Contrato: %d ano(s) · Salário %s/sem" % [s.cy, FinanceSys.fmt(s.sal)]))
+		iv.add_child(UI.small(("Contrato: %d ano(s)" % s.cy if int(s.cy) > 0 else "Contrato vencido: renove") + " · Salário %s/sem" % FinanceSys.fmt(s.sal)))
 	h.add_child(iv)
 	hv.add_child(h)
 	var bh := UI.hbox(8)

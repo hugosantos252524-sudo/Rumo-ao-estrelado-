@@ -96,6 +96,9 @@ static func spend_point(s: Dictionary, k: String) -> bool:
 		return false
 	s.pts = int(s.pts) - 1
 	s.a[k] = int(s.a[k]) + 1
+	# v26.2: ponto de nível no atributo do desafio move a base: só o treino cumpre o desafio do treinador
+	var cc := CoachChallenge.S(s)
+	if String(cc.st) == "on" and String(cc.k) == k: cc.b = int(cc.b) + 1
 	CoachChallenge.check(s)
 	return true
 

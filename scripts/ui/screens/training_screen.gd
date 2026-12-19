@@ -46,15 +46,17 @@ func _challenge(s: Dictionary) -> void:
 	if c.st == "offer":
 		h.add_child(UI.label(Data.coach.challenge_offer.replace("{nick}", String(s.nick)).replace("{attr}", an), UI.FS - 2))
 		v.add_child(h)
-		v.add_child(UI.small("Meta: %s %d -> %d em 21 dias · Recompensa: técnico +5, XP +40, moral +3" % [Data.attr_name(c.k), c.b, int(c.b) + 2]))
+		v.add_child(UI.small("Meta: %s %d -> %d em 21 dias, treinando (pontos de nível não contam) · Recompensa: técnico +5, XP +40, moral +3" % [Data.attr_name(c.k), c.b, int(c.b) + 2]))
 		var bh := UI.hbox(8)
 		bh.add_child(UI.button("ACEITAR DESAFIO", func():
 			CoachChallenge.accept(s)
+			GameManager.toast(CoachChallenge.accept_msg(s), "coach")   # v26.2
 			GameManager.save_now()
 			GameManager.changed()
 			refresh(), "green"))
 		bh.add_child(UI.button("AGORA NÃO", func():
 			CoachChallenge.refuse(s)
+			GameManager.toast("Desafio recusado · Técnico −1", "info")   # v26.2
 			GameManager.save_now()
 			GameManager.changed()
 			refresh(), "ghost"))

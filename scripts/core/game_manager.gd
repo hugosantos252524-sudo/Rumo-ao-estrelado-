@@ -174,7 +174,7 @@ func _day_actions() -> Array:
 				{"id": "leve", "t": "Treino leve", "d": "+5 energia · XP +2"}]
 		CS.TATICO:
 			return [{"id": "adversario", "t": "Estudar o adversário", "d": "+4% nas decisões do próximo jogo"},
-				{"id": "bola_parada", "t": "Bola parada", "d": "+3% nas decisões · −5 energia"},
+				{"id": "bola_parada", "t": "Bola parada", "d": "+5% nas decisões · −5 energia"},
 				{"id": "poupar", "t": "Fazer o mínimo", "d": "+5 energia · técnico −1"}]
 		CS.RECUPERACAO:
 			return [{"id": "regenerativo", "t": "Regenerativo com o grupo", "d": "+10 energia · técnico +1"},

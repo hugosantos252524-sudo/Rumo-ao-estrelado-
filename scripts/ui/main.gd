@@ -1103,7 +1103,16 @@ func result(r: Dictionary, then: Callable = Callable()) -> void:
 		img = Assets.life_icon(String(r.icon))
 	var btn := {"t": "CONTINUAR", "cb": then} if then.is_valid() else {"t": "CONTINUAR"}
 	modal(r.get("title", ""), r.get("text", ""), [btn], img, r.get("fx", {}), UI.GOLD if r.get("blocked", false) else UI.RED)
-	AudioManager.sfx("bad" if r.get("blocked", false) else "ok")
+	AudioManager.sfx(String(r.get("sfx", "bad" if r.get("blocked", false) else "ok")))   # v26.2: a tela que chama pode trocar o som (treino: ganho x sem ganho)
+	if r.has("pop"): _result_pop(String(r.pop))
+
+## v26.2: "+1 FIN" sobe do centro do resultado do treino, com um anel verde (sem o anel com movimento reduzido)
+func _result_pop(t: String) -> void:
+	var c := Vector2(overlay.size.x / 2, overlay.size.y * 0.42)
+	get_tree().create_timer(0.15).timeout.connect(func():
+		if not is_instance_valid(overlay): return
+		FX.float_text(overlay, t, c, UI.GREEN, 46)
+		if not Motion.reduced(): Motion.ring(overlay, c, UI.GREEN, 240, 0.5))
 
 # ---------- avisos (toasts) ----------
 func toast(t: String, kind: String = "info") -> void:

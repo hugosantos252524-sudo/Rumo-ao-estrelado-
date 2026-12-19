@@ -1523,6 +1523,15 @@ func _v199_tests(main: Node) -> void:
 	ok(is_instance_valid(eh) and (eh as HeroAnim).anim in ["comemorar", "bracos"], "evolução: o herói comemora quando o OVR termina de subir", String((eh as HeroAnim).anim) if is_instance_valid(eh) else "sumiu")
 	var evl: Node = main.overlay.get_node_or_null("Evolucao")
 	if evl: evl.queue_free()
+	# v26.2: resultado do treino com ganho mostra "+1 FIN" subindo por cima do cartão
+	var keep_s: Dictionary = GameManager.s
+	GameManager.s = {}   # sem carreira: o resultado não procura o rosto do herói
+	main.result({"title": "Treino de Finalização", "text": "Teste.", "gain": {"fin": 1}, "sfx": "level", "pop": "+1 FIN"})
+	GameManager.s = keep_s
+	await get_tree().create_timer(0.35).timeout
+	var pops: Array = main.overlay.find_children("*", "Label", true, false).filter(func(l): return (l as Label).text == "+1 FIN")
+	ok(pops.size() == 1, "treino: o ganho aparece subindo no resultado (+1 FIN)", str(pops.size()))
+	main.close_modal()
 
 func _equip_tests(main: Node) -> void:
 	var keep: Dictionary = GameManager.s

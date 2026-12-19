@@ -164,14 +164,17 @@ func _routine(s: Dictionary) -> void:
 			var bh := UI.hbox(8)
 			bh.add_child(UI.button("ACEITAR", func():
 				CoachChallenge.accept(s)
+				GameManager.toast(CoachChallenge.accept_msg(s), "coach")   # v26.2
 				_commit(), "green", 70))
 			bh.add_child(UI.button("AGORA NÃO", func():
 				CoachChallenge.refuse(s)
+				GameManager.toast("Desafio recusado · Técnico −1", "info")   # v26.2
 				_commit(), "ghost", 70))
 			cv.add_child(bh)
 		"on":
 			var g2 := maxi(0, int(s.a[c.k]) - int(c.b))
 			UI.stat(cv, "%s (faltam %d dias)" % [Data.attr_name(c.k), maxi(0, int(c.dl) - CoachChallenge.abs_day(s))], g2, 2, UI.RED, "%d/2" % g2)
+			cv.add_child(UI.small("Vale o que você evoluir treinando; pontos de nível não contam."))   # v26.2
 		_:
 			cv.add_child(UI.small("Sem desafio no momento. Cumpridos: %d · não cumpridos: %d" % [int(c.done), int(c.fail)]))
 	# diretoria (BoardSys)

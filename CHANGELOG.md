@@ -2,6 +2,36 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 26.2 (19/12/2026): carreira mais justa e lance 3D com mais peso
+
+Versão feita com quatro agentes do estúdio: designer de jogo, designer de UX, testador de QA e artista técnico. Cada um auditou uma área, e as propostas foram conferidas no código antes de entrar.
+
+- **Gameplay** (designer de jogo):
+  - Negociação: pedir um salário absurdo levava a contraproposta do clube direto ao teto. Agora o clube sobe até a metade do caminho.
+  - Dia tático: "Bola parada" era pior que "Estudar o adversário" em tudo. Agora rende +5% (contra +4%), mas custa energia e não agrada o técnico.
+  - Desafio do treinador: gastar pontos de nível cumpria o desafio na hora. Agora só a evolução no treino conta, e a tela avisa.
+- **Retorno na tela** (designer de UX):
+  - Treino com ganho: "+1 FIN" sobe com um anel verde e som de conquista. Sem ganho, o som é neutro, para não parecer prêmio.
+  - Aceitar ou recusar o desafio do treinador agora mostra um aviso com a meta, o prazo e a mudança com o técnico.
+- **Bugs** (QA):
+  - As propostas feitas no fim da temporada nunca expiravam e ocupavam as 4 vagas de proposta. Agora expiram.
+  - "Sair com os companheiros" e "Conhecer gente" deixavam o saldo negativo. Agora pedem o dinheiro antes e mostram o custo no cartão.
+  - A fisioterapia com lesão agora mostra os € 300 no cartão.
+  - Os anos de contrato não ficam mais negativos. A tela mostra "Contrato vencido: renove".
+- **Lance 3D de construção** (artista técnico):
+  - A bola gira enquanto rola no passe e no drible. Antes ela deslizava parada.
+  - Depois do gol, a bola cai no fundo da rede e quica. Antes ficava parada no ar, na linha do gol.
+  - O goleiro se arma com um pulinho de prontidão quando o atacante prepara o chute. Ele continua sem mergulhar antes do chute.
+  - A câmera dá um tremor curto no chute, na trombada e no gol, mais forte no gol. Com "reduzir movimento" ligado, não treme.
+- **Testes:**
+  - Novo teste `career_loop_test` (16 verificações). As verificações dos problemas acima foram vistas falhando antes da correção e passando depois.
+  - Novo teste `play3d_feel_test` (9 verificações) para o lance 3D. No código antigo, 4 falham.
+- **Revisão de código** (skill code-review): 3 problemas importantes, todos corrigidos:
+  - Pontos gastos enquanto o desafio estava só oferecido contavam depois do aceite.
+  - O teste novo apagava o slot 3 guardando a cópia só na memória. Agora a cópia fica em arquivo.
+  - O tremor de um lance podia passar para o lance seguinte, porque a cena 3D é reaproveitada.
+- Nada muda no formato dos saves.
+
 ## 26.1 (19/12/2026): evolução com o herói e sons nas mini cenas
 
 - **Tela de EVOLUÇÃO** (proposta do artista técnico na 26.0): o seu jogador aparece embaixo do cartão, comemora quando o geral sobe e cruza os braços. Some com "reduzir movimento" ligado.

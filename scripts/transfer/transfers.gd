@@ -60,8 +60,16 @@ static func renewal_offer(s: Dictionary) -> void:
 	s.offers = offers
 	NewsSys.add(s, "O %s oferece renovação de contrato a %s." % [s.club, s.n], "contrato")
 
+## v26.2: na virada da temporada o dia volta a 0. As propostas feitas na temporada que acabou (e as da
+## diretoria, feitas no último dia) passam a contar o prazo na temporada nova. Antes ficavam para sempre.
+static func rebase_offers(s: Dictionary, d_end: int) -> void:
+	for x in s.get("offers", []):
+		if int(x.get("seas", s.seas)) >= int(s.seas) - 1:
+			x.exp = int(x.exp) - d_end
+			x.seas = int(s.seas)
+
 static func expire(s: Dictionary) -> void:
-	s.offers = s.get("offers", []).filter(func(x): return int(x.exp) >= int(s.day) or int(x.get("seas", s.seas)) != int(s.seas))
+	s.offers = s.get("offers", []).filter(func(x): return int(x.exp) >= int(s.day) and int(x.get("seas", s.seas)) == int(s.seas))
 
 # ---------- negociação ----------
 ## Teto secreto do clube: até quanto ele aceita pagar.
@@ -100,7 +108,9 @@ static func propose(s: Dictionary, idx: int, ask: int, years: int) -> Dictionary
 			s.offers.remove_at(idx)
 			return {"ok": false, "gone": true, "t": "O %s encerrou a negociação e retirou a proposta." % of.club}
 		return {"ok": false, "t": "O %s não melhora mais: é pegar ou largar (€ %d, %d anos)." % [of.club, of.sal, of.y]}
-	var counter := mini(max_salary(s, of), int((int(of.sal) + ask) / 2.0))
+	# v26.2: o clube contrapõe no meio do caminho até o teto, não direto no teto (pedido absurdo não compensa)
+	var mx := max_salary(s, of)
+	var counter := mini(mx, int((int(of.sal) + mini(ask, mx)) / 2.0))
 	of.sal = maxi(int(of.sal), counter)
 	return {"ok": false, "counter": true, "t": "Contraproposta do %s: € %d por semana, %d anos. (%d rodada(s) restante(s))" % [of.club, of.sal, of.y, of.rounds]}
 

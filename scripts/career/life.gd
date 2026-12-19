@@ -43,10 +43,14 @@ static func folga(s: Dictionary, id: String, p: Dictionary = {}) -> Dictionary:
 			var did := String(p.get("date", s.love.date.get("id", "casa") if not s.love.date.is_empty() else "casa"))
 			return LoveSys.go_date(s, LoveSys.partner_id(s), did)
 		"conhecer":
+			if float(s.money) < 60:   # v26.2: não deixa o saldo negativo
+				return {"title": "Sem dinheiro", "text": "Sair para conhecer gente custa € 60.", "blocked": true, "fx": {}, "expr": "pensativo"}
 			s.money = float(s.money) - 60
 			FinanceSys.record(s, -60, "Saída com amigos")
 			PlayerLogic.ch(s, {"mor": 2, "en": -4}, "")
-			return LoveSys.meet(s, "festa")
+			var mt := LoveSys.meet(s, "festa")
+			if mt.get("fx") is Dictionary: mt.fx["money"] = -60   # v26.2: o cartão mostra o custo
+			return mt
 		"familia_casa":
 			VidaSys.ensure(s)
 			s.vida.fam_last = -99
@@ -58,14 +62,16 @@ static func folga(s: Dictionary, id: String, p: Dictionary = {}) -> Dictionary:
 			PlayerLogic.ch(s, {"mor": 2, "en": 8}, "")
 			return {"title": "Almoço em família", "text": "A comida da mãe e o orgulho do pai recarregam qualquer um.", "fx": {"mor": 2, "en": 8}, "expr": "feliz"}
 		"amigos":
+			if float(s.money) < 120:   # v26.2: não deixa o saldo negativo
+				return {"title": "Sem dinheiro", "text": "A saída com o elenco custa € 120.", "blocked": true, "fx": {}, "expr": "pensativo"}
 			s.money = float(s.money) - 120
 			FinanceSys.record(s, -120, "Saída com o elenco")
 			RelationshipSys.change(s, "team", 5, "Saiu com os companheiros")
 			PlayerLogic.ch(s, {"mor": 3, "en": -4}, "")
 			if not LoveSys.has_partner(s) and LoveSys.adult(s) and GameManager.rng.randf() < 0.25:
 				var mr := LoveSys.meet(s, "festa")
-				return {"title": "Noite com o elenco", "text": "No meio da noite você conhece %s. Vocês trocam contato." % String(Data.girl(String(mr.get("girl", ""))).get("n", "alguém")), "fx": {"mor": 3}, "expr": "feliz", "girl": mr.get("girl", "")}
-			return {"title": "Noite com o elenco", "text": "Risadas, histórias de vestiário e um grupo mais unido.", "fx": {"mor": 3, "en": -4}, "expr": "feliz"}
+				return {"title": "Noite com o elenco", "text": "No meio da noite você conhece %s. Vocês trocam contato." % String(Data.girl(String(mr.get("girl", ""))).get("n", "alguém")), "fx": {"mor": 3, "money": -120}, "expr": "feliz", "girl": mr.get("girl", "")}
+			return {"title": "Noite com o elenco", "text": "Risadas, histórias de vestiário e um grupo mais unido.", "fx": {"mor": 3, "en": -4, "money": -120}, "expr": "feliz"}
 		"redes":
 			return SocialSys.post(s)
 		"extra":

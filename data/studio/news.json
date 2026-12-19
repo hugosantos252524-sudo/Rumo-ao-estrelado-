@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_262",
+   "version": "26.2",
+   "type": "update",
+   "title": "Atualização 26.2: carreira mais justa e lance 3D com mais peso",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "Ajustes no dia a dia da carreira.\n\n• Treino: quando o atributo sobe, aparece \"+1\" com som de conquista.\n• Desafio do treinador: aceitar ou recusar mostra o aviso. Só o que você evolui treinando conta para o desafio.\n• \"Bola parada\" no dia tático agora rende +5%, mas cansa.\n• Negociação: pedir um salário absurdo não leva mais o clube direto ao teto.\n• Propostas antigas agora expiram e abrem espaço para novas.\n• Saídas pagas na folga não deixam o saldo negativo.\n• Lance 3D: a bola gira ao rolar, cai no fundo da rede depois do gol, o goleiro se arma antes do chute e a câmera treme no gol (não treme com \"reduzir movimento\").\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_261",
    "version": "26.1",
    "type": "update",
    "title": "Atualização 26.1: evolução com festa",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "Mais emoção nas suas conquistas.\n\n• Na tela de EVOLUÇÃO, o seu jogador aparece e comemora quando o geral sobe.\n• Sons novos: troféu e fogos na vitória, torcida lamentando na derrota, vento na lesão e na cena de pazes.\n\nAs suas carreiras continuam como estavam."
   },
   {

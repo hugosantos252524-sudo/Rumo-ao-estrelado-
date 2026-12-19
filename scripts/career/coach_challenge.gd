@@ -26,8 +26,14 @@ static func accept(s: Dictionary) -> void:
 	var c := S(s)
 	if c.st != "offer": return
 	c.st = "on"
+	c.b = int(s.a[c.k])   # v26.2: a meta parte do valor de hoje (pontos gastos durante a oferta não contam)
 	c.dl = abs_day(s) + 21
 	PlayerLogic.ch(s, {"coach": 1}, "Aceitou o desafio do treinador")
+
+## v26.2: aviso ao aceitar (o jogador vê a meta, o prazo e o +1 com o técnico)
+static func accept_msg(s: Dictionary) -> String:
+	var c := S(s)
+	return "Desafio aceito: %s %d → %d em 21 dias · Técnico +1" % [Data.attr_name(String(c.k)), int(c.b), int(c.b) + 2]
 
 static func refuse(s: Dictionary) -> void:
 	var c := S(s)

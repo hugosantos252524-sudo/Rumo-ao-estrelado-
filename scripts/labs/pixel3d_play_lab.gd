@@ -301,6 +301,7 @@ func play_match(opts: Dictionary) -> void:
 	intent_sent = {}
 	forced = "" if resolver.is_valid() else String(opts.get("outcome", "PASSE"))
 	finish_now = false
+	shake = 0.0   # v26.2: a cena é reaproveitada; tremor do lance anterior não passa adiante
 	gestures = 0
 	rejected = 0
 	result = ""
@@ -470,6 +471,11 @@ func _cam_step(dt: float) -> void:
 	_cam_pos = _cam_pos.lerp(want_p, k)
 	cam.global_position = _cam_pos
 	cam.look_at(_cam_target, Vector3.UP)
+	if shake > 0.001:
+		cam.global_position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * shake
+		shake *= exp(-dt * 9.0)
+	else:
+		shake = 0.0
 
 # ---------------------------------------------------------------- sequência
 
@@ -736,13 +742,47 @@ func _ball_travel(to: Vector3, dur: float, lofted: bool, id: int) -> void:
 	var from := ball.position
 	var tw := create_tween()
 	var h := minf(4.5, from.distance_to(to) * 0.16) if lofted else 0.0
+	var prev := [from]
 	tw.tween_method(func(u: float) -> void:
 		var p := from.lerp(to, u)
 		p.y = P3DBall.R + sin(u * PI) * h
-		ball.place(p), 0.0, 1.0, maxf(dur * _k, 0.001))
+		ball.place(p)
+		roll_ball(p - (prev[0] as Vector3))
+		prev[0] = p, 0.0, 1.0, maxf(dur * _k, 0.001))
 	await tw.finished
 	if id != _seq: return
 	AudioManager.sfx("kick")
+
+## v26.2: a bola gira no sentido do deslocamento (antes deslizava parada em passes e dribles).
+func roll_ball(d: Vector3) -> void:
+	var hd := Vector3(d.x, 0.0, d.z)
+	if hd.length() > 0.001:
+		ball.mesh.rotate(Vector3.UP.cross(hd.normalized()).normalized(), hd.length() / P3DBall.R)
+
+## v26.2: depois do gol a bola cai no fundo da rede e quica (antes ficava parada no ar na linha).
+func ball_into_net(goal_pt: Vector3, id: int) -> void:
+	var rest := Vector3(goal_pt.x * 0.9, P3DBall.R, -P3DBall.NET_DEPTH_BOTTOM + 0.3)
+	var from := ball.position
+	var tw := create_tween()
+	tw.tween_method(func(u: float) -> void:
+		if id != _seq: return
+		var p := Vector3(lerpf(from.x, rest.x, u), lerpf(from.y, rest.y, u * u), lerpf(from.z, rest.z, u))
+		roll_ball(p - ball.position)
+		ball.place(p), 0.0, 1.0, maxf(0.35 * _k, 0.001))
+	tw.tween_method(func(u: float) -> void:
+		if id != _seq: return
+		ball.place(Vector3(rest.x, P3DBall.R + sin(u * PI) * 0.15, rest.z)), 0.0, 1.0, maxf(0.24 * _k, 0.001))
+
+## v26.2: o goleiro se arma (pulinho de prontidão) quando o atacante prepara o chute.
+## Não é mergulho: a reação ao chute continua só depois do contato (GK_REACT).
+func keeper_set() -> void:
+	if keeper.ap and keeper.ap.has_animation("preparo"): keeper.play("preparo", 0.08)
+
+## v26.2: tremor curto da câmera no chute, na trombada e no gol (sem movimento reduzido)
+var shake := 0.0
+func bump(amount: float) -> void:
+	if reduced or fx_k <= 0.0: return
+	shake = maxf(shake, amount * fx_k)
 
 ## v25.0: o goleiro só reage depois que a bola sai do pé (tempo de reação humano). Antes do chute
 ## ele pode se posicionar, mas nunca mergulha numa bola que ainda não foi chutada, nem se teleporta.
@@ -764,6 +804,7 @@ func _kick_anim(r: P3DRig, at: Vector3, id: int) -> void:
 	r.play("chute", 0.05)
 	await _wait(P3DRig.KICK_HIT, id)
 	AudioManager.sfx("kick")
+	bump(0.06)
 
 func _play_pass(id: int) -> void:
 	var mi := clampi(_target_mate, 0, mates.size() - 1)
@@ -782,6 +823,7 @@ func _play_pass(id: int) -> void:
 			_carrier = foes[0]
 			hero.play("lamento", 0.1)
 			AudioManager.sfx("impact")
+			bump(0.18)
 			_dispute_txt("DESARME")
 			_tw_move(foes[0], foes[0].position + Vector3(0, 0, 4.0), 0.9)
 			foes[0].play("corrida")
@@ -813,9 +855,12 @@ func _play_pass(id: int) -> void:
 		"ASSISTENCIA":
 			# o companheiro finaliza e marca (o motor já decidiu: assistência sua)
 			var goal_pt := Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(0.3, 1.6), -0.3)
+			keeper_set()
 			await _kick_anim(mate, Vector3(0, 0, 0), id)
 			await _shot_with_keeper(goal_pt, 0.55, "mergulho_esq" if goal_pt.x > 0.0 else "mergulho_dir", keeper.position, id)
 			world.net_hit(goal_pt, 1.0 * fx_k)
+			ball_into_net(goal_pt, id)
+			bump(0.3)
 			AudioManager.sfx("net")
 			world.set_excite(1.0)
 		"CHANCE":
@@ -844,6 +889,7 @@ func _play_dribble(id: int) -> void:
 			await _wait(0.35, id)
 			presser.play("chute", 0.05)
 			AudioManager.sfx("impact")
+			bump(0.18)
 			_carrier = presser
 			hero.play("lamento", 0.1)
 			_dispute_txt("DESARME")
@@ -860,6 +906,7 @@ func _play_dribble(id: int) -> void:
 			presser.play("corrida")
 			await _wait(0.7, id)
 			AudioManager.sfx("impact")
+			bump(0.18)
 			_carrier = presser
 			_tw_move(hero, hero.position + Vector3(-side * 0.9, 0, 0.4), 0.3)
 			hero.play("lamento", 0.1)
@@ -887,6 +934,7 @@ func _play_dribble(id: int) -> void:
 			await _wait(0.4, id)
 			presser.play("idle")
 			AudioManager.sfx("impact")
+			bump(0.18)
 			_dispute_txt("PROTECAO")
 			await _wait(0.8, id)
 			_face(hero, Vector3(hero.position.x, 0, 0))
@@ -909,9 +957,12 @@ func _play_dribble(id: int) -> void:
 		_tw_move(hero, Vector3(clampf(hero.position.x * 0.6, -5.0, 5.0), 0, 14.0), 0.6)
 		hero.play("corrida")
 		await _wait(0.6, id)
+		keeper_set()
 		await _kick_anim(hero, Vector3(0, 0, 0), id)
 		await _shot_with_keeper(goal_pt, 0.5, "mergulho_esq" if goal_pt.x > 0.0 else "mergulho_dir", keeper.position, id)
 		world.net_hit(goal_pt, 1.0 * fx_k)
+		ball_into_net(goal_pt, id)
+		bump(0.3)
 		AudioManager.sfx("net")
 		world.set_excite(1.0)
 

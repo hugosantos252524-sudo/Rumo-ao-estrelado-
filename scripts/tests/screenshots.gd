@@ -209,6 +209,12 @@ func _ready() -> void:
 	var evo: Node = main.overlay.get_node_or_null("Evolucao")
 	if evo: evo.queue_free()
 	await get_tree().process_frame
+	# v26.2: resultado do treino com ganho: "+1 FIN" sobe com anel verde (marcado como na tela de treino)
+	var tr := {"title": "Treino de Finalização", "text": "Você caprichou nas finalizações e evoluiu.", "expr": "comemorando", "gain": {"fin": 1}}
+	DayPanel.mark_train_result(tr)
+	main.result(tr); await _shot_now("27c_treino_ganho", 0.4)
+	main.close_modal()
+	await get_tree().create_timer(0.3).timeout
 	FX.achievement(main.overlay, "Artilheiro da temporada"); await _shot_now("28_conquista", 0.75)
 	await get_tree().create_timer(2.5).timeout
 	main.modal("Teste", "Modal com entrada animada.", [], Assets.hugo("feliz")); await _shot_now("29_modal", 0.1)

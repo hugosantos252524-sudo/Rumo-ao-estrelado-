@@ -184,6 +184,8 @@ static func _trainer(v: VBoxContainer, scr: Screen) -> void:
 			mn.result(r, sb.refresh if sb else Callable())
 			return
 		if score < 0: await drill(mn, k, not r.get("gain", {}).is_empty())
+		# v26.2: ganho soa como conquista e mostra "+1 FIN"; sem ganho, som neutro (não parece prêmio)
+		mark_train_result(r)
 		# a tela pode ter mudado durante a animação: o resultado aparece mesmo assim, sem erro
 		var sc2: Screen = wscr.get_ref()
 		if sc2 and sc2.is_inside_tree(): mn.result(r, sc2.refresh)
@@ -347,3 +349,10 @@ static func _personal_badge(ob: Button, id: String) -> void:
 	Motion.glow_pulse(ob, Color("#ff5f7a"))
 	FX.breathe(ic, 0.06, 1.2)
 
+## v26.2: marca o resultado do treino individual para a tela: com ganho, som de conquista e "+1 FIN"
+## subindo; sem ganho, som neutro ("page"), para não soar como prêmio. Não mexe no save.
+static func mark_train_result(r: Dictionary) -> void:
+	if r.get("blocked", false): return
+	var gk: Array = (r.get("gain", {}) as Dictionary).keys()
+	r["sfx"] = "level" if not gk.is_empty() else "page"
+	if not gk.is_empty(): r["pop"] = "+%d %s" % [int(r.gain[gk[0]]), Data.attr_short(String(gk[0]))]

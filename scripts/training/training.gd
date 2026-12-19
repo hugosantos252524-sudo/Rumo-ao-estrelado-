@@ -130,10 +130,11 @@ static func tactical(s: Dictionary, focus: String) -> Dictionary:
 			res.fx = {"coach": 1}
 			res.text = "Você estudou os vídeos do adversário. +4% de acerto nas decisões do próximo jogo."
 		"bola_parada":
-			s.tb = 0.03
+			# v26.2: troca de verdade com "adversário": rende mais (+5%), mas cansa e não agrada o técnico
+			s.tb = 0.05
 			PlayerLogic.ch(s, {"en": -5}, "")
 			res.fx = {"en": -5}
-			res.text = "Jogadas ensaiadas. +3% nas decisões e mais chances em bola parada."
+			res.text = "Jogadas ensaiadas até a exaustão. +5% de acerto nas decisões do próximo jogo."
 		_:
 			PlayerLogic.ch(s, {"en": 5, "coach": -1}, "Pouca atenção no tático")
 			res.fx = {"en": 5, "coach": -1}
@@ -152,6 +153,7 @@ static func recover(s: Dictionary, kind: String) -> Dictionary:
 			FinanceSys.record(s, -300, "Fisioterapia")
 			if int(s.get("inj_days", 0)) > 0:
 				s.inj_days = maxi(0, int(s.inj_days) - 3)
+				res.fx = {"money": -300}   # v26.2: o cartão mostra o custo também com lesão
 				res.text = "Sessão intensa de fisioterapia. Recuperação acelerada (−3 dias de lesão)."
 			else:
 				PlayerLogic.ch(s, {"en": 22}, "")

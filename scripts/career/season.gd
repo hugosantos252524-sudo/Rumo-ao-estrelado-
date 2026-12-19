@@ -5,6 +5,10 @@ extends RefCounted
 static func R() -> float: return GameManager.rng.randf()
 
 ## Prepara liga, copa, objetivos e calendário da temporada atual.
+## v26.2: anos de contrato restantes na virada (não fica negativo; 0 = contrato vencido, renovação oferecida)
+static func next_contract_years(cy: int) -> int:
+	return maxi(0, cy - 1)
+
 static func setup(s: Dictionary) -> void:
 	var stg := Data.stage(s.stage)
 	if not s.lg.get("foreign", false):
@@ -227,7 +231,7 @@ static func end_season(s: Dictionary) -> Dictionary:
 	s.age = int(s.age) + 1
 	s.seas = int(s.seas) + 1
 	if s.stage == "pro" and not promoted.begins_with("Promovido ao time"):
-		s.cy = int(s.cy) - 1
+		s.cy = next_contract_years(int(s.cy))
 	if int(s.age) >= 38:
 		LegacySys.retire(s)
 		s.legacy.needs_farewell = true   # aos 38 a carreira acaba, mas a despedida acontece
@@ -235,7 +239,9 @@ static func end_season(s: Dictionary) -> Dictionary:
 		s.retire_offer = LegacySys.should_offer_retirement(s, rec)
 	rec.board = BoardSys.evaluate(s, pos)
 	ContinentalSys.qualify(s, pos)
+	var d_end := int(s.day)
 	setup(s)
+	TransferSys.rebase_offers(s, d_end)   # v26.2
 	if s.stage == "pro":
 		if int(s.cy) <= 0: TransferSys.renewal_offer(s)
 		TransferSys.gen_offers(s)

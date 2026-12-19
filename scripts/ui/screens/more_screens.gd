@@ -218,7 +218,7 @@ func _transfers() -> void:
 	var iv := UI.section(box, "SUA SITUAÇÃO")
 	iv.add_child(UI.label("Valor de mercado: " + FinanceSys.fmt(PlayerLogic.market_value(s)), UI.FS - 1, UI.GOLD, true))
 	if s.stage == "pro":
-		iv.add_child(UI.small("Contrato com o %s: %d ano(s) · %s por semana" % [s.club, s.cy, FinanceSys.fmt(s.sal)]))
+		iv.add_child(UI.small(("Contrato com o %s: %d ano(s)" % [s.club, s.cy] if int(s.cy) > 0 else "Contrato com o %s vencido: renove" % s.club) + " · %s por semana" % FinanceSys.fmt(s.sal)))
 	else:
 		iv.add_child(UI.small("Na base o clube não negocia. Propostas chegam quando você subir ao profissional."))
 	var av := UI.section(box, "EMPRESÁRIO")
