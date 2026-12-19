@@ -134,6 +134,46 @@ func _narration_checks(st: Dictionary) -> void:
 	_check(C.goal_context(1, 0, 2, false, 50) == ["amplia_op"], "0 x 2 do adversário = amplia")
 	_check(C.goal_context(1, 2, 1, false, 70) == ["desconta_op"], "adversário perdendo e marcando = desconta")
 
+## v26.0: intervalo "Poupar energia" vale no jogo, etiqueta com o bônus tático, ritmo do "segurar",
+## frases variadas do resultado do lance (sem contradizer a cena 3D, que lê "goleiro" no texto).
+func _v26_engine_checks(m: MatchEngine) -> void:
+	var f0 := m.fol
+	var tb0 := m.tb
+	m.fol = 40.0
+	m.halftime(1)
+	var f_tat := m.fol
+	m.halftime(2)
+	_check(is_equal_approx(f_tat, 40.0) and is_equal_approx(m.fol, 40.0 + MatchEngine.HT_REST_FOL), "intervalo: \"Poupar energia\" recupera fôlego para o 2º tempo; as outras opções não", "%.0f -> %.0f" % [f_tat, m.fol])
+	m.fol = f0
+	m.tb = 0.1
+	_check(is_equal_approx(m.shown_prob(0.5), 0.6) and is_equal_approx(m.shown_prob(0.95), 0.97) and is_equal_approx(m.shown_prob(-1.0), 0.03), "chance mostrada inclui o bônus tático, com os mesmos limites do sorteio")
+	m.tb = tb0
+	m.ht_done = false
+	var C := MatchEngine
+	_check(C.next_rhythm(1, true, "hold") == 1 and C.next_rhythm(1, true, "pass") == 2 and C.next_rhythm(3, true, "shot") == 3, "segurar a bola não esquenta o ritmo; acerto arriscado esquenta (até 3)")
+	_check(C.next_rhythm(2, false, "hold") == -1 and C.next_rhythm(-2, false, "shot") == -2, "erro esfria o ritmo (até -2), inclusive no segurar")
+	var rt: Dictionary = Data.match_events.get("result_txt", {})
+	var legacy := {"shot_wide": "A bola sai, por pouco.", "shot_post": "A bola explode na trave!", "header_over": "A cabeçada sai por cima do gol.",
+		"dribble_lost": "Você perde a bola no drible.", "dribble_ok": "Você passa pelo marcador e cria perigo.", "pass_bad": "O passe sai errado e o adversário recupera.",
+		"pass_ok": "Bom passe, o time mantém a pressão.", "def_ok": "Você corta a jogada com precisão.", "def_fail_saved": "Você falha, mas o time se recupera a tempo.",
+		"hold_ok": "Decisão segura, o time respira.", "hold_lost": "A posse é perdida, mas sem perigo.", "offside_shot": "Você sai na cara do gol, mas a bandeira sobe: impedimento."}
+	var bad := 0
+	for k in legacy:
+		var pool: Array = rt.get(k, [])
+		if pool.size() < 4 or String(pool[0]) != String(legacy[k]): bad += 1
+	_check(bad == 0, "frases do resultado do lance: 4+ variações por tipo, a primeira é a antiga", str(bad))
+	var gk_bad := 0
+	for k in ["shot_wide", "shot_post", "header_over", "offside_shot"]:
+		for f in rt.get(k, []):
+			if "goleiro" in String(f).to_lower(): gk_bad += 1
+	for k in KeeperSys.SAVE_TXT:
+		for f in KeeperSys.SAVE_TXT[k]:
+			if not ("goleiro" in String(f).to_lower()): gk_bad += 1
+	_check(gk_bad == 0, "chute para fora nunca cita o goleiro e toda defesa cita (a cena 3D lê isso)", str(gk_bad))
+	var seen := {}
+	for _k in 4: seen[m._res_txt("shot_wide", "x")] = true
+	_check(seen.size() == 4 and m._res_txt("nao_existe", "reserva") == "reserva", "4 chutes para fora seguidos = 4 frases; tipo sem lista usa o texto antigo")
+
 func _ready() -> void:
 	print("== COERÊNCIA PLACAR x LANCES (v25.5) ==")
 	await get_tree().process_frame
@@ -154,6 +194,7 @@ func _ready() -> void:
 			var m: MatchEngine = GameManager.start_match()
 			if m == null:
 				GameManager.auto_day(); continue
+			if played == 0: _v26_engine_checks(m)
 			m.simulate_rest()
 			var goal_lines := [0, 0]
 			for it in m.narr:

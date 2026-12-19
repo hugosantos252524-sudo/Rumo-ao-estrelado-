@@ -6054,6 +6054,20 @@
    ]
   ]
  },
+ "result_txt": {
+  "shot_wide": ["A bola sai, por pouco.", "Por pouco! A bola passa raspando a trave.", "Você finaliza e a bola sai tirando tinta.", "Quase! O chute sai rente ao gol."],
+  "shot_post": ["A bola explode na trave!", "Na trave! A bola carimba o poste!", "O chute acerta em cheio a trave!", "Uhhh! A bola beija a trave!"],
+  "header_over": ["A cabeçada sai por cima do gol.", "Você sobe, mas a cabeçada passa por cima.", "A testada sai alta, por cima do travessão.", "Você cabeceia e a bola vai por cima do gol."],
+  "dribble_lost": ["Você perde a bola no drible.", "Você tenta o drible e o marcador fica com a bola.", "O drible não sai e você perde a posse.", "Você insiste no drible e acaba desarmado."],
+  "dribble_ok": ["Você passa pelo marcador e cria perigo.", "Você deixa o marcador para trás e leva perigo.", "Drible seco! Você limpa o marcador e assusta.", "Você gira em cima do marcador e a jogada fica perigosa."],
+  "pass_bad": ["O passe sai errado e o adversário recupera.", "Você erra o passe e o adversário fica com a bola.", "O passe sai torto e o rival retoma a posse.", "Passe impreciso: a bola cai no pé do adversário."],
+  "pass_ok": ["Bom passe, o time mantém a pressão.", "Passe certo, e o time segue no ataque.", "Você acerta o passe e o time continua pressionando.", "Toque na medida: o time mantém a bola lá na frente."],
+  "def_ok": ["Você corta a jogada com precisão.", "Desarme limpo! Você corta a jogada.", "Você chega no tempo certo e corta o lance.", "Você lê a jogada e corta com segurança."],
+  "def_fail_saved": ["Você falha, mas o time se recupera a tempo.", "Você perde o lance, mas um companheiro cobre.", "Você é superado, mas a defesa se recompõe a tempo.", "Você falha no bote, mas o time fecha o espaço a tempo."],
+  "hold_ok": ["Decisão segura, o time respira.", "Você segura a bola e o time ganha fôlego.", "Jogada simples e segura: o time respira.", "Você cadencia o jogo e o time se acalma."],
+  "hold_lost": ["A posse é perdida, mas sem perigo.", "Você perde a bola, mas longe do perigo.", "O adversário retoma a posse, sem levar perigo.", "A bola fica com o rival, mas sem risco para o time."],
+  "offside_shot": ["Você sai na cara do gol, mas a bandeira sobe: impedimento.", "Você sai livre, mas o assistente marca impedimento.", "Cara a cara, mas a bandeira sobe: impedimento.", "Você dispara rumo ao gol, mas está impedido."]
+ },
  "flavor_rules": [
   {"has": "Chuva começa", "weather": ["chuva", "nublado"]},
   {"has": "gramado está pesado", "weather": ["chuva"]},

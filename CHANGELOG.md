@@ -2,6 +2,22 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 26.0 (19/12/2026): estúdio completo (game designer, artista técnico e roteirista)
+
+Versão feita com três agentes do estúdio. Cada um auditou uma área, e as propostas foram conferidas no código antes de entrar.
+
+- **Gameplay** (game designer):
+  - "Poupar energia" no intervalo agora recupera fôlego para o 2º tempo (+10). Antes só valia depois do jogo, e "Pedir a bola" era sempre a melhor escolha.
+  - "Segurar a bola" não esquenta mais o ritmo nem apaga a leitura da defesa. Antes, segurar e depois chutar era sempre o certo.
+  - A chance mostrada em cada opção (ALTA, MÉDIA...) já inclui o bônus tático, igual ao sorteio.
+- **Narração** (roteirista): os resultados dos seus lances têm 4 frases cada, sem repetir na partida: chute para fora, trave, cabeçada por cima, drible, passe, desarme, segurar e impedimento.
+- **Mini cenas** (artista técnico):
+  - No convite, o seu jogador chega, comemora quando o envelope aparece e cruza os braços.
+  - Na discussão, ele aparece triste no lugar do retrato e vira de costas.
+- **Testes:** os dois ajustes de gameplay foram vistos falhando sem a correção (219/2) e passando com ela (221/0). Novo teste confere que chute para fora nunca cita o goleiro e que toda defesa cita, porque a cena 3D lê isso.
+- **Revisão de código** (skill code-review): nenhum problema importante.
+- Nada muda nos saves.
+
 ## 25.9 (19/12/2026): narração coerente e pazes com o herói
 
 - Apito final diz o resultado: vitória, virada, goleada, empate, derrota, virada sofrida ou goleada sofrida, com frases que variam. Na prorrogação empatada do mata-mata, anuncia os pênaltis.

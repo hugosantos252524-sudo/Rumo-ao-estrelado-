@@ -60,7 +60,8 @@ const SPECIALS := {"Finalizador": ["Finalização de craque", "shot", "fin", 0.5
 var next_id := 1
 var resolved: Dictionary = {}    # id do lance -> true depois de choose()
 var nrng := RandomNumberGenerator.new()   # só para escolher frases (não mexe nos sorteios do jogo)
-const GOAL_GAP := 6              # minutos mínimos entre dois gols simulados
+const GOAL_GAP := 6
+const HT_REST_FOL := 10.0        # v26.0: fôlego recuperado ao "Poupar energia" no intervalo              # minutos mínimos entre dois gols simulados
 const BUILD_US := ["{t} troca passes com paciência e encontra espaço pelo meio.", "{t} acelera pela direita e chega à linha de fundo.",
 	"Roubada de bola no meio-campo! {t} sai rápido no contra-ataque.", "{t} pressiona a saída de bola e recupera a posse no ataque.",
 	"Escanteio para {t}. A bola é levantada na área...", "{t} tabela na entrada da área e ganha da marcação.",
@@ -349,6 +350,12 @@ func player_goal_ctx(g: int, sc0: Array) -> String:
 	for k in ctx: out += " " + _pick_txt(k, GOAL_CTX[k]).format({"t": _us(), "o": opp})
 	return ("." + out) if out != "" else ""
 
+## v26.0: resultado do lance do atleta com frases variadas (data/matches/match_events.json "result_txt";
+## a 1ª de cada lista é a antiga). Sem a lista, usa `fallback`. Só nrng: não muda nenhum resultado.
+func _res_txt(key: String, fallback: String) -> String:
+	var pool: Array = (Data.match_events.get("result_txt", {}) as Dictionary).get(key, [])
+	return _pick_txt("r_" + key, pool) if not pool.is_empty() else fallback
+
 ## v25.9: frase de defesa do goleiro adversário (varia, sem repetir na partida). Só nrng.
 func _save_txt() -> String:
 	return _pick_txt("save", KeeperSys.save_lines(gk))
@@ -551,7 +558,7 @@ func _advance() -> Dictionary:
 			var d: Array = e.dec
 			var opts := []
 			for o in d[1]:
-				var p := prob(o)
+				var p := shown_prob(prob(o))   # v26.0: a etiqueta já inclui o bônus tático (tb), como o sorteio
 				var kd: String = "pen" if (o.size() > 4 and String(o[4]) == "pen") else String(o[1])
 				var tags := []
 				if kd == weak: tags.append("PONTO FRACO")
@@ -559,7 +566,7 @@ func _advance() -> Dictionary:
 				opts.append({"t": o[0], "kind": kd, "attr": o[2], "p": p, "label": chance_label(p), "tags": tags})
 			var sp := special_opt()
 			if not sp.is_empty():
-				var spp := special_prob(sp)
+				var spp := shown_prob(special_prob(sp))
 				opts.append({"t": "★ " + String(sp[0]), "kind": String(sp[1]), "attr": sp[2], "p": spp, "label": chance_label(spp), "tags": ["JOGADA ESPECIAL"], "special": true})
 			return {"kind": "decision", "m": minute, "mt": minute_txt, "t": _narrate(String(d[0])), "opts": opts, "last": e.get("last", false), "sp": String(e.get("sp", ""))}
 	if _start_extra_time(): return _advance()
@@ -648,6 +655,16 @@ func prob(o: Array) -> float:
 	var mult := Difficulty.k(s, "shot") if k == "shot" else 1.0
 	return clampf(clampf(base, 0.04, Difficulty.k(s, "cap")) + adj, 0.03, 0.96) * mult
 
+## v26.0: ritmo depois de um lance: acerto esquenta (até +3), erro esfria (até -2); segurar mantém.
+static func next_rhythm(r: int, ok: bool, kind: String) -> int:
+	if not ok: return maxi(-2, mini(r, 0) - 1)
+	return r if kind == "hold" else mini(3, r + 1)
+
+## v26.0: chance real do sorteio = chance do lance + bônus tático (treino, parceria, intervalo, foco).
+## A mesma conta vale para a etiqueta mostrada ao jogador e para o sorteio em choose().
+func shown_prob(p: float) -> float:
+	return clampf(p + tb, 0.03, 0.97)
+
 ## Jogada especial: a chance normal do lance + 18 pontos (até 92%). É o "lance de craque" do estilo.
 func special_prob(o: Array) -> float:
 	return clampf(prob(o) + 0.18, 0.05, 0.92)
@@ -721,7 +738,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 	var fk_risk := String(fk.get("risk", "")) if use_fk else ""
 	var fk_route := String(fk.get("route", "")) if use_fk else ""
 	var fk_miss := ""
-	var ok := R() < clampf(p + tb, 0.03, 0.97)
+	var ok := R() < shown_prob(p)
 	var av := float(PlayerLogic.attr(s, o[2])) if s.a.has(o[2]) else 60.0
 	var en := int(s.en)
 	var t := ""
@@ -755,7 +772,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 				if offside:
 					saved = false
 					st.off += 1
-					t = "Você sai na cara do gol, mas a bandeira sobe: impedimento."
+					t = _res_txt("offside_shot", "Você sai na cara do gol, mas a bandeira sobe: impedimento.")
 				elif is_pen:
 					post = not saved and _hits_post(p, idx)
 					t = "O goleiro defende o pênalti!" if saved else ("O pênalti explode na trave!" if post else "O pênalti vai para fora!")
@@ -765,12 +782,12 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 					elif fk_miss == "barreira": t = "A cobrança explode na barreira."
 					elif fk_route == "forte": t = "Força demais: a bola vai para a arquibancada."
 					else: t = "A bola passa raspando o travessão."
-				elif sp_kind == "escanteio": t = _save_txt() if saved else "A cabeçada sai por cima do gol."
+				elif sp_kind == "escanteio": t = _save_txt() if saved else _res_txt("header_over", "A cabeçada sai por cima do gol.")
 				else:
 					# v22.3: parte dos chutes para fora explode na trave (sem sortear de novo: o resto
 					# da partida continua igual, só o jeito do erro muda)
 					post = not saved and _hits_post(p, idx)
-					t = _save_txt() if saved else ("A bola explode na trave!" if post else "A bola sai, por pouco.")
+					t = _save_txt() if saved else (_res_txt("shot_post", "A bola explode na trave!") if post else _res_txt("shot_wide", "A bola sai, por pouco."))
 				if use_fk and not offside: why = _fk_why(fk_miss, fk_route)
 				elif offside: why = "Saiu antes do passe."
 				elif post: why = "Faltou um palmo."
@@ -781,7 +798,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 			fx = "drible"
 			if not ok:
 				st.er += 1
-				t = "Você perde a bola no drible."
+				t = _res_txt("dribble_lost", "Você perde a bola no drible.")
 				why = "Drible sem qualidade." if av < 55 else ("Pernas pesadas." if en < 35 else "Marcação apertada.")
 			elif R() < Difficulty.k(s, "drib") + (av - 60) * 0.002 + (0.12 if is_special else 0.0):
 				st.g += 1; sc[0] += 1; fx = "gol"; expr = "comemorando"
@@ -789,7 +806,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 				why = "Drible + finalização perfeita."
 			else:
 				st.kp += 1
-				t = "Você passa pelo marcador e cria perigo."
+				t = _res_txt("dribble_ok", "Você passa pelo marcador e cria perigo.")
 				why = "Drible de qualidade." if av >= 70 else "Boa movimentação."
 		"pass":
 			if not ok:
@@ -799,7 +816,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 					t = "Você acha o passe, mas %s estava impedido." % LeagueSys.teammate(s)
 					why = "Passe na hora errada."
 				else:
-					t = "O passe sai errado e o adversário recupera."
+					t = _res_txt("pass_bad", "O passe sai errado e o adversário recupera.")
 					why = "Passe impreciso." if av < 55 else ("Falta de concentração." if float(s.mor) < 45 else "Linha de passe fechada.")
 			elif R() < Difficulty.k(s, "assist") + (av - 60) * 0.0025 + (0.12 if is_special else 0.0):
 				st.a += 1; sc[0] += 1; fx = "assist"; expr = "comemorando"
@@ -807,7 +824,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 				why = "Visão e precisão excelentes."
 			else:
 				st.kp += 1
-				t = "Bom passe, o time mantém a pressão."
+				t = _res_txt("pass_ok", "Bom passe, o time mantém a pressão.")
 				why = "Passe bem medido." if av >= 68 else "Posse mantida."
 		"def":
 			fx = "defesa"
@@ -818,7 +835,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 				why = "Não levou desaforo para casa." if ok else "Perdeu a cabeça."
 			elif ok:
 				st.tk += 1
-				t = "Você corta a jogada com precisão."
+				t = _res_txt("def_ok", "Você corta a jogada com precisão.")
 				why = "Leitura e desarme impecáveis." if av >= 70 else "Boa cobertura."
 			else:
 				st.er += 1
@@ -827,7 +844,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 					t = "Você falha e o adversário marca. Placar %d x %d" % [sc[0], sc[1]]
 					why = "Erro de posicionamento." if av < 55 else "Superado no 1x1."
 				else:
-					t = "Você falha, mas o time se recupera a tempo."
+					t = _res_txt("def_fail_saved", "Você falha, mas o time se recupera a tempo.")
 					why = "Recuperação coletiva."
 		_:
 			expr = "confiante" if ok else "pensativo"
@@ -839,7 +856,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 				t = "O árbitro escuta e adverte o adversário." if ok else "O árbitro não gosta da reclamação."
 				why = "Conversa na medida." if ok else "Reclamação demais."
 			else:
-				t = "Decisão segura, o time respira." if ok else "A posse é perdida, mas sem perigo."
+				t = _res_txt("hold_ok", "Decisão segura, o time respira.") if ok else _res_txt("hold_lost", "A posse é perdida, mas sem perigo.")
 				why = "Leitura de jogo." if ok else "Pressão do adversário."
 	# v25.7: o gol do lance do jogador (ou o que ele deixou passar) também diz o que significa
 	var gg := 0 if int(sc[0]) > int(sc0[0]) else (1 if int(sc[1]) > int(sc0[1]) else -1)
@@ -887,10 +904,10 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 			t += " Terceiro amarelo: suspensão."
 	# v16: o lance mexe no ritmo, no fôlego, na leitura da defesa e na barra da jogada especial
 	var kk: String = "pen" if is_pen else String(o[1])
-	if ok: rhythm = mini(3, rhythm + 1)
-	else: rhythm = maxi(-2, mini(rhythm, 0) - 1)
+	# v26.0: segurar a bola é a saída segura: não esquenta o ritmo nem "apaga" a leitura da defesa
+	rhythm = next_rhythm(rhythm, ok, kk)
 	fol = maxf(10.0, fol - float(FOL_COST.get(kk, 2.0)) * (1.3 if weather == "calor" else 1.0))
-	recent.append(kk)
+	if kk != "hold": recent.append(kk)
 	if is_special:
 		special = 0.0
 		special_used = true
@@ -1042,7 +1059,9 @@ func halftime(idx: int) -> String:
 	var fx: Dictionary = op[1]
 	match op[2]:
 		"ofensivo": tb += 0.02
-		"poupar": s.en = mini(100, int(s.en) + 8)
+		"poupar":
+			s.en = mini(100, int(s.en) + 8)
+			fol = minf(100.0, fol + HT_REST_FOL)   # v26.0: o descanso vale no 2º tempo (antes só depois do jogo)
 		_: pass
 	if fx.has("conf"): PlayerLogic.ch(s, {"conf": fx.conf}, "")
 	if fx.has("coach"): PlayerLogic.ch(s, {"coach": fx.coach}, "Seguiu a orientação no intervalo")

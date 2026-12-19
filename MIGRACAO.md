@@ -2371,3 +2371,32 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
   - `final_key`, `flavor_fits` e `line_fits`.
 - Revisão (skill `code-review`, medium): 1 achado (defesa "encaixa/fica com a bola" seguida de rebote), corrigido.
 - Save: nada muda (SAVE_VERSION igual).
+
+## 122. Versão 26.0 (agentes do estúdio: gameplay, mini cenas, frases)
+
+Três agentes rodaram em paralelo, só lendo o código: game-designer, technical-artist + ux-designer e writer. Os achados foram conferidos no código antes de entrar.
+
+- `scripts/match/match_engine.gd`
+  - `halftime()` "poupar": `fol += HT_REST_FOL` (10). Antes, `s.en += 8` não chegava ao `fol`, que é copiado do `s.en` só no `_init`.
+  - `next_rhythm(r, ok, kind)` (estática): "hold" mantém o ritmo no acerto. `recent` não recebe "hold", então segurar não empurra a jogada repetida para fora da janela de `_reps`.
+  - `shown_prob(p) = clampf(p + tb, 0.03, 0.97)` é usado nas opções (inclusive a especial) e no sorteio de `choose()`. A etiqueta mostra a chance real.
+  - `_res_txt(key, fallback)` cobre os 12 resultados fixos do `choose()`. Lê de `match_events.json` "result_txt", com `_pick_txt` e só `nrng`.
+- `data/matches/match_events.json` "result_txt"
+  - 12 listas de 4 frases, feitas pelo agente writer. A 1ª de cada lista é a antiga.
+  - A variante de impedimento sem "goleiro".
+  - Motivo: `Lance3D.outcome_of` e `P3DMatchBridge.outcome_of` usam "goleiro" no texto como último recurso para decidir DEFESA ou ERRO.
+- `scripts/ui/life_scene.gd`
+  - `_invite`: o herói entra (escala 0,17, pé a 93,5%), fica de frente, faz "comemorar" quando o envelope aparece e termina em "bracos".
+  - `_argument`: `_sad_hero()` (frente, azulado, balanço leve, "costas" aos 1,4 s) no lugar do retrato triste. O retrato continua como reserva sem a folha de animação.
+  - Evidências: `production/qa/evidence/v26.0_convite.png` e `v26.0_discussao.png`.
+- `scripts/tests/match_consistency_test.gd`: `_v26_engine_checks()` cobre:
+  - intervalo;
+  - `shown_prob`;
+  - `next_rhythm`;
+  - listas `result_txt`;
+  - a regra de "goleiro" no texto;
+  - variação de `_res_txt`.
+  - Sem as duas correções de gameplay: 219/2. Com elas: 221/0.
+- Revisão (skill `code-review`, medium): sem achados importantes.
+- Proposta do agente que ficou para depois: herói na tela de EVOLUÇÃO (`FX.evolution`).
+- Save: nada muda.

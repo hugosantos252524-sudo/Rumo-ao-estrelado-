@@ -113,7 +113,13 @@ func _invite(d: Dictionary) -> void:
 			tw.tween_property(ph, "rotation", 0.09 if j % 2 == 0 else -0.09, 0.04)
 		tw.tween_property(ph, "rotation", 0.0, 0.04)
 		tw.tween_interval(0.12)
+	# v26.0: o herói chega olhando o celular e comemora quando o convite aparece (abaixo dos textos)
+	var me := _hero_walk_in(stage, d, vp.y * 0.17 / 115.0, vp.x * 0.28, vp.y * 0.935, 0.8, "frente")
 	if not await _wait(0.95): return _out()
+	if me != null and is_instance_valid(me):
+		me.play("comemorar")
+		me.create_tween().tween_callback(func():
+			if is_instance_valid(me): me.play("bracos")).set_delay(HeroAnim.length_of("comemorar"))
 	# o envelope salta da tela (os raios ficam atrás dele)
 	Motion.rays(stage, Vector2(vp.x / 2, vp.y * 0.25), vp.x * 1.2, UI.GOLD, 2.0, 0.4, 12.0)
 	var env := _spr(stage, "convite", Vector2(300, 280), Vector2(vp.x / 2, vp.y * 0.4))
@@ -164,6 +170,26 @@ func _went(d: Dictionary) -> void:
 	_tag(stage, String(d.get("title", "")), vp.y * 0.3, UI.GOLD, 0.7)
 	if not await _wait(2.6): return _out()
 	await _out()
+
+## v26.0: herói parado de frente, azulado e "cabisbaixo" (balança devagar), que vira de costas
+## aos 1,4 s. Ocupa o lugar do retrato triste (y 0,57–0,69), abaixo do título "DISCUSSÃO" (0,70).
+func _sad_hero(stage: Control, d: Dictionary, vp: Vector2) -> HeroAnim:
+	if not HeroAnim.available(): return null
+	var me := HeroAnim.make(String(d.get("hero", "")), d.get("cols", [UI.RED, Color.BLACK]), "frente", vp.y * 0.14 / 115.0)
+	me.set_number(HeroAnim.hero_wears_ten())
+	me.set_anchors_preset(Control.PRESET_FULL_RECT)
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	me.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	me.foot = Vector2(vp.x * 0.84, vp.y * 0.69)
+	me.modulate = Color(0.75, 0.8, 0.95, 0.0)
+	stage.add_child(me)
+	me.create_tween().tween_property(me, "modulate:a", 1.0, 0.25).set_delay(0.2)
+	var sag := me.create_tween().set_loops(3)
+	sag.tween_property(me, "foot:y", vp.y * 0.69 + 4.0, 0.3).set_trans(Tween.TRANS_SINE)
+	sag.tween_property(me, "foot:y", vp.y * 0.69, 0.3).set_trans(Tween.TRANS_SINE)
+	me.create_tween().tween_callback(func():
+		if is_instance_valid(me): me.play("costas")).set_delay(1.4)
+	return me
 
 ## Herói animado entra andando pela esquerda até `to_x` e termina na animação `end_anim`
 ## (v25.9: usado em "você foi" e em "pazes feitas"). Sem a folha de animação, a cena segue sem ele.
@@ -219,9 +245,14 @@ func _argument(d: Dictionary) -> void:
 	# os dois rostos, cada um de um lado
 	var a := UI.portrait(_face(d, "ruim"), 150, UI.RED)
 	a.position = Vector2(30, vp.y * 0.56)
-	var b := UI.portrait(Assets.hero_face(String(d.get("hero", "")), "triste"), 150, Color("#7a8ca8"))
-	b.position = Vector2(vp.x - 200, vp.y * 0.56)
-	for p in [a, b]:
+	# v26.0: do lado direito, o próprio herói (frio, cabisbaixo), que depois vira de costas
+	var faces: Array = [a]
+	var me := _sad_hero(stage, d, vp)
+	if me == null:
+		var b := UI.portrait(Assets.hero_face(String(d.get("hero", "")), "triste"), 150, Color("#7a8ca8"))
+		b.position = Vector2(vp.x - 200, vp.y * 0.56)
+		faces.append(b)
+	for p in faces:
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.modulate.a = 0.0
 		stage.add_child(p)
