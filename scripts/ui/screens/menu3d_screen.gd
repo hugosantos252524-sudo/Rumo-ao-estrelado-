@@ -8,7 +8,7 @@ extends "res://scripts/ui/screens/menu_screen.gd"
 ## Reaproveita do menu anterior (que continua no jogo e volta em Configurações > Interface) toda a
 ## lógica: espaços de save, CONTINUAR/CARREGAR, entrada oficial na carreira (main.enter_career) e
 ## as confirmações. Os botões que levam a módulos da carreira (competições, mercado, social,
-## personalizar, avisos) entram pela porta oficial e só então abrem o módulo pedido. Sem carreira
+## personalizar, avisos) entram pela porta oficial direto no módulo pedido (v27.1). Sem carreira
 ## salva, explicam o caminho e não abrem nada.
 
 const BTN_H := 84
@@ -244,22 +244,22 @@ func _big(text: String, sub: String, icon: String, cb: Callable, primary := fals
 
 # ---------------------------------------------------------------- portas para a carreira
 
-## Módulo da carreira pedido no menu: entra pela porta oficial (a última carreira salva) e então
-## abre o módulo. Sem carreira salva, só explica o caminho.
+## Módulo da carreira pedido no menu: entra pela porta oficial (a última carreira salva) direto no
+## módulo. Sem carreira salva, só explica o caminho.
 func _career_go(target: String, what: String) -> void:
 	var last := _last_slot()
 	if last <= 0:
 		main.toast("%s abre dentro da carreira: comece uma NOVA CARREIRA." % what, "info")
 		return
 	if _entering or main.is_navigating: return
+	# v27.1: entra pelo MESMO fluxo oficial do CONTINUAR (_load: carrega o save e pede
+	# main.enter_career()), mas a entrada termina direto no módulo pedido, sem passar pelo INÍCIO
 	var m: Node = main
-	# entra pelo MESMO fluxo oficial do CONTINUAR (_load: carrega o save e pede main.enter_career())
-	await _load(last)
-	if not (is_instance_valid(m) and m.has_active_career and GameManager.has_career()): return
-	# a entrada leva ao INÍCIO; terminada a transição, abre o módulo pedido
-	m.get_tree().create_timer(0.75).timeout.connect(func():
-		if is_instance_valid(m) and m.has_active_career and GameManager.has_career() and m.current_name == "home":
-			m.go(target))
+	var meta := SaveManager.slot_meta(last)
+	await _load(last, target)
+	# diz de quem é a carreira que abriu (com mais de uma carreira salva, não fica a dúvida)
+	if is_instance_valid(m) and m.has_active_career and GameManager.has_career():
+		m.toast("Carreira de %s · %s" % [String(meta.get("n", "")), String(meta.get("club", ""))], "info")
 
 func _has_gift() -> bool:
 	return Studio.unread() > 0

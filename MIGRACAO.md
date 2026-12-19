@@ -2574,3 +2574,24 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
 - `scripts/ui/screens/more_screens.gd`: seção "LEITURA DA NARRAÇÃO" com chips Lenta/Normal/Rápida; o texto de "VELOCIDADE DA PARTIDA" passou a falar do relógio.
 - Teste `narration_read_test` (12 verificações).
 - Save: igual (a escolha fica nas configurações, como a velocidade).
+
+
+## 132. Versão 27.0 (gol sofrido da defesa que falha + placar na tela remontada)
+
+- `scripts/match/match_engine.gd`: `_def_fail_goal()` substitui o sorteio fixo `R() < 0.48` no ramo de defesa falha de `choose()`.
+  - Gol (`scored` ou `conceded` nos `highlights`) a menos de `GOAL_GAP` minutos: sem gol.
+  - Próximo evento de gol em `ev[i..]` dentro de `GOAL_GAP` minutos: se é do adversário, sai da fila (`ev.remove_at`) e vira o gol do lance; se é nosso, sem gol.
+  - Senão, o sorteio de 48% de antes.
+  - O texto continua com "adversário marca" (os testes e as estatísticas ao vivo usam essa frase).
+- `scripts/ui/screens/match_screen.gd`: `static func shown_score(sc, pending, inflight)` = placar do motor menos os gols ainda na fila (`queue`) e o gol que espera a pausa dramática (`_inflight_goal`). Usado em `_live()` e `_sync_score()`.
+- Teste `def_fail_goal_test` (13 verificações; slot 3 restaurado no fim).
+- Save: igual.
+
+## 133. Versão 27.1 (botões do menu abrem direto a própria tela)
+
+- `scripts/ui/main.gd`: `enter_career(target := "home")`. A entrada oficial na carreira termina na tela pedida (precisa ser um módulo da carreira; senão, o INÍCIO).
+- `scripts/ui/screens/menu_screen.gd`: `_load(slot, target := "home")` repassa o destino para `enter_career`.
+- `scripts/ui/screens/menu3d_screen.gd`: `_career_go` chama `_load(last, target)` e mostra "Carreira de <nome> · <clube>". Saiu o temporizador de 0,75 s que abria o módulo depois do INÍCIO (se a entrada demorava, o módulo não abria).
+- Teste `menu_buttons_test` (19 verificações): toques de tela (`InputEventScreenTouch`) em cada botão do menu, anota as telas visitadas e confere que nenhum módulo passa pelo INÍCIO; arraste sobre CONTINUAR não entra no jogo. Slot 3 com cópia em disco; configurações restauradas e gravadas no fim. `shots=DIR` salva as telas.
+- Evidência: `production/qa/evidence/v27.1_menu_botoes_destinos.png`.
+- Save: igual.

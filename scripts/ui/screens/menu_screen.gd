@@ -346,7 +346,7 @@ func _delete(slot: int) -> void:
 	refresh()
 
 ## CONTINUAR / CARREGAR: entrada oficial na carreira (carrega o save e pede main.enter_career()).
-func _load(slot: int) -> void:
+func _load(slot: int, target := "home") -> void:
 	if _entering or main.is_navigating: return
 	if not GameManager.load_slot(slot):
 		main.toast("Não foi possível abrir o espaço %d." % slot)
@@ -360,7 +360,7 @@ func _load(slot: int) -> void:
 		tw.tween_property(self, "modulate", Color(1.25, 0.85, 0.85, 0.55), 0.22)
 		await tw.finished
 	if not is_inside_tree(): return
-	if not main.enter_career():
+	if not main.enter_career(target):
 		_entering = false
 		modulate = Color.WHITE
 

@@ -734,12 +734,16 @@ static func is_career_module(name: String) -> bool:
 
 ## Entrada oficial na carreira (CONTINUAR, CARREGAR ou fim da criação). Os dados já devem estar
 ## carregados em GameManager. Chamadas repetidas (toque duplo) são ignoradas.
-func enter_career() -> bool:
+## v27.1: `target` = tela da carreira onde a entrada termina (o INÍCIO por padrão). Os botões do menu
+## que levam a um módulo (COMPETIÇÕES, MERCADO, SOCIAL, PERSONALIZAR, Avisos) entram direto nele, em
+## vez de passar pelo INÍCIO e só depois tentar abrir o módulo (o jogador ficava preso no INÍCIO).
+func enter_career(target := "home") -> bool:
 	if not GameManager.has_career(): return false
 	if has_active_career and is_career_module(current_name): return false
 	if is_navigating: return false
+	if not is_career_module(target): target = "home"
 	has_active_career = true
-	if go("home"):
+	if go(target):
 		# v19.0: aviso tocado com o jogo fechado -> abre o destino depois da entrada oficial
 		if has_meta("notif_pending"):
 			var t := String(get_meta("notif_pending"))

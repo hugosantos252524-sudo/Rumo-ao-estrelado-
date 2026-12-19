@@ -1,12 +1,30 @@
 {
  "news": [
   {
+   "id": "update_271",
+   "version": "27.1",
+   "type": "update",
+   "title": "Atualização 27.1: cada botão do menu faz a sua função",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "O menu principal ficou certeiro.\n\n• COMPETIÇÕES, MERCADO DA BOLA, FOOTBALL SOCIAL, PERSONALIZAR e o sino de avisos abrem direto a própria tela, sem parar no início do jogo.\n• Aparece de quem é a carreira que abriu.\n• E a partida ficou mais coerente: o gol sofrido quando o seu desarme falha não cola mais em outro gol.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
+   "id": "update_270",
+   "version": "27.0",
+   "type": "update",
+   "title": "Atualização 27.0: o gol sofrido na sua defesa faz sentido",
+   "date": "2026-12-19",
+   "featured": false,
+   "body": "A partida ficou mais coerente.\n\n• Quando o seu desarme falha, o gol do adversário não cai mais colado a outro gol.\n• Se o adversário já ia marcar logo depois, é esse o gol: não saem dois.\n• O placar não conta mais o mesmo gol duas vezes quando a tela da partida é remontada.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_269",
    "version": "26.9",
    "type": "update",
    "title": "Atualização 26.9: você escolhe o ritmo da narração",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "A narração agora tem o seu ritmo.\n\n• Configurações → LEITURA DA NARRAÇÃO: Lenta, Normal ou Rápida.\n• Dá para trocar também no menu de pausa da partida.\n• Antes do gol a narração respira um instante: a bola vai... GOL!\n• A velocidade da partida continua separada, e nada disso muda o resultado.\n\nAs suas carreiras continuam como estavam."
   },
   {
@@ -141,7 +159,7 @@
    "type": "update",
    "title": "Atualização 25.4: cabeceio em 3D",
    "date": "2026-12-14",
-   "featured": true,
+   "featured": false,
    "body": "Agora você cabeceia em 3D!\n\n• O companheiro cruza, você corre, salta e escolhe o canto com o dedo.\n• No escanteio, atacar a bola na área vira cabeçada em 3D.\n• Animação nova de cabeceio.\n\nAs suas carreiras continuam como estavam."
   },
   {

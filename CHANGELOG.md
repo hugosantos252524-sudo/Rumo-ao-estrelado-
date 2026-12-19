@@ -2,6 +2,30 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 27.1 (19/12/2026): cada botão do menu faz a sua função
+
+Pedido do dono: "quando eu aperto um botão ele entra no jogo".
+
+- **COMPETIÇÕES, MERCADO DA BOLA, FOOTBALL SOCIAL, PERSONALIZAR e o sino de Avisos** abrem direto a própria tela. Antes, eles entravam primeiro no INÍCIO da carreira e só 0,75 s depois tentavam abrir a tela pedida. Quando a entrada demorava (celular mais lento), o jogador ficava parado no INÍCIO, como se o botão só "entrasse no jogo".
+- Ao abrir uma dessas telas pelo menu aparece de quem é a carreira ("Carreira de Rafa · Lobos FC").
+- CONTINUAR continua entrando no INÍCIO. NOVA e CARREGAR mostram os espaços de save. Configurações, Presente e Mensagens abrem sem carregar carreira.
+- **Revisão de código:** 3 achados importantes, todos corrigidos (o teste novo não deixa mais as configurações de teste no disco e guarda a cópia do save em disco; o aviso de qual carreira abriu).
+- **Teste novo** `menu_buttons_test` (19 verificações) com toques de tela de verdade e um arraste em cima de um botão. Antes da correção, 5 verificações falhavam ("menu > INÍCIO > clube").
+- Nada muda nos saves.
+
+## 27.0 (19/12/2026): o gol sofrido na sua defesa faz sentido
+
+Missão ULTRA MASTER, Fase 2 (partida). Dois problemas da auditoria (P1 e P2).
+
+- **Defesa que falha:** antes, quando o seu desarme falhava, havia 48% de chance de um gol a mais naquele minuto, sem olhar o resto do jogo. O gol podia cair colado a outro gol ou somar com o gol do adversário que já vinha logo depois.
+  - Se o adversário ia marcar nos próximos minutos, o gol do lance passa a ser esse gol: não saem dois.
+  - Se houve gol (de qualquer lado) há menos de 6 minutos, ou se o seu time vai marcar logo, o time se recupera.
+  - Longe de outros gols, a chance continua 48%.
+- **Placar na tela remontada:** se a tela da partida era remontada com gols ainda esperando a vez na narração, o placar podia mostrar o mesmo gol duas vezes. Agora o placar só conta o gol quando ele é narrado.
+- **Revisão de código:** nenhum achado importante.
+- **Teste novo** `def_fail_goal_test` (13 verificações), visto falhando antes da correção.
+- O MatchEngine continua decidindo tudo. Nada muda nos saves.
+
 ## 26.9 (19/12/2026): você escolhe o ritmo da leitura
 
 Missão ULTRA MASTER, Fase 3 (narração). A auditoria mostrou que o tempo de leitura e a velocidade da partida estavam no mesmo controle e que não havia opção lenta.
