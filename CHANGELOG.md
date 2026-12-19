@@ -2,6 +2,16 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 25.6 (19/12/2026): narração viva e fim de jogo
+
+- Narração por texto: cada gol diz o que significa (abre o placar, empata, vira, amplia, desconta, goleada, gol no fim).
+- Frases da narração não se repetem dentro da mesma partida (mais variações de construção de jogada e de gol).
+- Placar lembrado aos 75', no intervalo e no intervalo da prorrogação.
+- A jogada que leva ao gol nunca aparece com minuto fora de ordem; textos de "reta final" não aparecem mais no meio do segundo tempo.
+- Cena de derrota: herói maior e mais visível, para no meio do campo de frente antes de sair; frase muda conforme o placar (perder por 1, sem marcar, goleada). Empate também com frase conforme o placar.
+- Teste de coerência ampliado: placar das falas, ordem dos minutos e frases repetidas (193 verificações).
+- Nada muda nos saves (SAVE_VERSION igual). As chances dos lances não mudaram.
+
 ## 25.5 (19/12/2026): polimento
 
 - Disputa de pênaltis: o cobrador não cobre mais a legenda ("Empate! Vai para os pênaltis...").

@@ -5014,7 +5014,7 @@
   ],
   "late_losing": [
    [
-    "Seu time perde e o tempo está acabando. A bola chega em você.",
+    "Seu time perde e o relógio corre contra. A bola chega em você.",
     [
      [
       "Arriscar de qualquer jeito",
@@ -5043,7 +5043,7 @@
     ]
    ],
    [
-    "Abafa no fim: o time todo no ataque e a bola sobra para você.",
+    "Abafa na reta final: o time todo no ataque e a bola sobra para você.",
     [
      [
       "Chutar de primeira",
@@ -5072,7 +5072,7 @@
     ]
    ],
    [
-    "Último ataque e o goleiro de vocês sobe para a área. A bola chega até você.",
+    "Todo mundo no ataque, até os zagueiros sobem para a área. A bola chega até você.",
     [
      [
       "Chutar de primeira",
@@ -5101,7 +5101,7 @@
     ]
    ],
    [
-    "A torcida empurra, o tempo acaba: você recebe na intermediária.",
+    "A torcida empurra, o time vai para cima: você recebe na intermediária.",
     [
      [
       "Bomba de longe",
@@ -5219,7 +5219,7 @@
     ]
    ],
    [
-    "Faltam dois minutos. O técnico pede para segurar o resultado.",
+    "Reta final. O técnico pede para segurar o resultado.",
     [
      [
       "Cair pela ponta e ganhar tempo",

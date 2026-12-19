@@ -1292,29 +1292,40 @@ func _defeat(d: Dictionary) -> void:
 	var up := 0.085 if walk else 0.0   # abre espaço para o herói que passa embaixo
 	_big_text(stage, "%d  x  %d" % [int(sc[0]), int(sc[1])], vp.y * (0.5 - up), Color(0.85, 0.88, 0.95), Color.BLACK, 100, 0.4)
 	_big_text(stage, "DERROTA", vp.y * (0.62 - up), Color("#ff6a78"), Color.BLACK, 90, 0.6)
-	var line := UI.label("\"Cabeça erguida. O próximo jogo é a resposta.\"", UI.FS, Color(1, 1, 1, 0.75), false, HORIZONTAL_ALIGNMENT_CENTER)
+	var line := UI.label("\"%s\"" % defeat_quote(int(sc[0]), int(sc[1])), UI.FS, Color(1, 1, 1, 0.8), false, HORIZONTAL_ALIGNMENT_CENTER)
 	line.size = Vector2(vp.x - 60, 60)
 	line.position = Vector2(30, vp.y * (0.64 if walk else 0.76))
 	line.modulate.a = 0.0
 	stage.add_child(line)
 	line.create_tween().tween_property(line, "modulate:a", 1.0, 0.5).set_delay(0.9)
 	AudioManager.sfx("ooh")
-	# v19.8: o herói atravessa o gramado devagar, na chuva, a caminho do vestiário (luz fria)
+	# v19.8: o herói atravessa o gramado devagar, na chuva (luz fria). v25.6: maior e mais visível;
+	# para no meio do campo de frente, cabisbaixo, antes de sair.
 	if walk:
-		var cols: Array = d.get("cols", [])
-		var me := HeroAnim.make(String(d.get("hero", "M01")), [Color(cols[0]), Color(cols[1])] if cols.size() >= 2 else [], "andar", vp.y * 0.16 / 115.0)
-		me.set_anchors_preset(Control.PRESET_FULL_RECT)
-		me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		me.set_number(HeroAnim.hero_wears_ten())
-		me.speed = 0.75
-		me.modulate = Color(0.72, 0.78, 0.95, 0.0)
-		me.foot = Vector2(vp.x * 0.2, vp.y * 0.89)
-		stage.add_child(me)
-		var tw := me.create_tween().set_parallel(true)
-		tw.tween_property(me, "modulate:a", 1.0, 0.5)
-		tw.tween_property(me, "foot:x", vp.x * 0.74, 3.0)
-	if not await _wait(2.2): return _out()
+		var me := _end_hero(stage, d, "andar", vp.y * 0.2 / 115.0, Vector2(vp.x * 0.12, vp.y * 0.89))
+		if me:
+			me.speed = 0.7
+			me.modulate = Color(0.86, 0.9, 1.0, 0.0)
+			var tw := me.create_tween()
+			tw.tween_property(me, "modulate:a", 1.0, 0.45)
+			tw.parallel().tween_property(me, "foot:x", vp.x * 0.5, 1.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+			tw.tween_callback(func():
+				if is_instance_valid(me) and HeroAnim.has_anim("frente"): me.play("frente"))
+	if not await _wait(2.8): return _out()
 	await _out()
+
+## v25.6: frase da derrota conforme o placar (apertada, pesada, sem marcar).
+static func defeat_quote(a: int, b: int) -> String:
+	if b - a >= 3: return "Dia duro. Erguer a cabeça e trabalhar dobrado."
+	if a == 0: return "Faltou o gol. Na próxima a bola entra."
+	if b - a == 1: return "Perdeu no detalhe. Cabeça erguida, o próximo jogo é a resposta."
+	return "Cabeça erguida. O próximo jogo é a resposta."
+
+## v25.6: frase do empate conforme o placar.
+static func draw_quote(a: int, _b: int) -> String:
+	if a == 0: return "Jogo travado. Um ponto e muita coisa para ajustar."
+	if a >= 3: return "Que jogo! Ninguém merecia perder."
+	return "Um ponto na conta. Agora é virar a chave."
 
 ## v19.9: herói animado para as cenas de fim de jogo e de apresentação (null sem a folha / reduzido).
 func _end_hero(stage: Control, d: Dictionary, anim: String, px: float, foot: Vector2) -> HeroAnim:
@@ -1356,7 +1367,7 @@ func _draw_end(d: Dictionary) -> void:
 	var score := _big_text(stage, "%d  x  %d" % [int(sc[0]), int(sc[1])], vp.y * (0.33 if walk else 0.4), Color.WHITE, Color.BLACK, 110, 0.5)
 	score.create_tween().tween_callback(func(): AudioManager.sfx("impact")).set_delay(0.8)
 	_big_text(stage, "EMPATE", vp.y * (0.45 if walk else 0.53), silver, Color("#2a3140"), 110, 0.8)
-	var line := UI.label("\"Um ponto na conta. Agora é virar a chave.\"", UI.FS, Color(1, 1, 1, 0.78), false, HORIZONTAL_ALIGNMENT_CENTER)
+	var line := UI.label("\"%s\"" % draw_quote(int(sc[0]), int(sc[1])), UI.FS, Color(1, 1, 1, 0.78), false, HORIZONTAL_ALIGNMENT_CENTER)
 	line.size = Vector2(vp.x - 60, 60)
 	line.position = Vector2(30, vp.y * (0.57 if walk else 0.68))
 	line.modulate.a = 0.0

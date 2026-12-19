@@ -2317,3 +2317,11 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Roteiros de captura (`screenshots`, `match_shots`, `life_shots`, `intro_shots`) esperam `current_name == "menu"` em vez de 3,5 s fixos.
 - Save: nada muda.
 
+## 118. Versão 25.6 (narração viva e fim de jogo)
+
+- `scripts/match/match_engine.gd`: `GOAL_CTX` + `goal_context()` (contexto do gol pelo placar e pelo minuto), `_pick_txt()` (sem repetir frase na partida; usa só `nrng`, então os resultados não mudam), `STATUS_TXT` + `status_line()` (evento de placar aos 75'), placar no intervalo e no intervalo da prorrogação, minuto da construção da jogada nunca antes da última fala (`_last_m`). Listas BUILD/GOAL ampliadas.
+- `data/matches/match_events.json`: textos de reta final sem minuto implícito.
+- `scripts/ui/goal_scene.gd`: `_defeat` usa `_end_hero` (herói maior, para de frente no centro); `defeat_quote()` e `draw_quote()` escolhem a frase pelo placar.
+- Testes: `match_consistency_test` ampliado (placar nas falas, ordem, repetição, `goal_context`); nova captura `end_scene_frames` (quadros das cenas de fim em `user://shots_fim`).
+- Bateria: test_runner 1076/0 (uma 1ª rodada teve 1 falha de tempo real no zoom da câmera, 1,14 contra 1,15, código não alterado; repetida sozinha: 0 falhas), match_consistency 193/0, narrated_match 35/0, header3d 18/0, layout 0, toque 0.
+

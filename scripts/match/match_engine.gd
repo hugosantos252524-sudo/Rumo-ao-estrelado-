@@ -63,19 +63,51 @@ var nrng := RandomNumberGenerator.new()   # só para escolher frases (não mexe 
 const GOAL_GAP := 6              # minutos mínimos entre dois gols simulados
 const BUILD_US := ["{t} troca passes com paciência e encontra espaço pelo meio.", "{t} acelera pela direita e chega à linha de fundo.",
 	"Roubada de bola no meio-campo! {t} sai rápido no contra-ataque.", "{t} pressiona a saída de bola e recupera a posse no ataque.",
-	"Escanteio para {t}. A bola é levantada na área...", "{t} tabela na entrada da área e ganha da marcação."]
+	"Escanteio para {t}. A bola é levantada na área...", "{t} tabela na entrada da área e ganha da marcação.",
+	"Inversão de jogo do {t}: a bola atravessa o campo e cai nos pés do lateral.", "Cobrança de falta rápida do {t}; a defesa ainda se arruma.",
+	"O {t} gira a bola de um lado para o outro até achar a brecha.", "Lançamento longo do {t} nas costas da zaga!"]
 const BUILD_OPP := ["{o} troca passes e começa a construir a jogada pelo meio.", "O {o} aproveita a bola perdida e sai em velocidade.",
 	"Cruzamento do {o} pela esquerda; a zaga não afasta direito.", "O {o} pressiona e rouba a bola na intermediária.",
-	"Escanteio para o {o}. A bola viaja até a segunda trave...", "O meia do {o} encontra espaço e prepara o passe em profundidade."]
+	"Escanteio para o {o}. A bola viaja até a segunda trave...", "O meia do {o} encontra espaço e prepara o passe em profundidade.",
+	"Falta perigosa para o {o} na entrada da área.", "O {o} insiste pela direita e ganha a disputa na linha de fundo.",
+	"Saída errada do seu time, e o {o} recupera perto da área.", "Contra-ataque do {o} em três contra dois!"]
 const GOAL_US := ["GOL do {t}! {w} completa a jogada e marca. Placar {a} x {b}", "GOL do {t}! {w} aparece livre e não perdoa. Placar {a} x {b}",
-	"GOL do {t}! {w} finaliza de primeira, sem chance para o goleiro. Placar {a} x {b}"]
+	"GOL do {t}! {w} finaliza de primeira, sem chance para o goleiro. Placar {a} x {b}",
+	"GOL do {t}! {w} bate cruzado, a bola beija a trave e entra. Placar {a} x {b}", "GOL do {t}! {w} pega de chapa e coloca no ângulo. Placar {a} x {b}",
+	"GOL do {t}! {w} se antecipa à zaga e escora para a rede. Placar {a} x {b}"]
 ## v25.3: com o elenco do adversário conhecido, o gol dele tem autor.
 const GOAL_OPP_N := ["Gol do {o}. {w} finaliza no canto e o goleiro não alcança. Placar {a} x {b}",
 	"Gol do {o}. A bola sobra na área e {w} empurra para a rede. Placar {a} x {b}",
-	"Gol do {o}. {w} sobe livre e cabeceia firme depois do cruzamento. Placar {a} x {b}"]
+	"Gol do {o}. {w} sobe livre e cabeceia firme depois do cruzamento. Placar {a} x {b}",
+	"Gol do {o}. {w} dribla o zagueiro e toca na saída do goleiro. Placar {a} x {b}", "Gol do {o}. {w} arrisca de fora da área e acerta o canto. Placar {a} x {b}"]
 const GOAL_OPP := ["Gol do {o}. O atacante finaliza no canto e o goleiro não alcança. Placar {a} x {b}",
 	"Gol do {o}. A bola sobra na área e o centroavante empurra para a rede. Placar {a} x {b}",
-	"Gol do {o}. Cabeçada firme depois do cruzamento. Placar {a} x {b}"]
+	"Gol do {o}. Cabeçada firme depois do cruzamento. Placar {a} x {b}",
+	"Gol do {o}. Chute de fora da área no canto. Placar {a} x {b}"]
+## v25.6: o gol vem com o momento do jogo (abre o placar, empata, vira, amplia, desconta, no fim).
+## {t} = seu time, {o} = adversário. Só escolhe frase com nrng (não muda nenhum resultado).
+const GOAL_CTX := {
+	"abre_us": ["O {t} abre o placar!", "Saiu o primeiro! O {t} na frente."],
+	"empata_us": ["Tudo igual de novo!", "É o empate! O {t} não desiste."],
+	"vira_us": ["VIRADA! O {t} passa à frente!", "Que reação! O {t} vira o jogo!"],
+	"frente_us": ["O {t} volta a ficar na frente!", "O {t} desempata!"],
+	"amplia_us": ["O {t} amplia a vantagem.", "Mais um! O {t} vai abrindo distância."],
+	"goleada_us": ["É goleada! A torcida canta olé.", "Passeio do {t}! Goleada construída."],
+	"desconta_us": ["O {t} desconta e ainda acredita.", "Gol para dar esperança ao {t}."],
+	"abre_op": ["O {o} sai na frente.", "Primeiro golpe do {o}."],
+	"empata_op": ["O {o} empata a partida.", "Balde de água fria: o {o} empata."],
+	"vira_op": ["O {o} vira o jogo. Silêncio na arquibancada.", "Virada do {o}! O time sente o golpe."],
+	"frente_op": ["O {o} volta a ficar na frente.", "O {o} desempata."],
+	"amplia_op": ["O {o} amplia. Situação complicada.", "O {o} aumenta a vantagem."],
+	"desconta_op": ["O {o} desconta. O jogo ainda não acabou.", "Gol do {o} para diminuir."],
+	"fim": ["No apagar das luzes!", "Nos minutos finais!", "Quase no fim do jogo!"]}
+## v25.6: retrato do jogo na reta final (75') e no intervalo, conforme o placar.
+const STATUS_TXT := {
+	"vence": ["Reta final: o {t} vence por {a} x {b}. Agora é administrar sem recuar demais.", "Faltam 15 minutos e o {t} está na frente: {a} x {b}."],
+	"empata": ["Reta final com tudo igual: {a} x {b}. Um gol decide.", "Faltam 15 minutos e ninguém sai do {a} x {b}. Quem vai arriscar?"],
+	"perde": ["Reta final: o {t} perde por {a} x {b} e precisa correr atrás.", "Faltam 15 minutos e o {t} está atrás: {a} x {b}. Hora de se lançar ao ataque."]}
+var _txt_used := {}           # v25.6: frases já usadas nesta partida (por lista), para não repetir
+var _trailed := [false, false] # v25.6: [nós já estivemos atrás, eles já estiveram atrás] (para narrar a virada)
 var highlights: Array = []   # [{m, kind, ok, scored, conceded, t}] para o replay   # ataque | plano | marcacao (combinado com o técnico antes do jogo)
 
 func _init(state: Dictionary, entry: Dictionary) -> void:
@@ -226,6 +258,7 @@ func _build() -> void:
 			subbed_off = true
 			ev = ev.filter(func(e): return not (e.has("dec") and int(e.m) >= 70))
 			ev.append({"m": 70, "t": "Cansado, você é substituído e assiste ao fim do jogo do banco."})
+	ev.append({"m": 75, "status": true})   # v25.6: retrato do jogo na reta final (texto montado na hora, com o placar)
 	ev.append({"m": 90, "mt": "90", "fx": "acrescimos", "t": "O quarto árbitro levanta a placa: mais %d minutos de acréscimo." % add2})
 	_space_goals()
 	ev.sort_custom(func(a, b): return int(a.m) < int(b.m))
@@ -266,10 +299,48 @@ func _free_minute(m: int, placed: Array, dec_m: Array) -> bool:
 ## v25.0: a jogada antes do gol (quem construiu, por onde) e o próprio gol, com nomes do jogo.
 func _goal_story(g: int, who: String) -> Array:
 	var t := _us()
-	var pre: String = String((BUILD_US if g == 0 else BUILD_OPP)[nrng.randi() % 6]).format({"t": t, "o": opp})
+	var pre: String = _pick_txt("build%d" % g, BUILD_US if g == 0 else BUILD_OPP).format({"t": t, "o": opp})
+	var gkey := "goal_us" if g == 0 else ("goal_opn" if who != "" else "goal_op")
 	var gset: Array = GOAL_US if g == 0 else (GOAL_OPP_N if who != "" else GOAL_OPP)
-	var gl: String = String(gset[nrng.randi() % 3]).format({"t": t, "o": opp, "w": who, "a": sc[0], "b": sc[1]})
+	var gl: String = _pick_txt(gkey, gset).format({"t": t, "o": opp, "w": who, "a": sc[0], "b": sc[1]})
+	var ctx := goal_context(g, int(sc[0]), int(sc[1]), _trailed[g], minute)
+	if not ctx.is_empty(): gl += "."
+	for k in ctx: gl += " " + _pick_txt(k, GOAL_CTX[k]).format({"t": t, "o": opp})
 	return [pre, gl]
+
+## v25.6: o momento do gol, já com o placar novo (a = nossos, b = deles). Devolve chaves de GOAL_CTX.
+## was_behind: quem marcou já esteve atrás neste jogo (o gol que desempata vira "virada").
+static func goal_context(g: int, a: int, b: int, was_behind: bool, m: int) -> Array:
+	var mine := a if g == 0 else b
+	var theirs := b if g == 0 else a
+	var suf := "_us" if g == 0 else "_op"
+	var out: Array = []
+	if mine == 1 and theirs == 0: out.append("abre" + suf)
+	elif mine == theirs: out.append("empata" + suf)
+	elif mine == theirs + 1: out.append(("vira" if was_behind else "frente") + suf)
+	elif mine < theirs: out.append("desconta" + suf)
+	elif g == 0 and mine - theirs >= 3: out.append("goleada_us")
+	else: out.append("amplia" + suf)
+	if m >= 85: out.append("fim")
+	return out
+
+## v25.6: frase de uma lista sem repetir dentro da partida (recomeça quando todas já saíram). Só nrng.
+func _pick_txt(key: String, arr: Array) -> String:
+	if arr.is_empty(): return ""
+	var used: Array = _txt_used.get(key, [])
+	if used.size() >= arr.size(): used = []
+	var free: Array = []
+	for k in arr.size():
+		if not (k in used): free.append(k)
+	var idx: int = free[nrng.randi() % free.size()]
+	used.append(idx)
+	_txt_used[key] = used
+	return String(arr[idx])
+
+## v25.6: texto do retrato do jogo (75') conforme o placar.
+func status_line() -> String:
+	var k := "vence" if sc[0] > sc[1] else ("empata" if sc[0] == sc[1] else "perde")
+	return _pick_txt("status_" + k, STATUS_TXT[k]).format({"t": _us(), "a": sc[0], "b": sc[1]})
 
 ## v25.3: nomes de verdade na narração. Os textos das chances falam em "o companheiro", "o goleiro
 ## adversário", "o atacante deles"...; aqui cada um vira um jogador do elenco certo. Só lê o elenco
@@ -359,6 +430,8 @@ func _advance() -> Dictionary:
 	while i < ev.size():
 		var e: Dictionary = ev[i]
 		i += 1
+		if sc[0] < sc[1]: _trailed[0] = true   # v25.6: gols dos lances do jogador também contam
+		if sc[1] < sc[0]: _trailed[1] = true
 		minute = int(e.m)
 		minute_txt = mlabel(e)
 		if e.has("goal"):
@@ -368,21 +441,27 @@ func _advance() -> Dictionary:
 				_say({"m": minute, "mt": minute_txt, "t": "Gol do %s anulado! A bandeira estava levantada: impedimento." % (_us() if g == 0 else opp), "fx": "apito"})
 				continue
 			sc[g] += 1
+			if sc[0] < sc[1]: _trailed[0] = true
+			if sc[1] < sc[0]: _trailed[1] = true
 			var who := LeagueSys.teammate(s) if g == 0 else _pick_name("oata")   # v25.3: autor do gol deles, se o elenco é conhecido
 			highlights.append({"m": minute, "kind": "shot" if rng.randf() < 0.6 else "pass", "ok": g == 0, "scored": g == 0, "conceded": g == 1,
 				"t": ("GOL do %s — %s" % [_us(), who]) if g == 0 else ("Gol do %s" % opp)})
 			var story := _goal_story(g, who)
-			_say({"m": maxi(1, minute - 1), "mt": str(maxi(1, minute - 1)) if minute_txt == str(minute) else minute_txt, "t": story[0], "fx": "", "build": g, "id": int(e.get("id", 0))})
+			# v25.6: a construção vem um minuto antes, mas nunca antes da última linha narrada (ordem cronológica)
+			var bm := clampi(minute - 1, mini(_last_m(), minute), minute) if minute > 1 else 1
+			_say({"m": bm, "mt": str(bm) if minute_txt == str(minute) else minute_txt, "t": story[0], "fx": "", "build": g, "id": int(e.get("id", 0))})
 			_say({"m": minute, "mt": minute_txt, "t": story[1], "goal": g, "who": who, "fx": "gol" if g == 0 else "", "id": int(e.get("id", 0))})
 		elif e.get("opp_red", false):
 			opp_red = true
 			O = maxf(40.0, O - 5.0)
 			_say({"m": minute, "mt": minute_txt, "t": e.t, "fx": e.fx})
 		elif e.get("ht", false):
-			_say({"m": 45, "mt": minute_txt, "t": e.t, "fx": "apito"})
+			_say({"m": 45, "mt": minute_txt, "t": "%s Placar: %s %d x %d %s." % [e.t, _us(), sc[0], sc[1], opp], "fx": "apito"})
 			if not ht_done:
 				cur = e
 				return {"kind": "halftime", "m": 45, "t": "Intervalo: %s %d x %d %s. O que você faz?" % [_us(), sc[0], sc[1], opp], "opts": Data.match_events.halftime}
+		elif e.get("status", false):
+			_say({"m": minute, "mt": minute_txt, "t": status_line(), "fx": "", "status": true})
 		elif e.has("t"):
 			var it := {"m": minute, "mt": minute_txt, "t": e.t, "fx": e.get("fx", "")}
 			if e.has("chance"):
@@ -390,6 +469,7 @@ func _advance() -> Dictionary:
 				it.t = _named(String(it.t), int(e.chance))
 				it.fx = "chute" if int(e.chance) == 0 else "defesa"
 			elif "falta" in String(e.t): it.fx = "falta"
+			if e.get("score", false): it.t = "%s Placar: %s %d x %d %s." % [it.t, _us(), sc[0], sc[1], opp]   # v25.6
 			_say(it)
 		else:
 			if out: continue
@@ -432,7 +512,7 @@ func _start_extra_time() -> bool:
 	et = true
 	var base := i
 	ev.append({"m": 91, "mt": "91", "t": "Fim do tempo normal: empate. Vai ter PRORROGAÇÃO!", "fx": "prorrogacao"})
-	ev.append({"m": 105, "mt": "105", "t": "Fim do primeiro tempo da prorrogação. Troca de lado."})
+	ev.append({"m": 105, "mt": "105", "t": "Fim do primeiro tempo da prorrogação. Troca de lado.", "score": true})
 	for _k in _pois(clampf(0.32 * pow(T / O, 2), 0.1, 0.9)): ev.append({"m": rng.randi_range(92, 119), "goal": 0})
 	for _k in _pois(clampf(0.3 * pow(O / T, 2), 0.1, 0.9)): ev.append({"m": rng.randi_range(92, 119), "goal": 1})
 	var pool: Array = (Data.match_events.get("special", {}) as Dictionary).get("extra_time", [])
@@ -449,6 +529,10 @@ func _start_extra_time() -> bool:
 
 func _narrate(t: String) -> String:
 	return t.replace("o companheiro", LeagueSys.teammate(s)).replace("seu companheiro", LeagueSys.teammate(s))
+
+## v25.6: minuto da última linha narrada (0 se nada ainda).
+func _last_m() -> int:
+	return int(narr[-1].get("m", 0)) if not narr.is_empty() else 0
 
 func _say(item: Dictionary) -> void:
 	narr.append(item)
