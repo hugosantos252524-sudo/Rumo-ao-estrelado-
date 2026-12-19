@@ -1307,7 +1307,8 @@ func _defeat(d: Dictionary) -> void:
 	line.modulate.a = 0.0
 	stage.add_child(line)
 	line.create_tween().tween_property(line, "modulate:a", 1.0, 0.5).set_delay(0.9)
-	AudioManager.sfx("ooh")
+	# v26.1: o apito vem de quem chama (match_screen); o "ooh" da torcida entra com o título DERROTA (0,6 s), não na tela vazia
+	stage.create_tween().tween_callback(func(): AudioManager.sfx("ooh")).set_delay(0.6)
 	# v19.8: o herói atravessa o gramado devagar, na chuva (luz fria). v25.6: maior e mais visível;
 	# para no meio do campo de frente, cabisbaixo, antes de sair.
 	if walk:
@@ -1487,7 +1488,7 @@ func _trophy(d: Dictionary) -> void:
 	var tw := tro.create_tween()
 	tw.tween_property(tro, "position:y", vp.y * 0.14, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
-		AudioManager.sfx("impact")
+		AudioManager.sfx("trophy")   # v26.1: som próprio da taça (antes o "impact" genérico)
 		if is_instance_valid(stage):
 			Motion.flare(stage, Vector2(vp.x / 2, vp.y * 0.3), Color.WHITE, 520, 0.6)
 			Motion.ring(stage, Vector2(vp.x / 2, vp.y * 0.36), UI.GOLD, 700, 0.6))
@@ -1515,7 +1516,8 @@ func _trophy(d: Dictionary) -> void:
 				var fc: Color = [UI.GOLD, cols[0], Color.WHITE, cols[1]][i % 4]
 				Firework.spawn(stage, at, fc if fc.get_luminance() > 0.15 else UI.GOLD, randf_range(240.0, 360.0))
 				Motion.burst(stage, at, fc, 10)
-				AudioManager.sfx("sparkle"))
+				# v26.1: estouro de fogos em metade dos rojões (todos juntos encheriam as 8 vozes e cortariam o aplauso)
+				AudioManager.sfx("firework" if i % 2 == 0 else "sparkle"))
 	get_tree().create_timer(1.0).timeout.connect(func():
 		if is_instance_valid(stage): FX.confetti(stage, Vector2(vp.x / 2, vp.y * 0.3), 140, [UI.GOLD, Color.WHITE, cols[0]]))
 	if not await _wait(3.2): return _out()
@@ -1842,5 +1844,6 @@ func _injury(hero: String, days: int, cols: Array) -> void:
 	lt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(lt)
 	lt.create_tween().tween_property(lt, "position:x", 24.0, 0.3).set_delay(0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	lt.create_tween().tween_callback(func(): AudioManager.sfx("whoosh")).set_delay(0.8)   # v26.1: a faixa "X DIAS FORA" entra com som
 	if not await _wait(2.6): return _out()
 	await _out()

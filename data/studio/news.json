@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_261",
+   "version": "26.1",
+   "type": "update",
+   "title": "Atualização 26.1: evolução com festa",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "Mais emoção nas suas conquistas.\n\n• Na tela de EVOLUÇÃO, o seu jogador aparece e comemora quando o geral sobe.\n• Sons novos: troféu e fogos na vitória, torcida lamentando na derrota, vento na lesão e na cena de pazes.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_260",
    "version": "26.0",
    "type": "update",
    "title": "Atualização 26.0: escolhas que valem mais",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "Partidas mais justas e cenas com mais vida.\n\n• \"Poupar energia\" no intervalo agora rende fôlego no 2º tempo.\n• \"Segurar a bola\" é a jogada segura, mas não esquenta mais o ritmo de graça.\n• A chance de cada opção já mostra o seu bônus tático.\n• Seus chutes, dribles, passes e desarmes têm frases novas.\n• No convite e na discussão, o seu jogador aparece em cena.\n\nAs suas carreiras continuam como estavam."
   },
   {

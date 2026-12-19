@@ -268,6 +268,7 @@ func _makeup(d: Dictionary) -> void:
 	var who := String(d.get("who", ""))
 	var stage := _base(_bg_for(who), Color(0.4, 0.2, 0.05, 0.28))
 	var c := Vector2(vp.x / 2, vp.y * 0.36)
+	AudioManager.sfx("whoosh")   # v26.1: as metades do coração entram com som
 	# v25.9: o herói chega enquanto o coração se junta e comemora no encaixe
 	var me := _hero_walk_in(stage, d, vp.y * 0.17 / 115.0, vp.x * 0.22, vp.y * 0.705, 0.6, "comemorar")
 	if me != null:
@@ -287,7 +288,7 @@ func _makeup(d: Dictionary) -> void:
 	Motion.rays(stage, c, vp.x * 1.4, PINK, 2.0, 0.5, 14.0)
 	var whole := _spr(stage, "coracao", Vector2(300, 300), c)
 	AudioManager.sfx("sparkle")
-	AudioManager.sfx("ok")
+	AudioManager.sfx("chime")   # v26.1: sino no encaixe (antes "ok", que embolava com o brilho)
 	FX.flash(stage, Color(1, 0.9, 0.95), 0.5, 0.4)
 	var wt := whole.create_tween().set_loops(3)
 	wt.tween_property(whole, "scale", Vector2(1.12, 1.12), 0.22).set_trans(Tween.TRANS_SINE)

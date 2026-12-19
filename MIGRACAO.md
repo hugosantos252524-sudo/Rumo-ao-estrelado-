@@ -2400,3 +2400,20 @@ Três agentes rodaram em paralelo, só lendo o código: game-designer, technical
 - Revisão (skill `code-review`, medium): sem achados importantes.
 - Proposta do agente que ficou para depois: herói na tela de EVOLUÇÃO (`FX.evolution`).
 - Save: nada muda.
+
+## 123. Versão 26.1 (herói na EVOLUÇÃO, sons das mini cenas)
+
+- `scripts/ui/fx.gd`
+  - `_evo_hero(layer, vp, s)`: HeroAnim "EvoHero" de frente (escala 0,16, pé a 93%), com a carreira `s` que a tela recebe. Não aparece sem a folha de animação, com `Motion.reduced` ou com `s` vazio.
+  - `evolution()`: "riser" aos 0,25 s. No resultado, o herói faz "comemorar" e depois "bracos".
+- `scripts/ui/goal_scene.gd`
+  - Troféu pousa com "trophy" (antes "impact"). Fogos alternam "firework" e "sparkle".
+  - `_defeat`: "ooh" aos 0,6 s, junto do título. Sem apito próprio, porque `match_screen.gd` já apita antes de `play_end`.
+  - `_injury`: "whoosh" aos 0,8 s.
+- `scripts/ui/life_scene.gd` `_makeup`: "whoosh" na entrada e "chime" (antes "ok") quando os corações se juntam.
+- `scripts/tests/test_runner.gd`: confere o "EvoHero" com uma carreira de teste local, sem salvar nada. Primeiro ele está em "frente"; depois passa a "comemorar" ou "bracos", que só começa aos 1,35 s, então o teste espera até 2,5 s.
+  - Visto falhando antes da correção: `evolution()` recebia `GameManager.s` vazio e quebrava em `s.hero`; a espera fixa de 1,3 s era curta demais.
+- `scripts/tests/screenshots.gd`: captura "27b_evolucao" e libera a camada "Evolucao" antes de "28_conquista".
+- Evidência: `production/qa/evidence/v26.1_evolucao.png`.
+- Revisão (skill `code-review`, medium): 2 achados importantes, os dois corrigidos (captura poluída; apito dobrado na derrota).
+- Save: nada muda.

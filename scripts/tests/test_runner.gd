@@ -1510,6 +1510,19 @@ func _v199_tests(main: Node) -> void:
 	ok(main.overlay.find_child("LevelHero", true, false) is HeroAnim, "subida de nível: o herói comemora")
 	for n in main.overlay.get_children():
 		if n.find_child("LevelHero", true, false) != null: n.queue_free()
+	# v26.1: EVOLUÇÃO também tem o herói (de frente; comemora quando o OVR termina de subir)
+	# carreira de teste local (GameManager.s está vazio aqui; nada é salvo)
+	FX.evolution(main.overlay, {"hero": "M01", "nick": "Teste", "club": "Lobos FC"}, 70, 72, {"fin": 2})
+	await get_tree().process_frame
+	var eh: Node = main.overlay.find_child("EvoHero", true, false)
+	ok(eh is HeroAnim and (eh as HeroAnim).anim == "frente", "evolução: o herói aparece de frente embaixo do cartão")
+	# a comemoração entra no fim da barra (0,2 s de entrada + 1,15 s de subida = 1,35 s): espera até 2,5 s
+	var t0 := Time.get_ticks_msec()
+	while is_instance_valid(eh) and not ((eh as HeroAnim).anim in ["comemorar", "bracos"]) and Time.get_ticks_msec() - t0 < 2500:
+		await get_tree().process_frame
+	ok(is_instance_valid(eh) and (eh as HeroAnim).anim in ["comemorar", "bracos"], "evolução: o herói comemora quando o OVR termina de subir", String((eh as HeroAnim).anim) if is_instance_valid(eh) else "sumiu")
+	var evl: Node = main.overlay.get_node_or_null("Evolucao")
+	if evl: evl.queue_free()
 
 func _equip_tests(main: Node) -> void:
 	var keep: Dictionary = GameManager.s

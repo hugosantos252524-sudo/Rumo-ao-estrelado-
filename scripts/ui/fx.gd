@@ -358,6 +358,23 @@ class Rays extends Control:
 			var pts := PackedVector2Array([c, c + Vector2(cos(a0), sin(a0)) * R, c + Vector2(cos(a0 + 0.12), sin(a0 + 0.12)) * R])
 			draw_colored_polygon(pts, Color(col, 0.13))
 
+## v26.1: herói da tela de EVOLUÇÃO (abaixo do cartão, y 0,77–0,93). Termina de braços cruzados,
+## para não ficar igual à subida de nível (que repete "comemorar"). Sem carreira, sem a folha de
+## animação ou com movimento reduzido, a tela segue só com o cartão.
+static func _evo_hero(layer: Control, vp: Vector2, gs: Dictionary) -> HeroAnim:
+	if not HeroAnim.available() or Motion.reduced() or gs.is_empty():
+		return null
+	var cols: Array = Data.team_colors(String(gs.get("club", "")))
+	var me := HeroAnim.make(String(gs.get("hero", "M01")), cols if cols.size() >= 2 else [], "frente", vp.y * 0.16 / 115.0)
+	me.name = "EvoHero"
+	me.set_anchors_preset(Control.PRESET_FULL_RECT)
+	me.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	me.set_number(HeroAnim.hero_wears_ten())
+	me.foot = Vector2(vp.x * 0.5, vp.y * 0.93)
+	layer.add_child(me)
+	return me
+
 ## Subida de nível: raios girando + rosto comemorando + número grande. Toque para fechar.
 static func level_up(host: Control, face: Texture2D, lvl: int) -> void:
 	if not is_instance_valid(host) or not host.is_inside_tree(): return
@@ -738,6 +755,9 @@ static func evolution(host: Control, s: Dictionary, old_ovr: int, new_ovr: int, 
 	v.add_child(UI.label("toque para continuar", 16, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
 	c.add_child(v)
 	center.add_child(c)
+	# v26.1: o herói em pixel art embaixo do cartão: de frente enquanto o OVR sobe, comemora no fim
+	var me := _evo_hero(layer, host.size, s)
+	layer.create_tween().tween_callback(func(): AudioManager.sfx("riser")).set_delay(0.25)   # v26.1: som sobe junto com o OVR até o "level"
 	layer.modulate.a = 0
 	var tw := layer.create_tween()
 	tw.tween_property(layer, "modulate:a", 1.0, 0.2)
@@ -746,6 +766,10 @@ static func evolution(host: Control, s: Dictionary, old_ovr: int, new_ovr: int, 
 	tw.tween_callback(func():
 		if is_instance_valid(ov): punch(ov, 1.3)
 		confetti(host, Vector2(host.size.x / 2, host.size.y * 0.35), 70)
+		if is_instance_valid(me):
+			me.play("comemorar")
+			me.create_tween().tween_callback(func():
+				if is_instance_valid(me): me.play("bracos")).set_delay(HeroAnim.length_of("comemorar"))
 		AudioManager.sfx("level"))
 	var wl: WeakRef = weakref(layer)   # o timer pode disparar depois do toque ter fechado a camada
 	var close := func():

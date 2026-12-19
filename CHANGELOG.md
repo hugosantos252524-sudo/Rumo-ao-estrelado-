@@ -2,6 +2,19 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 26.1 (19/12/2026): evolução com o herói e sons nas mini cenas
+
+- **Tela de EVOLUÇÃO** (proposta do artista técnico na 26.0): o seu jogador aparece embaixo do cartão, comemora quando o geral sobe e cruza os braços. Some com "reduzir movimento" ligado.
+- **Sons** (designer de som):
+  - Vitória: o troféu tem som de troféu ao pousar, e os fogos alternam estouro e brilho.
+  - Derrota: a torcida lamenta quando aparece DERROTA. O apito continua um só.
+  - Lesão: vento quando o jogador cai.
+  - Pazes: vento na entrada e sino quando os corações se juntam.
+  - Evolução: som de subida antes do resultado.
+- **Testes:** novo teste confere o herói na tela de EVOLUÇÃO (de frente e, depois, comemorando). As capturas de tela ganharam a EVOLUÇÃO.
+- **Revisão de código** (skill code-review): 2 problemas importantes, os dois corrigidos (captura seguinte coberta pela EVOLUÇÃO; apito dobrado na derrota).
+- Nada muda nos saves.
+
 ## 26.0 (19/12/2026): estúdio completo (game designer, artista técnico e roteirista)
 
 Versão feita com três agentes do estúdio. Cada um auditou uma área, e as propostas foram conferidas no código antes de entrar.

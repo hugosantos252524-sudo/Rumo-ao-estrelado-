@@ -205,6 +205,10 @@ func _ready() -> void:
 	main.go("home"); await get_tree().create_timer(0.3).timeout
 	FX.level_up(main.overlay, Assets.hero_face(GameManager.s.hero, "comemorando"), 7); await _shot_now("27_nivel", 0.8)
 	await get_tree().create_timer(3.0).timeout
+	FX.evolution(main.overlay, GameManager.s, 70, 74, {"fin": 2, "dri": 1, "vel": 1}); await _shot_now("27b_evolucao", 1.6)   # v26.1: herói comemora embaixo do cartão
+	var evo: Node = main.overlay.get_node_or_null("Evolucao")
+	if evo: evo.queue_free()
+	await get_tree().process_frame
 	FX.achievement(main.overlay, "Artilheiro da temporada"); await _shot_now("28_conquista", 0.75)
 	await get_tree().create_timer(2.5).timeout
 	main.modal("Teste", "Modal com entrada animada.", [], Assets.hugo("feliz")); await _shot_now("29_modal", 0.1)
