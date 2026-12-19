@@ -20,6 +20,7 @@ func _ready() -> void:
 	var keep := SaveManager.settings.duplicate(true)
 	var save_ver := int(SaveManager.SAVE_VERSION)
 	SaveManager.settings.hugo_tips = false
+	SaveManager.settings.match_choices = true   # v26.4: as capturas tocam nos cartões de opção (modo manual)
 	SaveManager.settings.anim = "full"
 	SaveManager.settings.match_speed = 1.0
 	SaveManager.settings.lance3d = true

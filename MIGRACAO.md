@@ -2477,3 +2477,27 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
   - A revisão de código achou 3 problemas importantes; os 3 foram corrigidos, e as 2 verificações novas falharam antes da correção: giro no lugar 3,63 rad, tremor herdado 0,06.
   - O teste força `reduced = false`, para não depender da configuração da máquina.
 - Save: igual, sem mudar o SAVE_VERSION.
+
+## 126. Versão 26.4 (o jogador decide sozinho; avisos da vida pessoal esperam a partida)
+
+- `scripts/match/match_engine.gd`
+  - `auto_value(o)`: valor esperado de uma opção (a política "esperto" do `policy_sim.gd`, que deu a melhor nota em 300 jogos: atacante 7,31 contra 6,43 do "seguro"; volante 8,07 contra 6,87).
+  - `auto_pick(r)`: índice de maior valor; empate fica com a primeira opção. Não usa o `rng`, então o sorteio da partida não muda.
+  - `auto_halftime()`: fôlego abaixo de 55 → poupar (2); perdendo → pedir a bola (0); senão → técnico (1).
+  - `simulate_rest()` continua igual (a opção mais provável).
+- `scripts/ui/screens/match_screen.gd`
+  - `manual_choices()`: chave de reversão `match_choices` (padrão desligada).
+  - `_decision(r)`: prepara o campo e, sem a chave, chama `_auto_decision(r)`.
+  - `_auto_decision(r)`: mostra a narração do lance, o estado do jogador e a linha `EscolhaAuto`. Espera `AUTO_READ` (1,7 s ÷ velocidade) e chama `_choose(k)` pelo mesmo caminho de antes, então finalização, construção, defesa 3D e falta continuam interativas. Depois de uma jogada armada, o chute abre logo.
+  - Guardas: ficha (`_auto_tok`) contra tela remontada; `_simulated`; `_lance_open`; `is_same(ms.pending, r)`; `_auto_hold()` espera pausa e aviso aberto (`main.modal_open`).
+  - `_auto_continue(btn)`: o resultado fica `AUTO_RESULT` (3,2 s ÷ velocidade) e chama `_step()` só se o CONTINUAR ainda estiver na tela.
+  - Intervalo: `_ht_pick(n)` (vale uma vez, `ms.ht_done`); no automático, escolhe `ms.auto_halftime()` depois de `AUTO_RESULT`.
+- `scripts/ui/main.gd`: `_on_life_moment` chama `_wait_match_over()` antes da cena, antes do aviso e antes do confete. Ela espera enquanto há partida na tela (`match_session`) ou cena de fim de jogo (`EndScene`).
+- Testes:
+  - `auto_lance_test` (novo, 23 verificações; slot 3 com backup em arquivo).
+  - Antes da tela nova, 5 verificações falharam. As 2 verificações de aviso também foram vistas falhando: o lance andava por baixo do aviso, e o momento da vida pessoal abria por cima da partida.
+  - `narrated_match_test`, `test_runner` e as capturas que tocam nos cartões ligam `match_choices` (o modo manual que eles testam). As verificações não mudaram.
+- Revisão de código (dois passes): `pitch.setup` subiu para antes do desvio automático; lance sem opções mostra o "simular o resto".
+- Bateria: 9 testes em sequência, 0 falhas na primeira rodada. Na segunda (com a espera dos avisos), o `test_runner` teve 1 falha intermitente que o log filtrado não identificou; rodado sozinho logo depois, 1079 OK e 0 falhas. O script da bateria agora guarda o log completo de cada teste.
+- Save: igual, sem mudar o SAVE_VERSION. A chave nova fica nas configurações, não no save da carreira.
+

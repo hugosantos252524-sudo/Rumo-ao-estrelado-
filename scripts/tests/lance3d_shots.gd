@@ -13,6 +13,7 @@ func _ready() -> void:
 	DisplayServer.window_set_size(Vector2i(720, 1280))
 	DirAccess.make_dir_recursive_absolute(OUT)
 	SaveManager.settings.hugo_tips = false
+	SaveManager.settings.match_choices = true   # v26.4: as capturas tocam nos cartões de opção (modo manual)
 	SaveManager.settings.anim = "full"
 	SaveManager.settings.match_speed = 1.0
 	var had3 := SaveManager.settings.has("lance3d")

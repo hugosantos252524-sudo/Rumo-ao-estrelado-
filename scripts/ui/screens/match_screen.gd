@@ -1605,10 +1605,13 @@ func _opt_card(o: Dictionary, cb: Callable, col: Color) -> Button:
 
 func _decision(r: Dictionary) -> void:
 	if not is_instance_valid(action_box): return
+	if pitch and r.opts.size() > 0: pitch.setup(r.opts[0].kind)
+	if not manual_choices():
+		_auto_decision(r)
+		return
 	var s := S()
 	var c := UI.section(action_box, "%s' · %s%s" % [_ilab(r), SP_TITLE.get(String(r.get("sp", "")), "SUA DECISÃO" if legacy_pitch() else "SUA VEZ NO LANCE"), " · ÚLTIMO LANCE!" if r.get("last", false) else ""], UI.GOLD)
 	FX.pop_in(c.get_parent(), 0.0, 0.9)
-	if pitch and r.opts.size() > 0: pitch.setup(r.opts[0].kind)
 	var spk := String(r.get("sp", ""))
 	if spk == "escanteio" or spk == "falta":
 		FX.faixa(self, spk, size.y * 0.3, 0.9, 0.9)
@@ -1649,6 +1652,82 @@ func _decision(r: Dictionary) -> void:
 		_simulated = true
 		_finish(), "ghost", 64))
 
+## v26.4: lance sem escolha. O atleta decide sozinho (MatchEngine.auto_pick), a tela narra a
+## decisão por um instante e o lance segue pelo mesmo caminho de antes (_choose): finalização,
+## construção e defesa em 3D continuam interativas; o resultado continua vindo do MatchEngine.
+var _auto_tok := 0
+const AUTO_READ := 1.7     # segundos para ler a decisão do atleta (na velocidade Normal)
+const AUTO_RESULT := 3.2   # segundos com o resultado na tela antes de a partida seguir sozinha
+
+## Sem escolha, nada anda por baixo de um aviso aberto (modal) nem com a partida pausada.
+func _auto_hold() -> void:
+	while is_inside_tree() and (paused or bool(main.modal_open)):
+		if paused: await _while_paused()
+		else: await get_tree().create_timer(0.2).timeout
+
+func _auto_decision(r: Dictionary) -> void:
+	var s := S()
+	_auto_tok += 1
+	var tok := _auto_tok
+	var c := UI.section(action_box, "%s' · %s%s" % [_ilab(r), SP_TITLE.get(String(r.get("sp", "")), "SUA VEZ NO LANCE"), " · ÚLTIMO LANCE!" if r.get("last", false) else ""], UI.GOLD)
+	FX.pop_in(c.get_parent(), 0.0, 0.9)
+	var spk := String(r.get("sp", ""))
+	if spk == "escanteio" or spk == "falta":
+		FX.faixa(self, spk, size.y * 0.3, 0.9, 0.9)
+	if r.opts.size() > 0 and String(r.opts[0].kind) == "pen":
+		FX.faixa(self, "penalti", size.y * 0.3, 1.0)
+		Motion.tension(self, 2.6)
+	if r.get("last", false):
+		FX.banner(self, "ÚLTIMO LANCE", UI.GOLD, "", 0.5)
+		Motion.tension(self, 2.4, UI.GOLD)
+	var h := UI.hbox(12)
+	h.add_child(UI.portrait(Assets.hero_face(s.hero, "determinado"), 96, UI.GOLD))
+	h.add_child(UI.label(r.t, UI.FS, UI.WHITE, true))
+	c.add_child(h)
+	c.add_child(_status_row())
+	var k: int = ms.auto_pick(r)
+	var fast := false
+	if _auto_finish:
+		# v22.4: a chance que a jogada armada criou: o chute abre sozinho, sem esperar
+		_auto_finish = false
+		if bool(ms.cur.get("chain", false)):
+			for j in r.opts.size():
+				if String(r.opts[j].kind) == "shot":
+					k = j
+					fast = true
+					break
+	if r.opts.is_empty():
+		# lance sem opção (não deveria vir do motor): como no modo manual, sobra o "simular o resto"
+		action_box.add_child(UI.button("SIMULAR O RESTO DO JOGO", func():
+			ms.simulate_rest()
+			_simulated = true
+			_finish(), "ghost", 64))
+		return
+	var o: Dictionary = r.opts[k]
+	var special: bool = o.get("special", false)
+	var nick := String(s.get("nick", "")) if String(s.get("nick", "")) != "" else String(s.get("n", "Você"))
+	var pick := UI.label("▶ %s escolhe: %s" % [nick, String(o.t)], UI.FS, UI.GOLD if special else UI.GREEN, true)
+	pick.name = "EscolhaAuto"
+	c.add_child(pick)
+	c.add_child(UI.small("Chance %s · o lance é dele: acompanhe%s." % [String(o.get("label", "")), " e jogue em 3D quando a bola chegar" if P3DMatchBridge.control_mode() != "assistir" else ""]))
+	if special and not Motion.reduced():
+		var tw := pick.create_tween().set_loops(3)
+		tw.tween_property(pick, "modulate", Color(1.35, 1.25, 0.8), 0.35)
+		tw.tween_property(pick, "modulate", Color.WHITE, 0.35)
+	FX.slide_in(pick, 0.1)
+	_focus_actions()
+	_focus_ui(true)
+	action_box.add_child(UI.button("SIMULAR O RESTO DO JOGO", func():
+		ms.simulate_rest()
+		_simulated = true
+		_finish(), "ghost", 64))
+	await get_tree().create_timer((0.25 if fast else AUTO_READ) / _spd()).timeout
+	await _auto_hold()
+	# a partida pode ter sido simulada, a tela remontada (outro _auto_decision) ou o lance já aberto
+	if tok != _auto_tok or not is_inside_tree() or _simulated or _lance_open: return
+	if not is_same(ms.pending, r): return
+	await _choose(k)
+
 ## v22.1: dados do lance 3D (uniforme do clube, número e cor de pele do herói, minuto e jogada).
 func _lance3d_opts(kind: String, outcome: String, res: Dictionary) -> Dictionary:
 	var s := S()
@@ -1683,6 +1762,12 @@ var _lance_open := false
 ## chave de reversão "match_pitch2d" das configurações (sem botão: é a volta segura, se precisar).
 static func legacy_pitch() -> bool:
 	return bool(SaveManager.settings.get("match_pitch2d", false))
+
+## v26.4: a partida não para para o jogador decidir: o atleta escolhe sozinho (MatchEngine.auto_pick)
+## e o lance é narrado e mostrado em 3D. As escolhas manuais só voltam com a chave de reversão
+## "match_choices" das configurações (sem botão, como o minicampo 2D).
+static func manual_choices() -> bool:
+	return bool(SaveManager.settings.get("match_choices", false))
 
 const FEED_MAX := 7
 
@@ -1926,13 +2011,27 @@ func _choose_inner(i: int) -> void:
 		FX.float_text(self, "ERROU", fpos, Color("#ff6a78"))
 	_sync_score()
 	_add_line({"m": res.m, "t": res.choice + ": " + res.t, "fx": res.fx})
-	c.add_child(UI.button("CONTINUAR", _step))
+	var cont := UI.button("CONTINUAR", _step)
+	c.add_child(cont)
 	_focus_actions()
+	if not manual_choices() and not _play_finish:
+		_auto_continue(cont)
 	if _play_finish:
 		# v22.4: FINALIZAR na jogada armada: segue direto para a chance e abre a finalização 3D
 		_play_finish = false
 		_auto_finish = true
 		_step.call_deferred()
+
+## v26.4: sem escolhas, o resultado fica na tela um tempo para ser lido e a partida segue sozinha
+## (CONTINUAR adianta). Se o botão sumiu (tocado, tela remontada, partida simulada), não faz nada.
+func _auto_continue(btn: Button) -> void:
+	_auto_tok += 1
+	var tok := _auto_tok
+	await get_tree().create_timer(AUTO_RESULT / _spd()).timeout
+	await _auto_hold()
+	if tok != _auto_tok or not is_instance_valid(btn) or not btn.is_inside_tree() or btn.is_queued_for_deletion(): return
+	if running or _lance_open or _simulated or not is_inside_tree(): return
+	_step()
 
 ## v22.4: uniforme dos marcadores na construção 3D (cores do adversário; sem escudo, sem marca).
 ## v22.7 (Fase 05): dados da entrada em campo / cerimônia no estádio 3D (a mesma atmosfera dos lances:
@@ -2007,20 +2106,39 @@ func _halftime(r: Dictionary) -> void:
 	var hts := UI.label("1º TEMPO · " + stats_text(), 15, Color(1, 1, 1, 0.8), true)
 	hts.name = "EstatisticasIntervalo"
 	c.add_child(hts)
+	if not manual_choices():
+		# v26.4: o intervalo também não espera toque: o atleta decide (MatchEngine.auto_halftime)
+		var k: int = ms.auto_halftime()
+		var hp := UI.label("▶ No vestiário: %s" % String(r.opts[k][0]), UI.FS, UI.GREEN, true)
+		hp.name = "EscolhaAuto"
+		c.add_child(hp)
+		_focus_actions()
+		_auto_tok += 1
+		var tok := _auto_tok
+		await get_tree().create_timer(AUTO_RESULT / _spd()).timeout
+		await _auto_hold()
+		if tok != _auto_tok or not is_inside_tree() or not is_instance_valid(action_box) or _simulated: return
+		if not is_same(ms.pending, r): return
+		_ht_pick(k)
+		return
 	for i in r.opts.size():
 		var n: int = i
-		c.add_child(UI.option(r.opts[i][0], "", func():
-			var t := ms.halftime(n)
-			flow.mark("SECOND_HALF")
-			_state_force = ""
-			_refresh_state()
-			_add_line({"m": 46, "t": t})
-			if is_instance_valid(pitch) and pitch.live:
-				pitch.kickoff(1)
-				pitch.free_play = true
-			FX.faixa(self, "retorno", size.y * 0.3, 0.7)
-			_step(), UI.BLUE))
+		c.add_child(UI.option(r.opts[i][0], "", func(): _ht_pick(n), UI.BLUE))
 	_focus_actions()
+
+## Escolha do intervalo (toque, ou o atleta sozinho na v26.4): vale uma vez só.
+func _ht_pick(n: int) -> void:
+	if ms.ht_done: return
+	var t := ms.halftime(n)
+	flow.mark("SECOND_HALF")
+	_state_force = ""
+	_refresh_state()
+	_add_line({"m": 46, "t": t})
+	if is_instance_valid(pitch) and pitch.live:
+		pitch.kickoff(1)
+		pitch.free_play = true
+	FX.faixa(self, "retorno", size.y * 0.3, 0.7)
+	_step()
 
 var _simulated := false   # "simular o resto": empate no mata-mata vai para o sorteio, sem disputa
 

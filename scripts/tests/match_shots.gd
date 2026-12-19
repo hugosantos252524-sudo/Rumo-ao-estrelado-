@@ -9,6 +9,7 @@ func _ready() -> void:
 	DisplayServer.window_set_size(Vector2i(720, 1280))
 	DirAccess.make_dir_recursive_absolute(OUT)
 	SaveManager.settings.hugo_tips = false
+	SaveManager.settings.match_choices = true   # v26.4: as capturas tocam nos cartões de opção (modo manual)
 	var main: Node = load("res://scenes/main/main.tscn").instantiate()
 	add_child(main)
 	# v20.9: espera o menu de verdade (a abertura demora mais sem placa de vídeo)

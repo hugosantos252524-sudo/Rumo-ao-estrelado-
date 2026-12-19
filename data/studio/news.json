@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_264",
+   "version": "26.4",
+   "type": "update",
+   "title": "Atualização 26.4: o seu jogador decide sozinho",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "A partida não para mais para você escolher a jogada.\n\n• O seu jogador decide sozinho, e a tela mostra o que ele escolheu e a chance.\n• Os lances 3D continuam abrindo para você jogar.\n• O resultado aparece e o jogo segue sozinho (CONTINUAR adianta).\n• Convites e discussões da vida pessoal esperam o fim da partida.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_263",
    "version": "26.3",
    "type": "update",
    "title": "Atualização 26.3: defesa em 3D com mais peso",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "O lance de defesa em 3D ganhou o mesmo cuidado do ataque.\n\n• A bola gira no pé de quem conduz.\n• A câmera treme nas trombadas e no gol sofrido (não treme com \"reduzir movimento\").\n• No gol sofrido, a bola cai no fundo da rede.\n\nAs suas carreiras continuam como estavam."
   },
   {

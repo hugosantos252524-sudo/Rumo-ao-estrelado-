@@ -2,6 +2,26 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 26.4 (19/12/2026): o seu jogador decide sozinho
+
+- **Sem escolhas na partida** (pedido do dono do jogo):
+  - A partida não para mais com os cartões de opção. O seu jogador escolhe a jogada sozinho e a tela mostra "▶ Fulano escolhe: ..." com a chance.
+  - A escolha usa o valor esperado de cada jogada (chute vale a chance; drible e passe valem a parte que vira gol; na defesa, errar custa mais que acertar rende). Foi a política com a melhor nota no simulador de 300 partidas.
+  - Os lances 3D jogáveis (finalização, construção, defesa, falta) continuam abrindo para você jogar. No modo "assistir" eles viram replay.
+  - O resultado fica na tela uns 3 segundos e a partida segue sozinha. CONTINUAR adianta.
+  - O intervalo também decide sozinho: cansado, poupa energia; perdendo, pede a bola; senão, segue o técnico.
+  - "Simular o resto do jogo" continua disponível.
+  - Nada anda por baixo de um aviso aberto nem com a partida pausada.
+  - As escolhas manuais só voltam com a chave de reversão `match_choices` (sem botão, como o minicampo 2D).
+- **Bug corrigido:** um convite ou discussão da vida pessoal que chegava com a virada do dia abria um aviso por cima da partida em andamento. Agora espera o apito final (e a cena de fim de jogo).
+- **Revisão de código** (skill code-review, dois passes): 2 problemas importantes, corrigidos:
+  - No modo automático, o campo não era preparado para o tipo de lance.
+  - Um lance sem opções travava a partida no modo automático (agora sobra o "simular o resto", como no manual).
+- **Testes:**
+  - Teste novo `auto_lance_test` com 23 verificações. As verificações da tela falharam antes da implementação.
+  - Os testes antigos que tocam nos cartões de opção rodam com a chave de reversão ligada.
+- Nada muda nos saves.
+
 ## 26.3 (19/12/2026): lance 3D de defesa com mais peso
 
 - **Lance 3D de defesa** (o mesmo trabalho da 26.2, agora na defesa):

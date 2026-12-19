@@ -30,7 +30,7 @@ project:
   stage: Production
   name: Rumo ao Estrelato
   genre: Football career sim (narrated match + 3D playable moments)
-  version: 26.3
+  version: 26.4
   kind: game
   goal: mobile
 

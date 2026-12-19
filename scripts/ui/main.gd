@@ -635,21 +635,32 @@ func _build_ctx_top() -> void:
 
 ## Casamento e nascimento: momento especial com confete (depois do que estiver na tela).
 func _on_life_moment(r: Dictionary) -> void:
+	# v26.4: com a partida rolando (ou na cena de fim de jogo), o momento espera: nada abre por cima
+	await _wait_match_over()
 	# v20.8: convite, discussão e afins têm cena própria (e já mandaram a notificação deles)
 	if r.has("scene"):
 		await get_tree().create_timer(0.4).timeout
+		await _wait_match_over()
 		if not can_access_career_module(): return
 		await LifeScene.run(overlay, String(r.scene), r.get("sd", {}))
+		await _wait_match_over()   # a cena começou antes do jogo: o aviso dela espera o apito final
+		if not can_access_career_module(): return
 		result(r)
 		return
 	if GameManager.has_career():
 		NotifCenter.push(GameManager.s, "familia", "MOMENTO EM FAMÍLIA!", String(r.get("title", "Um momento especial na sua vida pessoal.")), "life:familia",
 			"life:%d:%d:%s" % [int(GameManager.s.seas), int(GameManager.s.day), String(r.get("title", "")).left(30)], true)
 	await get_tree().create_timer(0.6).timeout
+	await _wait_match_over()
 	if not can_access_career_module(): return
 	FX.confetti(overlay, Vector2(size.x / 2, size.y * 0.35), 90, [UI.GOLD, Color("#ff5f7a"), Color.WHITE])
 	AudioManager.sfx("level")
 	result(r)
+
+## v26.4: espera a partida em andamento acabar (e a cena de fim de jogo sumir).
+func _wait_match_over() -> void:
+	while is_inside_tree() and ((current_name == "match" and GameManager.match_session != null) or overlay.get_node_or_null("EndScene") != null):
+		await get_tree().create_timer(0.5).timeout
 
 func _on_level(l: int) -> void:
 	if current_name == "match" and GameManager.match_session: return

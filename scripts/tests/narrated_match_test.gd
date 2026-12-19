@@ -35,6 +35,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	SaveManager.settings.hugo_tips = false
 	SaveManager.settings.erase("match_pitch2d")
+	# v26.4: este teste toca nos cartões de opção do lance: roda com a chave de reversão das escolhas
+	# manuais (o modo padrão, sem escolhas, é coberto pelo auto_lance_test)
+	SaveManager.settings.match_choices = true
 	SaveManager.settings.anim = "full"
 	SaveManager.settings.match_speed = 1.0
 	var keep: Dictionary = {}
@@ -175,6 +178,7 @@ func _ready() -> void:
 	_check(MS.legacy_pitch(), "a chave de reversão liga o minicampo antigo")
 	SaveManager.settings.erase("match_pitch2d")
 	_check(not MS.legacy_pitch(), "sem a chave, partida narrada")
+	SaveManager.settings.erase("match_choices")
 	main.queue_free()
 	await get_tree().process_frame
 	GameManager.match_session = null

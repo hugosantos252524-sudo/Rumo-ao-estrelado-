@@ -1068,6 +1068,38 @@ func halftime(idx: int) -> String:
 	cur = {}
 	return "Você decidiu: %s." % op[0]
 
+## v26.4: o atleta decide sozinho. Valor de uma opção (gol = 1): chute e pênalti valem a chance;
+## drible e passe valem a chance vezes a parte que vira gol (pela dificuldade); na defesa, errar
+## custa mais do que acertar rende. É a política que deu a melhor nota em policy_sim (300 jogos).
+func auto_value(o: Dictionary) -> float:
+	var p := float(o.get("p", 0.0))
+	match String(o.get("kind", "")):
+		"shot", "pen": return p
+		"dribble": return p * (Difficulty.k(s, "drib") + 0.12)
+		"pass": return p * (Difficulty.k(s, "assist") + 0.1)
+		"def": return p * 0.15 - (1.0 - p) * 0.48
+		_: return p * 0.05
+
+## v26.4: índice da opção que o atleta escolhe no lance (o de maior valor; empate fica com a
+## primeira). Não sorteia nada: a partida continua com o mesmo sorteio de antes.
+func auto_pick(r: Dictionary) -> int:
+	var opts: Array = r.get("opts", [])
+	var best := 0
+	var bv := -INF
+	for j in opts.size():
+		var v := auto_value(opts[j])
+		if v > bv:
+			bv = v
+			best = j
+	return best
+
+## v26.4: escolha do intervalo sem toque: cansado poupa energia; perdendo, pede a bola; senão,
+## segue a orientação do técnico (mesma ordem de Data.match_events.halftime).
+func auto_halftime() -> int:
+	if fol < 55.0: return 2
+	if int(sc[0]) < int(sc[1]): return 0
+	return 1
+
 ## Simula o resto da partida escolhendo a opção mais provável em cada lance.
 func simulate_rest() -> void:
 	while true:

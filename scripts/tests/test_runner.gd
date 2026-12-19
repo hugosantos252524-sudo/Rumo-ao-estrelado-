@@ -2372,6 +2372,9 @@ func _ready() -> void:
 	# v25.1: a partida padrão é narrada (narrated_match_test); este bloco valida o minicampo 2D pela
 	# chave de reversão "match_pitch2d", que continua existindo como volta segura
 	SaveManager.settings.match_pitch2d = true
+	# v26.4: o padrão é o atleta escolher sozinho (auto_lance_test); este bloco toca nos cartões de
+	# opção, então roda com a chave de reversão "match_choices" (as escolhas manuais de antes)
+	SaveManager.settings.match_choices = true
 	main.go("match")
 	await get_tree().create_timer(0.3).timeout
 	ok(main.current.find_children("*", "", true, false).any(func(c): return c is PitchView and c.lineup_mode), "escalação 4-3-3 no pré-jogo")
@@ -2487,6 +2490,7 @@ func _ready() -> void:
 	SaveManager.settings.anim = keep_anim0
 	SaveManager.settings.match_speed = keep_spd0
 	SaveManager.settings.erase("match_pitch2d")
+	SaveManager.settings.erase("match_choices")
 	var lmt: Dictionary = GameManager.s.last_match
 	var exp_res: String = {"w": "VITÓRIA", "d": "EMPATE", "l": "DERROTA"}[main.current._rk(lmt)]
 	# v18.2: em partida jogada a cena de vitória/derrota (~3,5 s) vem antes da tela de resultado
