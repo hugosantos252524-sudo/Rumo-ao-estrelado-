@@ -1198,6 +1198,15 @@ func _victory(d: Dictionary) -> void:
 		AudioManager.sfx("impact")
 		if is_instance_valid(stage): FX.shake(stage, 9.0, 0.3)).set_delay(0.75)
 	_big_text(stage, "VITÓRIA!", vp.y * 0.49, UI.GOLD, Color(cols[0]).darkened(0.3), 120, 0.85)
+	# v25.7: uma frase conforme o placar (como na derrota e no empate)
+	var vline := UI.label("\"%s\"" % victory_quote(int(sc[0]), int(sc[1]), String(d.get("comp", "liga")) == "liga", bool(d.get("pen", false))), UI.FS, Color(1, 1, 1, 0.85), false, HORIZONTAL_ALIGNMENT_CENTER)
+	vline.size = Vector2(vp.x - 60, 60)
+	vline.position = Vector2(30, maxf(vp.y * 0.592, vp.y * 0.49 + 150.0))   # abaixo da caixa do título (150 px)
+	vline.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	vline.add_theme_constant_override("outline_size", 8)
+	vline.modulate.a = 0.0
+	stage.add_child(vline)
+	vline.create_tween().tween_property(vline, "modulate:a", 1.0, 0.4).set_delay(1.1)
 	if HeroAnim.available() and not Motion.reduced():
 		# v19.6: o herói entra correndo e comemora (antes era só o retrato)
 		_celebrate(stage, String(d.get("hero", "M01")), cols, vp.y * 0.89, vp.y * 0.25 / 115.0, 0.9, ["comemorar"])
@@ -1292,7 +1301,7 @@ func _defeat(d: Dictionary) -> void:
 	var up := 0.085 if walk else 0.0   # abre espaço para o herói que passa embaixo
 	_big_text(stage, "%d  x  %d" % [int(sc[0]), int(sc[1])], vp.y * (0.5 - up), Color(0.85, 0.88, 0.95), Color.BLACK, 100, 0.4)
 	_big_text(stage, "DERROTA", vp.y * (0.62 - up), Color("#ff6a78"), Color.BLACK, 90, 0.6)
-	var line := UI.label("\"%s\"" % defeat_quote(int(sc[0]), int(sc[1])), UI.FS, Color(1, 1, 1, 0.8), false, HORIZONTAL_ALIGNMENT_CENTER)
+	var line := UI.label("\"%s\"" % defeat_quote(int(sc[0]), int(sc[1]), bool(d.get("pen", false))), UI.FS, Color(1, 1, 1, 0.8), false, HORIZONTAL_ALIGNMENT_CENTER)
 	line.size = Vector2(vp.x - 60, 60)
 	line.position = Vector2(30, vp.y * (0.64 if walk else 0.76))
 	line.modulate.a = 0.0
@@ -1314,8 +1323,19 @@ func _defeat(d: Dictionary) -> void:
 	if not await _wait(2.8): return _out()
 	await _out()
 
+## v25.7: frase da vitória conforme o placar (goleada, sem sofrer gol, no sufoco).
+## pts: o jogo vale pontos (liga); pen: decidido nos pênaltis. Mata-mata e pênaltis não falam em pontos.
+static func victory_quote(a: int, b: int, pts: bool = true, pen: bool = false) -> String:
+	if pen: return "Nervos de aço! Classificado nos pênaltis."
+	if a - b >= 3: return "Show de bola! Atuação de gala."
+	if b == 0: return "Vitória com o gol fechado lá atrás."
+	if not pts: return "Vitória no mata-mata! O caminho segue."
+	if a - b == 1: return "Suado, mas os três pontos são nossos!"
+	return "Três pontos na conta. Que siga assim!"
+
 ## v25.6: frase da derrota conforme o placar (apertada, pesada, sem marcar).
-static func defeat_quote(a: int, b: int) -> String:
+static func defeat_quote(a: int, b: int, pen: bool = false) -> String:
+	if pen: return "Caiu nos pênaltis. Dói, mas o time lutou até o fim."
 	if b - a >= 3: return "Dia duro. Erguer a cabeça e trabalhar dobrado."
 	if a == 0: return "Faltou o gol. Na próxima a bola entra."
 	if b - a == 1: return "Perdeu no detalhe. Cabeça erguida, o próximo jogo é a resposta."

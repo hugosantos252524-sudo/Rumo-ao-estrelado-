@@ -29,11 +29,7 @@ func _scan_narration(m: MatchEngine, st: Dictionary) -> void:
 			if int(it.goal) == 0: a += 1
 			else: b += 1
 			st.goals += 1
-			for k in MatchEngine.GOAL_CTX:
-				for f in MatchEngine.GOAL_CTX[k]:
-					if String(f).format({"t": m._us(), "o": m.opp}) in t:
-						st.ctx += 1
-						break
+			if _has_ctx(m, t): st.ctx += 1
 			var body := t.get_slice(". Placar", 0)
 			side_goals[int(it.goal)] += 1
 			# sem repetir enquanto houver frase nova (a lista mais curta tem 4; depois disso pode recomeçar)
@@ -42,8 +38,13 @@ func _scan_narration(m: MatchEngine, st: Dictionary) -> void:
 				print("    repetida: %s" % body.left(100))
 			seen[body] = true
 		if bool(it.get("player", false)):   # lances do atleta: gol/assistência nossos ou gol sofrido
+			var pg := String(it.get("fx", "")) in ["gol", "assist"] or "adversário marca" in t
 			if String(it.get("fx", "")) in ["gol", "assist"]: a += 1
 			elif "adversário marca" in t: b += 1
+			if pg:   # v25.7: gol de lance do atleta também diz o que significa
+				st.pgoals = int(st.get("pgoals", 0)) + 1
+				if _has_ctx(m, t): st.pctx = int(st.get("pctx", 0)) + 1
+				else: print("    gol do lance sem contexto: %s" % t.left(100))
 		if bool(it.get("status", false)):
 			st.status_n += 1
 			if ("%d x %d" % [a, b]) in t: st.status_ok += 1
@@ -51,12 +52,27 @@ func _scan_narration(m: MatchEngine, st: Dictionary) -> void:
 			st.ht_n += 1
 			if ("%d x %d" % [a, b]) in t: st.ht_ok += 1
 
+## v25.7: o texto traz alguma frase de contexto de gol (abre, empata, vira...)?
+func _has_ctx(m: MatchEngine, t: String) -> bool:
+	for k in MatchEngine.GOAL_CTX:
+		for f in MatchEngine.GOAL_CTX[k]:
+			if String(f).format({"t": m._us(), "o": m.opp}) in t: return true
+	return false
+
 func _narration_checks(st: Dictionary) -> void:
+	_check(int(st.get("pgoals", 0)) > 0 and int(st.get("pctx", 0)) == int(st.get("pgoals", 0)), "todo gol de lance do atleta (feito ou sofrido) vem com o momento do jogo", "%d gols, %d com contexto" % [int(st.get("pgoals", 0)), int(st.get("pctx", 0))])
 	_check(st.status_n > 0 and st.status_ok == st.status_n, "retrato dos 75 minutos mostra o placar daquele momento", "%d/%d" % [st.status_ok, st.status_n])
 	_check(st.ht_n > 0 and st.ht_ok == st.ht_n, "fim do primeiro tempo mostra o placar", "%d/%d" % [st.ht_ok, st.ht_n])
 	_check(st.goals > 0 and st.ctx >= st.goals, "todo gol simulado vem com o momento do jogo", "%d gols, %d frases de contexto" % [st.goals, st.ctx])
 	_check(st.order == 0, "narração em ordem cronológica (nenhuma linha volta no tempo)", str(st.order))
 	_check(st.rep == 0, "nenhuma narração de gol se repete dentro da mesma partida", str(st.rep))
+	# v25.6/25.7: frases do fim de jogo escolhidas pelo placar
+	_check(GoalScene.victory_quote(4, 0) != GoalScene.victory_quote(2, 1) and GoalScene.victory_quote(1, 0) != GoalScene.victory_quote(3, 2), "frase da vitória muda com o placar")
+	_check(GoalScene.defeat_quote(0, 4) != GoalScene.defeat_quote(1, 2) and GoalScene.defeat_quote(0, 1) != GoalScene.defeat_quote(1, 2), "frase da derrota muda com o placar")
+	_check(GoalScene.draw_quote(0, 0) != GoalScene.draw_quote(1, 1), "frase do empate muda com o placar")
+	_check(not ("pontos" in GoalScene.victory_quote(2, 1, false) or "pontos" in GoalScene.victory_quote(1, 1, false, true) or "pontos" in GoalScene.victory_quote(3, 2, false)), "mata-mata e pênaltis: a vitória não fala em pontos")
+	_check("pênaltis" in GoalScene.defeat_quote(1, 1, true), "derrota nos pênaltis tem frase própria")
+	_check(MatchEngine.goal_context(0, 2, 1, false, 100, true) == ["frente_us"] and MatchEngine.goal_context(0, 2, 1, false, 117, true) == ["frente_us", "fim"] and MatchEngine.goal_context(0, 2, 1, false, 93) == ["frente_us", "fim"], "prorrogação: \"minutos finais\" só no fim dela; acréscimo do 2º tempo conta como fim")
 	var C := MatchEngine
 	_check(C.goal_context(0, 1, 0, false, 10) == ["abre_us"], "1 x 0 = abre o placar")
 	_check(C.goal_context(0, 1, 1, true, 30) == ["empata_us"], "1 x 1 = empate")

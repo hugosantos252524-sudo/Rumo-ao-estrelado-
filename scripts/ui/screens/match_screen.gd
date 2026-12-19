@@ -2057,7 +2057,8 @@ func _finish() -> void:
 	# v18.2: cenas de fim de jogo (só em partida jogada; não no Turbo nem com animações reduzidas)
 	var scene_ok: bool = not _simulated and not Motion.reduced() and _spd() < 2.0
 	var my_team: String = s.club if sm.get("comp", "liga") != "selecao" else "Seleção"
-	var ed := {"club": my_team, "opp": sm.opp, "sc": sm.sc, "hero": String(s.hero), "cols": Data.team_colors(my_team)}
+	var ed := {"club": my_team, "opp": sm.opp, "sc": sm.sc, "hero": String(s.hero), "cols": Data.team_colors(my_team),
+		"comp": String(sm.get("comp", "liga")), "pen": not pen.is_empty()}   # v25.7: frase certa em mata-mata e pênaltis
 	# v19.9: empate também tem cena (menos quando foi para os pênaltis: aí a disputa já foi a cena)
 	if scene_ok and (rk in ["w", "l"] or (rk == "d" and pen.is_empty())):
 		running = true

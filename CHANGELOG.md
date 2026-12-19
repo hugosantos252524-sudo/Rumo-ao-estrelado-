@@ -2,6 +2,23 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 25.8 (19/12/2026): Godot 4.8
+
+- O jogo passa a usar o Godot 4.8 estável (a versão estável mais recente), no lugar do 4.7.2. Editor e modelos de exportação Android baixados do release oficial, com SHA-512 conferido.
+- Nada mudou no código do jogo para a troca: a importação não teve erros e a bateria completa passou no 4.8 (1076 + 200 + 35 + 18 verificações, layout, toque e laboratório 3D sem falhas).
+- GitHub (CI) e o script `tools/preparar_ambiente.sh` agora baixam o Godot 4.8.
+- A branch nova é `migration/godot-4.8`. As branches antigas continuam no 4.7.2.
+- Mesma chave de assinatura: instala por cima da versão anterior. Saves continuam iguais (SAVE_VERSION igual).
+- Desempenho no Android ainda precisa ser conferido em aparelho real.
+
+## 25.7 (19/12/2026): seus gols com contexto
+
+- Os gols que saem dos seus lances (chute, drible, assistência, pênalti, falta) e o gol sofrido depois de uma falha sua agora também dizem o que significam: abre o placar, empata, vira, amplia, desconta, no fim do jogo.
+- Cena de vitória com frase conforme o placar (goleada, sem sofrer gol, vitória suada), com contorno para ler sobre a torcida.
+- Testes: o teste de coerência confere que todo gol de lance do atleta traz o contexto (visto falhando sem a correção: 10 gols, 0 com contexto) e que as frases de fim de jogo mudam com o placar (197 verificações).
+- Revisão de código (skill code-review) achou e foram corrigidos: vitória em copa ou nos pênaltis não fala mais em "três pontos" (tem frase própria, e derrota nos pênaltis também); na prorrogação, "minutos finais" só aparece no fim dela (antes todo gol da prorrogação ganhava essa frase); a frase da vitória fica sempre abaixo do título, mesmo em tela mais baixa.
+- Nada muda nos saves nem nas chances dos lances.
+
 ## 25.6 (19/12/2026): narração viva e fim de jogo
 
 - Narração por texto: cada gol diz o que significa (abre o placar, empata, vira, amplia, desconta, goleada, gol no fim).

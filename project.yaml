@@ -30,13 +30,13 @@ project:
   stage: Production
   name: Rumo ao Estrelato
   genre: Football career sim (narrated match + 3D playable moments)
-  version: 25.3
+  version: 25.8
   kind: game
   goal: mobile
 
 engine:
   name: Godot
-  version: 4.7.2
+  version: "4.8"
   language: GDScript
   rendering: gl_compatibility
   physics: GodotPhysics (built-in)

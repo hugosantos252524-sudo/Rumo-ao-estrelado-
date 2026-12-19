@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Engine Version** | Godot 4.7 |
-| **Installed at pin time** | 4.7.2.stable.official.ed1daf0bf (detectado em 14/12/2026: `/opt/godot-eval/Godot_v4.7.2-stable_linux.x86_64 --version`). Também existe 4.6.3 no ambiente, mas o projeto usa só a 4.7.2. |
-| **Release Date** | June 2026 (latest patch: 4.7.2, August 2026) |
-| **Project Pinned** | 2026-10-17 |
+| **Engine Version** | Godot 4.8 |
+| **Installed at pin time** | 4.8.stable.official.6b1d9928d (detectado em 19/12/2026: `/opt/godot-eval/Godot_v4.8-stable_linux.x86_64 --version`, baixado do release oficial com SHA-512 conferido). 4.7.2 e 4.6.3 continuam no ambiente só para histórico. |
+| **Release Date** | 4.8 stable: templates dated 10/12/2026 (release page shows no date) |
+| **Project Pinned** | 2026-12-19 (4.8; before: 4.7.2 on 2026-10-17) |
 | **Last Docs Verified** | 2026-10-21 (Windows driver default and Compositor, against Godot source); 2026-10-17 (release timeline and 4.7 changes); 2026-02-12 (4.4-4.6 content) |
 | **LLM Knowledge Cutoff** | May 2025 |
 
@@ -33,6 +33,7 @@ version-qualified claim** — `NOT DETERMINED` means the gap is unknown, not abs
 |---------|---------|------------|-----------|
 | 4.5 | Sep 2025 | HIGH | Accessibility (AccessKit), variadic args, @abstract, shader baker, SMAA |
 | 4.6 | Jan 2026 | HIGH | Jolt default, glow rework, IK restored |
+| 4.8 | Dec 2026 | MEDIUM | Label auto font size, Theme sound items, SpinBox Format (prefix/suffix deprecated), Android Gradle dir managed + SDK Manager, "standalone expression" warning for string comments. Migration guide (docs.godotengine.org) not read: host blocked in this environment |
 | 4.7 | Jun 2026 | HIGH | AreaLight3D, HDR output, Asset Store replaces the Asset Library, VirtualJoystick, Jolt soft-body and world-boundary changes, typed-return overrides |
 
 ## Before the Cutoff

@@ -5,9 +5,9 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 
 ## Technology Stack
 
-- **Engine**: Godot 4.7.2 stable (detected: 4.7.2.stable.official.ed1daf0bf), renderer gl_compatibility
+- **Engine**: Godot 4.8 stable (detected: 4.8.stable.official.6b1d9928d), renderer gl_compatibility
 - **Language**: GDScript
-- **Version Control**: Git; work branch `feature/pixel3d-lab` (mirror `migration/godot-4.7.2`). Never `main`.
+- **Version Control**: Git; work branch `migration/godot-4.8` (from 25.8; before it `feature/pixel3d-lab` / `migration/godot-4.7.2` on 4.7.2). Never `main`.
 - **Build System**: Godot headless export, preset "Android" (export_presets.cfg)
 - **Asset Pipeline**: Godot import (`--headless --import`); own art/audio under `assets/`
 
@@ -84,11 +84,11 @@ elsewhere in the repo, so they are restated here rather than lost:
 ## Rumo ao Estrelato — regras do projeto (têm prioridade sobre os padrões do estúdio)
 
 Jogo mobile (Android, retrato) de carreira de futebol: partida narrada + lances jogáveis em 3D.
-Godot 4.7.2 / GDScript. Código em `scripts/` (não `src/`), cenas em `scenes/`, testes em
+Godot 4.8 / GDScript. Código em `scripts/` (não `src/`), cenas em `scenes/`, testes em
 `scripts/tests/` + `scenes/tests/` (testes próprios em cena; não usa gdUnit4), dados em `data/`.
 
 **Rodar e testar (Linux do ambiente)**
-- Godot: `/opt/godot-eval/Godot_v4.7.2-stable_linux.x86_64` (não usar 4.8 RC/beta nem a 4.6.3).
+- Godot: `/opt/godot-eval/Godot_v4.8-stable_linux.x86_64` (versão estável mais recente; não usar RC/beta, nem a 4.7.2 ou a 4.6.3 para o projeto).
 - Importar: `$GODOT --headless --path . --import`
 - Teste: `xvfb-run -a -s "-screen 0 720x1280x24" $GODOT --path . --resolution 720x1280 res://scenes/tests/<teste>.tscn`
   (principal: `test_runner`; partida: `narrated_match_test`; 3D: `header3d_test`, `pixel3d_lab_test`...)

@@ -2325,3 +2325,18 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Testes: `match_consistency_test` ampliado (placar nas falas, ordem, repetição, `goal_context`); nova captura `end_scene_frames` (quadros das cenas de fim em `user://shots_fim`).
 - Bateria: test_runner 1076/0 (uma 1ª rodada teve 1 falha de tempo real no zoom da câmera, 1,14 contra 1,15, código não alterado; repetida sozinha: 0 falhas), match_consistency 193/0, narrated_match 35/0, header3d 18/0, layout 0, toque 0.
 
+## 119. Versão 25.7 (seus gols com contexto)
+
+- `scripts/match/match_engine.gd`: `choose()` guarda o placar antes do lance (`sc0`) e, se o lance mudou o placar, acrescenta `player_goal_ctx()` ao texto (mesmo `GOAL_CTX` e `_pick_txt` da 25.6; só `nrng`, sem sorteio novo de resultado).
+- `scripts/ui/goal_scene.gd`: `_victory` mostra `victory_quote()` (frase pelo placar, com contorno).
+- `scripts/tests/match_consistency_test.gd`: `_has_ctx()`, verificação dos gols de lance do atleta e das frases de fim de jogo.- Revisão (skill `code-review`): `goal_context(..., in_et)` usa 115' como "fim" na prorrogação (acréscimos 90+X continuam valendo como fim); `victory_quote(a, b, pts, pen)` e `defeat_quote(a, b, pen)` recebem `comp`/`pen` de `match_screen.gd` (dicionário `ed`); linha da vitória em `maxf(0.592 vp, 0.49 vp + 150)`.
+
+## 120. Versão 25.8 (Godot 4.8)
+
+- Motor: 4.7.2 → 4.8 stable (`4.8.stable.official.6b1d9928d`). Editor e `Godot_v4.8-stable_export_templates.tpz` do release oficial (SHA-512 conferidos com `SHA512-SUMS.txt`); instalados só os modelos Android em `export_templates/4.8.stable`.
+- Migração testada antes numa cópia isolada (`/home/user/mig48`); `mig472` ficou no 4.7.2 como referência.
+- `project.godot`: `config/features` "4.8". `.github/workflows/testes.yml`: `GODOT_VERSION` 4.8. `tools/preparar_ambiente.sh`: `GV=4.8` e versão curta com `cut -d. -f1,2` (o `${GV%.*}` antigo daria "4" com uma versão de dois números). `project.yaml`, `CLAUDE.md` e `docs/engine-reference/godot/VERSION.md` atualizados.
+- Notas oficiais lidas (godotengine.org/releases/4.8): nada que afete o jogo; o guia de migração em docs.godotengine.org não abriu neste ambiente (host bloqueado).
+- Bateria no 4.8: test_runner 1076/0, match_consistency 200/0, narrated_match 35/0, header3d 18/0, layout 0, toque 0, pixel3d_lab 45/0. No 4.7.2 a mesma árvore teve uma falha de tempo real ("tempo esgotado antes da ação", defesa 3D) em duas rodadas; no 4.8 passou.- Export Android no 4.8: o editor pede `build-tools/36.1.0` e `platforms/android-36` no SDK. Neste ambiente o SDK é local (sem acesso ao dl.google.com): os mesmos programas do sistema (`/usr/lib/android-sdk/build-tools/debian`) que já assinavam as versões anteriores foram ligados como 36.1.0, e `android-36` aponta para a plataforma local. O export sem Gradle não compila Java. Conferido: manifesto (`aapt dump badging`), permissões e lista de arquivos do APK iguais aos da 25.7, fora a versão; mesma assinatura; alinhado. Num computador com o SDK oficial, instalar esses dois pacotes pelo SDK Manager.
+- Notificações nativas: continuam fora do APK desde a 22.2 (decisão daquela versão). `PENDENCIAS_E_LIMITACOES.md` dizia o contrário e foi corrigido.
+

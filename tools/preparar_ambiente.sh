@@ -1,7 +1,7 @@
 #!/bin/bash
 # Prepara um contêiner Linux (Ubuntu 24.04) para desenvolver o RUMO AO ESTRELATO MOBILE:
-#   - Godot 4.7.2 oficial (headless), em /opt/godot, com o atalho `godot`;
-#   - modelos de export Android do Godot 4.7.2;
+#   - Godot 4.8 oficial (headless), em /opt/godot, com o atalho `godot`;
+#   - modelos de export Android do Godot 4.8;
 #   - Java 21, apksigner, aapt, zipalign e xvfb (pacotes do Ubuntu);
 #   - pasta do SDK Android mínima que o export do Godot exige;
 #   - chave de DEPURAÇÃO e configurações do editor (caminhos do SDK e do Java).
@@ -10,8 +10,8 @@
 # Variáveis opcionais (para testar em outra pasta): GODOT_DIR, BIN_DIR, GODOT_DATA, GODOT_CONFIG, SDK_DIR.
 set -euo pipefail
 
-GV="4.7.2"
-GM="${GV%.*}"   # versão curta (4.7) usada no nome das configurações do editor
+GV="4.8"
+GM="$(echo "$GV" | cut -d. -f1,2)"   # versão curta (4.8) usada no nome das configurações do editor
 GODOT_DIR="${GODOT_DIR:-/opt/godot}"
 BIN_DIR="${BIN_DIR:-/usr/local/bin}"
 GODOT_DATA="${GODOT_DATA:-/root/.local/share/godot}"

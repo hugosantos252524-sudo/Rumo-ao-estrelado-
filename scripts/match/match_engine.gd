@@ -303,14 +303,14 @@ func _goal_story(g: int, who: String) -> Array:
 	var gkey := "goal_us" if g == 0 else ("goal_opn" if who != "" else "goal_op")
 	var gset: Array = GOAL_US if g == 0 else (GOAL_OPP_N if who != "" else GOAL_OPP)
 	var gl: String = _pick_txt(gkey, gset).format({"t": t, "o": opp, "w": who, "a": sc[0], "b": sc[1]})
-	var ctx := goal_context(g, int(sc[0]), int(sc[1]), _trailed[g], minute)
+	var ctx := goal_context(g, int(sc[0]), int(sc[1]), _trailed[g], minute, et)
 	if not ctx.is_empty(): gl += "."
 	for k in ctx: gl += " " + _pick_txt(k, GOAL_CTX[k]).format({"t": t, "o": opp})
 	return [pre, gl]
 
 ## v25.6: o momento do gol, já com o placar novo (a = nossos, b = deles). Devolve chaves de GOAL_CTX.
 ## was_behind: quem marcou já esteve atrás neste jogo (o gol que desempata vira "virada").
-static func goal_context(g: int, a: int, b: int, was_behind: bool, m: int) -> Array:
+static func goal_context(g: int, a: int, b: int, was_behind: bool, m: int, in_et: bool = false) -> Array:
 	var mine := a if g == 0 else b
 	var theirs := b if g == 0 else a
 	var suf := "_us" if g == 0 else "_op"
@@ -321,8 +321,16 @@ static func goal_context(g: int, a: int, b: int, was_behind: bool, m: int) -> Ar
 	elif mine < theirs: out.append("desconta" + suf)
 	elif g == 0 and mine - theirs >= 3: out.append("goleada_us")
 	else: out.append("amplia" + suf)
-	if m >= 85: out.append("fim")
+	if m >= (115 if in_et else 85): out.append("fim")   # v25.7: na prorrogação, só no fim dela (acréscimos 90+X contam como fim)
 	return out
+
+## v25.7: frase de contexto para o gol saído de um lance do jogador ("" sem contexto). sc0 = placar antes.
+func player_goal_ctx(g: int, sc0: Array) -> String:
+	var behind := bool(_trailed[g]) or (int(sc0[g]) < int(sc0[1 - g]))
+	var ctx := goal_context(g, int(sc[0]), int(sc[1]), behind, minute, et)
+	var out := ""
+	for k in ctx: out += " " + _pick_txt(k, GOAL_CTX[k]).format({"t": _us(), "o": opp})
+	return ("." + out) if out != "" else ""
 
 ## v25.6: frase de uma lista sem repetir dentro da partida (recomeça quando todas já saíram). Só nrng.
 func _pick_txt(key: String, arr: Array) -> String:
@@ -623,6 +631,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 	if eid > 0: resolved[eid] = true
 	pending = {}
 	var off0 := int(st.off)
+	var sc0 := [int(sc[0]), int(sc[1])]   # v25.7: placar antes do lance (contexto do gol)
 	var sp_opt := special_opt()
 	var is_special := idx >= (cur.dec[1] as Array).size() and not sp_opt.is_empty()
 	var o: Array = sp_opt if is_special else cur.dec[1][clampi(idx, 0, (cur.dec[1] as Array).size() - 1)]
@@ -771,6 +780,9 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 			else:
 				t = "Decisão segura, o time respira." if ok else "A posse é perdida, mas sem perigo."
 				why = "Leitura de jogo." if ok else "Pressão do adversário."
+	# v25.7: o gol do lance do jogador (ou o que ele deixou passar) também diz o que significa
+	var gg := 0 if int(sc[0]) > int(sc0[0]) else (1 if int(sc[1]) > int(sc0[1]) else -1)
+	if gg >= 0: t += player_goal_ctx(gg, sc0)
 	# v20.5: cartões ligados ao temperamento (traços e moral). Revidar e reclamar também pesam.
 	var tm := temper_mult()
 	var card_ch := 0.0

@@ -1,12 +1,30 @@
 {
  "news": [
   {
+   "id": "update_258",
+   "version": "25.8",
+   "type": "update",
+   "title": "Atualização 25.8: motor novo",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "O jogo agora roda no Godot 4.8, a versão mais nova do motor.\n\n• Tudo testado de novo: partidas, lances em 3D, telas e saves.\n• Também traz as novidades da 25.7: seus gols narrados com o momento do jogo e frase na cena de vitória.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
+   "id": "update_257",
+   "version": "25.7",
+   "type": "update",
+   "title": "Atualização 25.7: seus gols com contexto",
+   "date": "2026-12-19",
+   "featured": false,
+   "body": "Mais vida na narração:\n\n• Os gols dos seus lances agora também dizem o que significam: abre o placar, empata, vira o jogo, amplia.\n• A cena de vitória ganhou uma frase conforme o placar.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_256",
    "version": "25.6",
    "type": "update",
    "title": "Atualização 25.6: narração viva",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "A partida narrada ficou mais viva:\n\n• Cada gol diz o que significa: abre o placar, empata, vira o jogo, amplia ou desconta.\n• As frases não se repetem na mesma partida.\n• O placar é lembrado aos 75 minutos e no intervalo.\n• A cena de derrota ficou nova, com frase conforme o placar.\n\nAs suas carreiras continuam como estavam."
   },
   {
