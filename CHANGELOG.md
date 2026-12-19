@@ -2,6 +2,14 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 26.8 (19/12/2026): a bola quica de verdade
+
+- **Quique na grama:** a bola perde 20% da velocidade horizontal a cada quique (antes quicava sem perder nada, como num piso liso).
+- **Passe longo:** a bola alta desce na grama antes do companheiro, dá um pulinho e chega ao pé dele. O toque tem som de bola e um respingo de grama (some com movimento reduzido ou com os efeitos do 3D desligados).
+- **Revisão de código:** 1 achado importante (o teste novo dependia da taxa de quadros), corrigido.
+- **Teste novo** `ball_physics_test` (10 verificações). As verificações foram vistas falhando antes.
+- O resultado continua decidido pelo MatchEngine. Nada muda nos saves.
+
 ## 26.7 (19/12/2026): a torcida joga junto
 
 Auditoria de um agente (Explore) no som da partida narrada: nenhum som faltando, mas a torcida era um laço fixo e vários momentos não tinham som.

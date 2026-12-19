@@ -13,6 +13,7 @@ const HALF := P3DShot.GOAL_HALF
 const H := P3DShot.GOAL_H
 const NET_DEPTH_TOP := 1.0
 const NET_DEPTH_BOTTOM := 2.0
+const GRASS_BOUNCE_KEEP := 0.8   # v26.8: fração da velocidade horizontal que sobra a cada quique
 
 var vel := Vector3.ZERO
 var curve := 0.0
@@ -158,6 +159,9 @@ func step(dt: float, keeper_pts: Array = []) -> void:
 		if vel.y < -1.2:
 			if not touched: event.emit("ground", position)
 			vel.y = -vel.y * 0.52
+			# v26.8: a grama segura a bola no quique (antes ela quicava sem perder nada, como num piso liso)
+			vel.x *= GRASS_BOUNCE_KEEP
+			vel.z *= GRASS_BOUNCE_KEEP
 			touched = true
 		else:
 			vel.y = 0.0

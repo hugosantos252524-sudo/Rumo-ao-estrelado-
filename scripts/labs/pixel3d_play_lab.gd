@@ -756,15 +756,57 @@ func _ball_travel(to: Vector3, dur: float, lofted: bool, id: int) -> void:
 	var tw := create_tween()
 	var h := minf(4.5, from.distance_to(to) * 0.16) if lofted else 0.0
 	var prev := [from]
+	var landed := [false]
 	tw.tween_method(func(u: float) -> void:
 		var p := from.lerp(to, u)
-		p.y = P3DBall.R + sin(u * PI) * h
+		p.y = P3DBall.R + _lob_height(u, h)
 		ball.place(p)
 		roll_ball(p - (prev[0] as Vector3))
-		prev[0] = p, 0.0, 1.0, maxf(dur * _k, 0.001))
+		prev[0] = p
+		# v26.8: a bola alta toca a grama antes do domínio (som e respingo de grama)
+		if lofted and not landed[0] and u >= LOB_LAND and id == _seq:
+			landed[0] = true
+			lob_landings += 1
+			AudioManager.sfx("kick")
+			_grass_puff(Vector3(p.x, 0.05, p.z)), 0.0, 1.0, maxf(dur * _k, 0.001))
 	await tw.finished
 	if id != _seq: return
 	AudioManager.sfx("kick")
+
+## v26.8: passe por cima. A bola desce na grama aos LOB_LAND do caminho e dá um pulinho (LOB_HOP da
+## altura) até o pé do companheiro; antes descia em arco e grudava no pé dele, sem tocar o chão.
+const LOB_LAND := 0.78
+const LOB_HOP := 0.2
+var lob_landings := 0   # quantas vezes a bola alta tocou a grama (conferido nos testes)
+static func _lob_height(u: float, h: float) -> float:
+	if h <= 0.0: return 0.0
+	if u < LOB_LAND: return sin(u / LOB_LAND * PI) * h
+	return sin((u - LOB_LAND) / (1.0 - LOB_LAND) * PI) * h * LOB_HOP
+
+## v26.8: respingo de grama onde a bola quica (some com movimento reduzido ou efeitos desligados).
+func _grass_puff(at: Vector3) -> void:
+	if reduced or fx_k <= 0.0 or not is_inside_tree(): return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = maxi(3, int(10 * fx_k))
+	p.lifetime = 0.5
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 50.0
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 2.0
+	p.gravity = Vector3(0, -8, 0)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.05, 0.05, 0.05)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color("#3c9a3c")
+	bm.material = mat
+	p.mesh = bm
+	world.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	p.finished.connect(p.queue_free)
 
 ## v26.2: a bola gira no sentido do deslocamento (antes deslizava parada em passes e dribles).
 func roll_ball(d: Vector3) -> void:

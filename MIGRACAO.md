@@ -2553,3 +2553,13 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
 - Teste `audio_match_test`: 14 verificações. 8 falharam antes da implementação. As 5 novas da revisão falharam contra a primeira versão.
 - Save: igual.
 
+## 130. Versão 26.8 (física da bola no 3D)
+
+- `scripts/labs/p3d_ball.gd`: `GRASS_BOUNCE_KEEP := 0.8` aplicado a `vel.x` e `vel.z` no quique (`vel.y < -1.2`).
+- `scripts/labs/pixel3d_play_lab.gd`:
+  - `_lob_height(u, h)` (estática): arco até `LOB_LAND` (0,78 do caminho) e pulinho de `LOB_HOP` (0,2 da altura) até o fim.
+  - `_ball_travel` usa a curva e, no passe longo, ao passar de `LOB_LAND`: `lob_landings += 1`, `sfx("kick")` e `_grass_puff` (CPUParticles3D curto, sem efeito com `reduced` ou `fx_k = 0`).
+- Teste `ball_physics_test`: 10 verificações (quique, passe longo, curva e resultado). Contra o código antigo falha.
+- Bateria: ball_physics, pixel3d_lab (45/0), play3d_feel (18/0), header3d (18/0), goal_cine (33/0), auto_lance (23/0), narrated_match (35/0);
+  test_runner 1078/1 em duas rodadas, com a falha em verificações de tempo diferentes (tempo-limite de 400 ms da defesa; "zoom chute" 1,14 < 1,10 já conhecida), fora do código mudado.
+- Save: igual.

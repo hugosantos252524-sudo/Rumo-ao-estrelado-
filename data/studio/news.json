@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_268",
+   "version": "26.8",
+   "type": "update",
+   "title": "Atualização 26.8: a bola quica de verdade",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "A bola do lance 3D ficou mais real.\n\n• Ao quicar na grama ela perde força, como num campo de verdade.\n• No passe longo a bola toca o gramado e dá um pulinho antes de chegar ao companheiro.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_267",
    "version": "26.7",
    "type": "update",
    "title": "Atualização 26.7: a torcida joga junto",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "O estádio agora reage ao jogo.\n\n• A torcida cresce quando o seu time pressiona e baixa quando o adversário ataca.\n• Gol sofrido cala o estádio por uns segundos.\n• Impedimento e cartões têm apito.\n• Pausou a partida? A torcida pausa junto.\n\nAs suas carreiras continuam como estavam."
   },
   {
