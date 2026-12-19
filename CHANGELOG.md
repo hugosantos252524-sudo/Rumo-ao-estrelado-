@@ -2,6 +2,23 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 26.5 (19/12/2026): narração no ritmo de leitura + editar a aparência na carreira
+
+- **Narração mais lenta e legível** (pedido da missão noturna: "a narração está muito rápida"):
+  - Antes cada frase ficava 0,55 s na tela, curta ou longa. Agora fica o tempo de ler: cerca de 32 letras por segundo, entre 1,3 e 3,8 s.
+  - Gols, cartões e pênaltis ficam meio segundo a mais.
+  - Tocar na narração adianta a frase. A velocidade da partida (Rápida, Turbo) continua dividindo o tempo. A pausa não conta.
+- **Editar a aparência a qualquer momento da carreira:**
+  - Na tela JOGADOR, o jogador criado no criador ganha o botão EDITAR APARÊNCIA.
+  - Ele abre o criador só com APARÊNCIA, CORPO, UNIFORME (nas cores do seu clube), PRÉVIA 3D e SALVAR.
+  - Nome, posição, número, pé, estilo e atributos não mudam. VOLTAR sai sem salvar.
+  - Os heróis clássicos têm a aparência fixa e não mostram o botão.
+- **Bug corrigido** (achado na revisão de código): "simular o resto" no meio da narração deixava as frases que faltavam (e o lance 3D) continuarem por cima do fim de jogo. Com o tempo de leitura maior, essa janela ficou grande. Agora a narração para.
+- **Testes:**
+  - `narration_pace_test` (novo, 10 verificações). A verificação do ritmo falhou com o tempo antigo (0,59 s entre frases).
+  - `creator_edit_test` (novo, 13 verificações). A verificação do botão falhou antes da implementação.
+- Nada muda nos saves (a aparência já era um campo da carreira).
+
 ## 26.4 (19/12/2026): o seu jogador decide sozinho
 
 - **Sem escolhas na partida** (pedido do dono do jogo):

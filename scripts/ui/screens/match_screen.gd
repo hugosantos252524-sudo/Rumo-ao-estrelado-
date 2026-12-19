@@ -1436,12 +1436,12 @@ func _step() -> void:
 	if flow.stage in ["", "KICKOFF", "MATCH_RESUME"]: flow.mark("LIVE_GAMEPLAY")
 	var r := ms.advance()
 	await _drain()
-	if not is_inside_tree(): return
+	if not is_inside_tree() or _simulated: return   # v26.5: "simular o resto" durante a narração encerra aqui
 	var dk := ""
 	if r.kind == "decision" and r.opts.size() > 0:
 		dk = "def" if String(r.opts[0].kind) == "def" else "ataque"
 	await _live_play(int(r.get("m", 90)), dk)
-	if not is_inside_tree(): return
+	if not is_inside_tree() or _simulated: return
 	_sync_score()
 	running = false
 	if not is_instance_valid(action_box) and r.kind != "end":
@@ -1460,16 +1460,45 @@ func _spd() -> float:
 
 func _drain() -> void:
 	while not queue.is_empty():
+		if _simulated: return   # v26.5: a partida já foi simulada até o fim
 		if paused:
 			await _while_paused()
 			if not is_inside_tree(): return
 		var it: Dictionary = queue.pop_front()
 		_add_line(it)
-		await get_tree().create_timer(speed / _spd()).timeout
+		await _read_wait(it)
 		if not is_inside_tree(): return
 		if _replay_wanted(it):
 			await _narrated_replay()
 			if not is_inside_tree(): return
+
+## v26.5: tempo de leitura de uma frase da narração (na velocidade Normal). Antes era 0,55 s para
+## qualquer frase, curta ou longa, e não dava para ler. ~32 letras por segundo, entre 1,3 e 3,8 s;
+## gols, cartões, pênaltis e os seus lances ficam meio segundo a mais.
+const READ_MIN := 1.3
+const READ_MAX := 3.8
+const READ_CPS := 32.0
+static func read_time(it: Dictionary) -> float:
+	var sec := clampf(0.9 + String(it.get("t", "")).length() / READ_CPS, READ_MIN, READ_MAX)
+	if it.has("goal") or bool(it.get("player", false)) or String(it.get("fx", "")) in ["gol", "assist", "vermelho", "amarelo", "penalti"]:
+		sec += 0.5
+	return sec
+
+## Espera o tempo de leitura da frase (dividido pela velocidade da partida). Tocar na narração
+## (_skip_live) adianta; o tempo pausado não conta.
+func _read_wait(it: Dictionary) -> void:
+	var dur := read_time(it) / _spd()
+	_skip_live = false
+	var t0 := Time.get_ticks_msec()
+	while (Time.get_ticks_msec() - t0) / 1000.0 < dur and not _skip_live and not _simulated:
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+		if paused:
+			var tp := Time.get_ticks_msec()
+			await _while_paused()
+			if not is_inside_tree(): return
+			t0 += Time.get_ticks_msec() - tp
+	_skip_live = false
 
 ## v22.0: replay depois dos gols narrados (dos dois times) e de até duas grandes defesas por partida
 ## (espalmada ou rasteira). Não no Turbo nem com animações reduzidas. O relógio fica parado.

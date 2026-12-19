@@ -323,6 +323,7 @@ func _slots(new_game: bool) -> void:
 
 func _start(slot: int) -> void:
 	main.set_meta("new_slot", slot)
+	if main.has_meta("creator_edit"): main.remove_meta("creator_edit")   # v26.5: nova carreira nunca abre no modo edição
 	# v22.9: NOVA CARREIRA abre o editor do Player Creator 2.0 (o clássico fica nas Configurações)
 	main.go("creation" if String(SaveManager.settings.get("creator", "editor")) == "classico" else "creator")
 

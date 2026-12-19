@@ -62,12 +62,42 @@ var bottom: VBoxContainer
 var _icons: Dictionary = {}
 var _started := false
 var rng := RandomNumberGenerator.new()
+## v26.5: edição da aparência no meio da carreira (tela JOGADOR > EDITAR APARÊNCIA). Só o visual:
+## sem identidade, sem posição; o último passo salva a aparência na carreira e volta para JOGADOR.
+var edit := false
+const EDIT_STEPS := [1, 2, 3, 5, 6]
 
 func _ready() -> void:
 	use_scroll = false
 	cascade_in = false
-	_restore_draft()
+	edit = main != null and bool(main.get_meta("creator_edit", false)) and GameManager.has_career() and PlayerLook.is_custom(GameManager.s)
+	if edit: _load_career()
+	else: _restore_draft()
 	super._ready()
+
+## Modo edição: começa da aparência salva na carreira (o rascunho da criação nova fica intacto).
+func _load_career() -> void:
+	var s: Dictionary = GameManager.s
+	look = PlayerLook.sanitize(s.look)
+	apelido = String(s.get("nick", ""))
+	nome = String(s.get("n", ""))
+	pos = String(s.get("pos", pos))
+	num = int(s.get("num", num))
+	step = 1
+	tab = 0
+
+## Passos do fluxo atual (a criação tem os 7; a edição, só os visuais).
+func _order() -> Array:
+	return EDIT_STEPS if edit else range(STEPS.size())
+
+func _next_step(d: int) -> int:
+	var o := _order()
+	var k := o.find(step)
+	return int(o[clampi(k + d, 0, o.size() - 1)]) if k >= 0 else step
+
+func _leave_edit() -> void:
+	if main: main.remove_meta("creator_edit")
+	main.go("player")
 
 ## Rascunho só na memória (voltar ao menu e entrar de novo mantém as escolhas; nada vai para o save).
 func _draft() -> Dictionary:
@@ -75,6 +105,7 @@ func _draft() -> Dictionary:
 		"nasc": nasc, "pos": pos, "pos2": pos2, "num": num, "pe": pe, "sty": sty, "pers": pers, "diff": diff}
 
 func _save_draft() -> void:
+	if edit: return   # a edição não mexe no rascunho de uma criação nova
 	if main: main.set_meta("creator_draft", _draft().duplicate(true))
 
 func _restore_draft() -> void:
@@ -118,7 +149,7 @@ func _build_header() -> void:
 	h.add_child(logo)
 	var v := UI.vbox(2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UI.disp("CRIAÇÃO DO JOGADOR", 36, UI.WHITE))
+	v.add_child(UI.disp("EDITAR APARÊNCIA" if edit else "CRIAÇÃO DO JOGADOR", 36, UI.WHITE))
 	head_l = UI.label("", UI.FS - 4, UI.GOLD, true)
 	v.add_child(head_l)
 	dots = UI.hbox(6)
@@ -127,12 +158,14 @@ func _build_header() -> void:
 	box.add_child(h)
 
 func _update_header() -> void:
-	head_l.text = "PASSO %d DE %d · %s" % [step + 1, STEPS.size(), STEPS[step]]
+	var o := _order()
+	var cur := maxi(0, o.find(step))
+	head_l.text = "PASSO %d DE %d · %s" % [cur + 1, o.size(), "SALVAR" if edit and step == 6 else STEPS[step]]
 	UI.clear(dots)
-	for i in STEPS.size():
+	for i in o.size():
 		var d := ColorRect.new()
-		d.custom_minimum_size = Vector2(52 if i == step else 30, 10)
-		d.color = UI.GOLD if i == step else (UI.RED if i < step else Color("#4a1520"))
+		d.custom_minimum_size = Vector2(52 if i == cur else 30, 10)
+		d.color = UI.GOLD if i == cur else (UI.RED if i < cur else Color("#4a1520"))
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dots.add_child(d)
 
@@ -354,8 +387,11 @@ func _display_name() -> String:
 	if a != "": return a
 	return nome.strip_edges() if nome.strip_edges() != "" else "Seu jogador"
 
-## Cores do uniforme da prévia (antes da carreira não há clube: usa as cores escolhidas).
+## Cores do uniforme da prévia (antes da carreira não há clube: usa as cores escolhidas; na edição,
+## as cores do clube atual, como o jogador aparece na carreira).
 func _kit() -> Dictionary:
+	if edit and GameManager.has_career():
+		return PlayerLook.preview_kit(look, Data.team_colors(String(GameManager.s.get("club", ""))), num)
 	return PlayerLook.preview_kit(look, [], num)
 
 ## Atualiza o boneco sem recarregar a cena (só as peças mudam).
@@ -392,6 +428,7 @@ func _play(n: String) -> void:
 func go_step(i: int) -> void:
 	if i == step + 1 and not _validate(): return
 	step = clampi(i, 0, STEPS.size() - 1)
+	if edit and not step in EDIT_STEPS: step = 1
 	warn = ""
 	_show_step()
 
@@ -425,12 +462,13 @@ func _build_bottom() -> void:
 		bottom.add_child(r1)
 	var r2 := UI.hbox(8)
 	r2.add_child(UI.button("VOLTAR", func():
-		if step == 0: main.go("menu")
-		else: go_step(step - 1), "ghost", 84))
+		if edit and step == int(EDIT_STEPS[0]): _leave_edit()
+		elif step == 0: main.go("menu")
+		else: go_step(_next_step(-1)), "ghost", 84))
 	if step < STEPS.size() - 1:
-		r2.add_child(UI.button("CONTINUAR", func(): go_step(step + 1), "primary", 84))
+		r2.add_child(UI.button("CONTINUAR", func(): go_step(_next_step(1)), "primary", 84))
 	else:
-		var cb := UI.button("CONFIRMAR", _confirm, "green", 84)
+		var cb := UI.button("SALVAR APARÊNCIA" if edit else "CONFIRMAR", _save_edit if edit else _confirm, "green", 84)
 		Motion.glow_pulse(cb, UI.GREEN)
 		r2.add_child(cb)
 	bottom.add_child(r2)
@@ -884,11 +922,16 @@ func _p_confirm() -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(UI.title(_full_name().to_upper(), UI.GOLD))
 	v.add_child(UI.label("\"%s\" · camisa %d" % [_nick(), num], UI.FS - 3, UI.WHITE, true))
-	v.add_child(UI.small("%s · nascido em %02d/%s · 16 anos" % [nat, int(nasc.d), MONTHS[int(nasc.m) - 1]]))
-	v.add_child(UI.small("%s%s · pé %s" % [pos, (" (também " + ", ".join(pos2) + ")") if not pos2.is_empty() else "", pe.to_lower()]))
-	v.add_child(UI.small("%s · %s" % [sty, Data.attributes.personalities[pers].n]))
-	v.add_child(UI.small(PlayerLook.summary(look)))
-	v.add_child(UI.small("Dificuldade: %s" % Difficulty.LEVELS[diff].n))
+	if edit:
+		var cs: Dictionary = GameManager.s
+		v.add_child(UI.small("%s · %s · %d anos" % [String(cs.get("pos", pos)), String(cs.get("club", "")), int(cs.get("age", 16))]))
+		v.add_child(UI.small(PlayerLook.summary(look)))
+	else:
+		v.add_child(UI.small("%s · nascido em %02d/%s · 16 anos" % [nat, int(nasc.d), MONTHS[int(nasc.m) - 1]]))
+		v.add_child(UI.small("%s%s · pé %s" % [pos, (" (também " + ", ".join(pos2) + ")") if not pos2.is_empty() else "", pe.to_lower()]))
+		v.add_child(UI.small("%s · %s" % [sty, Data.attributes.personalities[pers].n]))
+		v.add_child(UI.small(PlayerLook.summary(look)))
+		v.add_child(UI.small("Dificuldade: %s" % Difficulty.LEVELS[diff].n))
 	h.add_child(v)
 	card.add_child(h)
 	panel.add_child(card)
@@ -916,7 +959,10 @@ func _p_confirm() -> void:
 	hb.add_child(faces)
 	panel.add_child(hb)
 	panel.add_child(UI.button("VER PRÉVIA FINAL EM 3D", func(): go_step(5), "gold", 80))
-	panel.add_child(UI.small("Tudo certo? Toque em CONFIRMAR para criar a carreira."))
+	if edit:
+		panel.add_child(UI.small("Só a aparência muda: nome, posição, número e atributos continuam iguais. Toque em SALVAR APARÊNCIA."))
+	else:
+		panel.add_child(UI.small("Tudo certo? Toque em CONFIRMAR para criar a carreira."))
 
 func _full_name() -> String:
 	var n := nome.strip_edges()
@@ -926,6 +972,16 @@ func _full_name() -> String:
 func _nick() -> String:
 	var a := apelido.strip_edges()
 	return a if a != "" else (nome.strip_edges() if nome.strip_edges() != "" else "Craque")
+
+## v26.5: grava a aparência nova na carreira (só o visual) e volta para a tela JOGADOR.
+func _save_edit() -> void:
+	if _started or main.is_navigating or not GameManager.has_career(): return
+	_started = true
+	GameManager.s.look = PlayerLook.sanitize(look)
+	GameManager.save_now()
+	GameManager.toast("Aparência atualizada!", "ok")
+	AudioManager.sfx("chime")
+	_leave_edit()
 
 func _confirm() -> void:
 	if _started or main.is_navigating: return   # toque duplo não cria duas carreiras

@@ -982,6 +982,9 @@ func _back() -> void:
 	if not can_access_career_module() and current_name != "menu": go("menu")
 	elif PARENT.has(current_name): go(PARENT[current_name])
 	elif current_name in ["player", "training", "match", "club", "more"]: go("home")
+	elif current_name == "creator" and bool(get_meta("creator_edit", false)):
+		remove_meta("creator_edit")   # v26.5: voltar da edição de aparência volta para JOGADOR, sem salvar
+		go("player")
 	elif current_name in ["creation", "creator"]: go("menu")
 	elif current_name == "home":
 		modal("Sair do jogo?", "Sua carreira está salva automaticamente.", [

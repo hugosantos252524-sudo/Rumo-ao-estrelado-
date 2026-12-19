@@ -20,6 +20,13 @@ func build() -> void:
 	var inv_b := UI.button("INVENTÁRIO", func(): main.go("inventory"), "primary", 72)
 	inv_b.set_meta("go", "inventory")
 	iv.add_child(inv_b)
+	if PlayerLook.is_custom(s):
+		# v26.5: o jogador criado pode trocar o visual a qualquer momento (só a aparência muda)
+		var ed_b := UI.button("EDITAR APARÊNCIA", func():
+			main.set_meta("creator_edit", true)
+			main.go("creator"), "ghost", 64)
+		ed_b.name = "BtnEditarAparencia"
+		iv.add_child(ed_b)
 	UI.stat(iv, "XP para o nível %d" % (int(s.lvl) + 1), s.xp, int(s.lvl) * 100, UI.BLUE, "%d/%d" % [s.xp, int(s.lvl) * 100])
 	iv.add_child(UI.small("Traços: " + ", ".join(s.traits)))
 	iv.add_child(UI.small("Valor de mercado: " + FinanceSys.fmt(PlayerLogic.market_value(s))))

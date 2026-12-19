@@ -2501,3 +2501,22 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
 - Bateria: 9 testes em sequência, 0 falhas na primeira rodada. Na segunda (com a espera dos avisos), o `test_runner` teve 1 falha intermitente que o log filtrado não identificou; rodado sozinho logo depois, 1079 OK e 0 falhas. O script da bateria agora guarda o log completo de cada teste.
 - Save: igual, sem mudar o SAVE_VERSION. A chave nova fica nas configurações, não no save da carreira.
 
+## 127. Versão 26.5 (narração no ritmo de leitura; editar a aparência na carreira)
+
+- `scripts/ui/screens/match_screen.gd`
+  - `read_time(it)` (estática): `clamp(0,9 + letras / 32, 1,3, 3,8)` segundos, +0,5 s para gol, assistência, cartão e pênalti (`goal`, `player`, `fx`).
+  - `_read_wait(it)`: espera `read_time / _spd()`; `_skip_live` (toque na narração) adianta; o tempo pausado não conta; para se a partida foi simulada.
+  - `_drain()` usa `_read_wait(it)` no lugar do tempo fixo `speed / _spd()` (0,55 s). A variável `speed` continua no avanço do relógio.
+  - `_step()` e `_drain()` param quando `_simulated` (revisão de código: "simular o resto" no meio da narração).
+- `scripts/player_creator/creator_screen.gd`: modo edição (`edit`), ligado pela meta `creator_edit` do `main` quando a carreira é do criador (`PlayerLook.is_custom`).
+  - `EDIT_STEPS = [1, 2, 3, 5, 6]`; `_load_career()` lê `s.look`, nome, apelido, posição e número.
+  - Não grava rascunho. O uniforme usa as cores do clube.
+  - O último passo é SALVAR APARÊNCIA → `_save_edit()`: `s.look = PlayerLook.sanitize(look)`, `save_now()`, aviso e volta para JOGADOR. VOLTAR no primeiro passo sai sem salvar.
+- `scripts/ui/screens/player_screen.gd`: botão `BtnEditarAparencia` só para carreira do criador.
+- `scripts/ui/main.gd`: voltar (Android) no criador em edição limpa a meta e vai para JOGADOR. `menu_screen.gd` limpa a meta ao começar carreira nova.
+- Testes novos (slot 3 com backup em arquivo):
+  - `narration_pace_test`: 10 verificações. A do ritmo foi vista falhando com o tempo antigo (0,59 s entre frases).
+  - `creator_edit_test`: 13 verificações. A do botão foi vista falhando na 26.4.
+  - Na primeira rodada, o `creator_edit_test` falhou por tocar mais rápido que o `UI.tap_ok` aceita (300 ms). Era um problema do teste, não do jogo.
+- Save: igual, sem mudar o SAVE_VERSION.
+

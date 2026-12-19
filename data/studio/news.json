@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_265",
+   "version": "26.5",
+   "type": "update",
+   "title": "Atualização 26.5: narração no seu ritmo e aparência editável",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "A narração da partida ficou no ritmo de leitura.\n\n• Cada frase fica na tela o tempo de você ler (frases longas e gols ficam mais).\n• Tocar na narração adianta a frase.\n• Na tela JOGADOR, o jogador que você criou ganha EDITAR APARÊNCIA: mude cabelo, rosto, corpo e chuteira quando quiser, sem mexer em nome, posição ou atributos.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_264",
    "version": "26.4",
    "type": "update",
    "title": "Atualização 26.4: o seu jogador decide sozinho",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "A partida não para mais para você escolher a jogada.\n\n• O seu jogador decide sozinho, e a tela mostra o que ele escolheu e a chance.\n• Os lances 3D continuam abrindo para você jogar.\n• O resultado aparece e o jogo segue sozinho (CONTINUAR adianta).\n• Convites e discussões da vida pessoal esperam o fim da partida.\n\nAs suas carreiras continuam como estavam."
   },
   {
