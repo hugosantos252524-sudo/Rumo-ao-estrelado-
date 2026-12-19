@@ -2,6 +2,17 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 26.9 (19/12/2026): você escolhe o ritmo da leitura
+
+Missão ULTRA MASTER, Fase 3 (narração). A auditoria mostrou que o tempo de leitura e a velocidade da partida estavam no mesmo controle e que não havia opção lenta.
+
+- **LEITURA DA NARRAÇÃO** nas Configurações: Lenta (cada frase fica cerca de 45% mais tempo), Normal ou Rápida (25% menos). Também muda no menu de pausa da partida ("LEITURA: …").
+- A **velocidade da partida** (Normal, Rápida, Turbo) continua separada. As duas se combinam, e nenhuma muda o resultado: quem decide é o MatchEngine.
+- **Pausa dramática antes do gol:** a frase do gol espera um instante depois da jogada ("…a bola vai… GOL!"). Some com animações reduzidas; tocar na narração adianta. O pênalti já tinha a própria pausa (faixa PÊNALTI e tensão).
+- **Revisão de código:** 1 achado importante corrigido (a pausa prometida antes do pênalti nunca disparava; ficou só no gol).
+- **Teste novo** `narration_read_test` (12 verificações). Antes da implementação o teste nem rodava.
+- Nada muda nos saves.
+
 ## 26.8 (19/12/2026): a bola quica de verdade
 
 - **Quique na grama:** a bola perde 20% da velocidade horizontal a cada quique (antes quicava sem perder nada, como num piso liso).

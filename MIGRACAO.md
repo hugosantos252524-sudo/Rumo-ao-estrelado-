@@ -2563,3 +2563,14 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
 - Bateria: ball_physics, pixel3d_lab (45/0), play3d_feel (18/0), header3d (18/0), goal_cine (33/0), auto_lance (23/0), narrated_match (35/0);
   test_runner 1078/1 em duas rodadas, com a falha em verificações de tempo diferentes (tempo-limite de 400 ms da defesa; "zoom chute" 1,14 < 1,10 já conhecida), fora do código mudado.
 - Save: igual.
+
+## 131. Versão 26.9 (leitura da narração separada da velocidade)
+
+- `scripts/ui/screens/match_screen.gd`:
+  - `READ_MULT` {lenta 1,45; normal 1,0; rapida 0,75} e `read_mult()` (chave `narr_read` em SaveManager.settings; valor inválido = normal).
+  - `wait_secs(it, spd)` = `read_time(it) × read_mult() ÷ spd`, usado por `_read_wait`. `AUTO_READ` também multiplica por `read_mult()`.
+  - `suspense_secs(it)`: 0,6 s × `read_mult()` antes de frases com `goal` (só gols narrados). `_drain` espera com `_hold` (respeita pausa, toque e "simular o resto"); sem pausa com `Motion.reduced()`.
+  - Menu de pausa: botão "LEITURA: LENTA/NORMAL/RÁPIDA" (`READ_NAME`, `READ_NEXT`).
+- `scripts/ui/screens/more_screens.gd`: seção "LEITURA DA NARRAÇÃO" com chips Lenta/Normal/Rápida; o texto de "VELOCIDADE DA PARTIDA" passou a falar do relógio.
+- Teste `narration_read_test` (12 verificações).
+- Save: igual (a escolha fica nas configurações, como a velocidade).

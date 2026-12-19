@@ -398,7 +398,7 @@ func _settings() -> void:
 			main.apply_ui_scale()))
 	tv.add_child(th)
 	var mv := UI.section(box, "VELOCIDADE DA PARTIDA")
-	mv.add_child(UI.small("Ritmo da narração e do jogo corrido entre as suas decisões."))
+	mv.add_child(UI.small("Ritmo do relógio e do jogo corrido entre os seus lances."))
 	var mh := UI.hbox(8)
 	for opt in [["Normal", 1.0], ["Rápida", 1.6], ["Turbo", 2.5]]:
 		var mval: float = opt[1]
@@ -407,6 +407,17 @@ func _settings() -> void:
 			SaveManager.save_settings()
 			refresh()))
 	mv.add_child(mh)
+	# v26.9: tempo de leitura das frases, separado da velocidade da partida
+	var rv := UI.section(box, "LEITURA DA NARRAÇÃO")
+	rv.add_child(UI.small("Quanto tempo cada frase fica na tela. Não muda o resultado nem a velocidade do jogo."))
+	var rh := UI.hbox(8)
+	for ropt in [["Lenta", "lenta"], ["Normal", "normal"], ["Rápida", "rapida"]]:
+		var rval: String = ropt[1]
+		rh.add_child(UI.chip(String(ropt[0]), String(st.get("narr_read", "normal")) == rval, func():
+			st.narr_read = rval
+			SaveManager.save_settings()
+			refresh()))
+	rv.add_child(rh)
 	if GameManager.has_career():
 		var dfs := UI.section(box, "DIFICULDADE DA CARREIRA", UI.GOLD)
 		var gs: Dictionary = GameManager.s

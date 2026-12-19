@@ -728,6 +728,9 @@ func _focus_ui(on: bool) -> void:
 		if n and is_instance_valid(n): n.visible = not on
 	if not on: _update_hero_card()
 
+const READ_NAME := {"lenta": "LENTA", "normal": "NORMAL", "rapida": "RÁPIDA"}
+const READ_NEXT := {"normal": "lenta", "lenta": "rapida", "rapida": "normal"}
+
 ## Estado H (pausa): o relógio, o minicampo e a narração param até CONTINUAR. Abre pelo botão II
 ## do placar ou pelo VOLTAR do Android. Sair = simular o resto (a partida nunca fica pela metade).
 func pause_menu() -> void:
@@ -741,6 +744,10 @@ func pause_menu() -> void:
 		{"t": "CONTINUAR"},
 		{"t": "VELOCIDADE: " + sname, "style": "ghost", "cb": func():
 			SaveManager.settings.match_speed = 1.6 if spd < 1.3 else (2.5 if spd < 2.0 else 1.0)
+			SaveManager.save_settings()
+			_reopen_pause.call_deferred()},
+		{"t": "LEITURA: " + READ_NAME.get(String(SaveManager.settings.get("narr_read", "normal")), "NORMAL"), "style": "ghost", "cb": func():
+			SaveManager.settings.narr_read = READ_NEXT.get(String(SaveManager.settings.get("narr_read", "normal")), "lenta")
 			SaveManager.save_settings()
 			_reopen_pause.call_deferred()},
 		{"t": "LANCES 3D: " + ("LIGADOS" if l3d else "DESLIGADOS"), "style": "ghost", "cb": func():
@@ -1472,6 +1479,10 @@ func _drain() -> void:
 			await _while_paused()
 			if not is_inside_tree(): return
 		var it: Dictionary = queue.pop_front()
+		var sus := suspense_secs(it) / _spd()
+		if sus > 0.0 and not Motion.reduced():
+			await _hold(sus)   # v26.9: pausa dramática antes da grande notícia
+			if not is_inside_tree() or _simulated: return
 		_add_line(it)
 		await _read_wait(it)
 		if not is_inside_tree(): return
@@ -1491,13 +1502,44 @@ static func read_time(it: Dictionary) -> float:
 		sec += 0.5
 	return sec
 
-## Espera o tempo de leitura da frase (dividido pela velocidade da partida). Tocar na narração
-## (_skip_live) adianta; o tempo pausado não conta.
+## v26.9: leitura da narração (Configurações): LENTA, NORMAL ou RÁPIDA. Muda só o tempo que cada
+## frase fica na tela; a velocidade da partida (match_speed) e os resultados não mudam.
+const READ_MULT := {"lenta": 1.45, "normal": 1.0, "rapida": 0.75}
+static func read_mult() -> float:
+	return float(READ_MULT.get(String(SaveManager.settings.get("narr_read", "normal")), 1.0))
+
+## Segundos que a frase fica na tela: leitura x opção de leitura ÷ velocidade da partida.
+static func wait_secs(it: Dictionary, spd: float) -> float:
+	return read_time(it) * read_mult() / maxf(spd, 0.1)
+
+## v26.9: pausa dramática antes do gol narrado ("A bola vai... GOL!"): a frase anterior já passou e
+## a grande notícia espera um instante (também na leitura e na velocidade escolhidas). O pênalti é
+## um lance do atleta e já tem a própria pausa (faixa PÊNALTI e tensão em _auto_decision).
+const SUSPENSE := 0.6
+static func suspense_secs(it: Dictionary) -> float:
+	return SUSPENSE * read_mult() if it.has("goal") else 0.0
+
+## Espera o tempo de leitura da frase (leitura escolhida ÷ velocidade da partida). Tocar na
+## narração (_skip_live) adianta; o tempo pausado não conta.
 func _read_wait(it: Dictionary) -> void:
-	var dur := read_time(it) / _spd()
+	var dur := wait_secs(it, _spd())
 	_skip_live = false
 	var t0 := Time.get_ticks_msec()
 	while (Time.get_ticks_msec() - t0) / 1000.0 < dur and not _skip_live and not _simulated:
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+		if paused:
+			var tp := Time.get_ticks_msec()
+			await _while_paused()
+			if not is_inside_tree(): return
+			t0 += Time.get_ticks_msec() - tp
+	_skip_live = false
+
+## v26.9: espera curta que respeita a pausa, o toque na narração e o "simular o resto".
+func _hold(secs: float) -> void:
+	_skip_live = false
+	var t0 := Time.get_ticks_msec()
+	while (Time.get_ticks_msec() - t0) / 1000.0 < secs and not _skip_live and not _simulated:
 		await get_tree().process_frame
 		if not is_inside_tree(): return
 		if paused:
@@ -1767,7 +1809,7 @@ func _auto_decision(r: Dictionary) -> void:
 		ms.simulate_rest()
 		_simulated = true
 		_finish(), "ghost", 64))
-	await get_tree().create_timer((0.25 if fast else AUTO_READ) / _spd()).timeout
+	await get_tree().create_timer((0.25 if fast else AUTO_READ * read_mult()) / _spd()).timeout
 	await _auto_hold()
 	# a partida pode ter sido simulada, a tela remontada (outro _auto_decision) ou o lance já aberto
 	if tok != _auto_tok or not is_inside_tree() or _simulated or _lance_open: return
