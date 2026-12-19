@@ -790,7 +790,7 @@ func _live() -> void:
 	ms = GameManager.match_session
 	var s := S()
 	_shown_min = int(ms.minute)
-	_shown_sc = [int(ms.sc[0]), int(ms.sc[1])]
+	_shown_sc = shown_score(ms.sc, queue, _inflight_goal)   # v27.0: gols ainda na fila não contam duas vezes
 	_mom_base = clampf(0.5 + (float(ms.T) - float(ms.O)) * 0.012, 0.3, 0.7)
 	if _mom_bar == null: _mom = _mom_base
 	# v22.5: HUB 2.0: placar de transmissão compacto (a partida ocupa a tela); CLÁSSICA: o de antes
@@ -969,8 +969,22 @@ var _board_txt := ""
 
 ## Placar mostrado = placar real (depois de um lance seu ou ao montar a tela).
 func _sync_score() -> void:
-	_shown_sc = [int(ms.sc[0]), int(ms.sc[1])]
+	_shown_sc = shown_score(ms.sc, queue, _inflight_goal)
 	_update_board()
+
+## v27.0: gol tirado da fila e esperando a pausa dramática (-1 = nenhum). Ainda não está no placar.
+var _inflight_goal := -1
+
+## v27.0: placar a mostrar = placar do motor menos os gols que ainda vão ser narrados (na fila ou
+## esperando a pausa). Antes, remontar a tela no meio da fila mostrava esses gols duas vezes:
+## o placar já vinha do motor e cada gol somava de novo ao ser narrado.
+static func shown_score(sc: Array, pending: Array, inflight := -1) -> Array:
+	var out := [int(sc[0]), int(sc[1])]
+	var gs: Array = [inflight]
+	for it in pending: gs.append(int((it as Dictionary).get("goal", -1)))
+	for g in gs:
+		if g == 0 or g == 1: out[g] = maxi(0, out[g] - 1)
+	return out
 
 ## Relógio correndo até o minuto m (o ponteiro avança, não pula).
 func _tick_to(m: int, dur: float = 0.4) -> void:
@@ -1481,7 +1495,9 @@ func _drain() -> void:
 		var it: Dictionary = queue.pop_front()
 		var sus := suspense_secs(it) / _spd()
 		if sus > 0.0 and not Motion.reduced():
+			_inflight_goal = int(it.get("goal", -1))
 			await _hold(sus)   # v26.9: pausa dramática antes da grande notícia
+			_inflight_goal = -1
 			if not is_inside_tree() or _simulated: return
 		_add_line(it)
 		await _read_wait(it)

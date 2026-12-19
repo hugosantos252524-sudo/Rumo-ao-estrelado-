@@ -314,6 +314,23 @@ func _free_minute(m: int, placed: Array, dec_m: Array) -> bool:
 		if absi(m - int(x)) < 2: return false
 	return true
 
+## v27.0: a sua defesa falhou; vira gol do adversário? Antes era sempre 48%, sem olhar os gols ao redor,
+## e o gol do lance podia cair colado a outro (ou somar com o gol simulado deles que vinha logo depois).
+## Gol de qualquer lado há menos de GOAL_GAP minutos, ou gol nosso logo adiante: o time se recupera.
+## Gol deles logo adiante: o gol do lance É esse gol (sai da fila, não há dois). Senão, o sorteio de 48%.
+func _def_fail_goal() -> bool:
+	for h in highlights:
+		if (bool(h.get("scored", false)) or bool(h.get("conceded", false))) and absi(minute - int(h.get("m", -99))) < GOAL_GAP:
+			return false
+	for j in range(i, ev.size()):
+		var e: Dictionary = ev[j]
+		if not e.has("goal") or int(e.m) < minute or int(e.m) - minute >= GOAL_GAP: continue
+		if int(e.goal) == 1:
+			ev.remove_at(j)
+			return true
+		return false
+	return R() < 0.48
+
 ## v25.0: a jogada antes do gol (quem construiu, por onde) e o próprio gol, com nomes do jogo.
 func _goal_story(g: int, who: String) -> Array:
 	var t := _us()
@@ -839,7 +856,7 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 				why = "Leitura e desarme impecáveis." if av >= 70 else "Boa cobertura."
 			else:
 				st.er += 1
-				if R() < 0.48:
+				if _def_fail_goal():
 					sc[1] += 1
 					t = "Você falha e o adversário marca. Placar %d x %d" % [sc[0], sc[1]]
 					why = "Erro de posicionamento." if av < 55 else "Superado no 1x1."
