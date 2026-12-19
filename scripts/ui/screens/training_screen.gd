@@ -23,9 +23,15 @@ func build() -> void:
 		wv.add_child(h)
 	# atributos e chances
 	var av := UI.section(box, "SEUS ATRIBUTOS")
-	av.add_child(UI.small("Treino individual: leve 35%, moderado 60%, intenso 80% de chance de +1 (até o potencial +8)."))
+	# v26.6: as porcentagens de verdade (idade, nutricionista, dificuldade e item de treino entram na conta)
+	var ch := "Treino individual: leve %d%%, moderado %d%%, intenso %d%% de chance de +1 (até o potencial +8)." % [
+		int(TrainingSys.effective_chance(s, 1) * 100), int(TrainingSys.effective_chance(s, 2) * 100), int(TrainingSys.effective_chance(s, 3) * 100)]
+	var age := int(s.get("age", 20))
+	if age >= 30: ch += " Aos %d anos o corpo evolui mais devagar." % age
+	av.add_child(UI.small(ch))
+	var cap := TrainingSys.attr_cap(s)
 	for k in Data.attr_keys():
-		UI.stat(av, Data.attr_name(k), s.a[k], mini(99, int(s.pot) + 8), UI.RED, "%d / %d" % [s.a[k], mini(99, int(s.pot) + 8)])
+		UI.stat(av, Data.attr_name(k), s.a[k], cap, UI.RED, "%d / %d" % [s.a[k], cap])
 	var cv := UI.section(box, "TREINADOR · " + String(Data.coach.name).to_upper())
 	var h2 := UI.hbox(12)
 	h2.add_child(UI.portrait(Assets.npc("coach", "feliz" if float(s.coach) >= 70 else ("irritado" if float(s.coach) < 35 else "pensativo")), 100, UI.GOLD))

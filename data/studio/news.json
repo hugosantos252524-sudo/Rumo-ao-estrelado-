@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_266",
+   "version": "26.6",
+   "type": "update",
+   "title": "Atualização 26.6: treino sem surpresa",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "O treino agora mostra a chance de verdade.\n\n• O bônus do seu equipamento de treino aparece na chance.\n• A tela TREINO mostra as porcentagens reais para a sua idade.\n• Atributo no teto aparece como MÁX, e o botão avisa que o treino só dá experiência.\n• Ao evoluir, você vê o antes e o depois (ex.: Finalização 70 → 71).\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_265",
    "version": "26.5",
    "type": "update",
    "title": "Atualização 26.5: narração no seu ritmo e aparência editável",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "A narração da partida ficou no ritmo de leitura.\n\n• Cada frase fica na tela o tempo de você ler (frases longas e gols ficam mais).\n• Tocar na narração adianta a frase.\n• Na tela JOGADOR, o jogador que você criou ganha EDITAR APARÊNCIA: mude cabelo, rosto, corpo e chuteira quando quiser, sem mexer em nome, posição ou atributos.\n\nAs suas carreiras continuam como estavam."
   },
   {

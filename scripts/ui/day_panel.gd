@@ -151,7 +151,8 @@ static func _trainer(v: VBoxContainer, scr: Screen) -> void:
 		var h := UI.hbox(8)
 		for j in 3:
 			var kk: String = keys[row * 3 + j]
-			h.add_child(UI.chip("%s %d" % [Data.attr_short(kk), s.a[kk]], kk == k, func():
+			var at_cap: bool = int(s.a[kk]) >= TrainingSys.attr_cap(s)   # v26.6: teto à vista antes de escolher
+			h.add_child(UI.chip("%s %d%s" % [Data.attr_short(kk), s.a[kk], " MÁX" if at_cap else ""], kk == k, func():
 				scr.set_meta("tk", kk)
 				scr.refresh()))
 		v.add_child(h)
@@ -163,14 +164,18 @@ static func _trainer(v: VBoxContainer, scr: Screen) -> void:
 			scr.set_meta("ti", n)
 			scr.refresh()))
 	v.add_child(ih)
-	var cap := mini(99, int(s.pot) + 8)
-	var info := "Chance de evoluir: %d%% · Risco de lesão: %d%%" % [int(TrainingSys.gain_chance(s, ints) * 100), int(TrainingSys.injury_chance(s, ints) * 100)]
+	# v26.6: a chance mostrada é a do sorteio (com o bônus do item de treino equipado)
+	var cap := TrainingSys.attr_cap(s)
+	var eb := EquipSys.train_bonus(s)
+	var info := "Chance de evoluir: %d%% · Risco de lesão: %d%%" % [int(TrainingSys.effective_chance(s, ints) * 100), int(TrainingSys.injury_chance(s, ints) * 100)]
+	if eb > 0.0: info += "\n(+%d%% do seu equipamento de treino)" % int(round(eb * 100))
 	if SaveManager.settings.get("drill_play", true):
-		info += "\nMinigame de %s: 3/3 leva a chance a %d%% · 0/3 cai para %d%%" % [TrainDrill.KIND_NAME[TrainingSys.drill_kind(k)], int(TrainingSys.gain_chance_scored(s, ints, 3) * 100), int(TrainingSys.gain_chance_scored(s, ints, 0) * 100)]
-	if int(s.a[k]) >= cap: info = "%s já está no limite do seu potencial." % Data.attr_name(k)
+		info += "\nMinigame de %s: 3/3 leva a chance a %d%% · 0/3 cai para %d%%" % [TrainDrill.KIND_NAME[TrainingSys.drill_kind(k)], int(TrainingSys.effective_chance(s, ints, 3) * 100), int(TrainingSys.effective_chance(s, ints, 0) * 100)]
+	var maxed := int(s.a[k]) >= cap
+	if maxed: info = "%s já está no teto (%d = potencial + 8). Treinar agora só dá experiência (XP), gasta energia e tem %d%% de risco de lesão." % [Data.attr_name(k), cap, int(TrainingSys.injury_chance(s, ints) * 100)]
 	v.add_child(UI.small(info))
 	var h2 := UI.hbox(10)
-	h2.add_child(UI.button("TREINAR " + Data.attr_short(k), func():
+	h2.add_child(UI.button("TREINAR %s%s" % [Data.attr_short(k), " (SÓ XP)" if maxed else ""], func():
 		scr.set_meta("picking", false)
 		var mn: Node = scr.main
 		var wscr: WeakRef = weakref(scr)
@@ -356,3 +361,9 @@ static func mark_train_result(r: Dictionary) -> void:
 	var gk: Array = (r.get("gain", {}) as Dictionary).keys()
 	r["sfx"] = "level" if not gk.is_empty() else "page"
 	if not gk.is_empty(): r["pop"] = "+%d %s" % [int(r.gain[gk[0]]), Data.attr_short(String(gk[0]))]
+	# v26.6: antes → depois e o teto (o treino já somou o ganho no save)
+	var s := GameManager.s
+	if not gk.is_empty() and s.has("a") and s.has("pot") and (s.a as Dictionary).has(gk[0]):
+		var now := int(s.a[gk[0]])
+		var line := "%s: %d → %d (teto %d)" % [Data.attr_name(String(gk[0])), now - int(r.gain[gk[0]]), now, TrainingSys.attr_cap(s)]
+		r["text"] = (String(r.text) + "\n" + line) if r.has("text") else line

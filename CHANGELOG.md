@@ -2,6 +2,29 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 26.6 (19/12/2026): treino com a chance de verdade
+
+Auditoria de um agente (Explore) no treino e na evolução. Foram implementados os 4 achados que mudam só a tela; o 5º (tetos +8 e +9 diferentes) fica para decisão de balanceamento.
+
+- **A chance mostrada é a chance sorteada:**
+  - O bônus do item de treino equipado agora aparece no painel, com a linha "(+X% do seu equipamento de treino)".
+  - Antes ele entrava no sorteio, mas não na tela.
+  - Uma única conta (`TrainingSys.effective_chance`) serve à tela e ao sorteio, limitada a 100%.
+- **Teto à vista:**
+  - O atributo no teto mostra "MÁX" no botão de escolha.
+  - O botão vira "TREINAR FIN (SÓ XP)", e o aviso diz que o treino só dá experiência, gasta energia e mantém o risco de lesão.
+  - Antes, o botão era igual e cobrava a energia sem avisar.
+- **Tela TREINO com as porcentagens reais:**
+  - O texto fixo "leve 35%, moderado 60%, intenso 80%" agora vem da conta real (idade, nutricionista, dificuldade e item).
+  - A partir dos 30 anos aparece o aviso de que o corpo evolui mais devagar. Aos 33 anos, o "80%" era na verdade cerca de 22%.
+- **Antes → depois:** o resultado do treino com ganho mostra "Finalização: 70 → 71 (teto 95)".
+- **Revisão de código** (3 achados importantes, corrigidos):
+  - Chance acima de 100% na tela.
+  - Chance calculada depois do desgaste do item, ou seja, diferente da mostrada.
+  - Risco de lesão sumia do aviso de teto.
+- **Teste novo** `training_feedback_test` (11 verificações). Contra a tela antiga, as 4 verificações de tela falharam.
+- Nada muda nos saves.
+
 ## 26.5 (19/12/2026): narração no ritmo de leitura + editar a aparência na carreira
 
 - **Narração mais lenta e legível** (pedido da missão noturna: "a narração está muito rápida"):

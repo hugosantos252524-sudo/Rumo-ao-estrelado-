@@ -2520,3 +2520,19 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
   - Na primeira rodada, o `creator_edit_test` falhou por tocar mais rápido que o `UI.tap_ok` aceita (300 ms). Era um problema do teste, não do jogo.
 - Save: igual, sem mudar o SAVE_VERSION.
 
+## 128. Versão 26.6 (treino: chance real, teto e antes → depois)
+
+- Origem: auditoria de leitura de um subagente (Explore) sobre treino e evolução, com 5 achados. Os achados 1 a 4 foram implementados. O 5º ficou pendente por ser balanceamento: `spend_point` usa `pot+9` e o treino usa `pot+8`.
+- `scripts/training/training.gd`:
+  - `effective_chance(s, ints, score)` = `min(1, gain_chance_scored × (1 + EquipSys.train_bonus))`.
+  - `attr_cap(s)` = `min(99, pot + 8)`.
+  - `train()` calcula a chance antes de `EquipSys.wear` (a chance sorteada é a mostrada). O sorteio usa a mesma conta de antes; o limite em 1,0 não muda o resultado, porque `R() < 1`.
+- `scripts/ui/day_panel.gd`:
+  - `_trainer`: chips com "MÁX", chance com `effective_chance` e linha do bônus do equipamento.
+  - No teto: botão "TREINAR X (SÓ XP)" e aviso com XP, energia e risco de lesão.
+  - `mark_train_result`: acrescenta "Atributo: a → b (teto c)" ao texto quando há ganho. `pop` e `sfx` não mudam.
+- `scripts/ui/screens/training_screen.gd`: frase das chances montada com `effective_chance(1..3)`, nota de idade a partir dos 30 anos e barras com `attr_cap`.
+- Revisão de código: chance limitada a 100%, chance calculada antes do desgaste e risco de lesão no aviso de teto.
+- Teste `training_feedback_test` (slot 3 com backup): 11 verificações. As 4 de tela falharam contra a versão anterior.
+- Save: igual.
+

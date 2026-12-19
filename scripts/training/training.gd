@@ -45,6 +45,16 @@ static func gain_chance_scored(s: Dictionary, ints: int, score: int) -> float:
 	if score < 0: return c
 	return clampf(c * float(SCORE_MULT[clampi(score, 0, 3)]), 0.0, 0.97)
 
+## v26.6: a chance de verdade do sorteio (nota do minigame + bônus do item de treino equipado).
+## A tela usa esta mesma conta, então o número mostrado é o número sorteado.
+## Limitada a 100% (o sorteio com 1,04 e com 1,0 dá o mesmo resultado; a tela não mostra 104%).
+static func effective_chance(s: Dictionary, ints: int, score: int = -1) -> float:
+	return minf(1.0, gain_chance_scored(s, ints, score) * (1.0 + EquipSys.train_bonus(s)))
+
+## Teto de um atributo pelo treino (potencial + 8, no máximo 99).
+static func attr_cap(s: Dictionary) -> int:
+	return mini(99, int(s.pot) + 8)
+
 ## Registra o resultado do minigame (recordes e contadores para conquistas).
 static func record_drill(s: Dictionary, k: String, score: int) -> void:
 	if score < 0: return
@@ -74,12 +84,13 @@ static func train(s: Dictionary, k: String, ints: int, score: int = -1) -> Dicti
 	s.en = int(s.en) - cost
 	res.fx.en = -cost
 	s.trc = int(s.get("trc", 0)) + 1
-	var cap := mini(99, int(s.pot) + 8)
+	var cap := attr_cap(s)
 	var gained := false
 	record_drill(s, k, score)
 	if score >= 0: res.score = score
+	var chance := effective_chance(s, ints, score)   # a chance mostrada na tela: antes do desgaste do item
 	EquipSys.wear(s, "training")
-	if int(s.a[k]) < cap and R() < gain_chance_scored(s, ints, score) * (1.0 + EquipSys.train_bonus(s)):
+	if int(s.a[k]) < cap and R() < chance:
 		s.a[k] = int(s.a[k]) + 1
 		res.gain[k] = 1
 		gained = true
