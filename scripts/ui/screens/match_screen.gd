@@ -508,7 +508,7 @@ func _begin() -> void:
 		# só abre a partida se esta ainda for a tela atual (nada de partida rodando por baixo de outra)
 		if not scr.is_inside_tree() or scr.is_queued_for_deletion() or not is_instance_valid(mn) or mn.current != scr: return
 		GameManager.start_match()
-		AudioManager.sfx("whistle")
+		scr._whistle()
 		scr.refresh())
 
 ## v19.5: o jogo de hoje merece entrada em campo? Devolve {title, opp, comp} ou {} se for um jogo comum.
@@ -765,6 +765,7 @@ func _reopen_pause() -> void:
 
 func _set_paused(on: bool) -> void:
 	paused = on
+	AudioManager.ambient_pause(on)   # v26.7: a torcida pausa junto
 	_refresh_state()
 	if _clock_tw and _clock_tw.is_valid():
 		if on: _clock_tw.pause()
@@ -1167,6 +1168,7 @@ func _refresh_pressure() -> void:
 ## Muda a pressão (lance certo/errado, gol a favor/contra) com animação suave.
 func _push_mom(d: float) -> void:
 	var target := clampf(_mom + d, 0.18, 0.82)
+	AudioManager.crowd_level(target)   # v26.7: a torcida sobe quando o seu time pressiona
 	create_tween().tween_method(func(v: float):
 		_mom = v
 		_refresh_pressure(), _mom, target, 0.5).set_trans(Tween.TRANS_CUBIC)
@@ -1209,6 +1211,10 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 		AudioManager.sfx("whistle")
 	elif fx == "acrescimos":
 		FX.faixa(self, "acrescimos", size.y * 0.3, 0.9, 0.9)
+	elif (fx == "apito" and "impedimento" in String(it.t)) or fx in ["amarelo", "vermelho"] or it.get("opp_red", false):
+		# v26.7: impedimento e cartões narrados têm apito. Início, intervalo e fim já apitam nas
+		# próprias cenas (cerimônia, vestiário, fim de jogo): a frase não apita de novo.
+		_whistle()
 	elif fx == "cabeca":
 		# v20.8: discussão em aberto pesa no jogo: faixa azul-tempestade, rosto triste e nuvem com chuva
 		var pen := int(round(float(ms.focus) * 100)) if ms else 5
@@ -1249,6 +1255,7 @@ func _add_line(it: Dictionary, animate: bool = true) -> void:
 		_goal_fx("GOOOL!", String(it.t).get_slice("!", 1).strip_edges().get_slice(".", 0), false, false, int(it.get("m", -1)))
 	elif g == 1:
 		AudioManager.sfx("bad")
+		AudioManager.duck_crowd()   # v26.7: gol sofrido cala a torcida por uns segundos
 		FX.flash(self, UI.RED, 0.28)
 		FX.shake(score_lbl.get_parent().get_parent(), 10)
 		_lt("GOL · %s'" % _ilab(it), String(ms.opp) + ((" · " + String(gn[1])) if String(gn[1]) != "" else ""), UI.RED, Assets.crest(ms.opp), 1.5)
@@ -1500,6 +1507,15 @@ func _read_wait(it: Dictionary) -> void:
 			t0 += Time.get_ticks_msec() - tp
 	_skip_live = false
 
+## v26.7: apito da narração. Dois apitos em menos de 2,5 s viram um (ex.: impedimento seguido de
+## cartão no mesmo lance).
+var _whistle_ms := -99999
+func _whistle() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _whistle_ms < 2500: return
+	_whistle_ms = now
+	AudioManager.sfx("whistle")
+
 ## v22.0: replay depois dos gols narrados (dos dois times) e de até duas grandes defesas por partida
 ## (espalmada ou rasteira). Não no Turbo nem com animações reduzidas. O relógio fica parado.
 var _save_replays := 0
@@ -1554,6 +1570,7 @@ func _bench_check(m: int, now: bool = false) -> void:
 		FX.faixa(self, "substituicao", size.y * 0.3, 0.9, 0.9)
 
 func _exit_tree() -> void:
+	AudioManager.ambient_pause(false)   # v26.7: sair com a partida pausada não deixa a torcida presa
 	Engine.time_scale = 1.0   # v22.0: um replay interrompido não deixa o jogo em câmera lenta
 	Lance3D.dispose()         # v22.3: solta a cena 3D guardada para os lances desta partida
 	Play3D.dispose()          # v22.4: idem para a construção de jogadas
@@ -2198,7 +2215,7 @@ func _finish() -> void:
 	s.last_match = sm
 	GameManager.save_now()
 	AudioManager.set_context("festa" if sm.w else "carreira")
-	AudioManager.sfx("whistle")
+	_whistle()   # o apito final narrado agora há pouco já valeu
 	if sm.lvl_up: main.toast("SUBIU DE NÍVEL! Distribua seus pontos", "level")
 	var rk := _rk(sm)
 	# v18.2: cenas de fim de jogo (só em partida jogada; não no Turbo nem com animações reduzidas)

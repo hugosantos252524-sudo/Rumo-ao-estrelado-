@@ -60,8 +60,20 @@ func set_volume(bus_key: String, v: float) -> void:
 	apply_volumes()
 	SaveManager.save_settings()
 
+## v26.7: os últimos sons tocados (para testes e diagnóstico; não vai para o save).
+var sfx_log: Array = []
+var _sfx_last := {}
+## Sons que podem repetir em sequência rápida de propósito (toques, chutes e passos do 3D).
+const SFX_REPEAT := ["click", "kick", "page", "flip", "step", "drum", "coin"]
+
 func sfx(n: String) -> void:
 	if not _streams.has(n) or _streams[n] == null: return
+	# v26.7: o mesmo som duas vezes em menos de 0,25 s toca uma vez (gol + replay, "uuuh" no Turbo)
+	var now := Time.get_ticks_msec()
+	if not n in SFX_REPEAT and not n in VARY and now - int(_sfx_last.get(n, -9999)) < 250: return
+	_sfx_last[n] = now
+	sfx_log.append(n)
+	if sfx_log.size() > 40: sfx_log.pop_front()
 	# v22.8: com todos os canais ocupados, corta o som que já tocou mais (não sempre o primeiro,
 	# que podia ser a torcida ou a fanfarra que acabou de começar)
 	var pick: AudioStreamPlayer = null
@@ -152,8 +164,55 @@ func set_context(ctx: String) -> void:
 		if prev.playing:
 			tw.tween_property(prev, "volume_db", -40.0, 0.8)
 			tw.chain().tween_callback(prev.stop)
+	# v26.7: estado da torcida zerado a cada troca (nada de tween ou "calada" de uma partida antiga)
+	if _crowd_tw and _crowd_tw.is_valid(): _crowd_tw.kill()
+	_duck_until = 0
 	if ctx == "partida":
 		_amb.stream = _loop_stream("res://assets/audio/ambient/torcida")
+		_amb.stream_paused = false
+		_amb.volume_db = CROWD_MID
+		_crowd_db = CROWD_MID
 		_amb.play()
-	elif _amb.playing:
+	elif _amb.playing or _amb.stream_paused:
+		# pausada, a torcida não conta como "tocando": para do mesmo jeito (senão volta fora da partida)
+		_amb.stream_paused = false
 		_amb.stop()
+		_amb.volume_db = 0.0
+
+## v26.7: torcida da partida que acompanha o jogo. A pressão (0 = adversário no ataque, 1 = o seu
+## time no ataque) vira o volume do ambiente, entre CROWD_LOW e CROWD_HIGH dB. O barramento Ambient
+## (volume das Configurações) continua valendo por cima.
+const CROWD_LOW := -10.0
+const CROWD_MID := -4.0
+const CROWD_HIGH := 0.0
+var _crowd_db := CROWD_MID
+var _crowd_tw: Tween
+var _duck_until := 0
+
+func crowd_level(pressure: float) -> void:
+	_crowd_db = lerpf(CROWD_LOW, CROWD_HIGH, clampf(inverse_lerp(0.18, 0.82, pressure), 0.0, 1.0))
+	if Time.get_ticks_msec() < _duck_until - 100 or context != "partida": return   # calada pelo gol sofrido
+	_crowd_tween(_crowd_db, 0.6)
+
+## Gol sofrido: a torcida cala (db) por `secs` segundos e volta ao nível da pressão.
+func duck_crowd(db: float = -22.0, secs: float = 2.5) -> void:
+	if context != "partida": return
+	_duck_until = Time.get_ticks_msec() + int(secs * 1000.0)
+	_crowd_tween(db, 0.35)
+	get_tree().create_timer(secs).timeout.connect(func() -> void:
+		# o timer pode disparar alguns ms antes da marca: tolerância de 100 ms (senão a torcida não volta)
+		if Time.get_ticks_msec() >= _duck_until - 100 and context == "partida": _crowd_tween(_crowd_db, 1.2))
+
+func _crowd_tween(db: float, t: float) -> void:
+	if _crowd_tw and _crowd_tw.is_valid(): _crowd_tw.kill()
+	_crowd_tw = create_tween()
+	_crowd_tw.tween_property(_amb, "volume_db", db, t).set_trans(Tween.TRANS_SINE)
+
+## Pausa da partida: a torcida pausa junto (e volta de onde parou).
+func ambient_pause(on: bool) -> void:
+	if context != "partida":
+		_amb.stream_paused = false
+		return
+	_amb.stream_paused = on and _amb.stream != null
+	# ao voltar, a torcida vai para o nível da pressão (a volta da "calada" pode ter caído na pausa)
+	if not on and Time.get_ticks_msec() >= _duck_until - 100: _crowd_tween(_crowd_db, 0.6)

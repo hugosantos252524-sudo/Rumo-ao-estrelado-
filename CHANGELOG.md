@@ -2,6 +2,24 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 26.7 (19/12/2026): a torcida joga junto
+
+Auditoria de um agente (Explore) no som da partida narrada: nenhum som faltando, mas a torcida era um laço fixo e vários momentos não tinham som.
+
+- **A torcida acompanha a pressão:** o seu time no ataque deixa a torcida mais alta; o adversário pressionando, mais baixa (de −10 a 0 dB, dentro do volume de Ambiente das Configurações).
+- **Gol sofrido cala o estádio:** a torcida some por 2,5 s e volta aos poucos.
+- **Apito nos lances narrados:** impedimento e cartões (seus, do adversário e expulsões) agora têm apito. Início, intervalo e fim continuam com o apito das próprias cenas, sem repetir.
+- **Pausa de verdade:** pausar a partida pausa a torcida, e sair com a partida pausada não deixa a torcida tocando fora do estádio.
+- **Sons sem empilhar:** o mesmo som duas vezes em menos de 0,25 s toca uma vez (por exemplo, "uuuh" seguidos no Turbo). Rajadas de propósito (flashes de foto, chutes, toques) continuam com todos os sons.
+- **Revisão de código:** 5 achados importantes, todos corrigidos:
+  - flashes de foto mudos;
+  - torcida que não voltava depois de pausar logo após o gol sofrido;
+  - torcida que continuava fora da partida;
+  - volume antigo passando para a partida seguinte;
+  - apito duplo no início e no intervalo.
+- **Teste novo** `audio_match_test` (14 verificações). As verificações foram vistas falhando antes.
+- O placar não muda (o MatchEngine continua decidindo). Nada muda nos saves.
+
 ## 26.6 (19/12/2026): treino com a chance de verdade
 
 Auditoria de um agente (Explore) no treino e na evolução. Foram implementados os 4 achados que mudam só a tela; o 5º (tetos +8 e +9 diferentes) fica para decisão de balanceamento.

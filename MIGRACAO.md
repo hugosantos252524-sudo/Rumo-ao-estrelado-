@@ -2536,3 +2536,20 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
 - Teste `training_feedback_test` (slot 3 com backup): 11 verificações. As 4 de tela falharam contra a versão anterior.
 - Save: igual.
 
+## 129. Versão 26.7 (som da partida narrada)
+
+- Origem: auditoria de leitura de um subagente (Explore). Os 14 sons usados na partida existem na lista `SFX` e em disco. A torcida (`_amb`) era um laço com volume fixo.
+- `scripts/audio/audio_manager.gd`:
+  - `sfx()` ignora o mesmo nome repetido em menos de 250 ms. Ficam de fora os nomes em `SFX_REPEAT` e em `VARY`.
+  - `sfx_log` guarda os últimos 40 nomes (para testes; não vai para o save).
+  - `crowd_level(pressão)`: volume da torcida de −10 a 0 dB.
+  - `duck_crowd(db, s)`: a torcida cala depois de um gol sofrido.
+  - `ambient_pause(on)`: pausa a torcida junto com a partida.
+  - `set_context` mata o tween e zera a "calada" a cada troca. Também para a torcida mesmo quando ela está pausada.
+- `scripts/ui/screens/match_screen.gd`:
+  - `_push_mom` chama `crowd_level`. O gol sofrido chama `duck_crowd`. `_set_paused` e `_exit_tree` chamam `ambient_pause`.
+  - `_whistle()` (no máximo um apito a cada 2,5 s) toca no impedimento narrado e nos cartões. Início, intervalo e fim não apitam pela frase, porque cerimônia, vestiário e fim de jogo já apitam.
+- Revisão de código: 5 achados importantes corrigidos (detalhe no CHANGELOG).
+- Teste `audio_match_test`: 14 verificações. 8 falharam antes da implementação. As 5 novas da revisão falharam contra a primeira versão.
+- Save: igual.
+
