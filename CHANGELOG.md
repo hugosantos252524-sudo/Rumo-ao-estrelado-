@@ -2,6 +2,19 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 26.3 (19/12/2026): lance 3D de defesa com mais peso
+
+- **Lance 3D de defesa** (o mesmo trabalho da 26.2, agora na defesa):
+  - A bola gira no pé do atacante enquanto ele conduz, e também no pé do seu jogador nos lances de ataque. Virar no lugar não faz a bola girar.
+  - A câmera treme nas trombadas (bote, disputa, bloqueio, defesa do goleiro) e mais forte no gol sofrido. Antes, na defesa, ela nunca tremia. Com "reduzir movimento" ligado, não treme.
+  - No gol sofrido, a bola cai no fundo da rede e quica.
+- **Revisão de código** (skill code-review): 3 problemas importantes, todos corrigidos:
+  - A bola girava quando o jogador só virava no lugar.
+  - Um lance interrompido podia sacudir a câmera do lance seguinte.
+  - O teste dependia da opção "reduzir movimento" salva na máquina.
+- **Testes:** `play3d_feel_test` passou de 9 para 18 verificações. Todas as verificações novas foram vistas falhando antes da correção.
+- Nada muda nos saves.
+
 ## 26.2 (19/12/2026): carreira mais justa e lance 3D com mais peso
 
 Versão feita com quatro agentes do estúdio: designer de jogo, designer de UX, testador de QA e artista técnico. Cada um auditou uma área, e as propostas foram conferidas no código antes de entrar.

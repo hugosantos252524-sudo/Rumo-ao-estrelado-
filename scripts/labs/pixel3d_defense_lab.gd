@@ -228,6 +228,7 @@ func _cam_step(dt: float) -> void:
 	_cam_pos = _cam_pos.lerp(want_p, k)
 	cam.global_position = _cam_pos
 	cam.look_at(_cam_target, Vector3.UP)
+	_apply_shake(dt)   # v26.3: a defesa também sente o tranco (antes o tremor nunca aparecia aqui)
 
 # ---------------------------------------------------------------- sequência
 
@@ -391,6 +392,7 @@ func _hero_in(slide: bool, id: int) -> void:
 	_tw_move(hero, to, 0.28 if slide else 0.2)
 	await _wait(0.24 if slide else 0.18, id)
 	AudioManager.sfx("impact")
+	bump(0.18, id)   # v26.3: trombada sacode a câmera
 
 ## O atacante passa pelo herói (o lance dá errado para a defesa).
 func _beaten(id: int) -> void:
@@ -481,6 +483,7 @@ func _play_def(id: int) -> void:
 			_carrier = hero
 			_cam_follow = hero
 			AudioManager.sfx("impact")
+			bump(0.18, id)   # v26.3: trombada sacode a câmera
 			await _wait(0.5, id)
 			hero.play("idle", 0.1)
 		"BLOQUEIO":
@@ -492,6 +495,7 @@ func _play_def(id: int) -> void:
 			await _kick_anim(c, aim, id)
 			await _ball_travel(hero.position + Vector3(0, 0.6, 0.25), 0.18, false, id)
 			AudioManager.sfx("impact")
+			bump(0.18, id)   # v26.3: trombada sacode a câmera
 			var defl := hero.position + Vector3(_side * 7.0, P3DBall.R, 5.0)
 			await _ball_travel(defl, 0.6, true, id)
 			c.play("lamento", 0.1)
@@ -505,6 +509,7 @@ func _play_def(id: int) -> void:
 			hero.play("ombro", 0.05)
 			events.append("anim:ombro")
 			AudioManager.sfx("impact")
+			bump(0.18, id)   # v26.3: trombada sacode a câmera
 			_carrier = hero
 			_cam_follow = hero
 			_tw_move(c, c.position + Vector3(_side * 1.2, 0, 0.5), 0.35)
@@ -565,6 +570,7 @@ func _play_def(id: int) -> void:
 			cover.play("carrinho", 0.05)
 			events.append("anim:cobertura")
 			AudioManager.sfx("impact")
+			bump(0.18, id)   # v26.3: trombada sacode a câmera
 			await _ball_travel(c.position + Vector3(_side * 8.0, P3DBall.R, 3.0), 0.6, false, id)
 			c.play("queda", 0.05)
 			await _wait(0.4, id)
@@ -585,6 +591,7 @@ func _play_def(id: int) -> void:
 				await _wait(0.5, id)
 				if id != _seq: return
 				AudioManager.sfx("impact")
+				bump(0.18, id)   # v26.3: trombada sacode a câmera
 				_carrier = keeper
 				c.play("queda", 0.05)
 				await _wait(0.4, id)
@@ -600,6 +607,7 @@ func _play_def(id: int) -> void:
 				# v25.0: a bola sai primeiro; o goleiro reage depois (nada de defesa antes do chute)
 				await _shot_with_keeper(hand, 0.42, an, gk_to, id)
 				AudioManager.sfx("impact")
+				bump(0.18, id)   # v26.3: trombada sacode a câmera
 				if keeper_act == "espalmada":
 					await _ball_travel(Vector3(signf(gp.x + 0.01) * 5.5, P3DBall.R, -1.5), 0.45, true, id)
 				elif keeper_act == "pes":
@@ -626,6 +634,8 @@ func _play_def(id: int) -> void:
 			events.append("goleiro:" + keeper_act)
 			await _shot_with_keeper(gp2, 0.4, _keeper_anim(keeper_act, -gp2.x), Vector3(keeper.position.x - signf(gp2.x + 0.01) * 0.8, 0, keeper.position.z), id)
 			world.net_hit(gp2, 1.0 * fx_k)
+			ball_into_net(gp2, id)   # v26.3: a bola cai no fundo da rede (como no gol a favor)
+			bump(0.3, id)
 			AudioManager.sfx("net")
 
 ## Resultado na tela (banner + linha de baixo). Contra-ataque: a bola sai rápido para a frente.

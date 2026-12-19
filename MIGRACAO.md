@@ -2459,3 +2459,21 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
   - suspensão que só conta sem lesão;
   - poeira no chute, câmera lenta no gol e quique no passe alto (3D).
 - Save: formato igual, sem mudar o SAVE_VERSION. Propostas antigas presas em saves velhos somem na próxima expiração diária.
+
+## 125. Versão 26.3 (lance 3D de defesa com o mesmo peso do ataque)
+
+`P3DDefenseLab` herda de `pixel3d_play_lab.gd`, mas reescreve `_cam_step`. Por isso o tremor da 26.2 nunca aparecia na defesa: `bump` era chamado no chute, mas o tremor não era aplicado nem decaía.
+
+- `scripts/labs/pixel3d_play_lab.gd`
+  - `_apply_shake(dt)`: o tremor saiu de `_cam_step` para uma função própria, que a câmera da defesa também chama.
+  - Bola no pé: em `_process`, a bola gira com o deslocamento de quem conduz desde o quadro anterior (`_carry_from` e `_carry_prev`). Virar no lugar (`_face`) e trocar de dono não giram a bola.
+  - `bump(amount, id)`: ignora o pedido de um lance antigo (`id != _seq`). A cena é reaproveitada, e uma corrotina antiga acordava do `_wait` e sacudia a câmera do lance novo.
+- `scripts/labs/pixel3d_defense_lab.gd`
+  - `_cam_step` chama `_apply_shake`.
+  - `bump(0.18, id)` depois de cada trombada (`sfx("impact")`, 7 lugares).
+  - Gol sofrido: `ball_into_net(gp2, id)` e `bump(0.3, id)` depois de `net_hit`.
+- `scripts/tests/play3d_feel_test.gd`: 18 verificações (eram 9).
+  - Antes da implementação, as 5 verificações de defesa falharam: a bola não girava, o tremor ficava em 0,06 e não passava, a bola parava na linha e a trombada não sacudia.
+  - A revisão de código achou 3 problemas importantes; os 3 foram corrigidos, e as 2 verificações novas falharam antes da correção: giro no lugar 3,63 rad, tremor herdado 0,06.
+  - O teste força `reduced = false`, para não depender da configuração da máquina.
+- Save: igual, sem mudar o SAVE_VERSION.

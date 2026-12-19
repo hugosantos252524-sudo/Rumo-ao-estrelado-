@@ -88,6 +88,8 @@ var _t_down := 0
 var _use_mouse := false
 var _ai_on := true
 var _carrier: Node3D = null    # quem está com a bola (a bola acompanha o pé)
+var _carry_from: Node3D = null  # v26.3: quem conduzia no quadro anterior (para girar a bola só com o deslocamento)
+var _carry_prev := Vector3.ZERO
 var _cam_target := Vector3.ZERO
 var _cam_pos := Vector3.ZERO
 var _cam_follow: Node3D = null
@@ -413,7 +415,13 @@ func _process(dt: float) -> void:
 	if _ai_on and stage in ["A", "C"]: _ai_step(sdt)
 	if _carrier and is_instance_valid(_carrier):
 		var fw := -_carrier.global_transform.basis.z
+		# v26.3: a bola gira só com o deslocamento de quem conduz (virar no lugar ou trocar de dono não gira)
+		if _carrier == _carry_from: roll_ball(_carrier.position - _carry_prev)
+		_carry_from = _carrier
+		_carry_prev = _carrier.position
 		ball.place(_carrier.position + Vector3(fw.x, 0, fw.z).normalized() * 0.55 + Vector3(0, P3DBall.R, 0))
+	else:
+		_carry_from = null
 	_cam_step(sdt)
 
 ## IA dos companheiros (leve): apoio perto da bola, infiltração nas costas da defesa, amplitude
@@ -471,6 +479,11 @@ func _cam_step(dt: float) -> void:
 	_cam_pos = _cam_pos.lerp(want_p, k)
 	cam.global_position = _cam_pos
 	cam.look_at(_cam_target, Vector3.UP)
+	_apply_shake(dt)
+
+## v26.2/26.3: tremor da câmera (depois do look_at, para não girar a mira); decai rápido.
+## A cena de defesa tem a própria câmera e chama isto também.
+func _apply_shake(dt: float) -> void:
 	if shake > 0.001:
 		cam.global_position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * shake
 		shake *= exp(-dt * 9.0)
@@ -780,8 +793,9 @@ func keeper_set() -> void:
 
 ## v26.2: tremor curto da câmera no chute, na trombada e no gol (sem movimento reduzido)
 var shake := 0.0
-func bump(amount: float) -> void:
-	if reduced or fx_k <= 0.0: return
+## id: o lance que pediu o tremor; um lance antigo (trocado no meio) não sacode a câmera do novo.
+func bump(amount: float, id: int) -> void:
+	if id != _seq or reduced or fx_k <= 0.0: return
 	shake = maxf(shake, amount * fx_k)
 
 ## v25.0: o goleiro só reage depois que a bola sai do pé (tempo de reação humano). Antes do chute
@@ -804,7 +818,7 @@ func _kick_anim(r: P3DRig, at: Vector3, id: int) -> void:
 	r.play("chute", 0.05)
 	await _wait(P3DRig.KICK_HIT, id)
 	AudioManager.sfx("kick")
-	bump(0.06)
+	bump(0.06, id)
 
 func _play_pass(id: int) -> void:
 	var mi := clampi(_target_mate, 0, mates.size() - 1)
@@ -823,7 +837,7 @@ func _play_pass(id: int) -> void:
 			_carrier = foes[0]
 			hero.play("lamento", 0.1)
 			AudioManager.sfx("impact")
-			bump(0.18)
+			bump(0.18, id)
 			_dispute_txt("DESARME")
 			_tw_move(foes[0], foes[0].position + Vector3(0, 0, 4.0), 0.9)
 			foes[0].play("corrida")
@@ -860,7 +874,7 @@ func _play_pass(id: int) -> void:
 			await _shot_with_keeper(goal_pt, 0.55, "mergulho_esq" if goal_pt.x > 0.0 else "mergulho_dir", keeper.position, id)
 			world.net_hit(goal_pt, 1.0 * fx_k)
 			ball_into_net(goal_pt, id)
-			bump(0.3)
+			bump(0.3, id)
 			AudioManager.sfx("net")
 			world.set_excite(1.0)
 		"CHANCE":
@@ -889,7 +903,7 @@ func _play_dribble(id: int) -> void:
 			await _wait(0.35, id)
 			presser.play("chute", 0.05)
 			AudioManager.sfx("impact")
-			bump(0.18)
+			bump(0.18, id)
 			_carrier = presser
 			hero.play("lamento", 0.1)
 			_dispute_txt("DESARME")
@@ -906,7 +920,7 @@ func _play_dribble(id: int) -> void:
 			presser.play("corrida")
 			await _wait(0.7, id)
 			AudioManager.sfx("impact")
-			bump(0.18)
+			bump(0.18, id)
 			_carrier = presser
 			_tw_move(hero, hero.position + Vector3(-side * 0.9, 0, 0.4), 0.3)
 			hero.play("lamento", 0.1)
@@ -934,7 +948,7 @@ func _play_dribble(id: int) -> void:
 			await _wait(0.4, id)
 			presser.play("idle")
 			AudioManager.sfx("impact")
-			bump(0.18)
+			bump(0.18, id)
 			_dispute_txt("PROTECAO")
 			await _wait(0.8, id)
 			_face(hero, Vector3(hero.position.x, 0, 0))
@@ -962,7 +976,7 @@ func _play_dribble(id: int) -> void:
 		await _shot_with_keeper(goal_pt, 0.5, "mergulho_esq" if goal_pt.x > 0.0 else "mergulho_dir", keeper.position, id)
 		world.net_hit(goal_pt, 1.0 * fx_k)
 		ball_into_net(goal_pt, id)
-		bump(0.3)
+		bump(0.3, id)
 		AudioManager.sfx("net")
 		world.set_excite(1.0)
 
