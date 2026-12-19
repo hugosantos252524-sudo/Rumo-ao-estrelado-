@@ -140,19 +140,7 @@ func _went(d: Dictionary) -> void:
 	for i in 3:
 		await get_tree().process_frame
 		if not is_inside_tree(): return
-	var cols: Array = d.get("cols", [UI.RED, Color.BLACK])
-	var px := vp.y * 0.3 / 115.0
-	var gy := vp.y * 0.9
-	if HeroAnim.available():
-		var me := HeroAnim.make(String(d.get("hero", "")), cols, "andar", px)
-		me.set_number(HeroAnim.hero_wears_ten())
-		me.set_anchors_preset(Control.PRESET_FULL_RECT)
-		me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		me.foot = Vector2(-vp.x * 0.15, gy)
-		stage.add_child(me)
-		var mt := me.create_tween()
-		mt.tween_property(me, "foot:x", vp.x * 0.3, 0.9)
-		mt.tween_callback(func(): me.play("bracos"))
+	_hero_walk_in(stage, d, vp.y * 0.3 / 115.0, vp.x * 0.3, vp.y * 0.9, 0.9, "bracos")
 	# quem te convidou aparece feliz, num quadro que pulsa
 	var por := UI.portrait(_face(d, "bom"), 230, PINK if who == "love" else UI.GOLD)
 	por.position = Vector2(vp.x * 0.62, vp.y * 0.5)
@@ -176,6 +164,23 @@ func _went(d: Dictionary) -> void:
 	_tag(stage, String(d.get("title", "")), vp.y * 0.3, UI.GOLD, 0.7)
 	if not await _wait(2.6): return _out()
 	await _out()
+
+## Herói animado entra andando pela esquerda até `to_x` e termina na animação `end_anim`
+## (v25.9: usado em "você foi" e em "pazes feitas"). Sem a folha de animação, a cena segue sem ele.
+func _hero_walk_in(stage: Control, d: Dictionary, px: float, to_x: float, gy: float, dur: float, end_anim: String) -> HeroAnim:
+	if not HeroAnim.available(): return null
+	var vp := get_viewport_rect().size
+	var me := HeroAnim.make(String(d.get("hero", "")), d.get("cols", [UI.RED, Color.BLACK]), "andar", px)
+	me.set_number(HeroAnim.hero_wears_ten())
+	me.set_anchors_preset(Control.PRESET_FULL_RECT)
+	me.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	me.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	me.foot = Vector2(-vp.x * 0.15, gy)
+	stage.add_child(me)
+	var mt := me.create_tween()
+	mt.tween_property(me, "foot:x", to_x, dur)
+	mt.tween_callback(func(): me.play(end_anim))
+	return me
 
 func _argument(d: Dictionary) -> void:
 	var vp := get_viewport_rect().size
@@ -232,6 +237,11 @@ func _makeup(d: Dictionary) -> void:
 	var who := String(d.get("who", ""))
 	var stage := _base(_bg_for(who), Color(0.4, 0.2, 0.05, 0.28))
 	var c := Vector2(vp.x / 2, vp.y * 0.36)
+	# v25.9: o herói chega enquanto o coração se junta e comemora no encaixe
+	var me := _hero_walk_in(stage, d, vp.y * 0.17 / 115.0, vp.x * 0.22, vp.y * 0.705, 0.6, "comemorar")
+	if me != null:
+		me.create_tween().tween_callback(func():
+			if is_instance_valid(me): me.play("bracos")).set_delay(0.6 + HeroAnim.length_of("comemorar"))
 	var halves := []
 	for side in [-1, 1]:
 		var half := _spr(stage, "coracao_esq" if side < 0 else "coracao_dir", Vector2(300, 300), c + Vector2(side * vp.x * 0.45, 60))

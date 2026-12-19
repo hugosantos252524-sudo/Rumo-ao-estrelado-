@@ -2340,3 +2340,34 @@ Os números de ataque a zagueiro são gols por jogo. Quem escolhe bem as jogadas
 - Bateria no 4.8: test_runner 1076/0, match_consistency 200/0, narrated_match 35/0, header3d 18/0, layout 0, toque 0, pixel3d_lab 45/0. No 4.7.2 a mesma árvore teve uma falha de tempo real ("tempo esgotado antes da ação", defesa 3D) em duas rodadas; no 4.8 passou.- Export Android no 4.8: o editor pede `build-tools/36.1.0` e `platforms/android-36` no SDK. Neste ambiente o SDK é local (sem acesso ao dl.google.com): os mesmos programas do sistema (`/usr/lib/android-sdk/build-tools/debian`) que já assinavam as versões anteriores foram ligados como 36.1.0, e `android-36` aponta para a plataforma local. O export sem Gradle não compila Java. Conferido: manifesto (`aapt dump badging`), permissões e lista de arquivos do APK iguais aos da 25.7, fora a versão; mesma assinatura; alinhado. Num computador com o SDK oficial, instalar esses dois pacotes pelo SDK Manager.
 - Notificações nativas: continuam fora do APK desde a 22.2 (decisão daquela versão). `PENDENCIAS_E_LIMITACOES.md` dizia o contrário e foi corrigido.
 
+
+## 121. Versão 25.9 (narração coerente e pazes com o herói)
+
+- `scripts/match/keeper.gd`
+  - `SAVE_TXT`: 4 frases por ponto forte do goleiro. A 1ª de cada lista é a antiga.
+  - `save_lines(k)`: devolve a lista do goleiro (`{}` usa "pos").
+  - `save_text(k)`: continua devolvendo a frase clássica (usada em `shootout.gd`).
+  - Nenhuma frase diz que o goleiro ficou com a bola ou mandou para escanteio: depois pode vir `_try_rebound()` ("A bola sobra na área!").
+- `scripts/match/match_engine.gd`
+  - `_save_txt()` substitui as 3 chamadas a `KeeperSys.save_text(gk)`. Escolhe com `_pick_txt("save", ...)`, só `nrng`.
+  - `FINAL_TXT` e `final_key(a, b, we_trailed, they_trailed, pens)`, usados por `_final_txt()`: complemento do "Fim de jogo." e do "Fim da prorrogação.".
+  - `flavor_rule()` e `flavor_fits()`: filtram o pool de falas pelo clima e pelo mando antes do sorteio. O número de chamadas a `rng` não muda, só qual frase sai. O minuto é limitado por `min`/`max` com `clampi`, sem sorteio novo.
+  - `line_fits()` (estática) e `_line_fits()`: na hora de narrar, descartam falas `me` (expulso; no banco antes do 46'; substituído depois do 70') e `lead` (placar sem vantagem).
+  - O cansaço e a substituição ganharam `me`.
+  - No banco, o texto da discussão (`fx` "cabeca") é reescrito.
+  - `_start_extra_time`: a linha "Fim do tempo normal" ganhou o placar e `mt` "90+add2".
+- `data/matches/match_events.json`
+  - Chave nova `flavor_rules`: `has`, `weather`, `home`, `min`, `max`, `me`, `lead`.
+  - 3 falas duplicadas em `flavor` e 1 entre `flavor`/`flavor_home` trocadas por frases novas.
+  - Pênalti especial sem "no último minuto" (ele cai entre 16' e 67').
+- `scripts/ui/life_scene.gd`
+  - `_hero_walk_in()`: o herói animado entra andando. Usado em `_went`, sem mudança visual.
+  - Usado também em `_makeup`, com escala 0,17 da altura e pé a 70,5%: "comemorar" e depois "bracos", ao lado do retrato. Evidência: `production/qa/evidence/v25.9_pazes_feitas.png`.
+- `scripts/tests/match_consistency_test.gd` verifica:
+  - apito final com o resultado certo;
+  - falas fora de clima ou minuto, incluindo "último minuto" antes dos 85' (vista falhando com o texto antigo: 211/2);
+  - defesas sem repetir (direto no motor: 4 seguidas = 4 frases);
+  - frases de defesa sem posse de bola;
+  - `final_key`, `flavor_fits` e `line_fits`.
+- Revisão (skill `code-review`, medium): 1 achado (defesa "encaixa/fica com a bola" seguida de rebote), corrigido.
+- Save: nada muda (SAVE_VERSION igual).

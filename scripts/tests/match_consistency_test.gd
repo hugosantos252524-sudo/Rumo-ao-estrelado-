@@ -18,6 +18,7 @@ func _scan_narration(m: MatchEngine, st: Dictionary) -> void:
 	var seen := {}
 	var last_m := 0
 	var side_goals := [0, 0]
+	var saves: Array = []
 	for it in m.narr:
 		if String(it.get("fx", "")) == "prorrogacao": last_m = 90   # prorrogação: o relógio volta ao 91' (depois do 90+X')
 		if int(it.get("m", 0)) < last_m:
@@ -51,6 +52,37 @@ func _scan_narration(m: MatchEngine, st: Dictionary) -> void:
 		if t.begins_with("Fim do primeiro tempo"):
 			st.ht_n += 1
 			if ("%d x %d" % [a, b]) in t: st.ht_ok += 1
+		# v25.9: apito final diz o resultado certo; falas não contradizem clima nem minuto
+		if t.begins_with("Fim de jogo.") or t.begins_with("Fim da prorrogação."):
+			st.fin_n = int(st.get("fin_n", 0)) + 1
+			var k := MatchEngine.final_key(int(m.sc[0]), int(m.sc[1]), bool(m._trailed[0]), bool(m._trailed[1]), m.et and m.comp in MatchEngine.KNOCKOUT)
+			var good := false
+			for f in MatchEngine.FINAL_TXT[k]:
+				if t.ends_with(String(f).format({"t": m._us(), "o": m.opp})): good = true
+			if good: st.fin_ok = int(st.get("fin_ok", 0)) + 1
+			else: print("    apito final errado (%s): %s" % [k, t.left(120)])
+		if ("Chuva começa" in t and not (m.weather in ["chuva", "nublado"])) or ("gramado está pesado" in t and m.weather != "chuva") \
+				or ("falta de tempo" in t and int(it.get("m", 0)) < 75) or ("Mosaico gigante" in t and int(it.get("m", 0)) > 15) \
+				or ("último minuto" in t and int(it.get("m", 0)) < 85):
+			st.wx_bad = int(st.get("wx_bad", 0)) + 1
+			print("    fala fora de hora/clima (%s, %s'): %s" % [m.weather, MatchEngine.mlabel(it), t.left(90)])
+		if bool(it.get("player", false)):
+			for f in KeeperSys.save_lines(m.gk):
+				if String(f) in t:
+					saves.append(String(f))
+	# v25.9: defesas do goleiro não repetem a frase enquanto houver outra
+	var sl := KeeperSys.save_lines(m.gk).size()
+	for k in mini(saves.size(), sl):
+		if saves.slice(0, k).has(saves[k]):
+			st.save_rep = int(st.get("save_rep", 0)) + 1
+			print("    defesa repetida: %s" % saves[k])
+	st.saves = int(st.get("saves", 0)) + saves.size()
+	# e direto no motor: 4 defesas seguidas = 4 frases diferentes (não depende de haver defesa no jogo)
+	m._txt_used.erase("save")
+	var four := {}
+	for _k in sl: four[m._save_txt()] = true
+	if four.size() != sl: st.save_rep = int(st.get("save_rep", 0)) + 1
+	st.save_unit = int(st.get("save_unit", 0)) + 1
 
 ## v25.7: o texto traz alguma frase de contexto de gol (abre, empata, vira...)?
 func _has_ctx(m: MatchEngine, t: String) -> bool:
@@ -74,6 +106,26 @@ func _narration_checks(st: Dictionary) -> void:
 	_check("pênaltis" in GoalScene.defeat_quote(1, 1, true), "derrota nos pênaltis tem frase própria")
 	_check(MatchEngine.goal_context(0, 2, 1, false, 100, true) == ["frente_us"] and MatchEngine.goal_context(0, 2, 1, false, 117, true) == ["frente_us", "fim"] and MatchEngine.goal_context(0, 2, 1, false, 93) == ["frente_us", "fim"], "prorrogação: \"minutos finais\" só no fim dela; acréscimo do 2º tempo conta como fim")
 	var C := MatchEngine
+	_check(int(st.get("fin_n", 0)) > 0 and st.get("fin_ok", 0) == st.get("fin_n", 0), "apito final diz o resultado certo (vitória, empate, derrota, virada, goleada)", "%d/%d" % [int(st.get("fin_ok", 0)), int(st.get("fin_n", 0))])
+	_check(int(st.get("wx_bad", 0)) == 0, "nenhuma fala contradiz o clima ou o minuto do jogo (nem \"último minuto\" no meio do jogo)", str(st.get("wx_bad", 0)))
+	_check(int(st.get("save_unit", 0)) > 0 and int(st.get("save_rep", 0)) == 0, "defesas do goleiro variam a frase dentro da partida", "%d defesas, %d repetidas" % [int(st.get("saves", 0)), int(st.get("save_rep", 0))])
+	_check(C.final_key(2, 0, false, false) == "vitoria" and C.final_key(2, 1, true, false) == "virada" and C.final_key(4, 1, true, false) == "goleada", "resultado do apito: vitória, virada, goleada")
+	_check(C.final_key(0, 1, false, false) == "derrota" and C.final_key(1, 2, false, true) == "virada_contra" and C.final_key(0, 3, false, false) == "goleada_contra", "resultado do apito: derrota, virada sofrida, goleada sofrida")
+	_check(C.final_key(1, 1, true, true) == "empate" and C.final_key(1, 1, false, false, true) == "penaltis", "empate na liga; empate no mata-mata após prorrogação = pênaltis")
+	var catch_bad := 0
+	for k in KeeperSys.SAVE_TXT:
+		for f in KeeperSys.SAVE_TXT[k]:
+			if String(f).contains("fica com a bola") or String(f).contains("encaixa") or String(f).contains("escanteio"): catch_bad += 1
+	_check(catch_bad == 0, "frase de defesa não diz que o goleiro ficou com a bola (pode haver rebote)", str(catch_bad))
+	_check(KeeperSys.save_text({"ref": 80, "pos": 50, "mer": 50, "sai": 50}) == "O goleiro reage rápido e espalma!" and KeeperSys.save_lines({}).size() >= 4, "frase clássica de defesa mantida; goleiro sem dados tem frases")
+	var fr: Array = Data.match_events.get("flavor_rules", [])
+	_check(not C.flavor_fits("Chuva começa a cair no gramado.", fr, "sol", true) and C.flavor_fits("Chuva começa a cair no gramado.", fr, "chuva", true), "chuva começando só em dia de chuva ou nublado")
+	_check(not C.flavor_fits("O narrador lembra que você era gandula neste estádio quando criança.", fr, "sol", false), "lembrança de gandula só no estádio de casa")
+	var M := {"t": "x", "me": true}
+	_check(not C.line_fits(M, true, false, false, 30, [0, 0]) and C.line_fits({"t": "x"}, true, false, false, 30, [0, 0]), "expulso: some a fala sobre o atleta, o resto continua")
+	_check(not C.line_fits(M, false, true, false, 20, [0, 0]) and C.line_fits(M, false, true, false, 60, [0, 0]), "no banco: fala sobre o atleta só depois que ele entra")
+	_check(not C.line_fits(M, false, false, true, 80, [0, 0]) and C.line_fits(M, false, false, true, 60, [0, 0]), "substituído: nada de fala sobre o atleta depois da saída")
+	_check(not C.line_fits({"t": "olé", "lead": true}, false, false, false, 60, [0, 1]) and C.line_fits({"t": "olé", "lead": true}, false, false, false, 60, [2, 1]), "\"olé\" da torcida só com o time vencendo")
 	_check(C.goal_context(0, 1, 0, false, 10) == ["abre_us"], "1 x 0 = abre o placar")
 	_check(C.goal_context(0, 1, 1, true, 30) == ["empata_us"], "1 x 1 = empate")
 	_check(C.goal_context(0, 2, 1, true, 60) == ["vira_us"], "estava atrás e passou à frente = virada")

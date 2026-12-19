@@ -2,6 +2,26 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 25.9 (19/12/2026): narração coerente e pazes com o herói
+
+- Apito final diz o resultado: vitória, virada, goleada, empate, derrota, virada sofrida ou goleada sofrida, com frases que variam. Na prorrogação empatada do mata-mata, anuncia os pênaltis.
+- Defesas do goleiro adversário variam a frase (4 por estilo de goleiro, sem repetir na partida). Nenhuma diz que ele ficou com a bola, porque pode haver rebote.
+- Falas que contradiziam o jogo saíram:
+  - chuva começando em dia de sol;
+  - gramado pesado sem chuva;
+  - "falta de tempo" no começo do jogo e "mosaico do começo do jogo" no fim;
+  - lembrança de gandula no estádio de fora;
+  - "olé" com o time perdendo;
+  - falas sobre você quando você está no banco, expulso ou substituído;
+  - "pênalti no último minuto" no meio do jogo.
+- Frases repetidas da torcida trocadas por frases novas.
+- Começando no banco, a discussão pessoal aparece como "Do banco, você não tira da cabeça…", e não "você entra em campo".
+- Indo para a prorrogação, o relógio não volta mais (90+X) e a linha traz o placar.
+- Mini cena "pazes feitas": o herói animado entra andando, comemora quando o coração se junta e fica de braços cruzados ao lado do retrato.
+- Testes: o teste de coerência confere o apito final, falas fora de clima ou minuto, defesas sem repetir e as regras das falas. A verificação nova do "último minuto" foi vista falhando com o texto antigo.
+- A revisão de código (skill code-review) achou uma defesa que dizia "fica com a bola" seguida de "a bola sobra na área". Foi corrigida e ganhou teste.
+- Nada muda nos saves nem nas chances dos lances: as frases são escolhidas por um sorteio separado.
+
 ## 25.8 (19/12/2026): Godot 4.8
 
 - O jogo passa a usar o Godot 4.8 estável (a versão estável mais recente), no lugar do 4.7.2. Editor e modelos de exportação Android baixados do release oficial, com SHA-512 conferido.

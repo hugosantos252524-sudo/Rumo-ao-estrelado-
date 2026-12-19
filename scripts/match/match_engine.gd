@@ -106,6 +106,16 @@ const STATUS_TXT := {
 	"vence": ["Reta final: o {t} vence por {a} x {b}. Agora é administrar sem recuar demais.", "Faltam 15 minutos e o {t} está na frente: {a} x {b}."],
 	"empata": ["Reta final com tudo igual: {a} x {b}. Um gol decide.", "Faltam 15 minutos e ninguém sai do {a} x {b}. Quem vai arriscar?"],
 	"perde": ["Reta final: o {t} perde por {a} x {b} e precisa correr atrás.", "Faltam 15 minutos e o {t} está atrás: {a} x {b}. Hora de se lançar ao ataque."]}
+const FINAL_TXT := {   # v25.9: apito final com o resultado ({t} = seu time, {o} = adversário)
+	"vitoria": ["Vitória do {t}!", "Apito final e festa: vitória do {t}!", "O {t} sai de campo vencedor."],
+	"virada": ["Virada do {t}! Que jogo!", "Saiu atrás e virou: vitória de virada do {t}!"],
+	"goleada": ["Goleada do {t}! Atuação de gala.", "Passeio do {t}: goleada para guardar na memória."],
+	"empate": ["Tudo igual no placar.", "Empate: placar dividido.", "Ninguém sai vencedor hoje."],
+	"penaltis": ["Tudo igual depois de 120 minutos: a decisão vai para os pênaltis!", "Ninguém desempata: vai para os pênaltis!"],
+	"derrota": ["Derrota do {t}.", "O {o} leva a melhor desta vez.", "Não deu: vitória do {o}."],
+	"virada_contra": ["O {o} buscou a virada. Derrota amarga.", "Estava na frente, mas o {o} virou o jogo."],
+	"goleada_contra": ["Noite para esquecer: goleada do {o}.", "O {o} passou por cima. Hora de levantar a cabeça."],
+}
 var _txt_used := {}           # v25.6: frases já usadas nesta partida (por lista), para não repetir
 var _trailed := [false, false] # v25.6: [nós já estivemos atrás, eles já estiveram atrás] (para narrar a virada)
 var highlights: Array = []   # [{m, kind, ok, scored, conceded, t}] para o replay   # ataque | plano | marcacao (combinado com o técnico antes do jogo)
@@ -233,9 +243,14 @@ func _build() -> void:
 	# narração: clima do jogo, torcida (casa/fora) e quase-gols dos dois lados
 	var fl: Array = (me_d.flavor as Array).duplicate()
 	fl.append_array(me_d.get("flavor_home" if home else "flavor_away", []))
+	var frules: Array = me_d.get("flavor_rules", [])
+	fl = fl.filter(func(t): return flavor_fits(String(t), frules, weather, home))   # v25.9: nada de chuva com sol
 	for _k in rng.randi_range(2, 3):
 		if fl.is_empty(): break
-		ev.append({"m": 6 + rng.randi_range(0, 80), "t": fl.pop_at(rng.randi() % fl.size())})
+		var fm := 6 + rng.randi_range(0, 80)
+		var ft := String(fl.pop_at(rng.randi() % fl.size()))
+		var fr := flavor_rule(ft, frules)
+		ev.append({"m": clampi(fm, int(fr.get("min", 0)), int(fr.get("max", 200))), "t": ft, "me": bool(fr.get("me", false)), "lead": bool(fr.get("lead", false))})
 	var cf: Array = (me_d.get("chances_for", []) as Array).duplicate()
 	var ca: Array = (me_d.get("chances_against", []) as Array).duplicate()
 	for _k in mini(3, _pois(clampf(0.9 * T / O, 0.3, 2.0))):
@@ -245,7 +260,7 @@ func _build() -> void:
 		if ca.is_empty(): break
 		ev.append({"m": 4 + rng.randi_range(0, 84), "t": ca.pop_at(rng.randi() % ca.size()), "chance": 1})
 	if int(s.en) < 50 and R() < 0.3:
-		ev.append({"m": 55 + rng.randi_range(0, 15), "t": "Você sente o cansaço nas pernas. O físico começa a pesar."})
+		ev.append({"m": 55 + rng.randi_range(0, 15), "t": "Você sente o cansaço nas pernas. O físico começa a pesar.", "me": true})
 	if RivalSys.is_rival_team(s, opp):
 		ev.append({"m": 5, "t": "%s, seu rival, te encara no túnel. Clássico pessoal." % s.rv.n})
 	# titularidade depende da confiança do técnico; energia baixa = substituição
@@ -254,10 +269,12 @@ func _build() -> void:
 			benched = true
 			ev = ev.filter(func(e): return not (e.has("dec") and int(e.m) < 46))
 			ev.append({"m": 2, "t": "Você começa no banco de reservas e entra no segundo tempo."})
+			for e in ev:   # v25.9: quem começa no banco não "entra em campo" no minuto 2
+				if String(e.get("fx", "")) == "cabeca": e.t = String(e.t).replace("Você entra em campo com a cabeça", "Do banco, você não tira da cabeça")
 		if int(s.en) < 30:
 			subbed_off = true
 			ev = ev.filter(func(e): return not (e.has("dec") and int(e.m) >= 70))
-			ev.append({"m": 70, "t": "Cansado, você é substituído e assiste ao fim do jogo do banco."})
+			ev.append({"m": 70, "t": "Cansado, você é substituído e assiste ao fim do jogo do banco.", "me": true})
 	ev.append({"m": 75, "status": true})   # v25.6: retrato do jogo na reta final (texto montado na hora, com o placar)
 	ev.append({"m": 90, "mt": "90", "fx": "acrescimos", "t": "O quarto árbitro levanta a placa: mais %d minutos de acréscimo." % add2})
 	_space_goals()
@@ -331,6 +348,48 @@ func player_goal_ctx(g: int, sc0: Array) -> String:
 	var out := ""
 	for k in ctx: out += " " + _pick_txt(k, GOAL_CTX[k]).format({"t": _us(), "o": opp})
 	return ("." + out) if out != "" else ""
+
+## v25.9: frase de defesa do goleiro adversário (varia, sem repetir na partida). Só nrng.
+func _save_txt() -> String:
+	return _pick_txt("save", KeeperSys.save_lines(gk))
+
+## v25.9: complemento do apito final: diz o resultado (vitória, empate, derrota, virada, goleada).
+func _final_txt() -> String:
+	var k := final_key(int(sc[0]), int(sc[1]), bool(_trailed[0]), bool(_trailed[1]), et and comp in KNOCKOUT)
+	return " " + _pick_txt("fim_" + k, FINAL_TXT[k]).format({"t": _us(), "o": opp})
+
+## Tipo do resultado para o apito final. pens = mata-mata empatado depois da prorrogação.
+static func final_key(a: int, b: int, we_trailed: bool, they_trailed: bool, pens := false) -> String:
+	if a == b: return "penaltis" if pens else "empate"
+	if a > b:
+		if a - b >= 3: return "goleada"
+		return "virada" if we_trailed else "vitoria"
+	if b - a >= 3: return "goleada_contra"
+	return "virada_contra" if they_trailed else "derrota"
+
+## v25.9: regra da lista "flavor_rules" que vale para esta frase ({} se nenhuma).
+static func flavor_rule(t: String, rules: Array) -> Dictionary:
+	for r in rules:
+		var h := String((r as Dictionary).get("has", ""))
+		if h != "" and t.contains(h): return r
+	return {}
+
+## v25.9: a frase combina com o clima e com o mando (decidido antes do jogo, sem sortear).
+static func flavor_fits(t: String, rules: Array, w: String, is_home: bool) -> bool:
+	var r := flavor_rule(t, rules)
+	if r.has("weather") and not (w in (r.weather as Array)): return false
+	if r.has("home") and bool(r.home) != is_home: return false
+	return true
+
+## v25.9: na hora de narrar: fala sobre você só com você em campo; "olé" só com o time na frente.
+func _line_fits(e: Dictionary) -> bool:
+	return line_fits(e, out, benched, subbed_off, minute, sc)
+
+static func line_fits(e: Dictionary, is_out: bool, on_bench: bool, subbed: bool, m: int, score: Array) -> bool:
+	if e.get("me", false):
+		if is_out or (on_bench and m < 46) or (subbed and m > 70): return false
+	if e.get("lead", false) and int(score[0]) <= int(score[1]): return false
+	return true
 
 ## v25.6: frase de uma lista sem repetir dentro da partida (recomeça quando todas já saíram). Só nrng.
 func _pick_txt(key: String, arr: Array) -> String:
@@ -471,6 +530,7 @@ func _advance() -> Dictionary:
 		elif e.get("status", false):
 			_say({"m": minute, "mt": minute_txt, "t": status_line(), "fx": "", "status": true})
 		elif e.has("t"):
+			if not _line_fits(e): continue   # v25.9: fala sobre você só se você está em campo; "olé" só vencendo
 			var it := {"m": minute, "mt": minute_txt, "t": e.t, "fx": e.get("fx", "")}
 			if e.has("chance"):
 				it.chance = int(e.chance)
@@ -506,11 +566,11 @@ func _advance() -> Dictionary:
 	if et:
 		minute = 120
 		minute_txt = "120"
-		_say({"m": 120, "mt": "120", "t": "Fim da prorrogação. %s %d x %d %s." % [_us(), sc[0], sc[1], opp], "fx": "apito"})
+		_say({"m": 120, "mt": "120", "t": "Fim da prorrogação. %s %d x %d %s.%s" % [_us(), sc[0], sc[1], opp, _final_txt()], "fx": "apito"})
 	else:
 		minute = 90 + add2
 		minute_txt = "90+%d" % add2
-		_say({"m": minute, "mt": minute_txt, "t": "Fim de jogo. %s %d x %d %s." % [_us(), sc[0], sc[1], opp], "fx": "apito"})
+		_say({"m": minute, "mt": minute_txt, "t": "Fim de jogo. %s %d x %d %s.%s" % [_us(), sc[0], sc[1], opp, _final_txt()], "fx": "apito"})
 	return {"kind": "end"}
 
 ## v20.5: mata-mata empatado no tempo normal = prorrogação (2 x 15) antes dos pênaltis.
@@ -519,7 +579,8 @@ func _start_extra_time() -> bool:
 	if et or not (comp in KNOCKOUT) or sc[0] != sc[1]: return false
 	et = true
 	var base := i
-	ev.append({"m": 91, "mt": "91", "t": "Fim do tempo normal: empate. Vai ter PRORROGAÇÃO!", "fx": "prorrogacao"})
+	# v25.9: o relógio não volta (o último lance pode ter sido aos 90+X) e a linha traz o placar
+	ev.append({"m": 91, "mt": "90+%d" % add2, "t": "Fim do tempo normal: %s %d x %d %s. Vai ter PRORROGAÇÃO!" % [_us(), sc[0], sc[1], opp], "fx": "prorrogacao"})
 	ev.append({"m": 105, "mt": "105", "t": "Fim do primeiro tempo da prorrogação. Troca de lado.", "score": true})
 	for _k in _pois(clampf(0.32 * pow(T / O, 2), 0.1, 0.9)): ev.append({"m": rng.randi_range(92, 119), "goal": 0})
 	for _k in _pois(clampf(0.3 * pow(O / T, 2), 0.1, 0.9)): ev.append({"m": rng.randi_range(92, 119), "goal": 1})
@@ -700,16 +761,16 @@ func choose(idx: int, fk: Dictionary = {}, intent: Dictionary = {}) -> Dictionar
 					t = "O goleiro defende o pênalti!" if saved else ("O pênalti explode na trave!" if post else "O pênalti vai para fora!")
 				elif sp_kind == "falta":
 					fk_miss = "defesa" if saved else (fk_risk if fk_risk != "" else ("barreira" if R() < 0.5 else "fora"))
-					if saved: t = KeeperSys.save_text(gk)
+					if saved: t = _save_txt()
 					elif fk_miss == "barreira": t = "A cobrança explode na barreira."
 					elif fk_route == "forte": t = "Força demais: a bola vai para a arquibancada."
 					else: t = "A bola passa raspando o travessão."
-				elif sp_kind == "escanteio": t = KeeperSys.save_text(gk) if saved else "A cabeçada sai por cima do gol."
+				elif sp_kind == "escanteio": t = _save_txt() if saved else "A cabeçada sai por cima do gol."
 				else:
 					# v22.3: parte dos chutes para fora explode na trave (sem sortear de novo: o resto
 					# da partida continua igual, só o jeito do erro muda)
 					post = not saved and _hits_post(p, idx)
-					t = KeeperSys.save_text(gk) if saved else ("A bola explode na trave!" if post else "A bola sai, por pouco.")
+					t = _save_txt() if saved else ("A bola explode na trave!" if post else "A bola sai, por pouco.")
 				if use_fk and not offside: why = _fk_why(fk_miss, fk_route)
 				elif offside: why = "Saiu antes do passe."
 				elif post: why = "Faltou um palmo."

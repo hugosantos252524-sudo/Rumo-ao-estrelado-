@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_259",
+   "version": "25.9",
+   "type": "update",
+   "title": "Atualização 25.9: narração mais esperta",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "A narração da partida ficou mais coerente.\n\n• O apito final diz se foi vitória, virada, goleada, empate ou derrota.\n• As defesas do goleiro têm frases novas, sem repetir.\n• Nada de chuva começando em dia de sol, de \"olé\" com o time perdendo ou de falas sobre você quando está no banco.\n• Na cena de pazes, o seu jogador aparece e comemora.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_258",
    "version": "25.8",
    "type": "update",
    "title": "Atualização 25.8: motor novo",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "O jogo agora roda no Godot 4.8, a versão mais nova do motor.\n\n• Tudo testado de novo: partidas, lances em 3D, telas e saves.\n• Também traz as novidades da 25.7: seus gols narrados com o momento do jogo e frase na cena de vitória.\n\nAs suas carreiras continuam como estavam."
   },
   {

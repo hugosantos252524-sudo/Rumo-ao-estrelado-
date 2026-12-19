@@ -68,13 +68,27 @@ static func describe(k: Dictionary) -> String:
 		t += ", mas " + String(WORST_TXT[w])
 	return t
 
+## v25.9: frases de defesa por ponto forte do goleiro (a primeira de cada lista é a clássica).
+## Nenhuma diz que o goleiro ficou com a bola ou mandou para escanteio: pode vir um rebote depois.
+const SAVE_TXT := {
+	"ref": ["O goleiro reage rápido e espalma!", "Reflexo puro: o goleiro tira com a ponta dos dedos!",
+		"O goleiro desvia no susto!", "Que reflexo! O goleiro bloqueia à queima-roupa."],
+	"pos": ["O goleiro estava no lugar certo e defende.", "Bem posicionado, o goleiro bloqueia o chute.",
+		"O goleiro lê a jogada e faz a defesa.", "Sem drama: o goleiro estava no caminho do chute."],
+	"mer": ["O goleiro voa no canto e salva!", "Ponte espetacular! O goleiro busca no ângulo.",
+		"O goleiro se estica todo e espalma!", "Voo no cantinho: o goleiro salva o time!"],
+	"sai": ["O goleiro sai bem e fecha o ângulo.", "O goleiro sai do gol e abafa o chute.",
+		"Saída rápida: o goleiro cresce na frente do chute.", "O goleiro antecipa a saída e trava a finalização."],
+}
+
+## Frases possíveis de defesa para este goleiro (a narração escolhe uma sem repetir).
+static func save_lines(k: Dictionary) -> Array:
+	var b := best(k) if not k.is_empty() else "pos"
+	return SAVE_TXT.get(b, SAVE_TXT["sai"])
+
 ## Texto da defesa, conforme o ponto forte do goleiro.
 static func save_text(k: Dictionary) -> String:
-	match best(k):
-		"ref": return "O goleiro reage rápido e espalma!"
-		"pos": return "O goleiro estava no lugar certo e defende."
-		"mer": return "O goleiro voa no canto e salva!"
-		_: return "O goleiro sai bem e fecha o ângulo."
+	return String(save_lines(k)[0])
 
 ## Curva de cansaço (conceito do CFM-1): 0,62 + 0,38 × fôlego. 1,0 com fôlego cheio.
 static func fatigue_mult(fol: float) -> float:

@@ -4816,14 +4816,14 @@
   "O técnico adversário pede calma ao time.",
   "O capitão bate palmas e cobra intensidade.",
   "O vento muda a direção da bola nos lançamentos.",
-  "O jogo fica truncado, muita disputa no meio-campo.",
+  "O técnico desenha uma jogada no ar para o lateral.",
   "O juiz para o jogo para atendimento médico.",
-  "A torcida faz a ola na arquibancada.",
+  "O telão repete o último lance e a torcida reage.",
   "Olheiros de clubes europeus anotam algo na prancheta.",
   "O comentarista elogia a sua movimentação sem a bola.",
   "O banco de reservas se levanta num lance de perigo.",
   "A bola sai pela linha lateral e o jogo esfria por alguns segundos.",
-  "Um torcedor invade o campo e é retirado pelos seguranças.",
+  "Uma segunda bola entra em campo e o árbitro paralisa o jogo.",
   "O VAR revisa um lance e a torcida prende a respiração.",
   "Os dois times trocam passes sem objetivo.",
   "O gramado está pesado e o jogo fica mais lento.",
@@ -4946,7 +4946,7 @@
     ]
    ],
    [
-    "Pênalti no último minuto! O goleiro deles é especialista em defender pênaltis.",
+    "Pênalti! E o goleiro deles é especialista em defender pênaltis.",
     [
      [
       "Bater rasteiro no canto",
@@ -6054,10 +6054,23 @@
    ]
   ]
  },
+ "flavor_rules": [
+  {"has": "Chuva começa", "weather": ["chuva", "nublado"]},
+  {"has": "gramado está pesado", "weather": ["chuva"]},
+  {"has": "falta de tempo", "min": 75},
+  {"has": "começo do jogo", "max": 15},
+  {"has": "gandula neste estádio", "home": true},
+  {"has": "canta o seu nome", "home": true, "me": true},
+  {"has": "cantam o seu nome", "me": true},
+  {"has": "Você pede a bola", "me": true},
+  {"has": "sua movimentação", "me": true},
+  {"has": "toque seu", "me": true},
+  {"has": "'olé'", "lead": true}
+ ],
  "flavor_home": [
   "A torcida da casa empurra o time a cada lance.",
   "O estádio inteiro canta o hino do clube.",
-  "Bandeirões tomam conta da arquibancada.",
+  "Crianças da escolinha do clube acenam da beira do gramado.",
   "Mosaico gigante da torcida no começo do jogo.",
   "A bateria da organizada não para um segundo.",
   "Casa cheia: ingressos esgotados para este jogo.",
