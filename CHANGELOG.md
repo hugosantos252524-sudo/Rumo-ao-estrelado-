@@ -2,6 +2,17 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 27.2 (19/12/2026): no lance 3D ninguém atravessa ninguém
+
+Missão ULTRA MASTER, fase das animações (auditoria A1, A2 e A4).
+
+- **Jogadores não se atravessam:** companheiros e marcadores mantêm pelo menos 0,9 m entre si. Antes, um marcador podia entrar no corpo do companheiro ou do seu jogador. O seu jogador e o goleiro não são empurrados: quem sai do caminho são os outros, em alguns quadros (sem salto).
+- **Passada pela velocidade:** parado fica parado, devagar anda, rápido corre e em disparada usa o sprint. Antes, todo jogador que se mexia usava a mesma corrida, mesmo andando. Quem fica travado por outro jogador não corre mais no lugar.
+- **Sem sombra dupla:** nos perfis gráficos MÉDIO e ALTO, onde o refletor já faz a sombra de verdade, a mancha escura embaixo do pé virou um contato suave. No ECONÔMICO (sem sombra do refletor) ela continua forte.
+- **Revisão de código:** 5 achados importantes, todos corrigidos (correr no lugar quando dois alvos ficam perto, empurrão de um quadro só, sobra encostada no seu jogador, marca da sombra que ficava para a cena seguinte, passada pela velocidade pedida em vez da real).
+- **Teste novo** `p3d_motion_test` (12 verificações), visto falhando antes da correção; sem a separação, "ninguém atravessa ninguém" falha (0,15 m).
+- Só a cena 3D muda: o MatchEngine continua decidindo os lances. Nada muda nos saves.
+
 ## 27.1 (19/12/2026): cada botão do menu faz a sua função
 
 Pedido do dono: "quando eu aperto um botão ele entra no jogo".

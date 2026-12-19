@@ -412,7 +412,11 @@ func _process(dt: float) -> void:
 	var sdt := minf(dt, 0.05)
 	for r in [hero, keeper] + mates + foes: (r as P3DRig).step(sdt)
 	world.step(sdt)
-	if _ai_on and stage in ["A", "C"]: _ai_step(sdt)
+	if _ai_on and stage in ["A", "C"]:
+		var before: Array = (mates + foes).map(func(r): return (r as Node3D).position)
+		_ai_step(sdt)
+		_separate(sdt)
+		_gait_from_motion(before, sdt)
 	if _carrier and is_instance_valid(_carrier):
 		var fw := -_carrier.global_transform.basis.z
 		# v26.3: a bola gira só com o deslocamento de quem conduz (virar no lugar ou trocar de dono não gira)
@@ -451,6 +455,53 @@ func _ai_step(dt: float) -> void:
 	_move_toward(foes[2], Vector3(lane.x, 0, lane.z - 1.0), RUN_SPEED * 0.6, dt)
 	_face(foes[2], bp)
 
+## v27.2: distância mínima entre dois jogadores (m); abaixo disso os corpos se atravessavam.
+const MIN_SEP := 0.9
+## Velocidade máxima do empurrão da separação (m/s).
+const PUSH_SPEED := 8.0
+
+## Afasta os jogadores da IA que ficaram encostados demais. O herói (controlado) e o goleiro não são
+## empurrados: são obstáculos fixos. Entre dois da IA, cada um anda metade da sobreposição. O empurrão
+## tem velocidade máxima (PUSH_SPEED): uma sobreposição grande se desfaz em alguns quadros, sem salto.
+func _separate(dt: float) -> void:
+	var movers: Array = mates + foes
+	var fixed: Array = [hero, keeper]
+	var cap := PUSH_SPEED * dt
+	for _pass in 2:
+		for a in movers.size():
+			var ra := movers[a] as P3DRig
+			for f in fixed: _push_apart(ra, f as Node3D, cap)
+			for b in range(a + 1, movers.size()):
+				var rb := movers[b] as P3DRig
+				var d := Vector3(ra.position.x - rb.position.x, 0, ra.position.z - rb.position.z)
+				var l := d.length()
+				if l >= MIN_SEP: continue
+				var n := d / l if l > 0.001 else Vector3(1, 0, 0).rotated(Vector3.UP, float(a + b))
+				var half := minf((MIN_SEP - l) * 0.5, cap)
+				ra.position += n * half
+				rb.position -= n * half
+	# por último, ninguém fica dentro do herói ou do goleiro (os empurrões entre pares podem ter devolvido)
+	for r in movers:
+		for f in fixed: _push_apart(r as Node3D, f as Node3D, 1e9)
+
+## A passada mostrada segue o deslocamento real do quadro (depois da separação): quem está travado
+## por outro jogador fica parado ou anda, em vez de correr no lugar.
+func _gait_from_motion(before: Array, dt: float) -> void:
+	if dt <= 0.0: return
+	var movers: Array = mates + foes
+	for k in mini(movers.size(), before.size()):
+		var r := movers[k] as P3DRig
+		var p0: Vector3 = before[k]
+		r.play(P3DRig.gait_for(Vector2(r.position.x - p0.x, r.position.z - p0.z).length() / dt))
+
+func _push_apart(r: Node3D, obstacle: Node3D, cap: float) -> void:
+	if obstacle == null or not is_instance_valid(obstacle): return
+	var d := Vector3(r.position.x - obstacle.position.x, 0, r.position.z - obstacle.position.z)
+	var l := d.length()
+	if l >= MIN_SEP: return
+	var n := d / l if l > 0.001 else Vector3(0, 0, -1)
+	r.position += n * minf(MIN_SEP - l, cap)
+
 func _nearest(arr: Array, p: Vector3) -> Node3D:
 	var best: Node3D = null
 	var bd := 1e9
@@ -466,8 +517,10 @@ func _move_toward(r: P3DRig, to: Vector3, speed: float, dt: float) -> void:
 	if d.length() < 0.25:
 		r.play("idle")
 		return
-	r.position += d.normalized() * minf(d.length(), speed * dt)
-	r.play("corrida")
+	var stepd := minf(d.length(), speed * dt)
+	r.position += d.normalized() * stepd
+	# v27.2: a passada segue a velocidade de verdade (quem chega devagar anda, quem dispara corre mais)
+	r.play(P3DRig.gait_for(stepd / dt if dt > 0.0 else speed))
 
 ## Câmera de transmissão: alta e atrás da jogada, seguindo quem está com a bola.
 func _cam_step(dt: float) -> void:

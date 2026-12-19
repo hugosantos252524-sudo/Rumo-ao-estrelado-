@@ -2595,3 +2595,11 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
 - Teste `menu_buttons_test` (19 verificações): toques de tela (`InputEventScreenTouch`) em cada botão do menu, anota as telas visitadas e confere que nenhum módulo passa pelo INÍCIO; arraste sobre CONTINUAR não entra no jogo. Slot 3 com cópia em disco; configurações restauradas e gravadas no fim. `shots=DIR` salva as telas.
 - Evidência: `production/qa/evidence/v27.1_menu_botoes_destinos.png`.
 - Save: igual.
+
+## 134. Versão 27.2 (separação entre jogadores, passada pela velocidade, sem sombra dupla)
+
+- `scripts/labs/p3d_rig.gd`: `static func gait_for(speed)` (idle < 0,25 m/s, caminha < 2,8, corrida < 6,6, senão sprint). A mancha de sombra lê `SUN_META` na Viewport: com sombra real, alfa `BLOB_ALPHA_SOFT` 0,32 e tamanho 0,7×0,55; sem, `BLOB_ALPHA` 0,75 e 0,9×0,7.
+- `scripts/labs/p3d_world.gd`: `_share_sun_shadows()` grava `sun.shadow_enabled` na Viewport no `_ready` e em `apply_profile`; `_exit_tree` remove a marca.
+- `scripts/labs/pixel3d_play_lab.gd`: `_move_toward` escolhe a passada pelo passo real; `const MIN_SEP := 0.9`, `PUSH_SPEED := 8.0`; depois de `_ai_step`, `_separate(dt)` (2 passes entre pares da IA, metade da sobreposição para cada um, limitado a `PUSH_SPEED*dt`; herói e goleiro fixos, com passe final sem limite contra eles) e `_gait_from_motion` (passada pelo deslocamento do quadro depois da separação).
+- Teste `p3d_motion_test` (12 verificações): limites de `gait_for`, passada em `_move_toward`, separação depois de 3 quadros com dois marcadores sobrepostos (um no companheiro, um no herói), herói parado, travado fica `idle`, alfa da mancha com perfil EQUILIBRADO e ECONOMICO.
+- Save: igual.

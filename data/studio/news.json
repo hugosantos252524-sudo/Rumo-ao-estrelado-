@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_272",
+   "version": "27.2",
+   "type": "update",
+   "title": "Atualização 27.2: no lance 3D ninguém atravessa ninguém",
+   "date": "2026-12-19",
+   "featured": true,
+   "body": "Os lances 3D ficaram mais naturais.\n\n• Companheiros e marcadores não entram mais no corpo um do outro nem no do seu jogador.\n• Cada jogador anda, corre ou dispara conforme a velocidade, e quem está travado não corre no lugar.\n• Nos gráficos MÉDIO e ALTO a sombra embaixo do pé não fica mais dupla.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_271",
    "version": "27.1",
    "type": "update",
    "title": "Atualização 27.1: cada botão do menu faz a sua função",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "O menu principal ficou certeiro.\n\n• COMPETIÇÕES, MERCADO DA BOLA, FOOTBALL SOCIAL, PERSONALIZAR e o sino de avisos abrem direto a própria tela, sem parar no início do jogo.\n• Aparece de quem é a carreira que abriu.\n• E a partida ficou mais coerente: o gol sofrido quando o seu desarme falha não cola mais em outro gol.\n\nAs suas carreiras continuam como estavam."
   },
   {
@@ -168,7 +177,8 @@
    "type": "update",
    "title": "Atualização 25.3: narração com nomes",
    "date": "2026-12-14",
-   "body": "A narração ficou pessoal!\n\n• As chances citam os jogadores pelo nome, do seu time e do adversário.\n• O gol do adversário tem autor.\n• Aplicativo mais leve: cerca de 13 MB a menos.\n\nAs suas carreiras continuam como estavam."
+   "body": "A narração ficou pessoal!\n\n• As chances citam os jogadores pelo nome, do seu time e do adversário.\n• O gol do adversário tem autor.\n• Aplicativo mais leve: cerca de 13 MB a menos.\n\nAs suas carreiras continuam como estavam.",
+   "featured": false
   },
   {
    "id": "update_252",
@@ -176,7 +186,8 @@
    "type": "update",
    "title": "Atualização 25.2: estatísticas ao vivo",
    "date": "2026-12-14",
-   "body": "Estatísticas ao vivo!\n\n• A central da narração mostra as finalizações dos dois times.\n• Acompanhe o seu jogo: gols, assistências, passes-chave e desarmes.\n• No intervalo, o resumo do 1º tempo.\n\nAs suas carreiras continuam como estavam."
+   "body": "Estatísticas ao vivo!\n\n• A central da narração mostra as finalizações dos dois times.\n• Acompanhe o seu jogo: gols, assistências, passes-chave e desarmes.\n• No intervalo, o resumo do 1º tempo.\n\nAs suas carreiras continuam como estavam.",
+   "featured": false
   },
   {
    "id": "update_251",
@@ -184,7 +195,8 @@
    "type": "update",
    "title": "Atualização 25.1: partida narrada",
    "date": "2026-12-14",
-   "body": "A partida agora é narrada!\n\n• Central da narração: cada lance vira um cartão com minuto, tipo e time.\n• O minicampo 2D saiu da partida. Os seus lances continuam em 3D, com o aviso \"SUA VEZ!\".\n• O placar mostra se é 1º tempo, 2º tempo, intervalo, pausa ou fim de jogo.\n• Escalação em lista no pré-jogo, com você em destaque.\n\nAs suas carreiras continuam como estavam."
+   "body": "A partida agora é narrada!\n\n• Central da narração: cada lance vira um cartão com minuto, tipo e time.\n• O minicampo 2D saiu da partida. Os seus lances continuam em 3D, com o aviso \"SUA VEZ!\".\n• O placar mostra se é 1º tempo, 2º tempo, intervalo, pausa ou fim de jogo.\n• Escalação em lista no pré-jogo, com você em destaque.\n\nAs suas carreiras continuam como estavam.",
+   "featured": false
   },
   {
    "id": "update_250",
@@ -192,7 +204,8 @@
    "type": "update",
    "title": "Atualização 25.0: partida mais justa",
    "date": "2026-12-14",
-   "body": "Partidas mais justas!\n\n• O goleiro só reage depois do chute: nada de defesa antes da bola sair do pé.\n• Os gols da simulação não saem mais colados, e cada um vem com a jogada narrada antes.\n• Enquanto você joga um lance, a partida espera: o placar não muda por fora e nada é contado duas vezes.\n\nAs suas carreiras continuam como estavam."
+   "body": "Partidas mais justas!\n\n• O goleiro só reage depois do chute: nada de defesa antes da bola sair do pé.\n• Os gols da simulação não saem mais colados, e cada um vem com a jogada narrada antes.\n• Enquanto você joga um lance, a partida espera: o placar não muda por fora e nada é contado duas vezes.\n\nAs suas carreiras continuam como estavam.",
+   "featured": false
   },
   {
    "id": "update_249",
@@ -200,7 +213,8 @@
    "type": "update",
    "title": "Atualização 24.9: marcador no treino",
    "date": "2026-12-13",
-   "body": "O treino ficou de verdade!\n\n• No Campo ao Vivo agora tem um marcador que tenta tirar a bola de você.\n• Devagar, ele desarma fácil; em disparo, você passa por ele.\n• Placar do treino: gols, chutes, defesas do goleiro e bolas perdidas.\n\nEncontre em Treino > Campo ao Vivo. As suas carreiras continuam como estavam."
+   "body": "O treino ficou de verdade!\n\n• No Campo ao Vivo agora tem um marcador que tenta tirar a bola de você.\n• Devagar, ele desarma fácil; em disparo, você passa por ele.\n• Placar do treino: gols, chutes, defesas do goleiro e bolas perdidas.\n\nEncontre em Treino > Campo ao Vivo. As suas carreiras continuam como estavam.",
+   "featured": false
   },
   {
    "id": "update_248",
@@ -208,7 +222,8 @@
    "type": "update",
    "title": "Atualização 24.8: Football Social",
    "date": "2026-12-13",
-   "body": "A rede social ficou viva!\n\n• Nova seção \"O que estão falando\": o seu clube, a imprensa, o mercado, o rival e os companheiros comentam a sua carreira.\n• A torcida comenta de acordo com o assunto: festa no gol, força na lesão, cobrança na polêmica.\n\nTudo acontece dentro do jogo, sem internet, e as suas carreiras continuam como estavam."
+   "body": "A rede social ficou viva!\n\n• Nova seção \"O que estão falando\": o seu clube, a imprensa, o mercado, o rival e os companheiros comentam a sua carreira.\n• A torcida comenta de acordo com o assunto: festa no gol, força na lesão, cobrança na polêmica.\n\nTudo acontece dentro do jogo, sem internet, e as suas carreiras continuam como estavam.",
+   "featured": false
   },
   {
    "id": "update_247",
@@ -216,7 +231,8 @@
    "type": "update",
    "title": "Atualização 24.7: chute por gesto",
    "date": "2026-12-13",
-   "body": "O Campo ao Vivo ganhou chute!\n\n• Com a bola no pé, deslize o dedo rápido e solte: o chute vai na direção do gesto.\n• Quanto mais rápido o gesto, mais forte o chute.\n• O goleiro agora defende. Para fazer o gol, capriche no canto.\n\nEncontre em Treino > Campo ao Vivo. As suas carreiras continuam como estavam."
+   "body": "O Campo ao Vivo ganhou chute!\n\n• Com a bola no pé, deslize o dedo rápido e solte: o chute vai na direção do gesto.\n• Quanto mais rápido o gesto, mais forte o chute.\n• O goleiro agora defende. Para fazer o gol, capriche no canto.\n\nEncontre em Treino > Campo ao Vivo. As suas carreiras continuam como estavam.",
+   "featured": false
   },
   {
    "id": "update_246",
@@ -224,7 +240,8 @@
    "type": "update",
    "title": "Atualização 24.6: carreiras protegidas",
    "date": "2026-12-13",
-   "body": "As suas carreiras mais protegidas.\n\n• Para apagar uma carreira, o jogo mostra de quem ela é (nome, clube e temporada) e pede confirmação duas vezes.\n• Começar uma carreira num espaço ocupado também mostra quem vai sair.\n• Cada espaço mostra a data e a hora do último salvamento.\n\nApagar um espaço nunca mexe nas outras carreiras."
+   "body": "As suas carreiras mais protegidas.\n\n• Para apagar uma carreira, o jogo mostra de quem ela é (nome, clube e temporada) e pede confirmação duas vezes.\n• Começar uma carreira num espaço ocupado também mostra quem vai sair.\n• Cada espaço mostra a data e a hora do último salvamento.\n\nApagar um espaço nunca mexe nas outras carreiras.",
+   "featured": false
   },
   {
    "id": "update_245",
@@ -232,7 +249,8 @@
    "type": "update",
    "title": "Atualização 24.5: novas comemorações",
    "date": "2026-12-13",
-   "body": "Mais festa no gol!\n\n• Três comemorações novas: aviãozinho, pedir silêncio e dancinha.\n• A câmera da comemoração mostra o seu jogador inteiro, sem o letreiro cobrir o rosto.\n• Na preparação do chute, o jogador não sai mais da tela.\n\nAs suas carreiras continuam exatamente como estavam."
+   "body": "Mais festa no gol!\n\n• Três comemorações novas: aviãozinho, pedir silêncio e dancinha.\n• A câmera da comemoração mostra o seu jogador inteiro, sem o letreiro cobrir o rosto.\n• Na preparação do chute, o jogador não sai mais da tela.\n\nAs suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_244",
@@ -240,7 +258,8 @@
    "type": "update",
    "title": "Atualização 24.4: chutes e impedimento",
    "date": "2026-12-13",
-   "body": "O lance 3D ficou mais justo e mais bonito.\n\n• Chute bem feito vai no gol: quando não entra, o goleiro defende, em vez de a bola sair.\n• Impedimento agora é marcado na hora do chute, com bandeira e apito.\n• Câmeras novas: o seu jogador aparece inteiro, e no chute para fora você vê a bola passando do lado do gol.\n• A partida volta mais rápido depois de um lance sem gol.\n\nAs suas carreiras continuam exatamente como estavam."
+   "body": "O lance 3D ficou mais justo e mais bonito.\n\n• Chute bem feito vai no gol: quando não entra, o goleiro defende, em vez de a bola sair.\n• Impedimento agora é marcado na hora do chute, com bandeira e apito.\n• Câmeras novas: o seu jogador aparece inteiro, e no chute para fora você vê a bola passando do lado do gol.\n• A partida volta mais rápido depois de um lance sem gol.\n\nAs suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_243",
@@ -248,7 +267,8 @@
    "type": "update",
    "title": "Atualização 24.3: Central mais rápida",
    "date": "2026-12-13",
-   "body": "A Central Oficial ficou mais leve.\n\n• As novidades aparecem na hora, mesmo com muitas atualizações acumuladas.\n• Notícias do mesmo dia agora ficam sempre na ordem certa, com a mais nova em cima.\n\nAs suas carreiras continuam exatamente como estavam."
+   "body": "A Central Oficial ficou mais leve.\n\n• As novidades aparecem na hora, mesmo com muitas atualizações acumuladas.\n• Notícias do mesmo dia agora ficam sempre na ordem certa, com a mais nova em cima.\n\nAs suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_242",
@@ -256,7 +276,8 @@
    "type": "update",
    "title": "Atualização 24.2: jogo mais estável",
    "date": "2026-12-13",
-   "body": "Uma atualização de cuidado com o seu celular.\n\n• Com a qualidade ALTA, se o celular não aguentar, o jogo desce para a MÉDIA e agora lembra disso até você fechar o jogo, sem engasgar a cada lance.\n• A troca automática de qualidade não se assusta mais com o engasgo normal da abertura do lance.\n• Revisamos o jogo inteiro com milhares de toques automáticos.\n\nAs suas carreiras continuam exatamente como estavam."
+   "body": "Uma atualização de cuidado com o seu celular.\n\n• Com a qualidade ALTA, se o celular não aguentar, o jogo desce para a MÉDIA e agora lembra disso até você fechar o jogo, sem engasgar a cada lance.\n• A troca automática de qualidade não se assusta mais com o engasgo normal da abertura do lance.\n• Revisamos o jogo inteiro com milhares de toques automáticos.\n\nAs suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_241",
@@ -264,7 +285,8 @@
    "type": "update",
    "title": "Atualização 24.1: qualidade do 3D",
    "date": "2026-12-13",
-   "body": "Agora você escolhe o quanto o 3D pede do seu celular.\n\n• Em Configurações → Qualidade do 3D: AUTOMÁTICA, BAIXA, MÉDIA e ALTA.\n• A ALTA é para celular forte: estádio mais cheio, mais efeitos e sombras mais nítidas, com o mesmo estilo em blocos.\n• Quem usava a qualidade ALTA antiga continua com o mesmo visual, que agora se chama MÉDIA.\n\nSe o jogo ficar lento, volte para AUTOMÁTICA. As suas carreiras continuam exatamente como estavam."
+   "body": "Agora você escolhe o quanto o 3D pede do seu celular.\n\n• Em Configurações → Qualidade do 3D: AUTOMÁTICA, BAIXA, MÉDIA e ALTA.\n• A ALTA é para celular forte: estádio mais cheio, mais efeitos e sombras mais nítidas, com o mesmo estilo em blocos.\n• Quem usava a qualidade ALTA antiga continua com o mesmo visual, que agora se chama MÉDIA.\n\nSe o jogo ficar lento, volte para AUTOMÁTICA. As suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_240",
@@ -272,7 +294,8 @@
    "type": "update",
    "title": "Atualização 24.0: detalhes no chute",
    "date": "2026-12-13",
-   "body": "Pequenos detalhes deixam o lance mais bonito.\n\n• A bola deixa um rastro leve nos chutes fortes.\n• Na câmera lenta, a borda da tela escurece um pouco.\n• O letreiro \"GOL!\" entra com um pulo.\n\nSe preferir menos movimento, ligue \"animações reduzidas\" nas Configurações. As suas carreiras continuam exatamente como estavam."
+   "body": "Pequenos detalhes deixam o lance mais bonito.\n\n• A bola deixa um rastro leve nos chutes fortes.\n• Na câmera lenta, a borda da tela escurece um pouco.\n• O letreiro \"GOL!\" entra com um pulo.\n\nSe preferir menos movimento, ligue \"animações reduzidas\" nas Configurações. As suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_239",
@@ -280,7 +303,8 @@
    "type": "update",
    "title": "Atualização 23.9: o gol com cara de TV",
    "date": "2026-12-13",
-   "body": "O seu gol agora aparece como na transmissão.\n\n• Depois do chute, a câmera vai para trás da rede: dá para ver a rede balançando e o goleiro batido.\n• Uma faixa mostra quem marcou, o minuto e o placar atualizado.\n• Quando o gol sai de um passe seu, a faixa mostra a assistência.\n\nAs suas carreiras continuam exatamente como estavam."
+   "body": "O seu gol agora aparece como na transmissão.\n\n• Depois do chute, a câmera vai para trás da rede: dá para ver a rede balançando e o goleiro batido.\n• Uma faixa mostra quem marcou, o minuto e o placar atualizado.\n• Quando o gol sai de um passe seu, a faixa mostra a assistência.\n\nAs suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_238",
@@ -288,7 +312,8 @@
    "type": "update",
    "title": "Atualização 23.8: rede do gol e comemorações novas",
    "date": "2026-12-13",
-   "body": "O gol ficou mais bonito.\n\n• A rede estufa onde a bola entra, balança até os cantos e para sozinha.\n• Três comemorações novas: deslizar de joelhos, braços cruzados e apontar para a torcida.\n• A comemoração combina com o gol: no ângulo o jogador aponta para a arquibancada, no rasteiro ele desliza de joelhos.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
+   "body": "O gol ficou mais bonito.\n\n• A rede estufa onde a bola entra, balança até os cantos e para sozinha.\n• Três comemorações novas: deslizar de joelhos, braços cruzados e apontar para a torcida.\n• A comemoração combina com o gol: no ângulo o jogador aponta para a arquibancada, no rasteiro ele desliza de joelhos.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_237",
@@ -296,7 +321,8 @@
    "type": "update",
    "title": "Atualização 23.7: passadas, goleiro, árbitro e bola",
    "date": "2026-12-13",
-   "body": "Os jogadores 3D ganharam movimento mais firme.\n\n• O pé fica preso no gramado quando o jogador anda, corre ou dá sprint: não escorrega mais.\n• Trocar de caminhada para corrida ficou suave, sem tropeço.\n• Na comemoração o jogador não flutua: só sai do chão quando pula de verdade.\n• Goleiro com luva maior e punho colorido; árbitro com distintivo, apito e relógio; bola com gomos de bola de futebol.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
+   "body": "Os jogadores 3D ganharam movimento mais firme.\n\n• O pé fica preso no gramado quando o jogador anda, corre ou dá sprint: não escorrega mais.\n• Trocar de caminhada para corrida ficou suave, sem tropeço.\n• Na comemoração o jogador não flutua: só sai do chão quando pula de verdade.\n• Goleiro com luva maior e punho colorido; árbitro com distintivo, apito e relógio; bola com gomos de bola de futebol.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_236",
@@ -304,7 +330,8 @@
    "type": "update",
    "title": "Atualização 23.6: luz do estádio",
    "date": "2026-12-13",
-   "body": "A luz dos jogos 3D ficou mais natural.\n\n• Uma luz suave do outro lado do refletor: o lado escuro dos jogadores não vira mais uma mancha preta.\n• A cor da luz muda com o horário: azul de noite, céu claro de dia e lilás no fim de tarde. Nublado e chuva deixam a luz mais cinza.\n• No modo econômico continua sem sombra, para o celular rodar leve.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
+   "body": "A luz dos jogos 3D ficou mais natural.\n\n• Uma luz suave do outro lado do refletor: o lado escuro dos jogadores não vira mais uma mancha preta.\n• A cor da luz muda com o horário: azul de noite, céu claro de dia e lilás no fim de tarde. Nublado e chuva deixam a luz mais cinza.\n• No modo econômico continua sem sombra, para o celular rodar leve.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_235",
@@ -312,7 +339,8 @@
    "type": "update",
    "title": "Atualização 23.5: estádios mais caprichados",
    "date": "2026-12-13",
-   "body": "Os estádios 3D ganharam detalhes.\n\n• Arquibancadas com escadas de acesso, mureta na cor do seu clube e fileiras com profundidade.\n• Placas com moldura e também nas laterais do campo.\n• Refletores com as lâmpadas aparecendo, em vez de uma mancha de luz.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
+   "body": "Os estádios 3D ganharam detalhes.\n\n• Arquibancadas com escadas de acesso, mureta na cor do seu clube e fileiras com profundidade.\n• Placas com moldura e também nas laterais do campo.\n• Refletores com as lâmpadas aparecendo, em vez de uma mancha de luz.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_234",
@@ -320,7 +348,8 @@
    "type": "update",
    "title": "Atualização 23.4: gramado e linhas do campo",
    "date": "2026-12-13",
-   "body": "O campo 3D ficou mais bonito e mais limpo.\n\n• As linhas do campo não se quebram mais de longe: a grande área e a linha de fundo aparecem inteiras, sem tracejado.\n• O gramado tem faixas de corte bem visíveis e não repete o mesmo desenho a cada poucos metros.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam."
+   "body": "O campo 3D ficou mais bonito e mais limpo.\n\n• As linhas do campo não se quebram mais de longe: a grande área e a linha de fundo aparecem inteiras, sem tracejado.\n• O gramado tem faixas de corte bem visíveis e não repete o mesmo desenho a cada poucos metros.\n\nO estilo em blocos continua o mesmo. As suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_233",
@@ -328,7 +357,8 @@
    "type": "update",
    "title": "Atualização 23.3: uniformes com acabamento",
    "date": "2026-12-13",
-   "body": "Os uniformes 3D ganharam acabamento, em você, nos companheiros e nos adversários.\n\n• Gola e punho da manga na segunda cor do uniforme.\n• Faixa no alto da meia, sempre numa cor que aparece (se a meia já é da segunda cor, a faixa usa a cor da camisa).\n• Número da camisa com contorno fino, legível de longe.\n\nO seu jogador continua o mesmo: rosto, cabelo, proporções e animações não mudaram. As suas carreiras continuam exatamente como estavam."
+   "body": "Os uniformes 3D ganharam acabamento, em você, nos companheiros e nos adversários.\n\n• Gola e punho da manga na segunda cor do uniforme.\n• Faixa no alto da meia, sempre numa cor que aparece (se a meia já é da segunda cor, a faixa usa a cor da camisa).\n• Número da camisa com contorno fino, legível de longe.\n\nO seu jogador continua o mesmo: rosto, cabelo, proporções e animações não mudaram. As suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_232",
@@ -336,7 +366,8 @@
    "type": "update",
    "title": "Atualização 23.2: menu novo e abertura completa",
    "date": "2026-12-13",
-   "body": "Menu principal novo, no visual que vocês pediram, e a abertura do jogo agora aparece inteira.\n\n• Menu novo: o seu jogador em 3D de perto no estádio, com a estátua dele ao fundo, botões grandes e os destaques da temporada.\n• Abertura: o jogador corre, chuta, olha para o gol e cruza os braços antes do menu. Antes, o carregamento era tão rápido que só dava para ver o escudo do estúdio.\n• Acabou a mancha escura que aparecia na coxa e na camisa do jogador 3D, e o contorno preto ficou fechado nos cantos.\n\nO menu anterior continua em Configurações > Interface. As suas carreiras continuam exatamente como estavam."
+   "body": "Menu principal novo, no visual que vocês pediram, e a abertura do jogo agora aparece inteira.\n\n• Menu novo: o seu jogador em 3D de perto no estádio, com a estátua dele ao fundo, botões grandes e os destaques da temporada.\n• Abertura: o jogador corre, chuta, olha para o gol e cruza os braços antes do menu. Antes, o carregamento era tão rápido que só dava para ver o escudo do estúdio.\n• Acabou a mancha escura que aparecia na coxa e na camisa do jogador 3D, e o contorno preto ficou fechado nos cantos.\n\nO menu anterior continua em Configurações > Interface. As suas carreiras continuam exatamente como estavam.",
+   "featured": false
   },
   {
    "id": "update_231",

@@ -99,7 +99,7 @@ func _build() -> void:
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.albedo_color = Color(0, 0, 0, 0.75)
+	sm.albedo_color = Color(0, 0, 0, BLOB_ALPHA)
 	sm.albedo_texture = P3DArt.blob_tex()
 	sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	shadow.material_override = sm
@@ -211,9 +211,29 @@ func set_kit(k: Dictionary) -> void:
 	number_lbl.outline_modulate = sc.darkened(0.6) if (kit.get("num", Color.WHITE) as Color).get_luminance() > 0.5 else sc.lightened(0.5)
 	number_lbl.text = String(kit.get("number", "10"))
 
+## v27.2: chave (na Viewport) em que o P3DWorld diz se o refletor faz sombra real.
+const SUN_META := &"p3d_sun_shadows"
+## Opacidade da mancha embaixo do pé: sozinha (sem sombra real) e como contato suave (com sombra real).
+const BLOB_ALPHA := 0.75
+const BLOB_ALPHA_SOFT := 0.32
+var _blob_soft := false
+
+## Passada pela velocidade real do corpo (m/s): parado, andando, correndo ou em disparada.
+static func gait_for(speed: float) -> String:
+	if speed < 0.25: return "idle"
+	if speed < 2.8: return "caminha"
+	if speed < 6.6: return "corrida"
+	return "sprint"
+
 func _process(_dt: float) -> void:
 	# sombra sempre no chão, embaixo do quadril (mesmo no salto do goleiro)
 	if shadow and j.has("hips"):
+		var soft := bool(get_viewport().get_meta(SUN_META, false))
+		if soft != _blob_soft:
+			_blob_soft = soft
+			var sm := shadow.material_override as StandardMaterial3D
+			sm.albedo_color.a = BLOB_ALPHA_SOFT if soft else BLOB_ALPHA
+			shadow.mesh.size = Vector2(0.7, 0.55) if soft else Vector2(0.9, 0.7)
 		var hp: Vector3 = (j.hips as Node3D).global_position
 		shadow.global_position = Vector3(hp.x, 0.012, hp.z)
 		shadow.global_rotation = Vector3.ZERO

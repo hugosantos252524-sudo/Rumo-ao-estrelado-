@@ -63,6 +63,7 @@ func _ready() -> void:
 	_rebuild()
 	_apply_sky()
 	_draw_net()
+	_share_sun_shadows()
 
 ## Fase 6: cor e força do preenchimento por horário (frio à noite, céu de dia, lilás contra o laranja da tarde)
 const FILL_COLORS := {"noite": Color("#7286c8"), "dia": Color("#bcd4ff"), "tarde": Color("#9a8ad8")}
@@ -970,10 +971,20 @@ func _set_rain(on: bool) -> void:
 	rain.emitting = true
 
 ## Perfil gráfico: sombras, névoa, brilho dos refletores, quantidade de torcedores e de chuva.
+## v27.2: avisa os bonecos desta tela se o refletor faz sombra de verdade. Com a sombra real ligada,
+## a mancha embaixo do pé vira só um contato suave (antes eram duas sombras escuras sobrepostas).
+func _share_sun_shadows() -> void:
+	if is_inside_tree() and sun: get_viewport().set_meta(P3DRig.SUN_META, sun.shadow_enabled)
+
+func _exit_tree() -> void:
+	# a marca fica na Viewport: sai junto com o mundo, para não valer para uma cena seguinte
+	if get_viewport() and get_viewport().has_meta(P3DRig.SUN_META): get_viewport().remove_meta(P3DRig.SUN_META)
+
 func apply_profile(p: Dictionary) -> void:
 	_prof = p
 	# Fase 6: sombra só nos perfis médio e alto (o econômico desliga); o preenchimento nunca faz sombra
 	sun.shadow_enabled = bool(p.shadows)
+	_share_sun_shadows()
 	# v24.1 (Fase 11): no perfil ALTO a sombra usa 2 faixas (mais nítida perto da câmera)
 	var hi := bool(p.get("shadow_hi", false))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if hi else DirectionalLight3D.SHADOW_ORTHOGONAL
