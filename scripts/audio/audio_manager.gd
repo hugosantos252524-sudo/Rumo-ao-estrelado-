@@ -50,11 +50,22 @@ func apply_volumes() -> void:
 	_set_bus("SFX", float(st.sfx))
 	_set_bus("Voice", float(st.voice))
 	_set_bus("Ambient", float(st.ambient))
+	# v27.4: volume GERAL no barramento Master; SILENCIAR TUDO cala o Master sem mexer nos volumes
+	var mi := AudioServer.get_bus_index("Master")
+	var mv := clampf(float(st.get("master", 1.0)), 0.0, 1.0)
+	AudioServer.set_bus_volume_db(mi, linear_to_db(maxf(mv, 0.0001)))
+	AudioServer.set_bus_mute(mi, mv <= 0.001 or bool(st.get("mute_all", false)))
 
 func _set_bus(bus: String, v: float) -> void:
 	var i := AudioServer.get_bus_index(bus)
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
 	AudioServer.set_bus_mute(i, v <= 0.001)
+
+## v27.4: liga/desliga o SILENCIAR TUDO (guarda nas configurações; os volumes ficam como estavam).
+func set_mute_all(on: bool) -> void:
+	SaveManager.settings["mute_all"] = on
+	apply_volumes()
+	SaveManager.save_settings()
 
 func set_volume(bus_key: String, v: float) -> void:
 	SaveManager.settings[bus_key] = clampf(v, 0, 1)

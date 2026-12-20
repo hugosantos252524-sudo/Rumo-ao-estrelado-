@@ -11,7 +11,7 @@ const SETTINGS := "user://settings.json"
 const SLOTS := 3
 
 var settings := {
-	"music": 0.7, "sfx": 0.9, "voice": 1.0, "ambient": 0.6,
+	"music": 0.7, "sfx": 0.9, "voice": 1.0, "ambient": 0.6, "master": 1.0, "mute_all": false,   # v27.4: volume geral e silenciar tudo
 	"hugo_tips": true, "bg_fx": true, "ui_scale": 1.0, "match_speed": 1.0, "news_read": {}, "hugo_seen": {}, "last_slot": 0, "vibrate": true, "drill_play": true,
 	"anim": "full",   # "full" | "reduced": animações reduzidas (acessibilidade e celular mais fraco)
 }

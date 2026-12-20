@@ -2,6 +2,17 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 27.4 (20/12/2026): volume geral e silenciar tudo
+
+Missão ULTRA MASTER, fase de áudio (mixagem).
+
+- **Volume Geral** nas Configurações, acima dos volumes de Música, Efeitos, Voz e Ambiente. Ele abaixa tudo de uma vez, sem mexer nos outros.
+- **SILENCIAR TUDO:** um toque cala o jogo inteiro e o botão passa a mostrar "SOM DESLIGADO · TOCAR PARA LIGAR". Ao ligar de novo, cada volume volta como estava. Fica guardado para a próxima vez que o jogo abrir.
+- Cada controle mostra a porcentagem ("Efeitos · 80%").
+- **Revisão de código:** nenhum achado importante.
+- **Teste novo** `audio_master_test` (10 verificações), visto falhando antes da correção. As configurações do aparelho voltam ao que eram no fim do teste.
+- Nada muda nos saves das carreiras (os dois ajustes novos ficam nas configurações).
+
 ## 27.3 (20/12/2026): sons novos no lance 3D e na partida
 
 Missão ULTRA MASTER, fase de áudio. Todos os sons são autorais, feitos por código (`tools/sfx_v273.py`), sem amostras de terceiros.

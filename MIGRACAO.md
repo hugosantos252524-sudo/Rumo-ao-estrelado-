@@ -2614,3 +2614,11 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
 - `scripts/ui/screens/match_screen.gd`: `const END_WHISTLE := "whistle_end"`; `_whistle(n := "whistle")`; o apito final não passa pelo filtro de 2,5 s.
 - Teste `sfx_new_test` (11 verificações). Créditos em `CREDITOS.md`.
 - Save: igual.
+
+## 136. Versão 27.4 (volume geral e silenciar tudo)
+
+- `scripts/save/save_manager.gd`: configurações novas `master` (1.0) e `mute_all` (false). Configurações antigas sem elas ficam com o padrão.
+- `scripts/audio/audio_manager.gd`: `apply_volumes()` aplica `master` no barramento Master e o cala com `master` em 0 ou `mute_all`; `set_mute_all(on)` grava e aplica. `set_volume("master", v)` funciona como as outras categorias.
+- `scripts/ui/screens/more_screens.gd` (Configurações): botão SILENCIAR TUDO / SOM DESLIGADO · TOCAR PARA LIGAR; controle Geral; porcentagem em cada controle, atualizada ao arrastar.
+- Teste `audio_master_test` (10 verificações); guarda e restaura as chaves de configuração que toca. Evidência: `production/qa/evidence/v27.4_config_audio.png`.
+- Save: igual (só configurações).

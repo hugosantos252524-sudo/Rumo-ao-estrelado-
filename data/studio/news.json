@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_274",
+   "version": "27.4",
+   "type": "update",
+   "title": "Atualização 27.4: volume geral e silenciar tudo",
+   "date": "2026-12-20",
+   "featured": true,
+   "body": "Mais controle sobre o som nas Configurações.\n\n• Volume Geral, que abaixa tudo de uma vez.\n• SILENCIAR TUDO com um toque; ao ligar de novo, cada volume volta como estava.\n• Cada controle mostra a porcentagem.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_273",
    "version": "27.3",
    "type": "update",
    "title": "Atualização 27.3: sons novos na partida",
    "date": "2026-12-20",
-   "featured": true,
+   "featured": false,
    "body": "A partida ficou mais viva de ouvir.\n\n• Passe com toque macio e bola que quica na grama com um baque.\n• Bola na trave com som de metal (e vibração).\n• Cartão do árbitro com estalo e apito final de três toques.\n\nAs suas carreiras continuam como estavam."
   },
   {

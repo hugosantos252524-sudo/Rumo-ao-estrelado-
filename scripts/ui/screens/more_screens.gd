@@ -376,16 +376,25 @@ func _settings() -> void:
 	back_button("more")
 	header("CONFIGURAÇÕES")
 	var av := UI.section(box, "ÁUDIO")
-	for p in [["music", "Música"], ["sfx", "Efeitos"], ["voice", "Voz"], ["ambient", "Ambiente (torcida)"]]:
+	# v27.4: SILENCIAR TUDO (um toque cala o jogo; os volumes abaixo ficam guardados)
+	var muted := bool(st.get("mute_all", false))
+	av.add_child(UI.button("SOM DESLIGADO · TOCAR PARA LIGAR" if muted else "SILENCIAR TUDO", func():
+		AudioManager.set_mute_all(not bool(SaveManager.settings.get("mute_all", false)))
+		refresh(), "ghost" if not muted else "primary", 72))
+	for p in [["master", "Geral"], ["music", "Música"], ["sfx", "Efeitos"], ["voice", "Voz"], ["ambient", "Ambiente (torcida)"]]:
 		var key: String = p[0]
-		av.add_child(UI.label(p[1], UI.FS - 3, UI.MUTED))
+		var name: String = p[1]
+		var lb := UI.label("%s · %d%%" % [name, int(round(float(st.get(key, 1.0)) * 100))], UI.FS - 3, UI.MUTED)
+		av.add_child(lb)
 		var sl := HSlider.new()
 		sl.min_value = 0
 		sl.max_value = 1
 		sl.step = 0.05
-		sl.value = float(st[key])
+		sl.value = float(st.get(key, 1.0))
 		sl.custom_minimum_size.y = 56
-		sl.value_changed.connect(func(x): AudioManager.set_volume(key, x))
+		sl.value_changed.connect(func(x):
+			AudioManager.set_volume(key, x)
+			lb.text = "%s · %d%%" % [name, int(round(x * 100))])
 		av.add_child(sl)
 	var tv := UI.section(box, "TAMANHO DO TEXTO")
 	tv.add_child(UI.small("Letras maiores ou menores em todo o jogo, sem cortar a tela. Vale na hora."))
