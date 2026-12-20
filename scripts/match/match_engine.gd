@@ -124,7 +124,7 @@ var highlights: Array = []   # [{m, kind, ok, scored, conceded, t}] para o repla
 func _init(state: Dictionary, entry: Dictionary) -> void:
 	s = state
 	comp = entry.get("comp", "liga")
-	rng.seed = hash([int(s.seas), int(s.day), String(s.n)])
+	rng.seed = hash([int(s.seas), int(s.day), PlayerLogic.seed_name(s)])  # v27.5: nome original
 	T = LeagueSys.team_strength(s)
 	match comp:
 		"liga":

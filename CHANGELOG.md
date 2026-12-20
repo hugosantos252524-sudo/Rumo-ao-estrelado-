@@ -2,6 +2,19 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 27.5 (20/12/2026): editar nome, apelido e camisa
+
+Missão ULTRA MASTER, fase de carreira (identidade do jogador).
+
+- **EDITAR NOME E NÚMERO** na tela JOGADOR, para qualquer carreira: nome completo, apelido (nome na camisa) e número de 1 a 99.
+- **SALVAR pede confirmação** com o antes → depois. Nada é gravado até CONFIRMAR; VOLTAR e CANCELAR não mudam nada.
+- Se um companheiro já usa a camisa escolhida, ele fica com o seu número atual (o aviso mostra isso). Nome igual ao de um companheiro é recusado. Apelido vazio vira o primeiro nome.
+- **Sem sortear de novo:** as partidas, a loja da semana e os elencos dos adversários continuam usando o nome original da carreira. Trocar de nome não muda nenhum resultado.
+- Estatísticas, troféus, histórico e partidas continuam os mesmos.
+- **Revisão de código:** 2 achados importantes (loja e elencos ainda usavam o nome atual; limites menores que os do criador 3D), os dois corrigidos.
+- **Teste novo** `rename_test` (13 verificações), visto falhando antes da correção. A carreira do slot 3 é copiada e devolvida igual no fim do teste.
+- Save: mesma versão. A carreira só ganha o campo `seed_n` (nome original) na primeira troca de nome.
+
 ## 27.4 (20/12/2026): volume geral e silenciar tudo
 
 Missão ULTRA MASTER, fase de áudio (mixagem).

@@ -72,7 +72,7 @@ static func opp_squad(s: Dictionary, club: String, base: float) -> Dictionary:
 
 static func _make(s: Dictionary, club: String, base: float) -> Dictionary:
 	var r := RandomNumberGenerator.new()
-	r.seed = hash("sq:%s:%s" % [club, String(s.get("n", ""))])
+	r.seed = hash("sq:%s:%s" % [club, PlayerLogic.seed_name(s)])  # v27.5: nome original
 	var fn: Array = Data.events.rival_first
 	var ln: Array = Data.events.rival_last
 	var used := {String(s.get("n", "")): true}

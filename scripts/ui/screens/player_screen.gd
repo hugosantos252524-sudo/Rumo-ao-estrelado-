@@ -1,6 +1,11 @@
 extends Screen
 ## JOGADOR: ficha completa em uma tela (corpo, atributos, habilidades, estatísticas, histórico).
 
+var _editing := false      # v27.5: editor de nome/apelido/camisa aberto
+var _draft := {}           # rascunho do editor (só grava depois de CONFIRMAR)
+var _le_nome: LineEdit
+var _le_nick: LineEdit
+
 func build() -> void:
 	var s := S()
 	var top := UI.hbox(16)
@@ -27,11 +32,19 @@ func build() -> void:
 			main.go("creator"), "ghost", 64)
 		ed_b.name = "BtnEditarAparencia"
 		iv.add_child(ed_b)
+	# v27.5: trocar nome, apelido e camisa no meio da carreira (pede confirmação)
+	var rn_b := UI.button("FECHAR EDIÇÃO" if _editing else "EDITAR NOME E NÚMERO", func():
+		_editing = not _editing
+		if _editing: _draft = {"n": String(s.n), "nick": String(s.nick), "num": int(s.num)}
+		refresh(), "ghost", 64)
+	rn_b.name = "BtnEditarNome"
+	iv.add_child(rn_b)
 	UI.stat(iv, "XP para o nível %d" % (int(s.lvl) + 1), s.xp, int(s.lvl) * 100, UI.BLUE, "%d/%d" % [s.xp, int(s.lvl) * 100])
 	iv.add_child(UI.small("Traços: " + ", ".join(s.traits)))
 	iv.add_child(UI.small("Valor de mercado: " + FinanceSys.fmt(PlayerLogic.market_value(s))))
 	top.add_child(iv)
 	box.add_child(top)
+	if _editing: _name_editor(s)
 	# card colecionável
 	var cs := UI.section(box, "SEU CARD", UI.GOLD)
 	var cc := CenterContainer.new()
@@ -124,3 +137,81 @@ func _big(lbl: String, val: String, col: Color) -> VBoxContainer:
 	if not Motion.reduced() and val.is_valid_int() and int(val) > 3: FX.count(n, maxf(0.0, float(val) - 14.0), float(val), "%d", 0.9)
 	v.add_child(UI.label(lbl, UI.FS - 8, UI.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
 	return v
+
+
+## v27.5: editor de nome, apelido e camisa. Nada é gravado até CONFIRMAR no aviso.
+func _name_editor(s: Dictionary) -> void:
+	var ev := UI.section(box, "EDITAR NOME E NÚMERO", UI.GOLD)
+	ev.add_child(UI.small("Nome completo"))
+	var le := LineEdit.new()
+	le.name = "EditNome"
+	le.text = String(_draft.get("n", s.n))
+	le.max_length = PlayerLogic.NAME_MAX
+	le.custom_minimum_size.y = 76
+	le.text_changed.connect(func(t): _draft.n = t)
+	_le_nome = le
+	ev.add_child(le)
+	ev.add_child(UI.small("Apelido (nome na camisa). Vazio = primeiro nome."))
+	var le2 := LineEdit.new()
+	le2.name = "EditApelido"
+	le2.text = String(_draft.get("nick", s.nick))
+	le2.max_length = PlayerLogic.NICK_MAX
+	le2.custom_minimum_size.y = 76
+	le2.text_changed.connect(func(t): _draft.nick = t)
+	_le_nick = le2
+	ev.add_child(le2)
+	var nr := UI.hbox(10)
+	var lbl := UI.label("CAMISA %d" % int(_draft.get("num", s.num)), UI.FS + 4, UI.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var step := func(d: int):
+		_draft.num = clampi(int(_draft.get("num", s.num)) + d, 1, 99)
+		lbl.text = "CAMISA %d" % int(_draft.num)
+	nr.add_child(UI.button("-", func(): step.call(-1), "ghost", 68))
+	nr.add_child(lbl)
+	nr.add_child(UI.button("+", func(): step.call(1), "ghost", 68))
+	ev.add_child(nr)
+	ev.add_child(UI.small("Se um companheiro usa essa camisa, ele fica com a sua atual. Estatísticas, troféus e partidas continuam as mesmas."))
+	var bh := UI.hbox(10)
+	var sv := UI.button("SALVAR", func(): _ask_rename(s), "primary", 72)
+	sv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cn := UI.button("CANCELAR", func():
+		_editing = false
+		refresh(), "ghost", 72)
+	cn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bh.add_child(sv)
+	bh.add_child(cn)
+	ev.add_child(bh)
+
+func _ask_rename(s: Dictionary) -> void:
+	# lê os campos na hora (o texto pode mudar sem o sinal text_changed, ex.: teclado com sugestão)
+	if is_instance_valid(_le_nome): _draft.n = _le_nome.text
+	if is_instance_valid(_le_nick): _draft.nick = _le_nick.text
+	var n := String(_draft.get("n", s.n)).strip_edges()
+	var nk := String(_draft.get("nick", s.nick)).strip_edges()
+	var num := int(_draft.get("num", s.num))
+	# valida numa cópia antes de perguntar: o aviso só aparece para uma troca possível
+	var probe := {"n": s.n, "nick": s.nick, "num": s.num, "squad": (s.get("squad", []) as Array).duplicate(true)}
+	var err := PlayerLogic.rename(probe, n, nk, num)
+	if err != "":
+		main.toast(err)
+		return
+	var body := "%s \"%s\" #%d\n→ %s \"%s\" #%d" % [s.n, s.nick, int(s.num), probe.n, probe.nick, int(probe.num)]
+	var sq0: Array = s.get("squad", [])
+	for i in mini(sq0.size(), (probe.squad as Array).size()):
+		var p = probe.squad[i]
+		if p is Dictionary and sq0[i] is Dictionary and int(p.get("num", 0)) != int(sq0[i].get("num", 0)):
+			body += "\n%s passa a usar a camisa %d." % [String(p.get("n", "")), int(p.num)]
+	body = body.replace("[", "[lb]")   # o texto do aviso é BBCode: nome digitado não vira marcação
+	main.modal("CONFIRMAR TROCA", body, [
+		{"t": "CONFIRMAR", "style": "primary", "cb": func():
+			var e2 := PlayerLogic.rename(s, n, nk, num)
+			if e2 != "":
+				main.toast(e2)
+				return
+			_editing = false
+			GameManager.save_now()
+			GameManager.changed()
+			AudioManager.sfx("level")
+			main.toast("Agora você é %s, camisa %d." % [s.nick, int(s.num)])
+			refresh()},
+		{"t": "VOLTAR", "style": "ghost"}], null, {}, UI.GOLD)

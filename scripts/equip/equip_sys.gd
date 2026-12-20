@@ -240,7 +240,7 @@ static func stock(s: Dictionary) -> Array:
 	for it in catalog():
 		if String(it.get("excl", "")) != "" or int(it.price) <= 0: continue
 		var p: float = {"comum": 1.0, "incomum": 1.0, "raro": 0.6, "epico": 0.35, "lendario": 0.2}.get(String(it.rar), 1.0)
-		var roll := float(absi(("%s:%d:%s" % [String(it.id), wk, String(s.get("n", ""))]).hash()) % 1000) / 1000.0
+		var roll := float(absi(("%s:%d:%s" % [String(it.id), wk, PlayerLogic.seed_name(s)]).hash()) % 1000) / 1000.0  # v27.5: nome original
 		if roll < p: out.append(it)
 	return out
 

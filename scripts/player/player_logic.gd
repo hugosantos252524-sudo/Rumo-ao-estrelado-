@@ -171,3 +171,36 @@ static func mood(s: Dictionary) -> String:
 	if float(s.conf) >= 70: return "confiante"
 	if float(s.mor) < 40: return "triste"
 	return "neutro"
+
+## v27.5: nome usado no sorteio das partidas. Fica o nome original mesmo depois de trocar,
+## senão trocar o nome viraria um jeito de sortear a partida de novo.
+static func seed_name(s: Dictionary) -> String:
+	return String(s.get("seed_n", s.get("n", "")))
+
+const NAME_MIN := 2
+const NAME_MAX := 35   # criador 3D: nome 16 + sobrenome 18 + espaço
+const NICK_MAX := 16   # criador 3D: apelido vazio vira o nome (até 16)
+
+## v27.5: troca nome, apelido e camisa. Devolve "" se gravou, ou o motivo da recusa (nada muda).
+## Apelido vazio vira o primeiro nome. Se um companheiro usa a camisa, ele fica com a antiga.
+static func rename(s: Dictionary, nome: String, apelido: String, num: int) -> String:
+	var n := " ".join(nome.strip_edges().split(" ", false))
+	if n.length() < NAME_MIN: return "O nome precisa de pelo menos %d letras." % NAME_MIN
+	if n.length() > NAME_MAX: return "O nome pode ter no máximo %d letras." % NAME_MAX
+	var nk := apelido.strip_edges()
+	if nk.length() > NICK_MAX: return "O apelido pode ter no máximo %d letras." % NICK_MAX
+	if nk == "": nk = n.get_slice(" ", 0).left(NICK_MAX)
+	if num < 1 or num > 99: return "A camisa vai de 1 a 99."
+	var mate_num: Dictionary = {}
+	for p in s.get("squad", []):
+		if not (p is Dictionary): continue
+		if String(p.get("n", "")).to_lower() == n.to_lower():
+			return "%s já é o nome de um companheiro." % String(p.n)
+		if int(p.get("num", 0)) == num: mate_num = p
+	if not s.has("seed_n"): s.seed_n = String(s.get("n", ""))
+	if not mate_num.is_empty() and num != int(s.get("num", 0)):
+		mate_num.num = int(s.get("num", 99))
+	s.n = n
+	s.nick = nk
+	s.num = num
+	return ""

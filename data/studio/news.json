@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_275",
+   "version": "27.5",
+   "type": "update",
+   "title": "Atualização 27.5: editar nome, apelido e camisa",
+   "date": "2026-12-20",
+   "featured": true,
+   "body": "Agora dá para trocar a identidade do seu jogador no meio da carreira.\n\n• Na tela JOGADOR, toque em EDITAR NOME E NÚMERO.\n• Troque o nome, o apelido e a camisa (1 a 99). O jogo pede confirmação antes de gravar.\n• Se um companheiro usa a camisa, ele fica com o seu número antigo.\n• Trocar o nome não muda nenhum resultado: partidas, loja e adversários continuam os mesmos.\n\nAs suas carreiras, estatísticas e troféus continuam como estavam."
+  },
+  {
    "id": "update_274",
    "version": "27.4",
    "type": "update",
    "title": "Atualização 27.4: volume geral e silenciar tudo",
    "date": "2026-12-20",
-   "featured": true,
+   "featured": false,
    "body": "Mais controle sobre o som nas Configurações.\n\n• Volume Geral, que abaixa tudo de uma vez.\n• SILENCIAR TUDO com um toque; ao ligar de novo, cada volume volta como estava.\n• Cada controle mostra a porcentagem.\n\nAs suas carreiras continuam como estavam."
   },
   {

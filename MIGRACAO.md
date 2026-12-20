@@ -2622,3 +2622,11 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
 - `scripts/ui/screens/more_screens.gd` (Configurações): botão SILENCIAR TUDO / SOM DESLIGADO · TOCAR PARA LIGAR; controle Geral; porcentagem em cada controle, atualizada ao arrastar.
 - Teste `audio_master_test` (10 verificações); guarda e restaura as chaves de configuração que toca. Evidência: `production/qa/evidence/v27.4_config_audio.png`.
 - Save: igual (só configurações).
+
+## 137. Versão 27.5 (editar nome, apelido e camisa)
+
+- `scripts/player/player_logic.gd`: `seed_name(s)` devolve `s.seed_n` (nome original) ou `s.n`; `rename(s, nome, apelido, num)` valida (nome 2–35, apelido até 16, camisa 1–99, nome diferente dos companheiros), grava `seed_n` na primeira troca, troca a camisa com o companheiro que a usava e devolve "" ou o motivo da recusa.
+- `scripts/match/match_engine.gd` (semente da partida), `scripts/equip/equip_sys.gd` (`stock`, loja da semana) e `scripts/match/lineups.gd` (elenco do adversário): a semente usa `PlayerLogic.seed_name(s)`. Sem troca de nome, a semente é a mesma de antes.
+- `scripts/ui/screens/player_screen.gd`: botão EDITAR NOME E NÚMERO (`BtnEditarNome`), editor com nome, apelido, camisa −/+, SALVAR e CANCELAR; SALVAR valida numa cópia e abre `main.modal` (CONFIRMAR / VOLTAR). O texto do aviso escapa `[` (BBCode).
+- Teste `rename_test` (13 verificações). Evidências: `production/qa/evidence/v27.5_editor.png`, `v27.5_confirmar.png`, `v27.5_editar_nome.png`.
+- Save: igual (`SAVE_VERSION` sem mudança; `seed_n` é opcional).
