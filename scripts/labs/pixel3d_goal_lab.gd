@@ -413,7 +413,7 @@ func _build_audio() -> void:
 		p.bus = bus
 		add_child(p)
 		_sfx_pool.append(p)
-	for n in ["kick", "whoosh", "save", "impact", "net", "goal", "crowd_roar", "applause", "ooh", "whistle", "fall", "drum"]:
+	for n in ["kick", "whoosh", "save", "impact", "net", "goal", "crowd_roar", "applause", "ooh", "whistle", "fall", "drum", "post", "bounce"]:
 		var path := "res://assets/audio/sfx/%s.wav" % n
 		if ResourceLoader.exists(path): _streams[n] = load(path)
 	var amb_path := "res://assets/audio/ambient/torcida.ogg"
@@ -1015,7 +1015,7 @@ func _on_ball(kind: String, at: Vector3) -> void:
 			_cam("keeper", 0.35)
 		"post":
 			_post_hit = true
-			_sfx("impact", 3.0, 0.8)
+			_sfx("post", 2.0)   # v27.3: metal da trave (antes um impacto genérico)
 			_burst("spark", at, 1.0)
 			_kick_shake(0.25)
 			if result == "": _cam("goal_side", 0.3)
@@ -1061,6 +1061,9 @@ func _on_ball(kind: String, at: Vector3) -> void:
 			_cam("miss", 0.4)
 		"ground":
 			_burst("grass", at, 0.5)
+			# v27.3: baque na grama, mais alto quanto mais forte a bola chega (quiques fracos ficam mudos)
+			var sp := ball.vel.length()
+			if sp > 2.5: _sfx("bounce", clampf(-14.0 + sp * 1.2, -14.0, 0.0), randf_range(0.95, 1.05))
 		"stop":
 			if result == "":
 				_finish("ERRO", "FRACO: A BOLA NÃO CHEGOU")

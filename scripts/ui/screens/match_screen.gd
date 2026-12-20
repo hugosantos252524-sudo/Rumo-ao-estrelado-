@@ -1568,11 +1568,14 @@ func _hold(secs: float) -> void:
 ## v26.7: apito da narração. Dois apitos em menos de 2,5 s viram um (ex.: impedimento seguido de
 ## cartão no mesmo lance).
 var _whistle_ms := -99999
-func _whistle() -> void:
+## v27.3: o fim de jogo usa o apito de três toques (o último longo).
+const END_WHISTLE := "whistle_end"
+func _whistle(n := "whistle") -> void:
 	var now := Time.get_ticks_msec()
-	if now - _whistle_ms < 2500: return
+	# o apito final sempre toca (um cartão narrado logo antes não pode engolir o fim de jogo)
+	if n != END_WHISTLE and now - _whistle_ms < 2500: return
 	_whistle_ms = now
-	AudioManager.sfx("whistle")
+	AudioManager.sfx(n)
 
 ## v22.0: replay depois dos gols narrados (dos dois times) e de até duas grandes defesas por partida
 ## (espalmada ou rasteira). Não no Turbo nem com animações reduzidas. O relógio fica parado.
@@ -2273,7 +2276,7 @@ func _finish() -> void:
 	s.last_match = sm
 	GameManager.save_now()
 	AudioManager.set_context("festa" if sm.w else "carreira")
-	_whistle()   # o apito final narrado agora há pouco já valeu
+	_whistle(END_WHISTLE)   # v27.3: apito final de três toques (a frase narrada do fim não apita)
 	if sm.lvl_up: main.toast("SUBIU DE NÍVEL! Distribua seus pontos", "level")
 	var rk := _rk(sm)
 	# v18.2: cenas de fim de jogo (só em partida jogada; não no Turbo nem com animações reduzidas)

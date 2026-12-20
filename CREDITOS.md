@@ -20,6 +20,13 @@ HUGO GAME STUDIO: `assets/audio/sfx/firework.wav` (fogos), `drum.wav` (bumbo da 
 `chime.wav` (marcos do carregamento), `trophy.wav` (taça erguida), `pop.wav` (confete) e
 `assets/audio/ambient/chuva.ogg` (chuva em loop). Uso livre no projeto.
 
+## Sons autorais sintetizados (v27.3)
+
+Gerados por código em `tools/sfx_v273.py` (síntese de ondas e ruído filtrado, sem amostras de
+terceiros) pela HUGO GAME STUDIO: `assets/audio/sfx/pass.wav` (toque de passe), `bounce.wav`
+(quique na grama), `post.wav` (bola na trave), `card.wav` (cartão levantado) e `whistle_end.wav`
+(apito final de três toques). Uso livre no projeto.
+
 ## Recursos externos (v19.5)
 
 | Recurso | Usado como | Autor | Link original | Licença |

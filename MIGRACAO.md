@@ -2603,3 +2603,14 @@ Quatro agentes rodaram, só lendo o código, só lendo o código. Cada achado fo
 - `scripts/labs/pixel3d_play_lab.gd`: `_move_toward` escolhe a passada pelo passo real; `const MIN_SEP := 0.9`, `PUSH_SPEED := 8.0`; depois de `_ai_step`, `_separate(dt)` (2 passes entre pares da IA, metade da sobreposição para cada um, limitado a `PUSH_SPEED*dt`; herói e goleiro fixos, com passe final sem limite contra eles) e `_gait_from_motion` (passada pelo deslocamento do quadro depois da separação).
 - Teste `p3d_motion_test` (12 verificações): limites de `gait_for`, passada em `_move_toward`, separação depois de 3 quadros com dois marcadores sobrepostos (um no companheiro, um no herói), herói parado, travado fica `idle`, alfa da mancha com perfil EQUILIBRADO e ECONOMICO.
 - Save: igual.
+
+## 135. Versão 27.3 (sons de passe, quique, trave, cartão e apito final)
+
+- `tools/sfx_v273.py` gera `assets/audio/sfx/pass.wav`, `bounce.wav`, `post.wav`, `card.wav` e `whistle_end.wav` (determinístico; tem a própria cópia de `save()`, porque importar `sfx_v180.py` roda aquele script e regrava os sons dele).
+- `scripts/audio/audio_manager.gd`: os cinco nomes em `SFX`; `pass` e `bounce` em `VARY` e `SFX_REPEAT`; vibração para `post`.
+- `scripts/labs/pixel3d_play_lab.gd`: `_ball_travel(..., arrive_sfx := "pass")`; o chute ao gol passa `"kick"` (como antes); o pouso do passe longo toca `bounce`.
+- `scripts/labs/pixel3d_goal_lab.gd`: carrega `post` e `bounce`; evento `post` toca `post` (antes `impact`); evento `ground` toca `bounce` quando a bola chega a mais de 2,5 m/s (volume pela velocidade).
+- `scripts/ui/fx.gd`: `FX.card` toca `card` no tween do próprio cartão, depois da subida.
+- `scripts/ui/screens/match_screen.gd`: `const END_WHISTLE := "whistle_end"`; `_whistle(n := "whistle")`; o apito final não passa pelo filtro de 2,5 s.
+- Teste `sfx_new_test` (11 verificações). Créditos em `CREDITOS.md`.
+- Save: igual.

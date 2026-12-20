@@ -802,7 +802,8 @@ func _tw_move(n: Node3D, to: Vector3, dur: float) -> Tween:
 	return tw
 
 ## Bola de A até B (rasteira ou por cima). Devolve quando chega.
-func _ball_travel(to: Vector3, dur: float, lofted: bool, id: int) -> void:
+## v27.3: arrive_sfx = som quando a bola chega (o toque de passe no pé de quem recebe).
+func _ball_travel(to: Vector3, dur: float, lofted: bool, id: int, arrive_sfx := "pass") -> void:
 	_carrier = null
 	_cam_follow = null
 	var from := ball.position
@@ -820,11 +821,11 @@ func _ball_travel(to: Vector3, dur: float, lofted: bool, id: int) -> void:
 		if lofted and not landed[0] and u >= LOB_LAND and id == _seq:
 			landed[0] = true
 			lob_landings += 1
-			AudioManager.sfx("kick")
+			AudioManager.sfx("bounce")   # v27.3: baque da bola na grama (antes era o som do chute)
 			_grass_puff(Vector3(p.x, 0.05, p.z)), 0.0, 1.0, maxf(dur * _k, 0.001))
 	await tw.finished
 	if id != _seq: return
-	AudioManager.sfx("kick")
+	if arrive_sfx != "": AudioManager.sfx(arrive_sfx)
 
 ## v26.8: passe por cima. A bola desce na grama aos LOB_LAND do caminho e dá um pulinho (LOB_HOP da
 ## altura) até o pé do companheiro; antes descia em arco e grudava no pé dele, sem tocar o chão.
@@ -899,7 +900,7 @@ const GK_REACT := 0.15
 var gk_reacts: Array = []   # ms entre a bola sair do pé e o goleiro reagir (conferido nos testes)
 func _shot_with_keeper(to: Vector3, dur: float, anim: String, gk_to: Vector3, id: int) -> void:
 	var t_kick := Time.get_ticks_msec()
-	_ball_travel(to, dur, false, id)   # sem await: a bola já está no ar enquanto o goleiro lê a trajetória
+	_ball_travel(to, dur, false, id, "kick")   # sem await: a bola já está no ar enquanto o goleiro lê a trajetória
 	var react := minf(GK_REACT, dur * 0.45)
 	await _wait(react, id)
 	if id != _seq: return

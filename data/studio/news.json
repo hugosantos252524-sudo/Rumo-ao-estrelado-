@@ -1,12 +1,21 @@
 {
  "news": [
   {
+   "id": "update_273",
+   "version": "27.3",
+   "type": "update",
+   "title": "Atualização 27.3: sons novos na partida",
+   "date": "2026-12-20",
+   "featured": true,
+   "body": "A partida ficou mais viva de ouvir.\n\n• Passe com toque macio e bola que quica na grama com um baque.\n• Bola na trave com som de metal (e vibração).\n• Cartão do árbitro com estalo e apito final de três toques.\n\nAs suas carreiras continuam como estavam."
+  },
+  {
    "id": "update_272",
    "version": "27.2",
    "type": "update",
    "title": "Atualização 27.2: no lance 3D ninguém atravessa ninguém",
    "date": "2026-12-19",
-   "featured": true,
+   "featured": false,
    "body": "Os lances 3D ficaram mais naturais.\n\n• Companheiros e marcadores não entram mais no corpo um do outro nem no do seu jogador.\n• Cada jogador anda, corre ou dispara conforme a velocidade, e quem está travado não corre no lugar.\n• Nos gráficos MÉDIO e ALTO a sombra embaixo do pé não fica mais dupla.\n\nAs suas carreiras continuam como estavam."
   },
   {

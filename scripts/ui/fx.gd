@@ -238,6 +238,9 @@ static func card(host: Control, red: bool) -> void:
 	host.add_child(c)
 	var tw := c.create_tween()
 	tw.tween_property(c, "k", 1.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# v27.3: estalo do cartão quando o braço do árbitro termina de subir (no tween do próprio cartão:
+	# se o cartão sai da tela antes, o som não toca)
+	tw.tween_callback(func(): AudioManager.sfx("card"))
 	tw.tween_property(c, "shine", 1.0, 0.55).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.25)
 	tw.tween_property(c, "k", 0.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

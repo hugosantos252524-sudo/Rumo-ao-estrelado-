@@ -2,6 +2,19 @@
 
 Resumo por versão. O detalhe técnico de cada versão está em `MIGRACAO.md` (uma seção numerada por versão). O registro por fase dos planos de evolução está em `CHANGELOG_EVOLUCAO_2.md` e `CHANGELOG_GITHUB_EVOLUTION.md`.
 
+## 27.3 (20/12/2026): sons novos no lance 3D e na partida
+
+Missão ULTRA MASTER, fase de áudio. Todos os sons são autorais, feitos por código (`tools/sfx_v273.py`), sem amostras de terceiros.
+
+- **Passe:** a bola que chega no companheiro faz um toque macio. Antes tocava o som do chute forte.
+- **Quique:** o passe por cima e a bola que bate forte na grama fazem um baque abafado. Quique fraco fica mudo.
+- **Trave:** a bola na trave soa como metal, com vibração no celular. Antes era um impacto genérico.
+- **Cartão:** o cartão do árbitro estala quando sobe na tela.
+- **Apito final:** três toques, o último longo. Ele sempre toca, mesmo com um cartão narrado logo antes.
+- **Revisão de código:** 2 achados importantes, os dois corrigidos (o apito final podia ser engolido por um apito anterior; o estalo do cartão podia tocar depois de sair da tela).
+- **Teste novo** `sfx_new_test` (11 verificações), visto falhando antes da correção (10 falhas).
+- Só som: o MatchEngine continua decidindo tudo. Nada muda nos saves.
+
 ## 27.2 (19/12/2026): no lance 3D ninguém atravessa ninguém
 
 Missão ULTRA MASTER, fase das animações (auditoria A1, A2 e A4).
